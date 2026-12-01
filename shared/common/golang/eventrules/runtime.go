@@ -1,0 +1,391 @@
+// Package eventrules answers every rule about an event from one place: what
+// kind of event it is, whether it counts toward a metric, alerts, is logged,
+// wakes an engine, how long it is kept, whether it is fresh, and who may
+// publish or declare it.
+//
+// rules_gen.go is generated from shared/common/contracts/event-rules.json by
+// shared/common/contracts/gen; run scripts/gen-contracts.sh after editing the
+// rules. This file is the hand-written runtime. The TypeScript and Rust
+// runtimes expose the same functions and pass the same vectors in
+// shared/common/contracts/testdata/event-rules. A repository that keeps its
+// own copy of this package generates it with `gen event-rules-go`, which
+// copies this file with only its package clause changed. See
+// docs/services/contracts.md.
+package eventrules
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode"
+)
+
+var (
+	// ErrMalformedEnvelope is a CloudEvent envelope Classify cannot read: no
+	// type, or a time that is not an RFC 3339 timestamp.
+	ErrMalformedEnvelope = errors.New("malformed event envelope")
+	// ErrUnknownType is a trigger naming a type the catalog does not hold.
+	ErrUnknownType = errors.New("unknown event type")
+	// ErrPattern is a trigger that is a subscription pattern, not one type.
+	ErrPattern = errors.New("event type is a pattern")
+	// ErrDuplicateEntry is a kind entry for a type the catalog already holds.
+	ErrDuplicateEntry = errors.New("duplicate kind entry")
+	// ErrInvalidEntry is a kind entry with an empty or pattern type, or an
+	// axis value the rules do not define.
+	ErrInvalidEntry = errors.New("invalid kind entry")
+)
+
+// maxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER. An amount above it
+// is refused so all three runtimes read the same amounts.
+const maxSafeInteger = 1<<53 - 1
+
+// Envelope is the part of a CloudEvent Classify reads. Platform and Time are
+// empty when the event names none.
+type Envelope struct {
+	Type     string         `json:"type"`
+	Source   string         `json:"source"`
+	Platform string         `json:"platform"`
+	Time     string         `json:"time"`
+	Data     map[string]any `json:"data"`
+}
+
+// Catalog holds the kind entries Classify looks types up in: the static ones
+// from the rules and any added at run time, such as a module's own events.
+type Catalog struct {
+	entries map[string]KindEntry
+}
+
+// StaticCatalog is the catalog of the rules this package was generated from.
+// The generator refuses duplicate entries, so it cannot fail.
+func StaticCatalog() Catalog {
+	entries := staticEntries()
+	c := Catalog{entries: make(map[string]KindEntry, len(entries))}
+	for _, e := range entries {
+		c.entries[e.Type] = e
+	}
+	return c
+}
+
+// With returns a catalog holding c's entries and entries. A type c already
+// holds, or one listed twice, is ErrDuplicateEntry: a second answer for one
+// type must stop whoever builds the catalog rather than shadow the first.
+func (c Catalog) With(entries ...KindEntry) (Catalog, error) {
+	next := Catalog{entries: make(map[string]KindEntry, len(c.entries)+len(entries))}
+	for eventType, e := range c.entries {
+		next.entries[eventType] = e
+	}
+	for _, e := range entries {
+		if err := validateEntry(e); err != nil {
+			return Catalog{}, err
+		}
+		if _, ok := next.entries[e.Type]; ok {
+			return Catalog{}, fmt.Errorf("%w: %q", ErrDuplicateEntry, e.Type)
+		}
+		next.entries[e.Type] = e
+	}
+	return next, nil
+}
+
+func validateEntry(e KindEntry) error {
+	if e.Type == "" || IsPattern(e.Type) {
+		return fmt.Errorf("%w: type %q must name one event type", ErrInvalidEntry, e.Type)
+	}
+	if !e.Domain.Valid() || !e.Kind.Valid() || !e.Audience.Valid() || !e.Unit.Valid() || !e.Origin.Valid() || !e.Retention.Valid() {
+		return fmt.Errorf("%w: %q has an axis value the rules do not define", ErrInvalidEntry, e.Type)
+	}
+	if e.Lifecycle != "" && !e.Lifecycle.Valid() {
+		return fmt.Errorf("%w: %q has lifecycle %q", ErrInvalidEntry, e.Type, e.Lifecycle)
+	}
+	return nil
+}
+
+// KindFromTrigger is the entry of the one type a trigger names.
+func KindFromTrigger(c Catalog, trigger string) (KindEntry, error) {
+	if IsPattern(trigger) {
+		return KindEntry{}, fmt.Errorf("%w: %q", ErrPattern, trigger)
+	}
+	e, ok := c.entries[trigger]
+	if !ok {
+		return KindEntry{}, fmt.Errorf("%w: %q", ErrUnknownType, trigger)
+	}
+	return e, nil
+}
+
+// Classify reads what the rules need to know about one event. An unknown
+// type is not an error: its Facts have no Entry and every policy answers
+// false for it, so a consumer never fails on an event it does not know.
+func Classify(c Catalog, env Envelope) (Facts, error) {
+	if env.Type == "" {
+		return Facts{}, fmt.Errorf("%w: no type", ErrMalformedEnvelope)
+	}
+	f := Facts{Type: env.Type, Platform: env.Platform}
+	for _, source := range simulatedSources() {
+		if env.Source == source {
+			f.Simulated = true
+		}
+	}
+	if env.Time != "" {
+		t, err := time.Parse(time.RFC3339Nano, env.Time)
+		if err != nil {
+			return Facts{}, fmt.Errorf("%w: time %q: %w", ErrMalformedEnvelope, env.Time, err)
+		}
+		f.Time = &t
+	}
+	e, ok := c.entries[env.Type]
+	if !ok {
+		return f, nil
+	}
+	f.Entry = &e
+	f.Actor = actorOf(e.Actor, env.Data)
+	if e.Amount != nil {
+		f.Amount = quantity(valueAt(env.Data, e.Amount.Path))
+	}
+	return f, nil
+}
+
+func actorOf(paths *ActorPaths, data map[string]any) *Actor {
+	if paths == nil {
+		return nil
+	}
+	if paths.AnonymousWhen != "" && valueAt(data, paths.AnonymousWhen) == true {
+		return nil
+	}
+	id, ok := text(valueAt(data, paths.ID))
+	if !ok {
+		return nil
+	}
+	actor := &Actor{ID: id}
+	if paths.Login != "" {
+		if login, ok := text(valueAt(data, paths.Login)); ok {
+			actor.Login = login
+		}
+	}
+	return actor
+}
+
+// valueAt is the value at a dotted path of the payload, or nil.
+func valueAt(data map[string]any, path string) any {
+	var value any = data
+	for _, key := range strings.Split(path, ".") {
+		object, ok := value.(map[string]any)
+		if !ok {
+			return nil
+		}
+		value = object[key]
+	}
+	return value
+}
+
+func text(value any) (string, bool) {
+	s, ok := value.(string)
+	return s, ok && s != ""
+}
+
+// quantity is a non-negative whole number a payload carries, or nil.
+func quantity(value any) *int64 {
+	var n float64
+	switch v := value.(type) {
+	case float64:
+		n = v
+	case int:
+		n = float64(v)
+	case int64:
+		n = float64(v)
+	default:
+		return nil
+	}
+	if n < 0 || n > maxSafeInteger || n != float64(int64(n)) {
+		return nil
+	}
+	whole := int64(n)
+	return &whole
+}
+
+// RetentionRule is how long the event log keeps an event. MaxAge is nil when
+// its class keeps events forever.
+type RetentionRule struct {
+	Class  RetentionClass
+	MaxAge *time.Duration
+}
+
+// Retention is the event's retention; an unknown type is kept as a log event.
+func Retention(f Facts) RetentionRule {
+	rule := RetentionRule{Class: RetentionClassLog}
+	if f.Entry != nil {
+		rule.Class = f.Entry.Retention
+	}
+	if maxAge, ok := retentionMaxAge(rule.Class); ok {
+		rule.MaxAge = &maxAge
+	}
+	return rule
+}
+
+// IsFresh reports whether an event is recent enough to act on at now. Only
+// events the freshness rule applies to are judged, and an event with no time
+// cannot be. maxAge overrides the rules' default when not nil.
+func IsFresh(f Facts, now time.Time, maxAge *time.Duration) bool {
+	if f.Time == nil || !freshnessApplies(f) {
+		return true
+	}
+	limit := freshnessDefaultMaxAge
+	if maxAge != nil {
+		limit = *maxAge
+	}
+	return now.Sub(*f.Time) <= limit
+}
+
+// IsPattern reports whether subject is a NATS subscription pattern: one of
+// its tokens is a "*" or ">" wildcard.
+func IsPattern(subject string) bool {
+	for _, token := range strings.Split(subject, ".") {
+		if token == "*" || token == ">" {
+			return true
+		}
+	}
+	return false
+}
+
+// ProxySubscriptions are the static types a platform proxy subscribes to on
+// a sleeping engine's behalf, in catalog order.
+func ProxySubscriptions() []string {
+	var types []string
+	for _, e := range staticEntries() {
+		if ProxySubscription(Facts{Entry: &e, Type: e.Type}) {
+			types = append(types, e.Type)
+		}
+	}
+	return types
+}
+
+// Provenance is where an installed module came from.
+type Provenance string
+
+const (
+	// ProvenanceUser is a module a user uploaded or installed.
+	ProvenanceUser Provenance = "user"
+	// ProvenanceSystem is a module bundled with the engine.
+	ProvenanceSystem Provenance = "system"
+)
+
+// RefusalCode says why a publish or a declaration is refused.
+type RefusalCode string
+
+const (
+	// RefusalMalformed is a subject with a wildcard, whitespace or a control
+	// character, which no subject can carry.
+	RefusalMalformed RefusalCode = "malformed"
+	// RefusalCommand is a subject the engine treats as a command.
+	RefusalCommand RefusalCode = "command"
+	// RefusalPlatformEvent is a platform event, which a creator fires through
+	// a simulation instead.
+	RefusalPlatformEvent RefusalCode = "platformEvent"
+	// RefusalReserved is an event the engine asserts itself.
+	RefusalReserved RefusalCode = "reserved"
+)
+
+// Refusal is the error MayPublish and MayDeclare return. Namespace is the
+// prefix of the namespace that refused, empty for RefusalMalformed.
+type Refusal struct {
+	Code      RefusalCode
+	Namespace string
+}
+
+func (r *Refusal) Error() string {
+	if r.Namespace == "" {
+		return fmt.Sprintf("refused: %s", r.Code)
+	}
+	return fmt.Sprintf("refused: %s (%q)", r.Code, r.Namespace)
+}
+
+func refusalOf(ns Namespace) *Refusal {
+	switch {
+	case ns.Kind == KindCommand:
+		return &Refusal{Code: RefusalCommand, Namespace: ns.Prefix}
+	case ns.Origin == OriginPlatform:
+		return &Refusal{Code: RefusalPlatformEvent, Namespace: ns.Prefix}
+	default:
+		return &Refusal{Code: RefusalReserved, Namespace: ns.Prefix}
+	}
+}
+
+// MayPublish returns nil when publisher may publish eventType, otherwise a
+// *Refusal. A namespace ending in "." holds every name it starts, any other
+// exactly its name, so "message.send" leaves "message.sent" open.
+func MayPublish(publisher Publisher, eventType string) error {
+	if isMalformedSubject(eventType) {
+		return &Refusal{Code: RefusalMalformed}
+	}
+	for _, ns := range namespaces() {
+		if namespaceHolds(ns.Prefix, eventType) && !publishedBy(ns, publisher) {
+			return refusalOf(ns)
+		}
+	}
+	return nil
+}
+
+// isMalformedSubject must refuse what isMalformedSubject in the TypeScript
+// runtime and is_malformed_subject in the Rust runtime refuse.
+func isMalformedSubject(subject string) bool {
+	return strings.ContainsFunc(subject, func(r rune) bool {
+		return r == '*' || r == '>' || unicode.IsSpace(r) || unicode.IsControl(r)
+	})
+}
+
+func namespaceHolds(prefix, eventType string) bool {
+	if strings.HasSuffix(prefix, ".") {
+		return strings.HasPrefix(eventType, prefix)
+	}
+	return eventType == prefix
+}
+
+func publishedBy(ns Namespace, publisher Publisher) bool {
+	for _, p := range ns.Publishers {
+		if p == publisher {
+			return true
+		}
+	}
+	return false
+}
+
+// MayDeclare returns nil when a module of provenance with id moduleID may
+// declare trigger as an event it publishes, otherwise a *Refusal. Every
+// namespace matches as a prefix here, stricter than MayPublish, since a
+// manifest has no reason to declare a near-twin of a reserved name.
+func MayDeclare(moduleID, trigger string, provenance Provenance) error {
+	for _, ns := range namespaces() {
+		if !strings.HasPrefix(trigger, ns.Prefix) || mayDeclareIn(ns, moduleID, trigger, provenance) {
+			continue
+		}
+		return refusalOf(ns)
+	}
+	return nil
+}
+
+func mayDeclareIn(ns Namespace, moduleID, trigger string, provenance Provenance) bool {
+	switch ns.DeclaredBy {
+	case DeclaredByAnyModule:
+		return true
+	case DeclaredBySystemModule:
+		return provenance == ProvenanceSystem || inOwnNamespace(ns, moduleID, trigger)
+	default:
+		return false
+	}
+}
+
+// inOwnNamespace reports whether trigger lies in <prefix><moduleID>., the
+// namespace a module declares its own events in. A dotted id has none, or
+// module "a" could speak for module "a.b"; nor does an id the engine
+// publishes under itself.
+func inOwnNamespace(ns Namespace, moduleID, trigger string) bool {
+	if ns.OwnNamespace == nil || moduleID == "" || strings.Contains(moduleID, ".") {
+		return false
+	}
+	for _, segment := range ns.OwnNamespace.ReservedSegments {
+		if segment == moduleID {
+			return false
+		}
+	}
+	name, ok := strings.CutPrefix(trigger, ns.Prefix+moduleID+".")
+	return ok && name != ""
+}
