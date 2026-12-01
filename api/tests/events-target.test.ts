@@ -42,24 +42,28 @@ function session() {
     logger,
   });
   const shipped: EventsTarget[] = [];
+  const shippedTypes: string[] = [];
   const webhooks = new WebhookClient(
     db as never,
     logger,
     new EngineEventStream(logger),
     DEFAULT_WEBHOOK_CLIENT_CONFIG,
     {
-      ship: (target) => shipped.push(target),
+      ship: (target, envelope) => {
+        shipped.push(target);
+        shippedTypes.push(envelope.type);
+      },
     }
   );
   api.setWebhookClient(webhooks);
   const rpc = (clientId: string) =>
     new ApiSession(api, clientId, new SessionLease(() => {})) as unknown as Woofx3EngineApi;
-  return { db, webhooks, shipped, rpc };
+  return { db, webhooks, shipped, shippedTypes, rpc };
 }
 
 describe("setEventsTarget", () => {
   test("stores the calling client's target and ships its next event there", async () => {
-    const { db, webhooks, shipped, rpc } = session();
+    const { db, webhooks, shipped, shippedTypes, rpc } = session();
 
     expect(await rpc("dash-client").setEventsTarget(TARGET)).toEqual({ ok: true });
     await webhooks.send({ type: "workflow.deleted", workflowId: "w1" } as never);
@@ -69,7 +73,8 @@ describe("setEventsTarget", () => {
       eventsUrl: TARGET.url,
       eventsToken: TARGET.token,
     });
-    expect(shipped).toEqual([TARGET]);
+    expect(shipped).toEqual([TARGET, TARGET]);
+    expect(shippedTypes).toEqual(["engine.capabilities.reported", "workflow.deleted"]);
   });
 
   test("null clears the target", async () => {
