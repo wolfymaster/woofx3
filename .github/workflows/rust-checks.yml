@@ -49,6 +49,7 @@ jobs:
         crate:
           - barkloader
           - shared/common/rust/cloudevents
+          - shared/common/rust/eventrules
           - shared/common/rust/logging
           - shared/common/rust/runtime
     steps:

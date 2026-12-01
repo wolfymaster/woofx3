@@ -457,6 +457,7 @@ const (
 	eventRulesPath = "../event-rules.json"
 	// The committed event rules outputs, which double as golden files.
 	eventRulesGoOutputPath      = "../../golang/eventrules/rules_gen.go"
+	eventRulesRuntimePath       = "../../golang/eventrules/runtime.go"
 	eventRulesTSOutputPath      = "../eventrules/rules.gen.ts"
 	eventRulesRustOutputPath    = "../../rust/eventrules/src/rules_gen.rs"
 	eventRulesPlatformsFromPath = "../platform-gateway.json"
@@ -490,6 +491,53 @@ func TestEventRulesGoldenOutputs(t *testing.T) {
 				t.Fatalf("%s is stale; run scripts/gen-contracts.sh", e.path)
 			}
 		})
+	}
+}
+
+// A copy emitted into another repository must be the in-repo package with
+// only its package clause changed, so both apply the same rules.
+func TestEventRulesGoCopyMatchesInRepoPackage(t *testing.T) {
+	dir := t.TempDir()
+	if err := dispatch([]string{"event-rules-go", eventRulesPath, eventRulesRuntimePath, "rulescopy", dir}); err != nil {
+		t.Fatalf("dispatch: %v", err)
+	}
+	for name, inRepo := range map[string]string{eventRulesGoFile: eventRulesGoOutputPath, eventRulesRuntimeFile: eventRulesRuntimePath} {
+		t.Run(name, func(t *testing.T) {
+			want, err := os.ReadFile(inRepo)
+			if err != nil {
+				t.Fatalf("reading %s: %v", inRepo, err)
+			}
+			got, err := os.ReadFile(filepath.Join(dir, name))
+			if err != nil {
+				t.Fatalf("reading copy: %v", err)
+			}
+			if !bytes.Contains(got, []byte("\npackage rulescopy\n")) {
+				t.Fatal("the copy does not declare package rulescopy")
+			}
+			normalized := bytes.Replace(got, []byte("\npackage rulescopy\n"), []byte("\npackage eventrules\n"), 1)
+			if !bytes.Equal(normalized, want) {
+				t.Fatalf("the copy of %s differs from %s beyond its package clause", name, inRepo)
+			}
+		})
+	}
+}
+
+func TestEventRulesGoCopyRefusesABadPackage(t *testing.T) {
+	if err := dispatch([]string{"event-rules-go", eventRulesPath, eventRulesRuntimePath, "Rules-Copy", t.TempDir()}); err == nil {
+		t.Fatal("want an error for a package name Go refuses")
+	}
+}
+
+func TestRenamePackage(t *testing.T) {
+	got, err := renamePackage([]byte("// Package doc.\npackage eventrules\n\nimport \"time\"\n"), "copy")
+	if err != nil {
+		t.Fatalf("renamePackage: %v", err)
+	}
+	if string(got) != "// Package doc.\npackage copy\n\nimport \"time\"\n" {
+		t.Fatalf("got %q", got)
+	}
+	if _, err := renamePackage([]byte("// no clause\n"), "copy"); err == nil {
+		t.Fatal("want an error for a file with no package clause")
 	}
 }
 

@@ -1,0 +1,13 @@
+[package]
+name = "woofx3-eventrules"
+version = "0.1.0"
+edition = "2024"
+
+# A crate of its own rather than a module of lib_module, so lib_module and
+# lib_sandbox can both depend on it without depending on each other. Kept to
+# serde and thiserror, with no date/time library or cgo, so it builds for
+# every target the engine ships to.
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"

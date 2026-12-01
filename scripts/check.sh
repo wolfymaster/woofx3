@@ -36,7 +36,10 @@ readonly GO_MODULES=(
   shared/common/golang/eventrules
   shared/common/golang/runtime shared/common/golang/messages shared/common/contracts/gen
 )
-readonly RUST_ROOTS=(barkloader shared/common/rust/cloudevents shared/common/rust/logging shared/common/rust/runtime)
+readonly RUST_ROOTS=(
+  barkloader shared/common/rust/cloudevents shared/common/rust/eventrules shared/common/rust/logging
+  shared/common/rust/runtime
+)
 readonly TS_SERVICES=(api connectors sceneManager)
 # Shared packages with their own type check and tests, as the CI jobs of the
 # services that use them run them.
@@ -125,13 +128,15 @@ select_for_path() {
     contracts/ | scripts/gen-contracts.sh/) return ;;
     # The generator's golden test reads the committed outputs; the shared
     # fixtures are read by the platformgateway and eventrules modules, api,
-    # shared/common/typescript and barkloader; and the reserved-subjects
-    # contract by the Go cloudevents package, api and barkloader.
+    # shared/common/typescript, the eventrules crate and barkloader; and the
+    # reserved-subjects contract by the Go cloudevents package, api and
+    # barkloader.
     shared/common/contracts/*)
       select_target "contracts:shared/common/contracts"
       select_target "go:shared/common/contracts/gen"
       select_target "go:shared/common/golang/platformgateway"
       select_target "go:shared/common/golang/eventrules"
+      select_target "rust:shared/common/rust/eventrules"
       select_target "go:shared/common/golang/cloudevents"
       select_target "ts:shared/common/typescript"
       select_target "ts:api"
@@ -143,6 +148,7 @@ select_for_path() {
       return
       ;;
     shared/common/rust/cloudevents/*) select_target "rust:shared/common/rust/cloudevents" ;;
+    shared/common/rust/eventrules/*) select_target "rust:shared/common/rust/eventrules" ;;
     shared/common/rust/logging/*) select_target "rust:shared/common/rust/logging" ;;
     shared/common/rust/runtime/*) select_target "rust:shared/common/rust/runtime" ;;
   esac
