@@ -161,14 +161,23 @@ function walkPayload(value: unknown, path: string, ancestors: object[]): void {
   }
 }
 
-/**
- * Provenance stamped on every event this builder emits. `occurredAt` is the
- * publish time until the adapter hands over the platform's own event time.
- */
 const PLATFORM = "twitch";
 
+/**
+ * What EventSub's message envelope says about the event: when Twitch sent it
+ * and its `message_id`. Both come from the platform; an event built without one
+ * carries the publish time as `occurredAt` and no `platformEventId`.
+ */
+export interface PlatformStamp {
+  occurredAt: Date;
+  platformEventId: string;
+}
+
 export default class TwitchEvents {
-  constructor(private source: string) {}
+  constructor(
+    private source: string,
+    private stamp?: PlatformStamp
+  ) {}
 
   chatMessage(event: TwitchEvent.ChatMessage, attributes: TwitchEvent.ChatMessageAttributes = {}): EventTuple {
     return this.encodeEvent(TwitchEvent.EventType.ChatMessage, event, attributes);
@@ -302,7 +311,19 @@ export default class TwitchEvents {
   ): EventTuple {
     assertPlainPayload(event);
     const wire = JSON.stringify(
-      Event({ ...attributes, type, source: this.source, platform: PLATFORM, origin: EventOrigin.Platform }, event)
+      Event(
+        {
+          ...attributes,
+          ...(this.stamp === undefined
+            ? {}
+            : { occurredAt: this.stamp.occurredAt, platformEventId: this.stamp.platformEventId }),
+          type,
+          source: this.source,
+          platform: PLATFORM,
+          origin: EventOrigin.Platform,
+        },
+        event
+      )
     );
     const validate = VALIDATORS[type];
     if (!validate(JSON.parse(wire))) {

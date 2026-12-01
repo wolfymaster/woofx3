@@ -1,4 +1,4 @@
-import TwitchEvents from "./Twitch";
+import TwitchEvents, { type PlatformStamp } from "./Twitch";
 import TwitchApiEvents from "./Twitch/commands";
 import ChatCommandEvents from "./Chat/commands";
 import CommandEvents from "./Command";
@@ -16,8 +16,8 @@ export default class EventFactory {
     this.source = opts?.source ?? "unkown";
   }
 
-  Twitch() {
-    return new TwitchEvents(this.source);
+  Twitch(stamp?: PlatformStamp) {
+    return new TwitchEvents(this.source, stamp);
   }
 
   Action() {
