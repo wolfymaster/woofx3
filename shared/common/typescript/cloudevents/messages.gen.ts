@@ -1182,6 +1182,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAdBreakEnd"];
         };
         /** @description An ad break was due to end. */
@@ -1191,6 +1197,17 @@ export interface components {
             startedAt: string;
             endedAt: string;
         };
+        /** @description The CloudEvents `dataschema` attribute, a URI ending `@<version>`; no version means 1. */
+        EventDataSchema: string;
+        /** @description The source's own id for the event, the key for deduplicating a redelivery. */
+        PlatformEventId: string;
+        /** @description Present, as true, only on an event a dashboard or API simulation produced. */
+        EventSimulated: boolean;
+        /**
+         * @description Who produced the event; the CloudEvents extension `origin`.
+         * @enum {string}
+         */
+        EventOrigin: EventOrigin;
         /**
          * @description The streaming platform an event came from.
          * @enum {string}
@@ -1209,6 +1226,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAdBreakBegin"];
         };
         /** @description An ad break started. */
@@ -1231,6 +1254,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAdBreakUpcoming"];
         };
         /** @description An ad break is scheduled soon. */
@@ -1252,6 +1281,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAnnouncement"];
         };
         /** @description An announcement posted in chat. */
@@ -1280,6 +1315,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPayItForward"];
         };
         /** @description A viewer paid forward a gift they received. */
@@ -1310,6 +1351,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPrimePaidUpgrade"];
         };
         /** @description A viewer upgraded a Prime subscription to a paid one. */
@@ -1338,6 +1385,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelGiftPaidUpgrade"];
         };
         /** @description A viewer upgraded a gifted subscription to a paid one. */
@@ -1368,6 +1421,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelResub"];
         };
         /** @description A resubscription. */
@@ -1404,6 +1463,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSharedRaid"];
         };
         /** @description A raid in another participant's channel during a shared chat session. */
@@ -1434,6 +1499,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSharedSubscriptionGift"];
         };
         /** @description A community gift in another participant's channel during a shared chat session. */
@@ -1466,6 +1537,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSharedSubscribe"];
         };
         /** @description A subscription in another participant's channel during a shared chat session. */
@@ -1498,6 +1575,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelWatchStreak"];
         };
         /** @description A viewer shared a watch streak. */
@@ -1527,6 +1610,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelBitsBadgeTier"];
         };
         /** @description A viewer reached a new bits badge tier. */
@@ -1555,6 +1644,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelCharityDonation"];
         };
         /** @description A charity donation. */
@@ -1585,6 +1680,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAnnouncement"];
         };
         /** @description The `channel.payItForward` CloudEvent as the connectors publish it. */
@@ -1600,6 +1701,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPayItForward"];
         };
         /** @description The `channel.unraid` CloudEvent as the connectors publish it. */
@@ -1615,6 +1722,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelUnraid"];
         };
         /** @description A raid was cancelled. */
@@ -1642,6 +1755,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPrimePaidUpgrade"];
         };
         /** @description The `channel.giftPaidUpgrade` CloudEvent as the connectors publish it. */
@@ -1657,6 +1776,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelGiftPaidUpgrade"];
         };
         /** @description The `channel.resub` CloudEvent as the connectors publish it. */
@@ -1672,6 +1797,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelResub"];
         };
         /** @description The `channel.subscriptionGift` CloudEvent as the connectors publish it. */
@@ -1687,6 +1818,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSubscriptionGift"];
         };
         /** @description A community gift of subscriptions. */
@@ -1710,6 +1847,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSubscribe"];
         };
         /** @description A subscription, bought or gifted to one named viewer. */
@@ -1733,6 +1876,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["StreamOffline"];
         };
         /** @description The stream ended. */
@@ -1753,6 +1902,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["StreamOnline"];
         };
         /** @description The stream went live. */
@@ -1774,6 +1929,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPointsRedeem"];
         };
         /** @description A channel-points custom reward redemption. */
@@ -1799,6 +1960,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelRaid"];
         };
         /** @description An incoming raid into the broadcaster's channel. */
@@ -1820,6 +1987,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelHypeTrain"];
         };
         /** @description A hype train started. */
@@ -1857,6 +2030,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelFollow"];
         };
         /** @description A viewer followed the channel. */
@@ -1877,6 +2056,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelCheer"];
         };
         /** @description Bits cheered in the channel. */
@@ -1899,6 +2084,12 @@ export interface components {
             platform?: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             /** @description Correlates the event with whoever asked for it; absent unless a caller waits on the outcome. */
             triggerId?: components["schemas"]["EntityId"];
             /** @description What caused the invocation ("twitch", "dashboard", "workflow"). */
@@ -1945,6 +2136,12 @@ export interface components {
             platform: components["schemas"]["PlatformId"];
             /** @description The stream session the event happened during; absent before the publisher knows one. */
             sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             /** @description Set on a line a workflow said, which the platform handed back. */
             workflowChain?: components["schemas"]["WorkflowChain"];
             data: components["schemas"]["UserMessage"];
@@ -2192,6 +2389,9 @@ export type SchemaStreamStatusObservedEvent = components['schemas']['StreamStatu
 export type SchemaStreamStatusObserved = components['schemas']['StreamStatusObserved'];
 export type SchemaChannelAdBreakEndEvent = components['schemas']['ChannelAdBreakEndEvent'];
 export type SchemaChannelAdBreakEnd = components['schemas']['ChannelAdBreakEnd'];
+export type SchemaEventDataSchema = components['schemas']['EventDataSchema'];
+export type SchemaPlatformEventId = components['schemas']['PlatformEventId'];
+export type SchemaEventSimulated = components['schemas']['EventSimulated'];
 export type SchemaChannelAdBreakBeginEvent = components['schemas']['ChannelAdBreakBeginEvent'];
 export type SchemaChannelAdBreakBegin = components['schemas']['ChannelAdBreakBegin'];
 export type SchemaChannelAdBreakUpcomingEvent = components['schemas']['ChannelAdBreakUpcomingEvent'];
@@ -3473,6 +3673,14 @@ export enum StreamStatusObservedEventType {
 }
 export enum ChannelAdBreakEndEventType {
     channel_ad_break_end = "channel.ad_break.end"
+}
+export enum EventOrigin {
+    platform = "platform",
+    module = "module",
+    engine = "engine",
+    dashboard = "dashboard",
+    workflow = "workflow",
+    schedule = "schedule"
 }
 export enum PlatformId {
     twitch = "twitch"

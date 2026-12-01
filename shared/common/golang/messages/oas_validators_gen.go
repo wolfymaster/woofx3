@@ -242,6 +242,78 @@ func (s *ChatCommandEvent) Validate() error {
 		})
 	}
 	if err := func() error {
+		if value, ok := s.Origin.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "origin",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.OccurredAt.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "occurredAt",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.PlatformEventId.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "platformEventId",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if value, ok := s.Dataschema.Get(); ok {
+			if err := func() error {
+				if err := value.Validate(); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "dataschema",
+			Error: err,
+		})
+	}
+	if err := func() error {
 		if value, ok := s.TriggerId.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
@@ -650,6 +722,26 @@ func (s EntityId) Validate() error {
 	return nil
 }
 
+func (s EventDataSchema) Validate() error {
+	alias := (string)(s)
+	if err := (validate.String{
+		MinLength:     1,
+		MinLengthSet:  true,
+		MaxLength:     400,
+		MaxLengthSet:  true,
+		Email:         false,
+		Hostname:      false,
+		Regex:         nil,
+		MinNumeric:    0,
+		MinNumericSet: false,
+		MaxNumeric:    0,
+		MaxNumericSet: false,
+	}).Validate(string(alias)); err != nil {
+		return errors.Wrap(err, "string")
+	}
+	return nil
+}
+
 func (s EventId) Validate() error {
 	alias := (string)(s)
 	if err := (validate.String{
@@ -668,6 +760,25 @@ func (s EventId) Validate() error {
 		return errors.Wrap(err, "string")
 	}
 	return nil
+}
+
+func (s EventOrigin) Validate() error {
+	switch s {
+	case "platform":
+		return nil
+	case "module":
+		return nil
+	case "engine":
+		return nil
+	case "dashboard":
+		return nil
+	case "workflow":
+		return nil
+	case "schedule":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
 }
 
 func (s EventSource) Validate() error {
@@ -954,6 +1065,26 @@ func (s OutboxSource) Validate() error {
 }
 
 func (s Platform) Validate() error {
+	alias := (string)(s)
+	if err := (validate.String{
+		MinLength:     1,
+		MinLengthSet:  true,
+		MaxLength:     200,
+		MaxLengthSet:  true,
+		Email:         false,
+		Hostname:      false,
+		Regex:         nil,
+		MinNumeric:    0,
+		MinNumericSet: false,
+		MaxNumeric:    0,
+		MaxNumericSet: false,
+	}).Validate(string(alias)); err != nil {
+		return errors.Wrap(err, "string")
+	}
+	return nil
+}
+
+func (s PlatformEventId) Validate() error {
 	alias := (string)(s)
 	if err := (validate.String{
 		MinLength:     1,
