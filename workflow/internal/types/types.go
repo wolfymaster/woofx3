@@ -186,6 +186,10 @@ type Event struct {
 	Type   string    `json:"type"`
 	Source string    `json:"source"`
 	Time   time.Time `json:"time"`
+	// OccurredAt is the CloudEvents extension attribute for when the event
+	// happened at its source; Time is when it was published. Nil on an event
+	// from a publisher that does not stamp it, which reads as Time.
+	OccurredAt *time.Time `json:"occurredAt,omitempty"`
 	// Platform is the CloudEvents extension attribute naming where the
 	// event came from ("twitch", ...). Event types are platform-agnostic,
 	// so this is how a workflow subscribed to `channel.follow` narrows to
