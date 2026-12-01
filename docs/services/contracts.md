@@ -77,12 +77,121 @@ A route must be registered in its repository's document builder as well as in
 the application, or its consumers cannot name it. `bun run openapi` in
 `woofx3-maintenance` regenerates every document and every consumer's types.
 
+## Event rules
+
+Every rule about an event is answered from `shared/common/contracts/event-rules.json`:
+what kind of event it is, whether it counts toward a metric, a session total or a
+stream tally, whether it may alert, is always logged or offered for the log, is
+pushed to a subscriber by default, wakes a sleeping engine, how long it is kept,
+whether it is still fresh, and who may publish or declare it. `scripts/gen-contracts.sh`
+generates typed code from it for each language, and a small hand-written runtime
+beside the generated code does the lookups.
+
+| Language | Package | Generated | Runtime |
+| --- | --- | --- | --- |
+| Go | `github.com/wolfymaster/woofx3/common/eventrules` (`shared/common/golang/eventrules`, its own module, reached through a `replace` directive) | `rules_gen.go` | `runtime.go` |
+| TypeScript | `@woofx3/contracts/eventrules` (`shared/common/contracts/eventrules`) | `rules.gen.ts`, which imports nothing | `index.ts` |
+| Rust | `woofx3-eventrules` (`shared/common/rust/eventrules`, a crate of its own so `lib_module` and `lib_sandbox` can both use it) | `src/rules_gen.rs`, pulled in with `include!` | `src/lib.rs` |
+
+The three expose the same functions, in each language's naming: `Catalog.static()`
+and `Catalog.with(entries)`, `classify(catalog, envelope)`, `kindFromTrigger(catalog,
+trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`, `alertable`,
+`alertDefaultOn`, `alwaysLogged`, `logOffered`, `browserDefault`, `wakesEngine`,
+`proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
+`mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
+`isPattern(subject)` and `proxySubscriptions()`. An unknown event type is never an
+error: `classify` returns facts with no entry and every policy answers false. A
+malformed envelope is an error, and so is a second entry for a type the catalog
+already holds.
+
+### The rules file
+
+- `rulesVersion`, a positive integer raised on every change to the file.
+- `axes`: the closed value sets of a kind entry: `domain`, `kind`, `audience`,
+  `unit`, `origin` and `lifecycle`.
+- `namespaces`: blocks of event names, matched in order. A prefix ending in `.`
+  holds every name it starts, any other prefix exactly that name. Each names the
+  `kind` and `origin` of the events in it, the `publishers` that may publish there
+  (`engine`, `workflow`), and which modules may declare events there
+  (`declaredBy`: `anyModule`, `systemModule` or `noModule`). `ownNamespace` lets a
+  module declare events under `<prefix><module id>.`. `mayPublish` matches a
+  prefix without a trailing dot exactly; `mayDeclare` matches every prefix as a
+  prefix, so a manifest cannot declare a near-twin of a reserved name.
+- `kinds`: one entry per event type, with its axes, the payload paths of its
+  viewer (`actor`, with `anonymousWhen`) and amount, the platform whose stream
+  tallies count it (`tallyPlatform`), and its retention class. Its origin is the
+  origin of its namespace. Platform ids are read from `platform-gateway.json`.
+- `policies`: named predicates over facts, never over event types or platforms.
+  The language is closed: `all`, `any`, `not`, `eq`, `in`, a policy name and a
+  boolean fact (`simulated`, `tallied`). The generator compiles each to a typed
+  function and refuses an unknown field, an axis value no axis has, a cycle, and
+  an unknown operator, so no rule can sniff a prefix.
+- `simulatedSources`, `retentionDefaults` (ISO 8601 durations or `forever`) and
+  `freshness` (a default maximum age and the predicate it applies to).
+- `grandfathered`: the wire names in use before the naming grammar
+  (`<domain-noun>[.<noun>].<past_verb>`, two to four lowercase snake_case
+  segments, no platform id). A new type must follow the grammar. The list can
+  only shrink: the generator holds every name that may ever be on it.
+
+### Conformance vectors
+
+`shared/common/contracts/testdata/event-rules` holds plain JSON cases (`classify.json`,
+`policies.json`, `declare.json`) and a README on how to run them. Each runtime runs
+all of them in one table test, so a case one language fails fails CI.
+
+### Changing the rules
+
+1. Edit `event-rules.json` and raise `rulesVersion` by one.
+2. Run `scripts/gen-contracts.sh` and commit the generated files in their own commit.
+3. Add or update the vectors the change affects, and the `rulesVersion` they name.
+4. `scripts/gen-contracts.sh --check` and the three vector tests run in CI.
+
+Rules data is a versioned contract: engines apply the rules they were built with,
+and a consumer generated from a newer `rulesVersion` than an engine is supported.
+
+### Copies in other repositories
+
+A repository that cannot import the engine's module, such as the marketplace API,
+keeps its own generated copy instead of importing by tag:
+
+```bash
+cd shared/common/contracts/gen
+go run . event-rules-go ../event-rules.json ../../golang/eventrules/runtime.go <package> <output-dir>
+```
+
+The copy is the in-repo package with only its package clause changed. Commit it
+with a copy of the vectors directory taken at the same `rulesVersion`, and run the
+vectors there. To move to a new version, rerun the command from the engine commit
+that has it, copy the vectors again, and run them; the vectors are what catch a
+copy that drifted.
+
+### Example
+
+```go
+facts, err := eventrules.Classify(eventrules.StaticCatalog(), eventrules.Envelope{Type: "channel.cheer", Source: "twitch", Platform: "twitch"})
+if err == nil && eventrules.Metric(facts) { /* count it */ }
+```
+
+```ts
+const result = classify(Catalog.static(), envelope);
+if (result.ok && metric(result.value)) { /* count it */ }
+```
+
+```rust
+let facts = classify(&Catalog::static_catalog(), &envelope)?;
+if metric(&facts) { /* count it */ }
+```
+
+Runnable versions are `ExampleClassify` in the Go package, the crate's doc test and
+the example in `api/tests/event-rules-contract.test.ts`.
+
 ## Where the contracts are
 
 | Contract | Owner | Source | Documented in |
 | --- | --- | --- | --- |
 | Platform gateway | `woofx3` | `shared/common/contracts/platform-gateway.json`, a JSON contract with its own generator that predates these rules | [Platform gateway contract](/services/platform-gateway) |
 | Companion gateway | `woofx3` | `shared/common/contracts/companion-gateway.json`, the same generator | [Companion gateway](/services/companion-gateway) |
+| Event rules (kinds, policies, namespaces) | `woofx3` | `shared/common/contracts/event-rules.json`, the same generator | [Event rules](#event-rules) |
 | Scene manager messages (`engine.scene.command`) | `woofx3` | `shared/contracts/scene/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Barkloader messages (`barkloader.module.field_options`) | `woofx3` | `shared/contracts/barkloader/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Streaming platform events (`user.message`, `channel.*`, `channelpoints.redeem`, `stream.online`, `stream.offline`) and chat command invocations (`chat.command.<slug>`) | `woofx3` | `shared/contracts/stream/openapi.yaml` | [Streaming platform events](/services/cloudevents#streaming-platform-events) |
