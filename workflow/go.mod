@@ -13,6 +13,7 @@ require (
 	github.com/wolfymaster/woofx3/common/cloudevents v0.0.0
 	github.com/wolfymaster/woofx3/common/conditions v0.0.0
 	github.com/wolfymaster/woofx3/common/config v0.0.0
+	github.com/wolfymaster/woofx3/common/eventrules v0.0.0
 	github.com/wolfymaster/woofx3/common/logging v0.0.0
 	github.com/wolfymaster/woofx3/common/messages v0.0.0
 	github.com/wolfymaster/woofx3/common/platformgateway v0.0.0
@@ -79,6 +80,7 @@ replace (
 	github.com/wolfymaster/woofx3/common/cloudevents => ../shared/common/golang/cloudevents
 	github.com/wolfymaster/woofx3/common/conditions => ../shared/common/golang/conditions
 	github.com/wolfymaster/woofx3/common/config => ../shared/common/golang/config
+	github.com/wolfymaster/woofx3/common/eventrules => ../shared/common/golang/eventrules
 	github.com/wolfymaster/woofx3/common/logging => ../shared/common/golang/logging
 	github.com/wolfymaster/woofx3/common/messages => ../shared/common/golang/messages
 	github.com/wolfymaster/woofx3/common/platformgateway => ../shared/common/golang/platformgateway
