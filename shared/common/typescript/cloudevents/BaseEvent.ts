@@ -1,6 +1,36 @@
 import { context, propagation } from "@opentelemetry/api";
 import { getCurrentSessionId } from "./session";
 
+/**
+ * Who produced an event. Wire values of the CloudEvents extension `origin`;
+ * the extension names are camelCase like `sessionId` and `triggerId`, so they
+ * are not the lowercase names the CloudEvents spec recommends.
+ */
+export const EventOrigin = {
+  Platform: "platform",
+  Module: "module",
+  Engine: "engine",
+  Dashboard: "dashboard",
+  Workflow: "workflow",
+  Schedule: "schedule",
+} as const;
+
+export type EventOrigin = (typeof EventOrigin)[keyof typeof EventOrigin];
+
+/** Version a type's `dataschema` names until its payload shape changes. */
+export const INITIAL_SCHEMA_VERSION = 1;
+
+/** The `dataschema` of `type` at `version`: a URI ending `@<version>`, read back by `schemaVersion`. */
+export function dataschemaFor(type: string, version = INITIAL_SCHEMA_VERSION): string {
+  return `urn:woofx3:event:${type}@${version}`;
+}
+
+/** The version a `dataschema` names. An absent or unversioned one is version 1. */
+export function schemaVersion(dataschema: string | undefined): number {
+  const match = dataschema === undefined ? null : /@(\d+)$/.exec(dataschema);
+  return match === null ? INITIAL_SCHEMA_VERSION : Number(match[1]);
+}
+
 export interface BaseEvent<T> {
   specversion: string;
   type: string;
@@ -51,6 +81,32 @@ export interface BaseEvent<T> {
    */
   triggeredBy?: string;
   /**
+   * CloudEvents extension attribute naming who produced this event. Distinct
+   * from `source`, which names the publishing service, and from `platform`,
+   * which names the third party. Defaults to `engine`.
+   */
+  origin?: EventOrigin;
+  /**
+   * CloudEvents extension attribute, present (as `true`) only on an event a
+   * dashboard or API simulation produced. Absent means a real event.
+   */
+  simulated?: boolean;
+  /**
+   * CloudEvents extension attribute: when the event happened at its source.
+   * `time` is publish time. Defaults to `time`, which is correct for events
+   * the engine itself originates. Only a host-side publisher sets it; module
+   * code never does.
+   */
+  occurredAt?: Date;
+  /**
+   * CloudEvents extension attribute carrying the source's own id for the event
+   * (Twitch `message_id`), the key for deduplicating a redelivery. Only a
+   * host-side publisher sets it; module code never does.
+   */
+  platformEventId?: string;
+  /** The standard CloudEvents `dataschema` attribute: a URI ending `@<version>`. */
+  dataschema?: string;
+  /**
    * CloudEvents extension attribute naming the workflow runs that led to this
    * event, oldest first, as comma-separated workflow ids. The workflow engine
    * refuses a run whose chain is too long, which is what stops a workflow
@@ -79,17 +135,21 @@ function activeTraceAttributes(): Pick<BaseEvent<unknown>, "traceparent" | "trac
 }
 
 export default function Event<T>(opts: Partial<BaseEvent<T>>, data: T): BaseEvent<T> {
+  const time = opts.time ?? new Date();
   return {
     specversion: "1.0.0",
     type: "unknown",
     source: "unknown",
+    origin: EventOrigin.Engine,
+    occurredAt: time,
+    dataschema: dataschemaFor(opts.type ?? "unknown"),
     // CloudEvents makes `source` + `id` the uniqueness key, so a fixed default
     // would leave every event from a given source indistinguishable from every
     // other -- no consumer could dedupe, and a module reading `ctx.event.id`
     // would see the same value forever. No factory passes an id, so generating
     // one here is what makes the key usable at all.
     id: crypto.randomUUID(),
-    time: new Date(),
+    time,
     // Before the spread, so an explicit sessionId in opts still wins. Undefined
     // drops out at JSON.stringify, so an unknown session omits the attribute
     // rather than emitting a null.

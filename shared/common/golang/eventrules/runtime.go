@@ -44,11 +44,66 @@ const maxSafeInteger = 1<<53 - 1
 // Envelope is the part of a CloudEvent Classify reads. Platform and Time are
 // empty when the event names none.
 type Envelope struct {
-	Type     string         `json:"type"`
-	Source   string         `json:"source"`
-	Platform string         `json:"platform"`
-	Time     string         `json:"time"`
-	Data     map[string]any `json:"data"`
+	Type     string `json:"type"`
+	Source   string `json:"source"`
+	Platform string `json:"platform"`
+	Time     string `json:"time"`
+	Origin   string `json:"origin"`
+	// Simulated is true only on an event a dashboard or API simulation produced.
+	Simulated bool           `json:"simulated"`
+	Data      map[string]any `json:"data"`
+}
+
+// EnvelopeOrigin is who produced an event: the `origin` envelope extension.
+// It is not Origin, which is who asserts a kind of event in the rules.
+type EnvelopeOrigin string
+
+const (
+	EnvelopeOriginPlatform  EnvelopeOrigin = "platform"
+	EnvelopeOriginModule    EnvelopeOrigin = "module"
+	EnvelopeOriginEngine    EnvelopeOrigin = "engine"
+	EnvelopeOriginDashboard EnvelopeOrigin = "dashboard"
+	EnvelopeOriginWorkflow  EnvelopeOrigin = "workflow"
+	EnvelopeOriginSchedule  EnvelopeOrigin = "schedule"
+)
+
+// Valid reports whether v is one of the EnvelopeOrigin values.
+func (v EnvelopeOrigin) Valid() bool {
+	switch v {
+	case EnvelopeOriginPlatform, EnvelopeOriginModule, EnvelopeOriginEngine,
+		EnvelopeOriginDashboard, EnvelopeOriginWorkflow, EnvelopeOriginSchedule:
+		return true
+	}
+	return false
+}
+
+// Stamp is the provenance a consumer reads off an envelope: who produced the
+// event and whether it was a simulation.
+type Stamp struct {
+	Origin    EnvelopeOrigin
+	Simulated bool
+}
+
+// FromLegacy is the Stamp of env. An envelope that names an origin is read as
+// stamped. One from an engine that does not stamp is inferred: a platform and
+// a source that is not a simulation source is a platform event; a platform
+// with a simulation source is a simulated dashboard event; anything else is
+// the engine's own. Old engines only: it goes once every engine stamps.
+func FromLegacy(env Envelope) (Stamp, error) {
+	if env.Origin != "" {
+		origin := EnvelopeOrigin(env.Origin)
+		if !origin.Valid() {
+			return Stamp{}, fmt.Errorf("%w: origin %q", ErrMalformedEnvelope, env.Origin)
+		}
+		return Stamp{Origin: origin, Simulated: env.Simulated}, nil
+	}
+	if env.Platform == "" {
+		return Stamp{Origin: EnvelopeOriginEngine}, nil
+	}
+	if slices.Contains(simulatedSources(), env.Source) {
+		return Stamp{Origin: EnvelopeOriginDashboard, Simulated: true}, nil
+	}
+	return Stamp{Origin: EnvelopeOriginPlatform}, nil
 }
 
 // Catalog holds the kind entries Classify looks types up in: the static ones

@@ -1,4 +1,4 @@
-import Event from "../BaseEvent";
+import Event, { EventOrigin } from "../BaseEvent";
 import * as TwitchEvent from "./events";
 import {
   validateChannelAdBreakBeginEvent,
@@ -161,7 +161,10 @@ function walkPayload(value: unknown, path: string, ancestors: object[]): void {
   }
 }
 
-/** Provenance stamped on every event this builder emits. */
+/**
+ * Provenance stamped on every event this builder emits. `occurredAt` is the
+ * publish time until the adapter hands over the platform's own event time.
+ */
 const PLATFORM = "twitch";
 
 export default class TwitchEvents {
@@ -298,7 +301,9 @@ export default class TwitchEvents {
     attributes: TwitchEvent.ChatMessageAttributes = {}
   ): EventTuple {
     assertPlainPayload(event);
-    const wire = JSON.stringify(Event({ ...attributes, type, source: this.source, platform: PLATFORM }, event));
+    const wire = JSON.stringify(
+      Event({ ...attributes, type, source: this.source, platform: PLATFORM, origin: EventOrigin.Platform }, event)
+    );
     const validate = VALIDATORS[type];
     if (!validate(JSON.parse(wire))) {
       const problem = validate.errors?.[0];

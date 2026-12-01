@@ -13,6 +13,8 @@ a runtime generated from another version must not run them.
   `proxySubscriptions` is the list `proxySubscriptions()` returns, in order.
 - `declare.json`: `declare` cases give `mayDeclare` verdicts, `publish` cases
   `mayPublish` verdicts, and `patterns` the answers of `isPattern`.
+- `legacy.json`: `cases` give an envelope and the `origin` and `simulated`
+  `fromLegacy` reads or infers for it; `errors` give envelopes it refuses.
 
 ## Running them
 

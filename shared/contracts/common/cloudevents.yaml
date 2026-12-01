@@ -61,3 +61,20 @@ components:
       type: string
       minLength: 1
       maxLength: 1607
+    EventOrigin:
+      description: Who produced the event; the CloudEvents extension `origin`.
+      type: string
+      enum: [platform, module, engine, dashboard, workflow, schedule]
+    EventSimulated:
+      description: Present, as true, only on an event a dashboard or API simulation produced.
+      type: boolean
+    PlatformEventId:
+      description: The source's own id for the event, the key for deduplicating a redelivery.
+      type: string
+      minLength: 1
+      maxLength: 200
+    EventDataSchema:
+      description: The CloudEvents `dataschema` attribute, a URI ending `@<version>`; no version means 1.
+      type: string
+      minLength: 1
+      maxLength: 400

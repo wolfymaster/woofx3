@@ -280,7 +280,13 @@ type ChatCommandEvent struct {
 	Tracestate  OptTracestate       `json:"tracestate"`
 	Platform    OptPlatformId       `json:"platform"`
 	// The stream session the event happened during; absent before the publisher knows one.
-	SessionId OptEntityId `json:"sessionId"`
+	SessionId OptEntityId       `json:"sessionId"`
+	Origin    OptEventOrigin    `json:"origin"`
+	Simulated OptEventSimulated `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
 	// Correlates the event with whoever asked for it; absent unless a caller waits on the outcome.
 	TriggerId OptEntityId `json:"triggerId"`
 	// What caused the invocation ("twitch", "dashboard", "workflow").
@@ -335,6 +341,31 @@ func (s *ChatCommandEvent) GetPlatform() OptPlatformId {
 // GetSessionId returns the value of SessionId.
 func (s *ChatCommandEvent) GetSessionId() OptEntityId {
 	return s.SessionId
+}
+
+// GetOrigin returns the value of Origin.
+func (s *ChatCommandEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *ChatCommandEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *ChatCommandEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *ChatCommandEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *ChatCommandEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTriggerId returns the value of TriggerId.
@@ -405,6 +436,31 @@ func (s *ChatCommandEvent) SetPlatform(val OptPlatformId) {
 // SetSessionId sets the value of SessionId.
 func (s *ChatCommandEvent) SetSessionId(val OptEntityId) {
 	s.SessionId = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *ChatCommandEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *ChatCommandEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *ChatCommandEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *ChatCommandEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *ChatCommandEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTriggerId sets the value of TriggerId.
@@ -849,7 +905,82 @@ func (s *EdgeCause) SetEventId(val string) {
 
 type EntityId string
 
+type EventDataSchema string
+
 type EventId string
+
+// Who produced the event; the CloudEvents extension `origin`.
+// Ref: #/components/schemas/EventOrigin
+type EventOrigin string
+
+const (
+	EventOriginPlatform  EventOrigin = "platform"
+	EventOriginModule    EventOrigin = "module"
+	EventOriginEngine    EventOrigin = "engine"
+	EventOriginDashboard EventOrigin = "dashboard"
+	EventOriginWorkflow  EventOrigin = "workflow"
+	EventOriginSchedule  EventOrigin = "schedule"
+)
+
+// AllValues returns all EventOrigin values.
+func (EventOrigin) AllValues() []EventOrigin {
+	return []EventOrigin{
+		EventOriginPlatform,
+		EventOriginModule,
+		EventOriginEngine,
+		EventOriginDashboard,
+		EventOriginWorkflow,
+		EventOriginSchedule,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s EventOrigin) MarshalText() ([]byte, error) {
+	switch s {
+	case EventOriginPlatform:
+		return []byte(s), nil
+	case EventOriginModule:
+		return []byte(s), nil
+	case EventOriginEngine:
+		return []byte(s), nil
+	case EventOriginDashboard:
+		return []byte(s), nil
+	case EventOriginWorkflow:
+		return []byte(s), nil
+	case EventOriginSchedule:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *EventOrigin) UnmarshalText(data []byte) error {
+	switch EventOrigin(data) {
+	case EventOriginPlatform:
+		*s = EventOriginPlatform
+		return nil
+	case EventOriginModule:
+		*s = EventOriginModule
+		return nil
+	case EventOriginEngine:
+		*s = EventOriginEngine
+		return nil
+	case EventOriginDashboard:
+		*s = EventOriginDashboard
+		return nil
+	case EventOriginWorkflow:
+		*s = EventOriginWorkflow
+		return nil
+	case EventOriginSchedule:
+		*s = EventOriginSchedule
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type EventSimulated bool
 
 type EventSource string
 
@@ -1066,9 +1197,15 @@ type HeartbeatEvent struct {
 	Source      EventSource           `json:"source"`
 	Subject     HeartbeatEventSubject `json:"subject"`
 	Time        EventTime             `json:"time"`
-	Traceparent OptTraceparent        `json:"traceparent"`
-	Tracestate  OptTracestate         `json:"tracestate"`
-	Data        HeartbeatData         `json:"data"`
+	Origin      OptEventOrigin        `json:"origin"`
+	Simulated   OptEventSimulated     `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Data            HeartbeatData      `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -1099,6 +1236,31 @@ func (s *HeartbeatEvent) GetSubject() HeartbeatEventSubject {
 // GetTime returns the value of Time.
 func (s *HeartbeatEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *HeartbeatEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *HeartbeatEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *HeartbeatEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *HeartbeatEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *HeartbeatEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -1144,6 +1306,31 @@ func (s *HeartbeatEvent) SetSubject(val HeartbeatEventSubject) {
 // SetTime sets the value of Time.
 func (s *HeartbeatEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *HeartbeatEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *HeartbeatEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *HeartbeatEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *HeartbeatEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *HeartbeatEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -1456,6 +1643,144 @@ func (o OptEntityId) Or(d EntityId) EntityId {
 	return d
 }
 
+// NewOptEventDataSchema returns new OptEventDataSchema with value set to v.
+func NewOptEventDataSchema(v EventDataSchema) OptEventDataSchema {
+	return OptEventDataSchema{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEventDataSchema is optional EventDataSchema.
+type OptEventDataSchema struct {
+	Value EventDataSchema
+	Set   bool
+}
+
+// IsSet returns true if OptEventDataSchema was set.
+func (o OptEventDataSchema) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEventDataSchema) Reset() {
+	var v EventDataSchema
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEventDataSchema) SetTo(v EventDataSchema) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEventDataSchema) Get() (v EventDataSchema, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEventDataSchema) Or(d EventDataSchema) EventDataSchema {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptEventOrigin returns new OptEventOrigin with value set to v.
+func NewOptEventOrigin(v EventOrigin) OptEventOrigin {
+	return OptEventOrigin{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEventOrigin is optional EventOrigin.
+type OptEventOrigin struct {
+	Value EventOrigin
+	Set   bool
+}
+
+// IsSet returns true if OptEventOrigin was set.
+func (o OptEventOrigin) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEventOrigin) Reset() {
+	var v EventOrigin
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEventOrigin) SetTo(v EventOrigin) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEventOrigin) Get() (v EventOrigin, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEventOrigin) Or(d EventOrigin) EventOrigin {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptEventSimulated returns new OptEventSimulated with value set to v.
+func NewOptEventSimulated(v EventSimulated) OptEventSimulated {
+	return OptEventSimulated{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEventSimulated is optional EventSimulated.
+type OptEventSimulated struct {
+	Value EventSimulated
+	Set   bool
+}
+
+// IsSet returns true if OptEventSimulated was set.
+func (o OptEventSimulated) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEventSimulated) Reset() {
+	var v EventSimulated
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEventSimulated) SetTo(v EventSimulated) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEventSimulated) Get() (v EventSimulated, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEventSimulated) Or(d EventSimulated) EventSimulated {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptEventSpecVersion returns new OptEventSpecVersion with value set to v.
 func NewOptEventSpecVersion(v EventSpecVersion) OptEventSpecVersion {
 	return OptEventSpecVersion{
@@ -1496,6 +1821,52 @@ func (o OptEventSpecVersion) Get() (v EventSpecVersion, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptEventSpecVersion) Or(d EventSpecVersion) EventSpecVersion {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptEventTime returns new OptEventTime with value set to v.
+func NewOptEventTime(v EventTime) OptEventTime {
+	return OptEventTime{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptEventTime is optional EventTime.
+type OptEventTime struct {
+	Value EventTime
+	Set   bool
+}
+
+// IsSet returns true if OptEventTime was set.
+func (o OptEventTime) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptEventTime) Reset() {
+	var v EventTime
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptEventTime) SetTo(v EventTime) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptEventTime) Get() (v EventTime, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptEventTime) Or(d EventTime) EventTime {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -1588,6 +1959,52 @@ func (o OptPlatform) Get() (v Platform, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptPlatform) Or(d Platform) Platform {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptPlatformEventId returns new OptPlatformEventId with value set to v.
+func NewOptPlatformEventId(v PlatformEventId) OptPlatformEventId {
+	return OptPlatformEventId{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptPlatformEventId is optional PlatformEventId.
+type OptPlatformEventId struct {
+	Value PlatformEventId
+	Set   bool
+}
+
+// IsSet returns true if OptPlatformEventId was set.
+func (o OptPlatformEventId) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptPlatformEventId) Reset() {
+	var v PlatformEventId
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptPlatformEventId) SetTo(v PlatformEventId) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptPlatformEventId) Get() (v PlatformEventId, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptPlatformEventId) Or(d PlatformEventId) PlatformEventId {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -2036,6 +2453,8 @@ func (s *OutboxSource) UnmarshalText(data []byte) error {
 
 type Platform string
 
+type PlatformEventId string
+
 // The streaming platform an event came from.
 // Ref: #/components/schemas/PlatformId
 type PlatformId string
@@ -2408,9 +2827,15 @@ type SceneCommandRequest struct {
 	Type        SceneCommandRequestType `json:"type"`
 	Source      EventSource             `json:"source"`
 	Time        EventTime               `json:"time"`
-	Traceparent OptTraceparent          `json:"traceparent"`
-	Tracestate  OptTracestate           `json:"tracestate"`
-	Data        SceneCommand            `json:"data"`
+	Origin      OptEventOrigin          `json:"origin"`
+	Simulated   OptEventSimulated       `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Data            SceneCommand       `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -2436,6 +2861,31 @@ func (s *SceneCommandRequest) GetSource() EventSource {
 // GetTime returns the value of Time.
 func (s *SceneCommandRequest) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *SceneCommandRequest) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *SceneCommandRequest) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *SceneCommandRequest) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *SceneCommandRequest) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *SceneCommandRequest) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -2476,6 +2926,31 @@ func (s *SceneCommandRequest) SetSource(val EventSource) {
 // SetTime sets the value of Time.
 func (s *SceneCommandRequest) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *SceneCommandRequest) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *SceneCommandRequest) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *SceneCommandRequest) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *SceneCommandRequest) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *SceneCommandRequest) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -3711,19 +4186,25 @@ type WorkflowCommandExecuteAccepted struct{}
 // CloudEvent asking the engine to run a chat command's workflow for one invocation.
 // Ref: #/components/schemas/WorkflowCommandExecuteRequest
 type WorkflowCommandExecuteRequest struct {
-	Specversion   EventSpecVersion                  `json:"specversion"`
-	ID            EventId                           `json:"id"`
-	Type          WorkflowCommandExecuteRequestType `json:"type"`
-	Source        EventSource                       `json:"source"`
-	Time          EventTime                         `json:"time"`
-	Traceparent   OptTraceparent                    `json:"traceparent"`
-	Tracestate    OptTracestate                     `json:"tracestate"`
-	Platform      OptPlatform                       `json:"platform"`
-	SessionId     OptSessionId                      `json:"sessionId"`
-	TriggerId     OptTriggerId                      `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy                    `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain                  `json:"workflowChain"`
-	Data          WorkflowCommandExecute            `json:"data"`
+	Specversion EventSpecVersion                  `json:"specversion"`
+	ID          EventId                           `json:"id"`
+	Type        WorkflowCommandExecuteRequestType `json:"type"`
+	Source      EventSource                       `json:"source"`
+	Time        EventTime                         `json:"time"`
+	Origin      OptEventOrigin                    `json:"origin"`
+	Simulated   OptEventSimulated                 `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime           `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId     `json:"platformEventId"`
+	Dataschema      OptEventDataSchema     `json:"dataschema"`
+	Traceparent     OptTraceparent         `json:"traceparent"`
+	Tracestate      OptTracestate          `json:"tracestate"`
+	Platform        OptPlatform            `json:"platform"`
+	SessionId       OptSessionId           `json:"sessionId"`
+	TriggerId       OptTriggerId           `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy         `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain       `json:"workflowChain"`
+	Data            WorkflowCommandExecute `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -3749,6 +4230,31 @@ func (s *WorkflowCommandExecuteRequest) GetSource() EventSource {
 // GetTime returns the value of Time.
 func (s *WorkflowCommandExecuteRequest) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowCommandExecuteRequest) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowCommandExecuteRequest) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowCommandExecuteRequest) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowCommandExecuteRequest) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowCommandExecuteRequest) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -3814,6 +4320,31 @@ func (s *WorkflowCommandExecuteRequest) SetSource(val EventSource) {
 // SetTime sets the value of Time.
 func (s *WorkflowCommandExecuteRequest) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowCommandExecuteRequest) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowCommandExecuteRequest) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowCommandExecuteRequest) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowCommandExecuteRequest) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowCommandExecuteRequest) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -4085,19 +4616,25 @@ func (s *WorkflowExecuteReplyOutcome) UnmarshalText(data []byte) error {
 // CloudEvent asking the engine to run one workflow.
 // Ref: #/components/schemas/WorkflowExecuteRequest
 type WorkflowExecuteRequest struct {
-	Specversion   EventSpecVersion           `json:"specversion"`
-	ID            EventId                    `json:"id"`
-	Type          WorkflowExecuteRequestType `json:"type"`
-	Source        EventSource                `json:"source"`
-	Time          EventTime                  `json:"time"`
-	Traceparent   OptTraceparent             `json:"traceparent"`
-	Tracestate    OptTracestate              `json:"tracestate"`
-	Platform      OptPlatform                `json:"platform"`
-	SessionId     OptSessionId               `json:"sessionId"`
-	TriggerId     OptTriggerId               `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy             `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain           `json:"workflowChain"`
-	Data          WorkflowExecute            `json:"data"`
+	Specversion EventSpecVersion           `json:"specversion"`
+	ID          EventId                    `json:"id"`
+	Type        WorkflowExecuteRequestType `json:"type"`
+	Source      EventSource                `json:"source"`
+	Time        EventTime                  `json:"time"`
+	Origin      OptEventOrigin             `json:"origin"`
+	Simulated   OptEventSimulated          `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Platform        OptPlatform        `json:"platform"`
+	SessionId       OptSessionId       `json:"sessionId"`
+	TriggerId       OptTriggerId       `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy     `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain   `json:"workflowChain"`
+	Data            WorkflowExecute    `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -4123,6 +4660,31 @@ func (s *WorkflowExecuteRequest) GetSource() EventSource {
 // GetTime returns the value of Time.
 func (s *WorkflowExecuteRequest) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowExecuteRequest) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowExecuteRequest) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowExecuteRequest) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowExecuteRequest) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowExecuteRequest) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -4188,6 +4750,31 @@ func (s *WorkflowExecuteRequest) SetSource(val EventSource) {
 // SetTime sets the value of Time.
 func (s *WorkflowExecuteRequest) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowExecuteRequest) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowExecuteRequest) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowExecuteRequest) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowExecuteRequest) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowExecuteRequest) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -4319,13 +4906,19 @@ type WorkflowHealthChangedAccepted struct{}
 // CloudEvent carrying one workflow's new health.
 // Ref: #/components/schemas/WorkflowHealthChangedEvent
 type WorkflowHealthChangedEvent struct {
-	ID          EventId                          `json:"id"`
-	Type        WorkflowHealthChangedEventType   `json:"type"`
-	Source      WorkflowHealthChangedEventSource `json:"source"`
-	Time        EventTime                        `json:"time"`
-	Traceparent OptTraceparent                   `json:"traceparent"`
-	Tracestate  OptTracestate                    `json:"tracestate"`
-	Data        WorkflowHealth                   `json:"data"`
+	ID        EventId                          `json:"id"`
+	Type      WorkflowHealthChangedEventType   `json:"type"`
+	Source    WorkflowHealthChangedEventSource `json:"source"`
+	Time      EventTime                        `json:"time"`
+	Origin    OptEventOrigin                   `json:"origin"`
+	Simulated OptEventSimulated                `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Data            WorkflowHealth     `json:"data"`
 }
 
 // GetID returns the value of ID.
@@ -4346,6 +4939,31 @@ func (s *WorkflowHealthChangedEvent) GetSource() WorkflowHealthChangedEventSourc
 // GetTime returns the value of Time.
 func (s *WorkflowHealthChangedEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowHealthChangedEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowHealthChangedEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowHealthChangedEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowHealthChangedEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowHealthChangedEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -4381,6 +4999,31 @@ func (s *WorkflowHealthChangedEvent) SetSource(val WorkflowHealthChangedEventSou
 // SetTime sets the value of Time.
 func (s *WorkflowHealthChangedEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowHealthChangedEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowHealthChangedEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowHealthChangedEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowHealthChangedEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowHealthChangedEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -4537,13 +5180,19 @@ type WorkflowHealthSnapshotAccepted struct{}
 // CloudEvent carrying every workflow in error.
 // Ref: #/components/schemas/WorkflowHealthSnapshotEvent
 type WorkflowHealthSnapshotEvent struct {
-	ID          EventId                           `json:"id"`
-	Type        WorkflowHealthSnapshotEventType   `json:"type"`
-	Source      WorkflowHealthSnapshotEventSource `json:"source"`
-	Time        EventTime                         `json:"time"`
-	Traceparent OptTraceparent                    `json:"traceparent"`
-	Tracestate  OptTracestate                     `json:"tracestate"`
-	Data        WorkflowHealthSnapshot            `json:"data"`
+	ID        EventId                           `json:"id"`
+	Type      WorkflowHealthSnapshotEventType   `json:"type"`
+	Source    WorkflowHealthSnapshotEventSource `json:"source"`
+	Time      EventTime                         `json:"time"`
+	Origin    OptEventOrigin                    `json:"origin"`
+	Simulated OptEventSimulated                 `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime           `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId     `json:"platformEventId"`
+	Dataschema      OptEventDataSchema     `json:"dataschema"`
+	Traceparent     OptTraceparent         `json:"traceparent"`
+	Tracestate      OptTracestate          `json:"tracestate"`
+	Data            WorkflowHealthSnapshot `json:"data"`
 }
 
 // GetID returns the value of ID.
@@ -4564,6 +5213,31 @@ func (s *WorkflowHealthSnapshotEvent) GetSource() WorkflowHealthSnapshotEventSou
 // GetTime returns the value of Time.
 func (s *WorkflowHealthSnapshotEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowHealthSnapshotEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowHealthSnapshotEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowHealthSnapshotEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowHealthSnapshotEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowHealthSnapshotEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -4599,6 +5273,31 @@ func (s *WorkflowHealthSnapshotEvent) SetSource(val WorkflowHealthSnapshotEventS
 // SetTime sets the value of Time.
 func (s *WorkflowHealthSnapshotEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowHealthSnapshotEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowHealthSnapshotEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowHealthSnapshotEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowHealthSnapshotEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowHealthSnapshotEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -4792,19 +5491,25 @@ type WorkflowReplayAccepted struct{}
 // CloudEvent asking the engine to run a recorded run again.
 // Ref: #/components/schemas/WorkflowReplayRequest
 type WorkflowReplayRequest struct {
-	Specversion   EventSpecVersion          `json:"specversion"`
-	ID            EventId                   `json:"id"`
-	Type          WorkflowReplayRequestType `json:"type"`
-	Source        EventSource               `json:"source"`
-	Time          EventTime                 `json:"time"`
-	Traceparent   OptTraceparent            `json:"traceparent"`
-	Tracestate    OptTracestate             `json:"tracestate"`
-	Platform      OptPlatform               `json:"platform"`
-	SessionId     OptSessionId              `json:"sessionId"`
-	TriggerId     OptTriggerId              `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy            `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain          `json:"workflowChain"`
-	Data          WorkflowReplay            `json:"data"`
+	Specversion EventSpecVersion          `json:"specversion"`
+	ID          EventId                   `json:"id"`
+	Type        WorkflowReplayRequestType `json:"type"`
+	Source      EventSource               `json:"source"`
+	Time        EventTime                 `json:"time"`
+	Origin      OptEventOrigin            `json:"origin"`
+	Simulated   OptEventSimulated         `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Platform        OptPlatform        `json:"platform"`
+	SessionId       OptSessionId       `json:"sessionId"`
+	TriggerId       OptTriggerId       `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy     `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain   `json:"workflowChain"`
+	Data            WorkflowReplay     `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -4830,6 +5535,31 @@ func (s *WorkflowReplayRequest) GetSource() EventSource {
 // GetTime returns the value of Time.
 func (s *WorkflowReplayRequest) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowReplayRequest) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowReplayRequest) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowReplayRequest) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowReplayRequest) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowReplayRequest) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -4895,6 +5625,31 @@ func (s *WorkflowReplayRequest) SetSource(val EventSource) {
 // SetTime sets the value of Time.
 func (s *WorkflowReplayRequest) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowReplayRequest) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowReplayRequest) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowReplayRequest) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowReplayRequest) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowReplayRequest) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -4977,17 +5732,23 @@ type WorkflowRunCancelledAccepted struct{}
 // CloudEvent announcing a run was stopped by a cancel request.
 // Ref: #/components/schemas/WorkflowRunCancelledEvent
 type WorkflowRunCancelledEvent struct {
-	ID            EventId                         `json:"id"`
-	Type          WorkflowRunCancelledEventType   `json:"type"`
-	Source        WorkflowRunCancelledEventSource `json:"source"`
-	Time          EventTime                       `json:"time"`
-	Traceparent   OptTraceparent                  `json:"traceparent"`
-	Tracestate    OptTracestate                   `json:"tracestate"`
-	Platform      OptPlatform                     `json:"platform"`
-	SessionId     OptSessionId                    `json:"sessionId"`
-	TriggerId     OptTriggerId                    `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy                  `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain                `json:"workflowChain"`
+	ID        EventId                         `json:"id"`
+	Type      WorkflowRunCancelledEventType   `json:"type"`
+	Source    WorkflowRunCancelledEventSource `json:"source"`
+	Time      EventTime                       `json:"time"`
+	Origin    OptEventOrigin                  `json:"origin"`
+	Simulated OptEventSimulated               `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Platform        OptPlatform        `json:"platform"`
+	SessionId       OptSessionId       `json:"sessionId"`
+	TriggerId       OptTriggerId       `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy     `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain   `json:"workflowChain"`
 	// Present, and true, only for an event a dry run caused.
 	DryRun OptBool           `json:"dryRun"`
 	Data   WorkflowRunChange `json:"data"`
@@ -5011,6 +5772,31 @@ func (s *WorkflowRunCancelledEvent) GetSource() WorkflowRunCancelledEventSource 
 // GetTime returns the value of Time.
 func (s *WorkflowRunCancelledEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowRunCancelledEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowRunCancelledEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowRunCancelledEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowRunCancelledEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowRunCancelledEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -5076,6 +5862,31 @@ func (s *WorkflowRunCancelledEvent) SetSource(val WorkflowRunCancelledEventSourc
 // SetTime sets the value of Time.
 func (s *WorkflowRunCancelledEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowRunCancelledEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowRunCancelledEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowRunCancelledEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowRunCancelledEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowRunCancelledEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -5235,17 +6046,23 @@ type WorkflowRunCompletedAccepted struct{}
 // CloudEvent announcing a run finished.
 // Ref: #/components/schemas/WorkflowRunCompletedEvent
 type WorkflowRunCompletedEvent struct {
-	ID            EventId                         `json:"id"`
-	Type          WorkflowRunCompletedEventType   `json:"type"`
-	Source        WorkflowRunCompletedEventSource `json:"source"`
-	Time          EventTime                       `json:"time"`
-	Traceparent   OptTraceparent                  `json:"traceparent"`
-	Tracestate    OptTracestate                   `json:"tracestate"`
-	Platform      OptPlatform                     `json:"platform"`
-	SessionId     OptSessionId                    `json:"sessionId"`
-	TriggerId     OptTriggerId                    `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy                  `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain                `json:"workflowChain"`
+	ID        EventId                         `json:"id"`
+	Type      WorkflowRunCompletedEventType   `json:"type"`
+	Source    WorkflowRunCompletedEventSource `json:"source"`
+	Time      EventTime                       `json:"time"`
+	Origin    OptEventOrigin                  `json:"origin"`
+	Simulated OptEventSimulated               `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Platform        OptPlatform        `json:"platform"`
+	SessionId       OptSessionId       `json:"sessionId"`
+	TriggerId       OptTriggerId       `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy     `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain   `json:"workflowChain"`
 	// Present, and true, only for an event a dry run caused.
 	DryRun OptBool           `json:"dryRun"`
 	Data   WorkflowRunChange `json:"data"`
@@ -5269,6 +6086,31 @@ func (s *WorkflowRunCompletedEvent) GetSource() WorkflowRunCompletedEventSource 
 // GetTime returns the value of Time.
 func (s *WorkflowRunCompletedEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowRunCompletedEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowRunCompletedEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowRunCompletedEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowRunCompletedEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowRunCompletedEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -5334,6 +6176,31 @@ func (s *WorkflowRunCompletedEvent) SetSource(val WorkflowRunCompletedEventSourc
 // SetTime sets the value of Time.
 func (s *WorkflowRunCompletedEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowRunCompletedEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowRunCompletedEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowRunCompletedEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowRunCompletedEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowRunCompletedEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -5455,17 +6322,23 @@ type WorkflowRunFailedAccepted struct{}
 // CloudEvent announcing a run failed.
 // Ref: #/components/schemas/WorkflowRunFailedEvent
 type WorkflowRunFailedEvent struct {
-	ID            EventId                      `json:"id"`
-	Type          WorkflowRunFailedEventType   `json:"type"`
-	Source        WorkflowRunFailedEventSource `json:"source"`
-	Time          EventTime                    `json:"time"`
-	Traceparent   OptTraceparent               `json:"traceparent"`
-	Tracestate    OptTracestate                `json:"tracestate"`
-	Platform      OptPlatform                  `json:"platform"`
-	SessionId     OptSessionId                 `json:"sessionId"`
-	TriggerId     OptTriggerId                 `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy               `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain             `json:"workflowChain"`
+	ID        EventId                      `json:"id"`
+	Type      WorkflowRunFailedEventType   `json:"type"`
+	Source    WorkflowRunFailedEventSource `json:"source"`
+	Time      EventTime                    `json:"time"`
+	Origin    OptEventOrigin               `json:"origin"`
+	Simulated OptEventSimulated            `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Platform        OptPlatform        `json:"platform"`
+	SessionId       OptSessionId       `json:"sessionId"`
+	TriggerId       OptTriggerId       `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy     `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain   `json:"workflowChain"`
 	// Present, and true, only for an event a dry run caused.
 	DryRun OptBool           `json:"dryRun"`
 	Data   WorkflowRunChange `json:"data"`
@@ -5489,6 +6362,31 @@ func (s *WorkflowRunFailedEvent) GetSource() WorkflowRunFailedEventSource {
 // GetTime returns the value of Time.
 func (s *WorkflowRunFailedEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowRunFailedEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowRunFailedEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowRunFailedEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowRunFailedEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowRunFailedEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -5554,6 +6452,31 @@ func (s *WorkflowRunFailedEvent) SetSource(val WorkflowRunFailedEventSource) {
 // SetTime sets the value of Time.
 func (s *WorkflowRunFailedEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowRunFailedEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowRunFailedEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowRunFailedEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowRunFailedEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowRunFailedEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.
@@ -5675,17 +6598,23 @@ type WorkflowRunStartedAccepted struct{}
 // CloudEvent announcing a run began.
 // Ref: #/components/schemas/WorkflowRunStartedEvent
 type WorkflowRunStartedEvent struct {
-	ID            EventId                       `json:"id"`
-	Type          WorkflowRunStartedEventType   `json:"type"`
-	Source        WorkflowRunStartedEventSource `json:"source"`
-	Time          EventTime                     `json:"time"`
-	Traceparent   OptTraceparent                `json:"traceparent"`
-	Tracestate    OptTracestate                 `json:"tracestate"`
-	Platform      OptPlatform                   `json:"platform"`
-	SessionId     OptSessionId                  `json:"sessionId"`
-	TriggerId     OptTriggerId                  `json:"triggerId"`
-	TriggeredBy   OptTriggeredBy                `json:"triggeredBy"`
-	WorkflowChain OptWorkflowChain              `json:"workflowChain"`
+	ID        EventId                       `json:"id"`
+	Type      WorkflowRunStartedEventType   `json:"type"`
+	Source    WorkflowRunStartedEventSource `json:"source"`
+	Time      EventTime                     `json:"time"`
+	Origin    OptEventOrigin                `json:"origin"`
+	Simulated OptEventSimulated             `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Traceparent     OptTraceparent     `json:"traceparent"`
+	Tracestate      OptTracestate      `json:"tracestate"`
+	Platform        OptPlatform        `json:"platform"`
+	SessionId       OptSessionId       `json:"sessionId"`
+	TriggerId       OptTriggerId       `json:"triggerId"`
+	TriggeredBy     OptTriggeredBy     `json:"triggeredBy"`
+	WorkflowChain   OptWorkflowChain   `json:"workflowChain"`
 	// Present, and true, only for an event a dry run caused.
 	DryRun OptBool           `json:"dryRun"`
 	Data   WorkflowRunChange `json:"data"`
@@ -5709,6 +6638,31 @@ func (s *WorkflowRunStartedEvent) GetSource() WorkflowRunStartedEventSource {
 // GetTime returns the value of Time.
 func (s *WorkflowRunStartedEvent) GetTime() EventTime {
 	return s.Time
+}
+
+// GetOrigin returns the value of Origin.
+func (s *WorkflowRunStartedEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowRunStartedEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *WorkflowRunStartedEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *WorkflowRunStartedEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *WorkflowRunStartedEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetTraceparent returns the value of Traceparent.
@@ -5774,6 +6728,31 @@ func (s *WorkflowRunStartedEvent) SetSource(val WorkflowRunStartedEventSource) {
 // SetTime sets the value of Time.
 func (s *WorkflowRunStartedEvent) SetTime(val EventTime) {
 	s.Time = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *WorkflowRunStartedEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowRunStartedEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *WorkflowRunStartedEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *WorkflowRunStartedEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *WorkflowRunStartedEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetTraceparent sets the value of Traceparent.

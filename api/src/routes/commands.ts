@@ -9,6 +9,7 @@ import type {
 import { EngineEventType } from "@woofx3/api/webhooks";
 import { type TaskDefinition, TRIGGER_TYPE_COMMAND } from "@woofx3/api/workflow-definition";
 import ActionEvents from "@woofx3/common/cloudevents/Action";
+import { EventOrigin } from "@woofx3/common/cloudevents/BaseEvent";
 import ChatCommandEvents from "@woofx3/common/cloudevents/Chat/commands";
 import CommandEvents from "@woofx3/common/cloudevents/Command";
 import { commandNameToSubjectSegment } from "@woofx3/common/cloudevents/slug";
@@ -225,7 +226,7 @@ export const commandsRoutes = routeModule({
         chatter: username,
         platform: "twitch",
       },
-      { platform: "twitch", triggeredBy: "dashboard" }
+      { platform: "twitch", triggeredBy: "dashboard", origin: EventOrigin.Dashboard, simulated: true }
     );
 
     const actions = cmd.workflowId ? [] : parseActions(cmd.actionsJson);

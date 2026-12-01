@@ -52,6 +52,32 @@ publisher's trace; an explicit `traceparent` in the options wins. They are
 absent when the publisher has no active span. Trace context is engine-owned:
 module code never reads or sets these attributes.
 
+### Envelope extensions
+
+Five attributes say who produced an event and when it happened. Their names are
+camelCase like `sessionId` and `triggerId`, which deviates from the CloudEvents
+rule that extension names are lowercase; `dataschema` is the standard attribute.
+
+| Attribute | Value | Stamped by |
+|---|---|---|
+| `origin` | `platform`, `module`, `engine`, `dashboard`, `workflow` or `schedule` | Every publisher. `Event()` and the Rust `BaseEvent::new` default to `engine`; the Twitch builder sets `platform`, a module function's events `module`, a dashboard simulation `dashboard`. |
+| `simulated` | `true` | The api routes that simulate an event (`simulateTwitchEvent`, `executeCommand`). Absent on every real event, including the api's own such as `session.started`. |
+| `occurredAt` | RFC 3339 time | When the event happened at its source; `time` is publish time. Defaults to `time`. A webhook a module handles gets the api's receive time. |
+| `platformEventId` | string | The source's own id for the event, the key for deduplicating a redelivery. Only a host-side publisher sets it. |
+| `dataschema` | URI ending `@<n>` | Every publisher: `urn:woofx3:event:<type>@1`. `schemaVersion` reads the number back; a missing one is version 1. |
+
+Module code never stamps `occurredAt` or `platformEventId`: the engine stamps
+them after the module returns, and an event a webhook handler returns with an
+envelope field of its own is refused whole.
+
+An envelope from an engine that predates these attributes is read with
+`fromLegacy` (event rules library): no `origin` and a `platform` with a source
+that is not a simulation source is `platform`; a `platform` with a simulation
+source is `dashboard` and simulated; anything else is `engine`. It goes once
+every engine reports the `events.envelope` capability.
+
+Events the db outbox publisher writes (`db.*`) carry none of these attributes; a consumer reads them through `fromLegacy`.
+
 ## EventFactory
 
 `EventFactory` is the entry point for creating events. Instantiate it once per service, passing the service's identifier as `source`.
