@@ -3,7 +3,6 @@ import TwitchApiEvents from "./Twitch/commands";
 import ChatCommandEvents from "./Chat/commands";
 import CommandEvents from "./Command";
 import ActionEvents from "./Action";
-import AlertEvents from "./Alert";
 import ObsEvents from "./Obs";
 
 export interface EventFactoryOpts {
@@ -35,10 +34,6 @@ export default class EventFactory {
 
   Command() {
     return new CommandEvents(this.source);
-  }
-
-  Alert() {
-    return new AlertEvents(this.source);
   }
 
   Obs() {
