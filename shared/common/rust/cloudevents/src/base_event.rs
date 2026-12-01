@@ -10,6 +10,21 @@ use crate::time::now_iso8601;
 /// regardless of which language produced it.
 pub const SPEC_VERSION: &str = "1.0.0";
 
+/// Who produced an event: the wire values of the `origin` extension attribute.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum EventOrigin {
+    Platform,
+    Module,
+    Engine,
+    Dashboard,
+    Workflow,
+    Schedule,
+}
+
+/// Version a type's `dataschema` names until its payload shape changes.
+const INITIAL_SCHEMA_VERSION: u32 = 1;
+
 /// A CloudEvents envelope. Field names and casing are the wire contract;
 /// `type` and `sessionId` are renamed because the first is a Rust keyword and
 /// the second is camelCase on the wire.
@@ -21,6 +36,18 @@ pub struct BaseEvent<T> {
     pub source: String,
     pub id: String,
     pub time: String,
+    /// Extension attribute naming who produced the event. Distinct from
+    /// `source`, which names the publishing service.
+    pub origin: EventOrigin,
+    /// Extension attribute: when the event happened at its source, as opposed
+    /// to `time`, when it was published. Follows `time`, so a host-side
+    /// publisher relaying a module's event stamps its own receive time and
+    /// module code can never supply one.
+    #[serde(rename = "occurredAt")]
+    pub occurred_at: String,
+    /// The standard CloudEvents `dataschema` attribute: a URI ending
+    /// `@<version>`.
+    pub dataschema: String,
     /// Extension attribute naming the platform an event came from ("twitch",
     /// ...). Provenance, not payload: `event_type` says what happened,
     /// `platform` says where.
@@ -50,16 +77,22 @@ pub struct BaseEvent<T> {
 }
 
 impl<T> BaseEvent<T> {
-    /// Build an envelope, defaulting `specversion`, `id`, `time` and the
-    /// session. Publishers call this instead of writing a `json!` literal so
+    /// Build an envelope, defaulting `specversion`, `id`, `time`, the origin
+    /// (`engine`), `occurredAt` (the same instant as `time`), `dataschema` and
+    /// the session. Publishers call this instead of writing a `json!` literal so
     /// every event carries the same attributes.
     pub fn new(event_type: impl Into<String>, source: impl Into<String>, data: T) -> Self {
+        let event_type = event_type.into();
+        let time = now_iso8601();
         Self {
             specversion: SPEC_VERSION.to_string(),
-            event_type: event_type.into(),
+            dataschema: format!("urn:woofx3:event:{event_type}@{INITIAL_SCHEMA_VERSION}"),
+            event_type,
             source: source.into(),
             id: Uuid::new_v4().to_string(),
-            time: now_iso8601(),
+            origin: EventOrigin::Engine,
+            occurred_at: time.clone(),
+            time,
             platform: None,
             session_id: session::current_session_id(),
             workflow_chain: None,
@@ -72,10 +105,18 @@ impl<T> BaseEvent<T> {
         self
     }
 
-    /// Override the generated timestamp. For events that also carry an
-    /// occurrence time inside `data`, so the two cannot disagree.
+    pub fn with_origin(mut self, origin: EventOrigin) -> Self {
+        self.origin = origin;
+        self
+    }
+
+    /// Override the generated timestamp, and `occurredAt` with it. For events
+    /// that also carry an occurrence time inside `data`, so the two cannot
+    /// disagree.
     pub fn with_time(mut self, time: impl Into<String>) -> Self {
-        self.time = time.into();
+        let time = time.into();
+        self.occurred_at = time.clone();
+        self.time = time;
         self
     }
 
@@ -178,6 +219,44 @@ mod tests {
         let _guard = TEST_GUARD.lock().unwrap_or_else(|p| p.into_inner());
 
         assert_ne!(sample(json!({})).id, sample(json!({})).id);
+    }
+
+    #[test]
+    fn test_new_stamps_the_engine_envelope_extensions() {
+        let _guard = TEST_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+
+        let encoded = sample(json!({})).to_value().unwrap();
+
+        assert_eq!(encoded["origin"], "engine");
+        assert_eq!(encoded["occurredAt"], encoded["time"]);
+        assert_eq!(
+            encoded["dataschema"],
+            "urn:woofx3:event:module.storage.changed@1"
+        );
+    }
+
+    #[test]
+    fn test_with_origin_marks_a_module_event() {
+        let _guard = TEST_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+
+        let encoded = sample(json!({}))
+            .with_origin(EventOrigin::Module)
+            .to_value()
+            .unwrap();
+
+        assert_eq!(encoded["origin"], "module");
+    }
+
+    #[test]
+    fn test_with_time_moves_occurred_at_with_it() {
+        let _guard = TEST_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+
+        let encoded = sample(json!({}))
+            .with_time("2026-01-01T00:00:00.000Z")
+            .to_value()
+            .unwrap();
+
+        assert_eq!(encoded["occurredAt"], "2026-01-01T00:00:00.000Z");
     }
 
     #[test]

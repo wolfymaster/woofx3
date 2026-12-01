@@ -14,7 +14,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
 use tracing::{debug, error, warn};
-use woofx3_cloudevents::{BaseEvent, now_iso8601};
+use woofx3_cloudevents::{BaseEvent, EventOrigin, now_iso8601};
 
 #[derive(Clone)]
 pub struct SandboxFactory {
@@ -295,6 +295,7 @@ impl Sandbox {
         let source = format!("module/{module_id}");
         for event in events {
             let envelope = BaseEvent::new(&event.event_type, &source, event.data)
+                .with_origin(EventOrigin::Module)
                 .with_time(now_iso8601())
                 .with_workflow_chain(workflow_chain.clone())
                 .to_value();

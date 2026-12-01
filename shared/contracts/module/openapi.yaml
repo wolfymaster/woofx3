@@ -45,6 +45,17 @@ components:
           enum: [barkloader, api]
         time:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         traceparent:
           $ref: "../common/cloudevents.yaml#/components/schemas/Traceparent"
         tracestate:
