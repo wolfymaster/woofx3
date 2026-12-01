@@ -1,4 +1,6 @@
+import { parseMaxEventAge } from "@woofx3/common/max-event-age";
 import type { Logger } from "@woofx3/common/runtime";
+import { Catalog, classify, isFresh } from "@woofx3/contracts/eventrules";
 import { alertStepTarget } from "@woofx3/scene/model";
 import type { AlertDelivery } from "../../contract/alert-delivery";
 import { ALERT_EVENT_TYPE, alertWidgetsNamed, hasVisibleWidget, parseAlertLayout } from "../scene/alert-layout";
@@ -9,6 +11,8 @@ import { StageTimings } from "../stage-timings";
 import type { AlertMetrics, AlertOutcome, DispatchStage } from "./alert-metrics";
 import type { DeliveryStore, PresentDelivery } from "./delivery-store";
 
+const MS_PER_SECOND = 1000;
+
 /** The `ui.notify.alert` envelope the workflow engine publishes and records. */
 export interface AlertEnvelope {
   id?: unknown;
@@ -18,7 +22,20 @@ export interface AlertEnvelope {
    */
   rowId?: unknown;
   parameters?: unknown;
-  event?: { type?: unknown; source?: unknown; time?: unknown; data?: unknown };
+  event?: {
+    type?: unknown;
+    source?: unknown;
+    platform?: unknown;
+    time?: unknown;
+    /** When the event happened at its source; `time` when absent. */
+    occurredAt?: unknown;
+    data?: unknown;
+  };
+  /**
+   * The triggering workflow's `maxEventAge` override: an ISO 8601 duration or
+   * `never`. Absent means the rules' default window.
+   */
+  maxEventAge?: unknown;
 }
 
 /**
@@ -102,6 +119,13 @@ export interface AlertDispatchDeps {
   metrics: AlertMetrics;
   /** Milliseconds on a monotonic clock, for the dispatch's stage timings; `performance.now` when absent. */
   now?: () => number;
+  /** Epoch milliseconds, for judging an alert's age; `Date.now` when absent. Not the monotonic `now`. */
+  wallClock?: () => number;
+}
+
+/** How a dispatch was asked for: a replay plays an alert the operator chose, however old it is. */
+export interface AlertDispatchOptions {
+  replay?: boolean;
 }
 
 // DispatchStage names the stages an alert's dispatch is timed by: reading its
@@ -112,7 +136,7 @@ export interface AlertDispatchDeps {
  * Why an alert did not play: it was unusable or could not be framed (`refused`), or it was fine and no running
  * scene had an alert widget to receive it (`no_scene`).
  */
-export type AlertRefusal = "refused" | "no_scene";
+export type AlertRefusal = "refused" | "no_scene" | "stale";
 
 /** Where an alert went: queued on `scenes` running scenes, or not played, with a reason and its cause. */
 export type AlertDispatchOutcome = { ok: true; scenes: number } | { ok: false; reason: string; cause: AlertRefusal };
@@ -123,12 +147,21 @@ export type AlertDispatchOutcome = { ok: true; scenes: number } | { ok: false; r
  * operator's replay arrive here, so a replay plays exactly as the original
  * would have. A refusal is recorded against the alert's row as well as
  * returned.
+ *
+ * An alert that was already too old when it arrived is refused unless it is a
+ * replay. The age is judged here, once: an alert that then waits in the queue
+ * is never judged again. A replay is told apart by its caller, not by a field
+ * of the envelope, so a publisher on the bus cannot claim it.
  */
-export async function dispatchAlert(raw: AlertEnvelope, deps: AlertDispatchDeps): Promise<AlertDispatchOutcome> {
+export async function dispatchAlert(
+  raw: AlertEnvelope,
+  deps: AlertDispatchDeps,
+  options: AlertDispatchOptions = {}
+): Promise<AlertDispatchOutcome> {
   const timings = new StageTimings<DispatchStage>(deps.now ?? (() => performance.now()));
   let outcome: AlertDispatchOutcome | undefined;
   try {
-    outcome = await runDispatch(raw, deps, timings);
+    outcome = await runDispatch(raw, deps, timings, options);
     return outcome;
   } finally {
     deps.metrics.count(alertOutcomeOf(outcome));
@@ -141,13 +174,21 @@ function alertOutcomeOf(outcome: AlertDispatchOutcome | undefined): AlertOutcome
   if (outcome?.ok) {
     return "queued";
   }
-  return outcome?.cause === "no_scene" ? "undelivered" : "failed";
+  switch (outcome?.cause) {
+    case "no_scene":
+      return "undelivered";
+    case "stale":
+      return "stale";
+    default:
+      return "failed";
+  }
 }
 
 async function runDispatch(
   raw: AlertEnvelope,
   deps: AlertDispatchDeps,
-  timings: StageTimings<DispatchStage>
+  timings: StageTimings<DispatchStage>,
+  options: AlertDispatchOptions
 ): Promise<AlertDispatchOutcome> {
   const { db, host, logger } = deps;
   const alertId = typeof raw.id === "string" ? raw.id : "";
@@ -156,6 +197,14 @@ async function runDispatch(
     return { ok: false, reason: "the alert has no id", cause: "refused" };
   }
   const target: AlertReportTarget = { rowId: typeof raw.rowId === "string" ? raw.rowId : "", envelopeId: alertId };
+  if (!options.replay) {
+    const tooOld = staleReason(raw, deps.wallClock ?? Date.now, logger);
+    if (tooOld !== null) {
+      logger.info("ui.notify.alert: event too old; dropping", { alertId, reason: tooOld });
+      await reportAlertNotPlayed(db, logger, { target, reason: tooOld });
+      return { ok: false, reason: tooOld, cause: "stale" };
+    }
+  }
   const parameters =
     typeof raw.parameters === "object" && raw.parameters !== null ? (raw.parameters as Record<string, unknown>) : {};
   const parsed = await timings.time("layout", async () =>
@@ -212,6 +261,55 @@ async function runDispatch(
     logger.info("ui.notify.alert: dispatched", { alertId, scenes: outcome.scenes, ...timings.logFields() });
   }
   return outcome;
+}
+
+const rulesCatalog = Catalog.static();
+
+/**
+ * The reason an alert's event was too old to alert on when it arrived, or null
+ * when it is fresh, carries no time to judge, or its kind is not judged. The
+ * window is the workflow's `maxEventAge` when the envelope carries one and
+ * the rules' default otherwise. An envelope that cannot be judged is let
+ * through and logged: the alert's layout checks that follow still apply.
+ */
+function staleReason(raw: AlertEnvelope, wallClock: () => number, logger: Logger): string | null {
+  const event = raw.event;
+  if (typeof event !== "object" || event === null || typeof event.type !== "string") {
+    return null;
+  }
+  const maxEventAge = parseEnvelopeMaxEventAge(raw.maxEventAge, logger);
+  if (maxEventAge === "never") {
+    return null;
+  }
+  const time = typeof event.occurredAt === "string" ? event.occurredAt : event.time;
+  const facts = classify(rulesCatalog, {
+    type: event.type,
+    source: typeof event.source === "string" ? event.source : "",
+    platform: typeof event.platform === "string" ? event.platform : "",
+    time: typeof time === "string" ? time : "",
+  });
+  if (!facts.ok) {
+    logger.warn("ui.notify.alert: event cannot be judged for freshness", { reason: facts.error.message });
+    return null;
+  }
+  const now = wallClock();
+  if (isFresh(facts.value, now, maxEventAge ?? undefined) || facts.value.timeMs === null) {
+    return null;
+  }
+  return `event too old (${Math.round((now - facts.value.timeMs) / MS_PER_SECOND)} s)`;
+}
+
+/** The envelope's override in milliseconds, "never", or null for the default window. */
+function parseEnvelopeMaxEventAge(value: unknown, logger: Logger): number | "never" | null {
+  if (typeof value !== "string" || value === "") {
+    return null;
+  }
+  const parsed = parseMaxEventAge(value);
+  if (!parsed.ok) {
+    logger.warn("ui.notify.alert: unusable maxEventAge; using the default window", { maxEventAge: value });
+    return null;
+  }
+  return parsed.value.kind === "never" ? "never" : parsed.value.ms;
 }
 
 /**

@@ -402,7 +402,7 @@ export async function replayAlert(alertRowId: string, deps: AlertReplayDeps): Pr
     });
   }
 
-  const outcome = await dispatchAlert(envelope, deps);
+  const outcome = await dispatchAlert(envelope, deps, { replay: true });
   if (!outcome.ok) {
     return { ok: false, reason: outcome.reason };
   }

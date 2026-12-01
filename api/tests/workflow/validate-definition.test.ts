@@ -31,6 +31,27 @@ describe("validateWorkflowDefinition", () => {
     expect(validateWorkflowDefinition(def, { allowCommandTrigger: true }).ok).toBe(true);
   });
 
+  describe("trigger.maxEventAge", () => {
+    const withMaxEventAge = (maxEventAge: unknown) => ({
+      id: "x",
+      name: "X",
+      trigger: { type: "event" as const, event: "channel.cheer", maxEventAge },
+      tasks: [{ id: "t1", type: "action" as const, action: "print", parameters: { message: "hi" } }],
+    });
+
+    test.each([undefined, "", "PT5M", "P1DT12H", "never"])("accepts %p", (maxEventAge) => {
+      expect(validateWorkflowDefinition(withMaxEventAge(maxEventAge)).ok).toBe(true);
+    });
+
+    test.each(["garbage", "PT0S", "-PT5M", "P1M", 60, null])("refuses %p", (maxEventAge) => {
+      const result = validateWorkflowDefinition(withMaxEventAge(maxEventAge));
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors.map((e) => e.path)).toContain("trigger.maxEventAge");
+      }
+    });
+  });
+
   test("rejects missing trigger", () => {
     const r = validateWorkflowDefinition({ id: "x", name: "X", tasks: [] });
     expect(r.ok).toBe(false);

@@ -67,6 +67,7 @@ func (t *ActionTask[TServices]) Execute(ctx *TaskContext) (*types.TaskResult, er
 		ExecutionID:  ctx.ExecutionID,
 		TaskID:       ctx.TaskID,
 		TriggerEvent: ctx.TriggerEvent,
+		MaxEventAge:  ctx.MaxEventAge,
 		Logger:       ctx.Logger,
 		Context:      ctx.Context,
 	}, t.parameters)
