@@ -814,7 +814,7 @@ pub struct ModuleWidget {
     /// nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub accepted_events: Vec<String>,
-    /// AlertContext.type strings the widget renders (e.g. `["follow"]`,
+    /// Alert type strings the widget renders (e.g. `["follow"]`,
     /// `["raid"]`, `["follow", "cheer", "raid"]`). What the Convex scene
     /// manager filters on when wiring widgets to slot pipelines.
     #[serde(default)]

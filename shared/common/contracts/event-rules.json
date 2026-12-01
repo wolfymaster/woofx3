@@ -1,0 +1,509 @@
+{
+  "rulesVersion": 1,
+  "axes": {
+    "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
+    "kind": ["fact", "lifecycle", "state", "command"],
+    "audience": ["self", "otherChannel"],
+    "unit": ["bits", "subs", "viewers", "points", "money", "count", "none"],
+    "origin": ["platform", "module", "engine"],
+    "lifecycle": ["stream.start", "stream.end"]
+  },
+  "simulatedSources": ["api"],
+  "namespaces": [
+    { "prefix": "webhook.", "kind": "command", "origin": "engine", "publishers": ["engine"], "declaredBy": "noModule" },
+    { "prefix": "db.", "kind": "command", "origin": "engine", "publishers": ["engine"], "declaredBy": "systemModule" },
+    {
+      "prefix": "engine.",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "twitchapi",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "message.send",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "ui.notify.",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "ui.alert.",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "platform.gateway.",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "widget.queue.",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "workflow.execute",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "workflow.replay",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "workflow.cancel",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "workflow.command.execute",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "action.execute",
+      "kind": "command",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "workflow.",
+      "kind": "lifecycle",
+      "origin": "engine",
+      "publishers": ["engine", "workflow"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "HEARTBEAT",
+      "kind": "lifecycle",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "MESSAGEBUS_INIT",
+      "kind": "lifecycle",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "barkloader.",
+      "kind": "lifecycle",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    { "prefix": "channel.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule" },
+    {
+      "prefix": "channelpoints.",
+      "kind": "fact",
+      "origin": "platform",
+      "publishers": ["engine"],
+      "declaredBy": "anyModule"
+    },
+    {
+      "prefix": "chat.command.",
+      "kind": "fact",
+      "origin": "platform",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "command.",
+      "kind": "state",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "database.",
+      "kind": "state",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "module.",
+      "kind": "lifecycle",
+      "origin": "module",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule",
+      "ownNamespace": {
+        "reservedSegments": ["action", "asset", "change", "function", "resource", "storage", "trigger", "widget"]
+      }
+    },
+    {
+      "prefix": "session.",
+      "kind": "lifecycle",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "setting.",
+      "kind": "state",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "stream.offline",
+      "kind": "lifecycle",
+      "origin": "platform",
+      "publishers": ["engine"],
+      "declaredBy": "anyModule"
+    },
+    {
+      "prefix": "stream.online",
+      "kind": "lifecycle",
+      "origin": "platform",
+      "publishers": ["engine"],
+      "declaredBy": "anyModule"
+    },
+    {
+      "prefix": "stream.status.",
+      "kind": "state",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "user.message",
+      "kind": "fact",
+      "origin": "platform",
+      "publishers": ["engine"],
+      "declaredBy": "anyModule"
+    },
+    {
+      "prefix": "userpage.",
+      "kind": "fact",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    { "prefix": "viewer.", "kind": "fact", "origin": "engine", "publishers": ["engine"], "declaredBy": "systemModule" },
+    {
+      "prefix": "widget.event",
+      "kind": "fact",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "anyModule"
+    },
+    {
+      "prefix": "workflow.health.",
+      "kind": "state",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "workflow.run.",
+      "kind": "lifecycle",
+      "origin": "engine",
+      "publishers": ["engine"],
+      "declaredBy": "systemModule"
+    },
+    {
+      "prefix": "moderation.",
+      "kind": "fact",
+      "origin": "engine",
+      "publishers": ["engine", "workflow"],
+      "declaredBy": "anyModule"
+    }
+  ],
+  "kinds": [
+    { "type": "user.message", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    {
+      "type": "channel.cheer",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "bits",
+      "actor": { "id": "userId", "login": "userName", "anonymousWhen": "isAnonymous" },
+      "amount": { "path": "amount" },
+      "tallyPlatform": "twitch"
+    },
+    {
+      "type": "channel.follow",
+      "domain": "activity",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "none",
+      "actor": { "id": "userId", "login": "userName" },
+      "tallyPlatform": "twitch"
+    },
+    { "type": "channel.hypetrain", "domain": "monetization", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    {
+      "type": "channel.raid",
+      "domain": "activity",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "viewers",
+      "actor": { "id": "fromBroadcasterUserId", "login": "fromBroadcasterUserName" },
+      "amount": { "path": "viewers" },
+      "tallyPlatform": "twitch"
+    },
+    {
+      "type": "channelpoints.redeem",
+      "domain": "activity",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "points",
+      "actor": { "id": "userId", "login": "userName" },
+      "amount": { "path": "rewardCost" }
+    },
+    {
+      "type": "stream.online",
+      "domain": "stream",
+      "kind": "lifecycle",
+      "audience": "self",
+      "unit": "none",
+      "lifecycle": "stream.start"
+    },
+    {
+      "type": "stream.offline",
+      "domain": "stream",
+      "kind": "lifecycle",
+      "audience": "self",
+      "unit": "none",
+      "lifecycle": "stream.end"
+    },
+    {
+      "type": "channel.subscribe",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "subs",
+      "actor": { "id": "userId", "login": "userName" },
+      "tallyPlatform": "twitch"
+    },
+    {
+      "type": "channel.subscriptionGift",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "subs",
+      "actor": { "id": "gifterId", "login": "gifterName", "anonymousWhen": "isAnonymous" },
+      "amount": { "path": "amount" },
+      "tallyPlatform": "twitch"
+    },
+    {
+      "type": "channel.resub",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "subs",
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+    },
+    {
+      "type": "channel.giftPaidUpgrade",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "count",
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+    },
+    {
+      "type": "channel.primePaidUpgrade",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "count",
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+    },
+    { "type": "channel.unraid", "domain": "activity", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    {
+      "type": "channel.payItForward",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "count",
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+    },
+    { "type": "channel.announcement", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    {
+      "type": "channel.charityDonation",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "money"
+    },
+    { "type": "channel.bitsBadgeTier", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    { "type": "channel.watchStreak", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    {
+      "type": "channel.sharedSubscribe",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "subs"
+    },
+    {
+      "type": "channel.sharedSubscriptionGift",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "subs"
+    },
+    {
+      "type": "channel.sharedRaid",
+      "domain": "activity",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "viewers"
+    },
+    {
+      "type": "channel.sharedResub",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "subs"
+    },
+    {
+      "type": "channel.sharedGiftPaidUpgrade",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "count"
+    },
+    {
+      "type": "channel.sharedPrimePaidUpgrade",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "count"
+    },
+    {
+      "type": "channel.sharedPayItForward",
+      "domain": "monetization",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "count"
+    },
+    {
+      "type": "channel.sharedAnnouncement",
+      "domain": "chat",
+      "kind": "fact",
+      "audience": "otherChannel",
+      "unit": "none"
+    },
+    {
+      "type": "channel.ad_break.upcoming",
+      "domain": "stream",
+      "kind": "lifecycle",
+      "audience": "self",
+      "unit": "none"
+    },
+    { "type": "channel.ad_break.begin", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    { "type": "channel.ad_break.end", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    {
+      "type": "moderation.action.taken",
+      "domain": "moderation",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "none",
+      "actor": { "id": "viewer", "login": "chatterLogin" }
+    }
+  ],
+  "policies": {
+    "metric": {
+      "all": [
+        { "in": ["origin", ["platform", "module"]] },
+        { "not": "simulated" },
+        { "eq": ["audience", "self"] },
+        { "in": ["domain", ["activity", "monetization"]] },
+        { "eq": ["kind", "fact"] },
+        { "not": { "eq": ["unit", "money"] } }
+      ]
+    },
+    "sessionTotal": {
+      "all": ["metric", { "in": ["unit", ["bits", "subs", "viewers", "none"]] }, { "eq": ["origin", "platform"] }]
+    },
+    "streamTally": { "all": ["sessionTotal", { "eq": ["platform", { "fact": "tallyPlatform" }] }] },
+    "alertable": {
+      "all": [
+        { "in": ["origin", ["platform", "module"]] },
+        { "eq": ["audience", "self"] },
+        { "eq": ["kind", "fact"] },
+        { "in": ["domain", ["activity", "monetization"]] }
+      ]
+    },
+    "alertDefaultOn": { "all": ["alertable", { "in": ["unit", ["bits", "subs", "viewers", "none"]] }] },
+    "alwaysLogged": {
+      "all": [
+        { "not": "simulated" },
+        { "any": ["metric", { "all": [{ "eq": ["domain", "moderation"] }, { "eq": ["kind", "fact"] }] }] }
+      ]
+    },
+    "logOffered": { "all": [{ "in": ["origin", ["platform", "module"]] }, { "in": ["kind", ["fact", "lifecycle"]] }] },
+    "browserDefault": {
+      "any": [{ "all": [{ "eq": ["origin", "platform"] }, { "eq": ["domain", "stream"] }] }, "tallied"]
+    },
+    "wakesEngine": { "eq": ["lifecycle", "stream.start"] },
+    "proxySubscription": { "all": [{ "eq": ["origin", "platform"] }, { "any": ["metric", "wakesEngine"] }] }
+  },
+  "retentionDefaults": { "log": "P7D", "compacted": "forever" },
+  "freshness": { "defaultMaxAge": "PT1M", "appliesTo": { "in": ["origin", ["platform", "module"]] } },
+  "grandfathered": [
+    "user.message",
+    "channel.cheer",
+    "channel.follow",
+    "channel.hypetrain",
+    "channel.raid",
+    "channelpoints.redeem",
+    "stream.online",
+    "stream.offline",
+    "channel.subscribe",
+    "channel.subscriptionGift",
+    "channel.resub",
+    "channel.giftPaidUpgrade",
+    "channel.primePaidUpgrade",
+    "channel.unraid",
+    "channel.payItForward",
+    "channel.announcement",
+    "channel.charityDonation",
+    "channel.bitsBadgeTier",
+    "channel.watchStreak",
+    "channel.sharedSubscribe",
+    "channel.sharedSubscriptionGift",
+    "channel.sharedRaid",
+    "channel.sharedResub",
+    "channel.sharedGiftPaidUpgrade",
+    "channel.sharedPrimePaidUpgrade",
+    "channel.sharedPayItForward",
+    "channel.sharedAnnouncement",
+    "channel.ad_break.upcoming",
+    "channel.ad_break.begin",
+    "channel.ad_break.end"
+  ]
+}

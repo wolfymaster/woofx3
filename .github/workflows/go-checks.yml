@@ -25,6 +25,8 @@ on:
       - "shared/clients/typescript/api/platform-gateway.gen.ts"
       - "shared/common/typescript/cloudevents/Companion/module-request.gen.ts"
       - "barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs"
+      - "shared/common/rust/eventrules/src/rules_gen.rs"
+      - "scripts/gen-contracts.sh"
       # Message-contract documents, their generators and the generated code
       # outside Go; the schemas job regenerates and compares them. Generated Go
       # matches "**.go".
@@ -44,6 +46,8 @@ on:
       - "shared/clients/typescript/api/platform-gateway.gen.ts"
       - "shared/common/typescript/cloudevents/Companion/module-request.gen.ts"
       - "barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs"
+      - "shared/common/rust/eventrules/src/rules_gen.rs"
+      - "scripts/gen-contracts.sh"
       - "shared/contracts/**"
       - "scripts/contracts/**"
       - "scripts/gen-schemas.sh"
@@ -77,6 +81,7 @@ jobs:
           - shared/common/golang/logging
           - shared/common/golang/messages
           - shared/common/golang/platformgateway
+          - shared/common/golang/eventrules
           - shared/common/golang/runtime
           - shared/common/contracts/gen
     steps:
@@ -123,6 +128,31 @@ jobs:
         if: matrix.module == 'db'
         working-directory: db
         run: go test ./app/services/
+
+  # Every contract in shared/common/contracts is regenerated and compared with
+  # the committed outputs, and the Rust outputs are checked for rustfmt
+  # layout, which the generator golden test in the check job cannot do.
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          cache-dependency-path: shared/common/contracts/gen/go.sum
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check the generated contract code
+        run: scripts/gen-contracts.sh --check
 
   # Every message contract under shared/contracts is regenerated and compared
   # with the committed Go, TypeScript and Rust code, so a document changed
@@ -194,6 +224,7 @@ jobs:
           - shared/common/golang/logging
           - shared/common/golang/messages
           - shared/common/golang/platformgateway
+          - shared/common/golang/eventrules
           - shared/common/golang/runtime
           - shared/common/contracts/gen
     steps:

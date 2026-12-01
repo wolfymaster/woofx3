@@ -7,6 +7,10 @@
 //
 //	gen platform-gateway <contract.json> <go-output> <ts-output>
 //	gen companion-gateway <contract.json> <ts-output> <rust-output>
+//	gen event-rules <event-rules.json> <go-output> <ts-output> <rust-output>
+//
+// event-rules reads platform-gateway.json from the rules file's directory for
+// the platform ids.
 package main
 
 import (
@@ -31,6 +35,10 @@ func generators() map[string]generator {
 		"companion-gateway": {
 			usage: "companion-gateway <contract.json> <ts-output> <rust-output>",
 			run:   runCompanionGateway,
+		},
+		"event-rules": {
+			usage: "event-rules <event-rules.json> <go-output> <ts-output> <rust-output>",
+			run:   runEventRules,
 		},
 	}
 }

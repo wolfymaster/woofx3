@@ -1,0 +1,450 @@
+/**
+ * The event rules runtime: what kind of event this is, whether it counts
+ * toward a metric, alerts, is logged, wakes an engine, how long it is kept,
+ * whether it is fresh, and who may publish or declare it.
+ *
+ * rules.gen.ts is generated from shared/common/contracts/event-rules.json;
+ * this file is the hand-written runtime. The Go and Rust runtimes expose the
+ * same functions and pass the same vectors in
+ * shared/common/contracts/testdata/event-rules. See docs/services/contracts.md.
+ */
+import {
+  type Actor,
+  type ActorPaths,
+  type AmountPath,
+  AUDIENCES,
+  type DeclaredBy,
+  DOMAINS,
+  type Facts,
+  FRESHNESS_DEFAULT_MAX_AGE_MS,
+  freshnessApplies,
+  KINDS,
+  type KindEntry,
+  LIFECYCLES,
+  NAMESPACES,
+  type Namespace,
+  ORIGINS,
+  type Publisher,
+  proxySubscription,
+  RETENTION_CLASSES,
+  RETENTION_MAX_AGE_MS,
+  type RetentionClass,
+  SIMULATED_SOURCES,
+  STATIC_ENTRIES,
+  UNITS,
+} from "./rules.gen";
+
+export * from "./rules.gen";
+
+export type RulesErrorCode = "malformedEnvelope" | "unknownType" | "pattern" | "duplicateEntry" | "invalidEntry";
+
+export interface RulesError {
+  readonly code: RulesErrorCode;
+  readonly message: string;
+}
+
+export type RulesResult<T> =
+  | { readonly ok: true; readonly value: T }
+  | { readonly ok: false; readonly error: RulesError };
+
+function ok<T>(value: T): RulesResult<T> {
+  return { ok: true, value };
+}
+
+function fail<T>(code: RulesErrorCode, message: string): RulesResult<T> {
+  return { ok: false, error: { code, message } };
+}
+
+type Payload = Record<string, unknown>;
+
+function isPayload(value: unknown): value is Payload {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  return typeof value === "string" && (values as readonly string[]).includes(value);
+}
+
+/** JavaScript's Number.MAX_SAFE_INTEGER bounds amounts in every runtime, so all three read the same amounts. */
+function quantity(value: unknown): number | null {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+function text(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+/** The value at a dotted path of the payload, or undefined. */
+function valueAt(data: Payload | null, path: string): unknown {
+  let value: unknown = data;
+  for (const key of path.split(".")) {
+    if (!isPayload(value)) {
+      return undefined;
+    }
+    value = value[key];
+  }
+  return value;
+}
+
+/**
+ * The kind entries classify looks types up in: the static ones from the
+ * rules and any added at run time, such as a module's own events.
+ */
+export class Catalog {
+  private constructor(private readonly entries: ReadonlyMap<string, KindEntry>) {}
+
+  /** The catalog of the rules this file was generated from; the generator refuses duplicates, so it cannot fail. */
+  static static(): Catalog {
+    return new Catalog(new Map(STATIC_ENTRIES.map((e) => [e.type, e])));
+  }
+
+  /**
+   * This catalog with entries added. A type it already holds, or one listed
+   * twice, is duplicateEntry: a second answer for one type must stop whoever
+   * builds the catalog rather than shadow the first.
+   */
+  with(entries: readonly KindEntry[]): RulesResult<Catalog> {
+    const next = new Map(this.entries);
+    for (const entry of entries) {
+      const problem = entryProblem(entry);
+      if (problem !== null) {
+        return fail("invalidEntry", problem);
+      }
+      if (next.has(entry.type)) {
+        return fail("duplicateEntry", `duplicate kind entry ${JSON.stringify(entry.type)}`);
+      }
+      next.set(entry.type, entry);
+    }
+    return ok(new Catalog(next));
+  }
+
+  lookup(eventType: string): KindEntry | null {
+    return this.entries.get(eventType) ?? null;
+  }
+}
+
+function entryProblem(entry: KindEntry): string | null {
+  if (entry.type === "" || isPattern(entry.type)) {
+    return `type ${JSON.stringify(entry.type)} must name one event type`;
+  }
+  const axes: readonly [readonly string[], unknown][] = [
+    [DOMAINS, entry.domain],
+    [KINDS, entry.kind],
+    [AUDIENCES, entry.audience],
+    [UNITS, entry.unit],
+    [ORIGINS, entry.origin],
+    [RETENTION_CLASSES, entry.retention],
+  ];
+  if (axes.some(([values, value]) => !isOneOf(values, value))) {
+    return `${JSON.stringify(entry.type)} has an axis value the rules do not define`;
+  }
+  if (entry.lifecycle !== null && !isOneOf(LIFECYCLES, entry.lifecycle)) {
+    return `${JSON.stringify(entry.type)} has lifecycle ${JSON.stringify(entry.lifecycle)}`;
+  }
+  return null;
+}
+
+function optionalText(raw: Payload, key: string): string | null | undefined {
+  const value = raw[key];
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return typeof value === "string" ? value : undefined;
+}
+
+function parseActorPaths(raw: unknown): ActorPaths | null | undefined {
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  if (!isPayload(raw) || typeof raw.id !== "string") {
+    return undefined;
+  }
+  const login = optionalText(raw, "login");
+  const anonymousWhen = optionalText(raw, "anonymousWhen");
+  if (login === undefined || anonymousWhen === undefined) {
+    return undefined;
+  }
+  return { id: raw.id, login, anonymousWhen };
+}
+
+function parseAmountPath(raw: unknown): AmountPath | null | undefined {
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  return isPayload(raw) && typeof raw.path === "string" ? { path: raw.path } : undefined;
+}
+
+/** A kind entry from its JSON form, as the rules file and a module manifest write it. */
+export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
+  if (!isPayload(raw) || typeof raw.type !== "string") {
+    return fail("invalidEntry", "a kind entry is an object with a string type");
+  }
+  const { domain, kind, audience, unit, origin, retention } = raw;
+  const lifecycle = raw.lifecycle ?? null;
+  const tallyPlatform = optionalText(raw, "tallyPlatform");
+  const actor = parseActorPaths(raw.actor);
+  const amount = parseAmountPath(raw.amount);
+  if (
+    !isOneOf(DOMAINS, domain) ||
+    !isOneOf(KINDS, kind) ||
+    !isOneOf(AUDIENCES, audience) ||
+    !isOneOf(UNITS, unit) ||
+    !isOneOf(ORIGINS, origin) ||
+    !isOneOf(RETENTION_CLASSES, retention) ||
+    (lifecycle !== null && !isOneOf(LIFECYCLES, lifecycle)) ||
+    tallyPlatform === undefined ||
+    actor === undefined ||
+    amount === undefined
+  ) {
+    return fail("invalidEntry", `${JSON.stringify(raw.type)} is not a valid kind entry`);
+  }
+  return ok({
+    type: raw.type,
+    domain,
+    kind,
+    audience,
+    unit,
+    origin,
+    lifecycle,
+    tallyPlatform,
+    actor,
+    amount,
+    retention,
+  });
+}
+
+/** The entry of the one type a trigger names. */
+export function kindFromTrigger(catalog: Catalog, trigger: string): RulesResult<KindEntry> {
+  if (isPattern(trigger)) {
+    return fail("pattern", `${JSON.stringify(trigger)} is a pattern`);
+  }
+  const entry = catalog.lookup(trigger);
+  if (entry === null) {
+    return fail("unknownType", `unknown event type ${JSON.stringify(trigger)}`);
+  }
+  return ok(entry);
+}
+
+const RFC3339 = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(?:Z|([+-])(\d{2}):(\d{2}))$/;
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+/**
+ * An RFC 3339 timestamp as Unix milliseconds, or null. Parsed by hand rather
+ * than with Date.parse, which accepts other formats and overflows impossible
+ * dates; the fraction is truncated to milliseconds, as the Go and Rust
+ * runtimes do.
+ */
+function parseRFC3339(value: string): number | null {
+  const m = RFC3339.exec(value);
+  if (m === null) {
+    return null;
+  }
+  const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month) || hour > 23 || minute > 59 || second > 59) {
+    return null;
+  }
+  let ms = Date.UTC(year, month - 1, day, hour, minute, second) + Number((m[7] ?? "").padEnd(3, "0").slice(0, 3));
+  if (m[8] !== undefined) {
+    const offsetHours = Number(m[9]);
+    const offsetMinutes = Number(m[10]);
+    if (offsetHours > 23 || offsetMinutes > 59) {
+      return null;
+    }
+    const sign = m[8] === "+" ? 1 : -1;
+    ms -= sign * (offsetHours * 60 + offsetMinutes) * 60_000;
+  }
+  return ms;
+}
+
+function actorOf(paths: ActorPaths | null, data: Payload | null): Actor | null {
+  if (paths === null) {
+    return null;
+  }
+  if (paths.anonymousWhen !== null && valueAt(data, paths.anonymousWhen) === true) {
+    return null;
+  }
+  const id = text(valueAt(data, paths.id));
+  if (id === null) {
+    return null;
+  }
+  return { id, login: paths.login === null ? null : text(valueAt(data, paths.login)) };
+}
+
+function optionalString(envelope: Payload, key: string): string | null | undefined {
+  const value = envelope[key];
+  if (value === undefined || value === null) {
+    return null;
+  }
+  return typeof value === "string" ? value : undefined;
+}
+
+/**
+ * What the rules need to know about one CloudEvent envelope. An unknown type
+ * is not an error: its facts have no entry and every policy answers false,
+ * so a consumer never fails on an event it does not know.
+ */
+export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts> {
+  if (!isPayload(envelope) || typeof envelope.type !== "string" || envelope.type === "") {
+    return fail("malformedEnvelope", "an envelope is an object with a non-empty string type");
+  }
+  const source = optionalString(envelope, "source");
+  const platform = optionalString(envelope, "platform");
+  const time = optionalString(envelope, "time");
+  const data = envelope.data ?? null;
+  if (source === undefined || platform === undefined || time === undefined || (data !== null && !isPayload(data))) {
+    return fail("malformedEnvelope", "source, platform and time are strings and data an object");
+  }
+  let timeMs: number | null = null;
+  if (time !== null && time !== "") {
+    timeMs = parseRFC3339(time);
+    if (timeMs === null) {
+      return fail("malformedEnvelope", `time ${JSON.stringify(time)} is not an RFC 3339 timestamp`);
+    }
+  }
+  const entry = catalog.lookup(envelope.type);
+  return ok({
+    entry,
+    type: envelope.type,
+    platform: platform === "" ? null : platform,
+    simulated: source !== null && SIMULATED_SOURCES.includes(source),
+    actor: entry === null ? null : actorOf(entry.actor, data),
+    amount: entry?.amount ? quantity(valueAt(data, entry.amount.path)) : null,
+    timeMs,
+  });
+}
+
+export interface RetentionRule {
+  readonly class: RetentionClass;
+  /** null when the class keeps events forever. */
+  readonly maxAgeMs: number | null;
+}
+
+/** How long the event log keeps the event; an unknown type is kept as a log event. */
+export function retention(f: Facts): RetentionRule {
+  const cls: RetentionClass = f.entry?.retention ?? "log";
+  return { class: cls, maxAgeMs: RETENTION_MAX_AGE_MS[cls] };
+}
+
+/**
+ * Whether an event is recent enough to act on at nowMs. Only events the
+ * freshness rule applies to are judged, and one with no time cannot be.
+ * maxAgeMs overrides the rules' default.
+ */
+export function isFresh(f: Facts, nowMs: number, maxAgeMs?: number): boolean {
+  if (f.timeMs === null || !freshnessApplies(f)) {
+    return true;
+  }
+  return nowMs - f.timeMs <= (maxAgeMs ?? FRESHNESS_DEFAULT_MAX_AGE_MS);
+}
+
+/** Whether subject is a NATS subscription pattern: one of its tokens is a "*" or ">" wildcard. */
+export function isPattern(subject: string): boolean {
+  return subject.split(".").some((token) => token === "*" || token === ">");
+}
+
+/** The static types a platform proxy subscribes to on a sleeping engine's behalf, in catalog order. */
+export function proxySubscriptions(): string[] {
+  return STATIC_ENTRIES.filter((entry) =>
+    proxySubscription({
+      entry,
+      type: entry.type,
+      platform: null,
+      simulated: false,
+      actor: null,
+      amount: null,
+      timeMs: null,
+    })
+  ).map((entry) => entry.type);
+}
+
+/** Where an installed module came from: uploaded or installed by a user, or bundled with the engine. */
+export type Provenance = "user" | "system";
+
+/**
+ * Why a publish or declaration is refused: a subject no subject can be
+ * (malformed), a command, a platform event (fired through a simulation
+ * instead), or an event the engine asserts itself.
+ */
+export type RefusalCode = "malformed" | "command" | "platformEvent" | "reserved";
+
+export type Verdict =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly code: RefusalCode; readonly namespace: string | null };
+
+const ALLOWED: Verdict = { ok: true };
+
+function refusalOf(ns: Namespace): Verdict {
+  if (ns.kind === "command") {
+    return { ok: false, code: "command", namespace: ns.prefix };
+  }
+  if (ns.origin === "platform") {
+    return { ok: false, code: "platformEvent", namespace: ns.prefix };
+  }
+  return { ok: false, code: "reserved", namespace: ns.prefix };
+}
+
+/** Must refuse what isMalformedSubject in the Go runtime and is_malformed_subject in the Rust runtime refuse. */
+function isMalformedSubject(subject: string): boolean {
+  return /[*>\s\p{Cc}]/u.test(subject);
+}
+
+function namespaceHolds(prefix: string, eventType: string): boolean {
+  return prefix.endsWith(".") ? eventType.startsWith(prefix) : eventType === prefix;
+}
+
+/**
+ * Whether publisher may publish eventType. A namespace ending in "." holds
+ * every name it starts, any other exactly its name, so "message.send" leaves
+ * "message.sent" open.
+ */
+export function mayPublish(publisher: Publisher, eventType: string): Verdict {
+  if (isMalformedSubject(eventType)) {
+    return { ok: false, code: "malformed", namespace: null };
+  }
+  const refusing = NAMESPACES.find((ns) => namespaceHolds(ns.prefix, eventType) && !ns.publishers.includes(publisher));
+  return refusing === undefined ? ALLOWED : refusalOf(refusing);
+}
+
+/**
+ * Whether trigger lies in <prefix><moduleId>., the namespace a module
+ * declares its own events in. A dotted id has none, or module "a" could
+ * speak for module "a.b"; nor does an id the engine publishes under itself.
+ */
+function inOwnNamespace(ns: Namespace, moduleId: string, trigger: string): boolean {
+  if (ns.ownNamespace === null || moduleId === "" || moduleId.includes(".")) {
+    return false;
+  }
+  if (ns.ownNamespace.reservedSegments.includes(moduleId)) {
+    return false;
+  }
+  const own = `${ns.prefix}${moduleId}.`;
+  return trigger.startsWith(own) && trigger.length > own.length;
+}
+
+function mayDeclareIn(ns: Namespace, moduleId: string, trigger: string, provenance: Provenance): boolean {
+  const declaredBy: DeclaredBy = ns.declaredBy;
+  switch (declaredBy) {
+    case "anyModule":
+      return true;
+    case "systemModule":
+      return provenance === "system" || inOwnNamespace(ns, moduleId, trigger);
+    case "noModule":
+      return false;
+  }
+}
+
+/**
+ * Whether a module of provenance with id moduleId may declare trigger as an
+ * event it publishes. Every namespace matches as a prefix here, stricter than
+ * mayPublish, since a manifest has no reason to declare a near-twin of a
+ * reserved name.
+ */
+export function mayDeclare(moduleId: string, trigger: string, provenance: Provenance): Verdict {
+  const refusing = NAMESPACES.find(
+    (ns) => trigger.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, trigger, provenance)
+  );
+  return refusing === undefined ? ALLOWED : refusalOf(refusing);
+}
