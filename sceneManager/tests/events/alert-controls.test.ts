@@ -804,6 +804,124 @@ describe("dispatchAlert", () => {
   });
 });
 
+describe("dispatchAlert freshness", () => {
+  const NOW = Date.parse("2026-01-01T12:00:00.000Z");
+  const ago = (ms: number) => new Date(NOW - ms).toISOString();
+
+  function setup() {
+    const { db, writes } = fakeDb({ "row-old": { payload: "{}" } });
+    const store = new DeliveryStore(db as any, fakeLogger());
+    const overlay = fakeOverlay(store, "scene-1");
+    let clock = NOW;
+    const deps = {
+      db,
+      host: fakeHost({ "scene-1": [alertInstance("inst-1", "default")] }) as any,
+      deliveryStore: store,
+      framing: fakeFraming(),
+      logger: fakeLogger(),
+      metrics: unreadAlertMetrics(),
+      wallClock: () => clock,
+    };
+    return { writes, overlay, deps, advance: (ms: number) => (clock += ms) };
+  }
+
+  function alertAt(overrides: Record<string, unknown>, id = "env-1", extra: Record<string, unknown> = {}) {
+    const base = JSON.parse(envelope());
+    return {
+      ...base,
+      id,
+      rowId: "row-1",
+      event: { type: "channel.cheer", source: "twitch", platform: "twitch", data: {}, ...overrides },
+      ...extra,
+    };
+  }
+
+  it.each([
+    ["fresh", { time: ago(10_000) }, {}, true],
+    ["exactly at the limit", { time: ago(60_000) }, {}, true],
+    ["just over the limit", { time: ago(60_001) }, {}, false],
+    ["occurredAt wins over time", { time: ago(1000), occurredAt: ago(120_000) }, {}, false],
+    ["an override accepts an older event", { occurredAt: ago(300_000) }, { maxEventAge: "PT10M" }, true],
+    ["an override still has a limit", { occurredAt: ago(660_000) }, { maxEventAge: "PT10M" }, false],
+    ["never accepts any age", { occurredAt: ago(86_400_000) }, { maxEventAge: "never" }, true],
+    ["a future event counts as age zero", { occurredAt: ago(-3_600_000) }, {}, true],
+    ["an event with no time is not judged", {}, {}, true],
+    ["a type outside the rules is not judged", { type: "thing.happened", time: ago(3_600_000) }, {}, true],
+  ])("%s", async (_name, event, extra, plays) => {
+    const { overlay, deps } = setup();
+
+    const outcome = await dispatchAlert(alertAt(event, "env-1", extra), deps);
+
+    expect(outcome.ok).toBe(plays);
+    expect(overlay.deliveries()).toHaveLength(plays ? 1 : 0);
+  });
+
+  it("refuses a stale alert and reports it against its row", async () => {
+    const { writes, deps } = setup();
+
+    const outcome = await dispatchAlert(alertAt({ occurredAt: ago(90_000) }), deps);
+
+    expect(outcome).toEqual({ ok: false, reason: "event too old (90 s)", cause: "stale" });
+    expect(writes.lifecycle).toEqual([
+      { id: "row-1", envelopeId: "env-1", status: "failed", error: "event too old (90 s)" },
+    ]);
+  });
+
+  it("plays an old alert when it is a replay", async () => {
+    const { overlay, deps } = setup();
+
+    const outcome = await dispatchAlert(alertAt({ occurredAt: ago(86_400_000) }), deps, { replay: true });
+
+    expect(outcome.ok).toBe(true);
+    expect(overlay.deliveries()).toHaveLength(1);
+  });
+
+  it("is not told a replay by a field of the envelope", async () => {
+    const { overlay, deps } = setup();
+
+    const outcome = await dispatchAlert(alertAt({ occurredAt: ago(120_000) }, "env-1", { replay: true }), deps);
+
+    expect(outcome.ok).toBe(false);
+    expect(overlay.deliveries()).toEqual([]);
+  });
+
+  it("judges age once, on arrival, so a flood that takes minutes to play all plays", async () => {
+    const { overlay, deps, advance } = setup();
+
+    for (let i = 0; i < 200; i += 1) {
+      const outcome = await dispatchAlert(
+        alertAt({ occurredAt: new Date(deps.wallClock()).toISOString() }, `env-${i}`),
+        deps
+      );
+      expect(outcome.ok).toBe(true);
+      advance(1000);
+    }
+
+    expect(overlay.deliveries()).toHaveLength(200);
+  });
+
+  it("replays an old stored alert through replayAlert", async () => {
+    const stored = JSON.stringify(alertAt({ occurredAt: ago(86_400_000) }));
+    const { db } = fakeDb({ "row-old": { payload: stored } });
+    const store = new DeliveryStore(db as any, fakeLogger());
+    const overlay = fakeOverlay(store, "scene-1");
+
+    const result = await replayAlert("row-old", {
+      db,
+      host: fakeHost({ "scene-1": [alertInstance("inst-1", "default")] }) as any,
+      deliveryStore: store,
+      framing: fakeFraming(),
+      logger: fakeLogger(),
+      metrics: unreadAlertMetrics(),
+      wallClock: () => NOW,
+      newEnvelopeId: () => "env-replay",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(overlay.deliveries()).toHaveLength(1);
+  });
+});
+
 describe("AlertReplays", () => {
   function counting(result: { ok: boolean; replayEnvelopeId?: string; reason?: string }) {
     let calls = 0;
