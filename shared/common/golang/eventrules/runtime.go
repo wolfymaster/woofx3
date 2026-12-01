@@ -16,6 +16,7 @@ package eventrules
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -120,11 +121,7 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 		return Facts{}, fmt.Errorf("%w: no type", ErrMalformedEnvelope)
 	}
 	f := Facts{Type: env.Type, Platform: env.Platform}
-	for _, source := range simulatedSources() {
-		if env.Source == source {
-			f.Simulated = true
-		}
-	}
+	f.Simulated = slices.Contains(simulatedSources(), env.Source)
 	if env.Time != "" {
 		t, err := time.Parse(time.RFC3339Nano, env.Time)
 		if err != nil {
@@ -317,7 +314,7 @@ func MayPublish(publisher Publisher, eventType string) error {
 		return &Refusal{Code: RefusalMalformed}
 	}
 	for _, ns := range namespaces() {
-		if namespaceHolds(ns.Prefix, eventType) && !publishedBy(ns, publisher) {
+		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, publisher) {
 			return refusalOf(ns)
 		}
 	}
@@ -337,15 +334,6 @@ func namespaceHolds(prefix, eventType string) bool {
 		return strings.HasPrefix(eventType, prefix)
 	}
 	return eventType == prefix
-}
-
-func publishedBy(ns Namespace, publisher Publisher) bool {
-	for _, p := range ns.Publishers {
-		if p == publisher {
-			return true
-		}
-	}
-	return false
 }
 
 // MayDeclare returns nil when a module of provenance with id moduleID may
@@ -378,13 +366,9 @@ func mayDeclareIn(ns Namespace, moduleID, trigger string, provenance Provenance)
 // module "a" could speak for module "a.b"; nor does an id the engine
 // publishes under itself.
 func inOwnNamespace(ns Namespace, moduleID, trigger string) bool {
-	if ns.OwnNamespace == nil || moduleID == "" || strings.Contains(moduleID, ".") {
+	if ns.OwnNamespace == nil || moduleID == "" || strings.Contains(moduleID, ".") ||
+		slices.Contains(ns.OwnNamespace.ReservedSegments, moduleID) {
 		return false
-	}
-	for _, segment := range ns.OwnNamespace.ReservedSegments {
-		if segment == moduleID {
-			return false
-		}
 	}
 	name, ok := strings.CutPrefix(trigger, ns.Prefix+moduleID+".")
 	return ok && name != ""
