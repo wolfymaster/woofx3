@@ -1,6 +1,7 @@
 import type { InboundWebhookRequest, InboundWebhookResponse } from "@woofx3/api";
 import { EVENTBUS_TRANSPORT, WEBHOOK_TRANSPORT } from "@woofx3/api/webhooks";
 import { InvokeTimeoutError } from "@woofx3/barkloader";
+import { EventOrigin } from "@woofx3/common/cloudevents/BaseEvent";
 import { validateWebhookHandlerResult } from "../inbound-webhook-result";
 import { routeModule } from "./context";
 
@@ -36,7 +37,8 @@ export const inboundWebhooksRoutes = routeModule({
    * throws or returns anything invalid.
    */
   async handleInboundWebhook(triggerId: string, request: InboundWebhookRequest): Promise<InboundWebhookResponse> {
-    const startedAt = Date.now();
+    const receivedAt = new Date();
+    const startedAt = receivedAt.getTime();
     // Headers and bodies carry signatures and customer data, so the log line
     // names the delivery and its outcome only.
     const finish = (response: InboundWebhookResponse, reason?: string): InboundWebhookResponse => {
@@ -102,7 +104,10 @@ export const inboundWebhooksRoutes = routeModule({
 
     for (const event of checked.events) {
       try {
-        await this.publishEvent(event.type, event.data, undefined, undefined, `module/${ids.moduleId}`);
+        await this.publishEvent(event.type, event.data, undefined, undefined, `module/${ids.moduleId}`, undefined, {
+          origin: EventOrigin.Module,
+          occurredAt: receivedAt,
+        });
       } catch {
         return finish(emptyResponse(503), `publishing ${event.type} failed`);
       }

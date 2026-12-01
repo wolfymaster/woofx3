@@ -21,7 +21,7 @@ import type {
   WorkflowUpdatedEvent,
 } from "@woofx3/api/webhooks";
 import { EngineEventType } from "@woofx3/api/webhooks";
-import Event from "@woofx3/common/cloudevents/BaseEvent";
+import Event, { type BaseEvent } from "@woofx3/common/cloudevents/BaseEvent";
 import { encode } from "@woofx3/common/cloudevents/utils";
 import {
   INTEGRATION_ENABLED_UPDATED_SUBJECT,
@@ -67,6 +67,9 @@ const ENGINE_REQUEST_TIMEOUT_MS = 5_000;
  * value. `BarkloaderClient` is the production implementation; a timeout
  * rejects with its `InvokeTimeoutError`.
  */
+/** Envelope extensions a route sets on an event it publishes; everything else defaults in `Event()`. */
+export type EnvelopeStamp = Pick<BaseEvent<unknown>, "origin" | "simulated" | "occurredAt">;
+
 export interface FunctionInvoker {
   isConnected(): boolean;
   invoke(func: string, event: Record<string, unknown>): Promise<unknown>;
@@ -408,7 +411,8 @@ export class ApiRouteHost extends RpcTarget {
     subject?: string,
     platform?: string,
     source = "api",
-    correlation?: { triggerId?: string; triggeredBy?: string }
+    correlation?: { triggerId?: string; triggeredBy?: string },
+    stamp?: EnvelopeStamp
   ): Promise<void> {
     // `platform` is a top-level CloudEvents extension attribute, not payload:
     // event types are platform-agnostic, so it is the only thing telling a
@@ -427,6 +431,7 @@ export class ApiRouteHost extends RpcTarget {
         ...(platform ? { platform } : {}),
         ...(correlation?.triggerId ? { triggerId: correlation.triggerId } : {}),
         ...(correlation?.triggeredBy ? { triggeredBy: correlation.triggeredBy } : {}),
+        ...stamp,
       },
       data
     );

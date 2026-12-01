@@ -1,3 +1,4 @@
+import { EventOrigin } from "@woofx3/common/cloudevents/BaseEvent";
 import { testEventProblem } from "../workflow/reserved-subjects";
 import { routeModule } from "./context";
 export const eventsRoutes = routeModule({
@@ -19,7 +20,15 @@ export const eventsRoutes = routeModule({
     // not take. `eventType` is the registered trigger's event -- e.g.
     // `channel.follow`.
     this.logger.info("Simulating Twitch event", { eventType, triggerId });
-    await this.publishEvent(eventType, eventData, eventType, "twitch", "api", { triggerId, triggeredBy });
+    await this.publishEvent(
+      eventType,
+      eventData,
+      eventType,
+      "twitch",
+      "api",
+      { triggerId, triggeredBy },
+      { origin: EventOrigin.Dashboard, simulated: true }
+    );
 
     this.logger.info("Twitch event simulated successfully", { eventType, subject: eventType });
     return {

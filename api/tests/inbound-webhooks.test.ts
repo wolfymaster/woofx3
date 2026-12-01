@@ -42,7 +42,7 @@ function harness(
   } = {}
 ) {
   const invocations: { func: string; event: Record<string, unknown> }[] = [];
-  const published: { type: string; data: unknown; source?: string }[] = [];
+  const published: { type: string; data: unknown; source?: string; stamp?: Record<string, unknown> }[] = [];
   const ctx = {
     logger: { info() {}, debug() {}, warn() {}, error() {} },
     db: {
@@ -57,11 +57,19 @@ function harness(
         return opts.handler ? opts.handler(event) : { status: 200 };
       },
     },
-    async publishEvent(type: string, data: unknown, _subject?: string, _platform?: string, source?: string) {
+    async publishEvent(
+      type: string,
+      data: unknown,
+      _subject?: string,
+      _platform?: string,
+      source?: string,
+      _correlation?: unknown,
+      stamp?: Record<string, unknown>
+    ) {
       if (opts.publishFails) {
         throw new Error("bus down");
       }
-      published.push({ type, data, source });
+      published.push({ type, data, source, stamp });
     },
   };
   const route = inboundWebhooksRoutes.handleInboundWebhook as unknown as (
@@ -110,7 +118,7 @@ describe("handleInboundWebhook", () => {
     });
     const response = await handle();
 
-    expect(published).toEqual([
+    expect(published).toMatchObject([
       { type: "store.order.created", data: { orderId: "o-1" }, source: "module/example_store" },
     ]);
     expect(response).toEqual({ status: 200, headers: { "content-type": "application/json" }, body: '{"ok":true}' });
@@ -133,6 +141,36 @@ describe("handleInboundWebhook", () => {
     expect(response.status).toBe(500);
     expect(published).toEqual([]);
   });
+
+  test("stamps a module origin and the receive time on the events it publishes", async () => {
+    const before = Date.now();
+    const { handle, published } = harness({
+      handler: async () => ({ status: 200, events: [{ type: "store.order.created", data: { id: "o-1" } }] }),
+    });
+    await handle();
+
+    expect(published).toHaveLength(1);
+    expect(published[0]?.stamp?.origin).toBe("module");
+    const occurredAt = published[0]?.stamp?.occurredAt as Date;
+    expect(occurredAt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(occurredAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  test.each(["occurredAt", "platformEventId", "origin", "simulated"])(
+    "refuses a handler event that sets %s, publishing nothing",
+    async (field) => {
+      const { handle, published } = harness({
+        handler: async () => ({
+          status: 200,
+          events: [{ type: "store.order.created", data: {}, [field]: "x" }],
+        }),
+      });
+      const response = await handle();
+
+      expect(response.status).toBe(500);
+      expect(published).toEqual([]);
+    }
+  );
 
   test("404 for a malformed id, an unknown trigger, or a trigger that is not a webhook", async () => {
     expect((await harness().handle("orders")).status).toBe(404);

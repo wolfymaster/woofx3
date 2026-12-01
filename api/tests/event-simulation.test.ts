@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { eventsRoutes } from "../src/routes/events";
 
-type Published = { subject: string; payload: Record<string, unknown> };
+type Published = { subject: string; payload: Record<string, unknown>; stamp?: Record<string, unknown> };
 
 /**
  * The routes are mixins over a context that supplies `publishEvent`. Standing
@@ -13,10 +13,19 @@ function harness() {
   const logged: unknown[][] = [];
   const ctx = {
     logger: { info: (...a: unknown[]) => logged.push(a), debug: () => {}, warn: () => {}, error: () => {} },
-    async publishEvent(eventType: string, data: Record<string, unknown>, subject?: string, platform?: string) {
+    async publishEvent(
+      eventType: string,
+      data: Record<string, unknown>,
+      subject?: string,
+      platform?: string,
+      _source?: string,
+      _correlation?: unknown,
+      stamp?: Record<string, unknown>
+    ) {
       published.push({
         subject: subject ?? eventType,
         payload: { type: eventType, data, platform },
+        stamp,
       });
     },
   };
@@ -57,6 +66,22 @@ describe("simulateTwitchEvent", () => {
     await routes.simulateTwitchEvent.call(ctx, "channel.follow", { userName: "bob" });
 
     expect(published[0]?.payload.data).toEqual({ userName: "bob" });
+  });
+});
+
+describe("simulation stamping", () => {
+  test("a simulated event is marked simulated with a dashboard origin", async () => {
+    const { published, routes, ctx } = harness();
+    await routes.simulateTwitchEvent.call(ctx, "channel.follow", {});
+
+    expect(published[0]?.stamp).toEqual({ origin: "dashboard", simulated: true });
+  });
+
+  test("a triggered event is not marked simulated", async () => {
+    const { published, routes, ctx } = harness();
+    await routes.triggerEvent.call(ctx, "store.order.created", {});
+
+    expect(published[0]?.stamp).toBeUndefined();
   });
 });
 
