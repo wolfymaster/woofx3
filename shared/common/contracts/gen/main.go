@@ -10,7 +10,8 @@
 //	gen event-rules <event-rules.json> <go-output> <ts-output> <rust-output>
 //
 // event-rules reads platform-gateway.json from the rules file's directory for
-// the platform ids.
+// the platform ids. The Go package of the event rules can also be emitted into
+// another repository; see runEventRulesGo.
 package main
 
 import (
@@ -39,6 +40,10 @@ func generators() map[string]generator {
 		"event-rules": {
 			usage: "event-rules <event-rules.json> <go-output> <ts-output> <rust-output>",
 			run:   runEventRules,
+		},
+		"event-rules-go": {
+			usage: "event-rules-go <event-rules.json> <runtime.go> <go-package> <output-dir>",
+			run:   runEventRulesGo,
 		},
 	}
 }
