@@ -2,6 +2,7 @@ import type { InboundWebhookRequest, InboundWebhookResponse } from "@woofx3/api"
 import { EVENTBUS_TRANSPORT, WEBHOOK_TRANSPORT } from "@woofx3/api/webhooks";
 import { InvokeTimeoutError } from "@woofx3/barkloader";
 import { validateWebhookHandlerResult } from "../inbound-webhook-result";
+import { producibleEventTypes } from "../workflow/reserved-subjects";
 import { routeModule } from "./context";
 
 function emptyResponse(status: number): InboundWebhookResponse {
@@ -92,8 +93,9 @@ export const inboundWebhooksRoutes = routeModule({
       return finish(emptyResponse(500), `handler failed: ${err instanceof Error ? err.message : String(err)}`);
     }
 
-    const allowedEventTypes = new Set(
-      moduleTriggers.filter((t) => t.transport === EVENTBUS_TRANSPORT).map((t) => t.event)
+    const allowedEventTypes = producibleEventTypes(
+      moduleTriggers.filter((t) => t.transport === EVENTBUS_TRANSPORT).map((t) => t.event),
+      ids.moduleId
     );
     const checked = validateWebhookHandlerResult(result, allowedEventTypes);
     if (!checked.ok) {
