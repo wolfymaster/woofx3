@@ -17,6 +17,7 @@ use lib_sandbox::protected_settings::{
 use lib_sandbox::{ModuleMetadata, ModuleRegistry, ModuleState, RegisteredModule};
 use std::collections::{HashMap, HashSet};
 use tracing::{error, info, warn};
+use woofx3_eventrules::{Publisher, may_publish};
 
 /// Everything a module declares for the scheduler: cron background tasks
 /// and the deadlines its functions may schedule.
@@ -433,6 +434,11 @@ fn function_actions(module: &ModuleRecord) -> HashMap<String, String> {
 /// was reserved cannot publish it. Only the bundled system module, the one
 /// manifest whose id is `SYSTEM_MODULE_ID` (uploads cannot claim it), is held
 /// to the system rules.
+///
+/// A trigger on an engine-declared event (`channel.cheer`) is a subscription,
+/// not a licence to produce it: the event rules refuse a module's functions
+/// publishing it, so it is left out here. A user module's own `module.<id>.`
+/// events stay publishable, and the system module is exempt, as it is above.
 fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
     let Some(manifest) = stored_manifest(module) else {
         return HashSet::new();
@@ -455,6 +461,18 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
                 );
             }
             reservation.is_none()
+        })
+        .filter(|trigger| {
+            let may_publish = provenance == InstallProvenance::System
+                || trigger.event.starts_with(&format!("module.{}.", manifest.id))
+                || may_publish(Publisher::Workflow, &trigger.event).is_ok();
+            if !may_publish {
+                warn!(
+                    "Module {} listens to engine event {:?}; its functions may not publish it",
+                    module.name, trigger.event
+                );
+            }
+            may_publish
         })
         .map(|trigger| trigger.event)
         .collect()
@@ -684,6 +702,26 @@ mod tests {
             ["module.mymod.x".to_string(), "counter.changed".to_string()]
                 .into_iter()
                 .collect()
+        );
+    }
+
+    #[test]
+    fn listening_to_an_engine_event_does_not_license_publishing_it() {
+        let manifest = r#"{ "id": "mymod", "name": "mymod", "triggers": [
+            { "id": "a", "name": "A", "type": "eventbus", "event": "channel.cheer" },
+            { "id": "b", "name": "B", "type": "eventbus", "event": "stream.online" },
+            { "id": "c", "name": "C", "type": "eventbus", "event": "module.mymod.x" },
+            { "id": "d", "name": "D", "type": "eventbus", "event": "mymod.order.created" }
+        ] }"#;
+        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        assert_eq!(
+            events,
+            [
+                "module.mymod.x".to_string(),
+                "mymod.order.created".to_string()
+            ]
+            .into_iter()
+            .collect()
         );
     }
 
