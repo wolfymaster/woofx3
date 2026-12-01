@@ -912,6 +912,15 @@
       }
     },
     {
+      "name": "workflow publishes a subject with a byte order mark",
+      "publisher": "workflow",
+      "type": "custom.\ufeffevent",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
       "name": "engine publishes 'channel.cheer'",
       "publisher": "engine",
       "type": "channel.cheer",
