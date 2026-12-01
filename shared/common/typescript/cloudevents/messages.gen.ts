@@ -902,6 +902,12 @@ export interface components {
             /** @enum {string} */
             source: WorkflowHealthChangedEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["WorkflowHealth"];
@@ -910,6 +916,17 @@ export interface components {
         Tracestate: string;
         /** @description W3C Trace Context `traceparent` of the span that published the event (CloudEvents Distributed Tracing extension); absent when the publisher was not tracing. */
         Traceparent: string;
+        /** @description The CloudEvents `dataschema` attribute, a URI ending `@<version>`; no version means 1. */
+        EventDataSchema: string;
+        /** @description The source's own id for the event, the key for deduplicating a redelivery. */
+        PlatformEventId: string;
+        /** @description Present, as true, only on an event a dashboard or API simulation produced. */
+        EventSimulated: boolean;
+        /**
+         * @description Who produced the event; the CloudEvents extension `origin`.
+         * @enum {string}
+         */
+        EventOrigin: EventOrigin;
         /** @description Unique id of one event; the producer chooses the format. */
         EventId: string;
         /** @description CloudEvent carrying every workflow in error. */
@@ -920,6 +937,12 @@ export interface components {
             /** @enum {string} */
             source: WorkflowHealthSnapshotEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["WorkflowHealthSnapshot"];
@@ -936,6 +959,12 @@ export interface components {
             /** @enum {string} */
             source: WorkflowRunCancelledEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -971,6 +1000,12 @@ export interface components {
             /** @enum {string} */
             source: WorkflowRunFailedEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -990,6 +1025,12 @@ export interface components {
             /** @enum {string} */
             source: WorkflowRunCompletedEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -1009,6 +1050,12 @@ export interface components {
             /** @enum {string} */
             source: WorkflowRunStartedEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -1040,6 +1087,12 @@ export interface components {
             type: WorkflowCommandExecuteRequestType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -1073,6 +1126,12 @@ export interface components {
             type: WorkflowReplayRequestType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -1120,6 +1179,12 @@ export interface components {
             type: WorkflowExecuteRequestType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform?: components["schemas"]["Platform"];
@@ -1147,6 +1212,12 @@ export interface components {
             type: StreamStatusRequestedEventType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
         };
@@ -1158,6 +1229,12 @@ export interface components {
             type: StreamStatusObservedEventType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             platform: components["schemas"]["EntityId"];
@@ -1197,17 +1274,6 @@ export interface components {
             startedAt: string;
             endedAt: string;
         };
-        /** @description The CloudEvents `dataschema` attribute, a URI ending `@<version>`; no version means 1. */
-        EventDataSchema: string;
-        /** @description The source's own id for the event, the key for deduplicating a redelivery. */
-        PlatformEventId: string;
-        /** @description Present, as true, only on an event a dashboard or API simulation produced. */
-        EventSimulated: boolean;
-        /**
-         * @description Who produced the event; the CloudEvents extension `origin`.
-         * @enum {string}
-         */
-        EventOrigin: EventOrigin;
         /**
          * @description The streaming platform an event came from.
          * @enum {string}
@@ -2178,6 +2244,12 @@ export interface components {
             type: SessionEndedEventType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["SessionEnded"];
@@ -2195,6 +2267,12 @@ export interface components {
             type: SessionStartedEventType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["SessionStarted"];
@@ -2231,6 +2309,12 @@ export interface components {
             type: SceneCommandRequestType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["SceneCommand"];
@@ -2295,6 +2379,12 @@ export interface components {
             /** @enum {string} */
             source: ModuleStorageChangedEventSource;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             /** @description The stream session the publisher knew when it published; absent when it knew none. */
@@ -2318,6 +2408,12 @@ export interface components {
             /** @enum {string} */
             subject: HeartbeatEventSubject;
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["HeartbeatData"];
@@ -2335,6 +2431,12 @@ export interface components {
             type: ModuleFieldOptionsRequestType;
             source: components["schemas"]["EventSource"];
             time: components["schemas"]["EventTime"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
             data: components["schemas"]["ModuleFieldOptions"];
@@ -2358,6 +2460,9 @@ export type SchemaEntityId = components['schemas']['EntityId'];
 export type SchemaWorkflowHealthChangedEvent = components['schemas']['WorkflowHealthChangedEvent'];
 export type SchemaTracestate = components['schemas']['Tracestate'];
 export type SchemaTraceparent = components['schemas']['Traceparent'];
+export type SchemaEventDataSchema = components['schemas']['EventDataSchema'];
+export type SchemaPlatformEventId = components['schemas']['PlatformEventId'];
+export type SchemaEventSimulated = components['schemas']['EventSimulated'];
 export type SchemaEventId = components['schemas']['EventId'];
 export type SchemaWorkflowHealthSnapshotEvent = components['schemas']['WorkflowHealthSnapshotEvent'];
 export type SchemaWorkflowHealthSnapshot = components['schemas']['WorkflowHealthSnapshot'];
@@ -2389,9 +2494,6 @@ export type SchemaStreamStatusObservedEvent = components['schemas']['StreamStatu
 export type SchemaStreamStatusObserved = components['schemas']['StreamStatusObserved'];
 export type SchemaChannelAdBreakEndEvent = components['schemas']['ChannelAdBreakEndEvent'];
 export type SchemaChannelAdBreakEnd = components['schemas']['ChannelAdBreakEnd'];
-export type SchemaEventDataSchema = components['schemas']['EventDataSchema'];
-export type SchemaPlatformEventId = components['schemas']['PlatformEventId'];
-export type SchemaEventSimulated = components['schemas']['EventSimulated'];
 export type SchemaChannelAdBreakBeginEvent = components['schemas']['ChannelAdBreakBeginEvent'];
 export type SchemaChannelAdBreakBegin = components['schemas']['ChannelAdBreakBegin'];
 export type SchemaChannelAdBreakUpcomingEvent = components['schemas']['ChannelAdBreakUpcomingEvent'];
@@ -3612,6 +3714,14 @@ export enum WorkflowHealthChangedEventType {
 export enum WorkflowHealthChangedEventSource {
     workflow = "workflow"
 }
+export enum EventOrigin {
+    platform = "platform",
+    module = "module",
+    engine = "engine",
+    dashboard = "dashboard",
+    workflow = "workflow",
+    schedule = "schedule"
+}
 export enum WorkflowHealthSnapshotEventType {
     workflow_health_snapshot = "workflow.health.snapshot"
 }
@@ -3673,14 +3783,6 @@ export enum StreamStatusObservedEventType {
 }
 export enum ChannelAdBreakEndEventType {
     channel_ad_break_end = "channel.ad_break.end"
-}
-export enum EventOrigin {
-    platform = "platform",
-    module = "module",
-    engine = "engine",
-    dashboard = "dashboard",
-    workflow = "workflow",
-    schedule = "schedule"
 }
 export enum PlatformId {
     twitch = "twitch"

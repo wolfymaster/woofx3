@@ -56,6 +56,58 @@ impl<'de> ::serde::Deserialize<'de> for EntityId {
             })
     }
 }
+#[doc = "The CloudEvents `dataschema` attribute, a URI ending `@<version>`; no version means 1."]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct EventDataSchema(::std::string::String);
+impl ::std::ops::Deref for EventDataSchema {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<EventDataSchema> for ::std::string::String {
+    fn from(value: EventDataSchema) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for EventDataSchema {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for EventDataSchema {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 400usize {
+            return Err("longer than 400 characters".into());
+        }
+        if value.chars().count() < 1usize {
+            return Err("shorter than 1 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for EventDataSchema {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for EventDataSchema {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?)
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
 #[doc = "Unique id of one event; the producer chooses the format."]
 #[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 #[serde(transparent)]
@@ -106,6 +158,104 @@ impl<'de> ::serde::Deserialize<'de> for EventId {
             .map_err(|e: self::error::ConversionError| {
                 <D::Error as ::serde::de::Error>::custom(e.to_string())
             })
+    }
+}
+#[doc = "Who produced the event; the CloudEvents extension `origin`."]
+#[derive(
+    :: serde :: Deserialize,
+    :: serde :: Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum EventOrigin {
+    #[serde(rename = "platform")]
+    Platform,
+    #[serde(rename = "module")]
+    Module,
+    #[serde(rename = "engine")]
+    Engine,
+    #[serde(rename = "dashboard")]
+    Dashboard,
+    #[serde(rename = "workflow")]
+    Workflow,
+    #[serde(rename = "schedule")]
+    Schedule,
+}
+impl ::std::fmt::Display for EventOrigin {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Platform => f.write_str("platform"),
+            Self::Module => f.write_str("module"),
+            Self::Engine => f.write_str("engine"),
+            Self::Dashboard => f.write_str("dashboard"),
+            Self::Workflow => f.write_str("workflow"),
+            Self::Schedule => f.write_str("schedule"),
+        }
+    }
+}
+impl ::std::str::FromStr for EventOrigin {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "platform" => Ok(Self::Platform),
+            "module" => Ok(Self::Module),
+            "engine" => Ok(Self::Engine),
+            "dashboard" => Ok(Self::Dashboard),
+            "workflow" => Ok(Self::Workflow),
+            "schedule" => Ok(Self::Schedule),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for EventOrigin {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for EventOrigin {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+#[doc = "Present, as true, only on an event a dashboard or API simulation produced."]
+#[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
+#[serde(transparent)]
+pub struct EventSimulated(pub bool);
+impl ::std::ops::Deref for EventSimulated {
+    type Target = bool;
+    fn deref(&self) -> &bool {
+        &self.0
+    }
+}
+impl ::std::convert::From<EventSimulated> for bool {
+    fn from(value: EventSimulated) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<bool> for EventSimulated {
+    fn from(value: bool) -> Self {
+        Self(value)
+    }
+}
+impl ::std::fmt::Display for EventSimulated {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+impl ::std::str::FromStr for EventSimulated {
+    type Err = <bool as ::std::str::FromStr>::Err;
+    fn from_str(value: &str) -> ::std::result::Result<Self, Self::Err> {
+        Ok(Self(value.parse()?))
     }
 }
 #[doc = "Name of the component that produced the event."]
@@ -279,7 +429,24 @@ pub struct HeartbeatData {
 #[serde(deny_unknown_fields)]
 pub struct HeartbeatEvent {
     pub data: HeartbeatData,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub dataschema: ::std::option::Option<EventDataSchema>,
     pub id: EventId,
+    #[doc = "When the event happened at its source; `time` is publish time."]
+    #[serde(
+        rename = "occurredAt",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub occurred_at: ::std::option::Option<EventTime>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub origin: ::std::option::Option<EventOrigin>,
+    #[serde(
+        rename = "platformEventId",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub platform_event_id: ::std::option::Option<PlatformEventId>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub simulated: ::std::option::Option<EventSimulated>,
     pub source: EventSource,
     pub specversion: EventSpecVersion,
     pub subject: HeartbeatEventSubject,
@@ -399,7 +566,24 @@ pub struct ModuleFieldOptions {
 #[serde(deny_unknown_fields)]
 pub struct ModuleFieldOptionsRequest {
     pub data: ModuleFieldOptions,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub dataschema: ::std::option::Option<EventDataSchema>,
     pub id: EventId,
+    #[doc = "When the event happened at its source; `time` is publish time."]
+    #[serde(
+        rename = "occurredAt",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub occurred_at: ::std::option::Option<EventTime>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub origin: ::std::option::Option<EventOrigin>,
+    #[serde(
+        rename = "platformEventId",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub platform_event_id: ::std::option::Option<PlatformEventId>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub simulated: ::std::option::Option<EventSimulated>,
     pub source: EventSource,
     #[serde(skip_serializing_if = "::std::option::Option::is_none")]
     pub specversion: ::std::option::Option<EventSpecVersion>,
@@ -523,13 +707,30 @@ impl<'de> ::serde::Deserialize<'de> for ModuleStorageChangeKey {
 #[serde(deny_unknown_fields)]
 pub struct ModuleStorageChangedEvent {
     pub data: ModuleStorageChange,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub dataschema: ::std::option::Option<EventDataSchema>,
     pub id: EventId,
+    #[doc = "When the event happened at its source; `time` is publish time."]
+    #[serde(
+        rename = "occurredAt",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub occurred_at: ::std::option::Option<EventTime>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub origin: ::std::option::Option<EventOrigin>,
+    #[serde(
+        rename = "platformEventId",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub platform_event_id: ::std::option::Option<PlatformEventId>,
     #[doc = "The stream session the publisher knew when it published; absent when it knew none."]
     #[serde(
         rename = "sessionId",
         skip_serializing_if = "::std::option::Option::is_none"
     )]
     pub session_id: ::std::option::Option<ModuleStorageChangedEventSessionId>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub simulated: ::std::option::Option<EventSimulated>,
     pub source: ModuleStorageChangedEventSource,
     pub specversion: EventSpecVersion,
     pub time: EventTime,
@@ -690,6 +891,58 @@ impl ::std::convert::TryFrom<::std::string::String> for ModuleStorageChangedEven
         value.parse()
     }
 }
+#[doc = "The source's own id for the event, the key for deduplicating a redelivery."]
+#[derive(:: serde :: Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct PlatformEventId(::std::string::String);
+impl ::std::ops::Deref for PlatformEventId {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<PlatformEventId> for ::std::string::String {
+    fn from(value: PlatformEventId) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for PlatformEventId {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for PlatformEventId {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 200usize {
+            return Err("longer than 200 characters".into());
+        }
+        if value.chars().count() < 1usize {
+            return Err("shorter than 1 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for PlatformEventId {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value.as_str())
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for PlatformEventId {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?)
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
 #[doc = "`SessionStarted`"]
 #[derive(:: serde :: Deserialize, :: serde :: Serialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
@@ -704,7 +957,24 @@ pub struct SessionStarted {
 #[serde(deny_unknown_fields)]
 pub struct SessionStartedEvent {
     pub data: SessionStarted,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub dataschema: ::std::option::Option<EventDataSchema>,
     pub id: EventId,
+    #[doc = "When the event happened at its source; `time` is publish time."]
+    #[serde(
+        rename = "occurredAt",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub occurred_at: ::std::option::Option<EventTime>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub origin: ::std::option::Option<EventOrigin>,
+    #[serde(
+        rename = "platformEventId",
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub platform_event_id: ::std::option::Option<PlatformEventId>,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub simulated: ::std::option::Option<EventSimulated>,
     pub source: EventSource,
     pub specversion: EventSpecVersion,
     pub time: EventTime,
@@ -905,4 +1175,4 @@ pub mod error {
 }
 
 /// The contract document the run-time validator reads.
-pub const DOCUMENT: &str = r####"{"openapi":"3.1.0","info":{"title":"woofx3 bus messages","version":"1.0.0"},"paths":{"/barkloader.module.field_options":{"post":{"operationId":"moduleFieldOptions","x-consumers":["ts","rust"],"summary":"List the options of a module's select field by running one of its functions. Published by the api, answered by barkloader.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ModuleFieldOptionsRequest"}}}},"responses":{"200":{"description":"The function's own result, a list of options or an object with an error; its shape belongs to the module.","content":{"application/json":{"schema":{}}}}}}},"/com.woofx3.heartbeat":{"post":{"operationId":"heartbeat","x-consumers":["go","ts","rust"],"summary":"Report whether a service is ready to be depended on. Published by every service, read by the runtime health monitors and the api's readiness probe.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/HeartbeatEvent"}}}},"responses":{"202":{"description":"Published to the bus; nothing replies."}}}},"/module.storage.changed":{"post":{"operationId":"moduleStorageChanged","x-consumers":["ts","rust"],"summary":"A key of a module's persistent storage was written or cleared. Published on `module.storage.<moduleId>.changed` by barkloader after a module function's write and by the api for each session-scoped key a session end cleared; read by the api, which forwards it as a webhook, and by the scene manager.\n","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ModuleStorageChangedEvent"}}}},"responses":{"202":{"description":"Published; nothing answers an event."}}}},"/session.started":{"post":{"operationId":"sessionStarted","x-consumers":["ts","rust"],"summary":"Name the session events are stamped with. Published by the api on a new session and when it starts; read by every publishing process.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionStartedEvent"}}}},"responses":{"202":{"description":"Published to the bus; nothing replies."}}}}},"components":{"schemas":{"SessionStartedEvent":{"description":"CloudEvent stating the current session. It carries no `sessionId` attribute, since it is what establishes one.","type":"object","additionalProperties":false,"required":["specversion","id","type","source","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["session.started"]},"source":{"$ref":"#/components/schemas/EventSource"},"time":{"$ref":"#/components/schemas/EventTime"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"data":{"$ref":"#/components/schemas/SessionStarted"}}},"SessionStarted":{"type":"object","additionalProperties":false,"required":["sessionId","startedAt"],"properties":{"sessionId":{"$ref":"#/components/schemas/EntityId"},"startedAt":{"$ref":"#/components/schemas/EventTime"}}},"EventTime":{"description":"RFC 3339 timestamp of when the event was produced.","type":"string","maxLength":40,"pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"},"EntityId":{"description":"Id of a record owned by another component, opaque to the reader.","type":"string","minLength":1,"maxLength":200},"Tracestate":{"description":"W3C Trace Context `tracestate`, paired with `traceparent`.","type":"string","maxLength":512},"Traceparent":{"description":"W3C Trace Context `traceparent` of the span that published the event (CloudEvents Distributed Tracing extension); absent when the publisher was not tracing.\n","type":"string","minLength":55,"maxLength":55,"pattern":"^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"},"EventSource":{"description":"Name of the component that produced the event.","type":"string","minLength":1,"maxLength":200},"EventId":{"description":"Unique id of one event; the producer chooses the format.","type":"string","minLength":1,"maxLength":200},"EventSpecVersion":{"description":"The `specversion` every bus message carries. `1.0.0` is not a CloudEvents specification value (that is `1.0`); it is what the TypeScript and Rust event factories wrote first, and every producer and consumer agrees on it.\n","type":"string","enum":["1.0.0"]},"ModuleStorageChangedEvent":{"description":"CloudEvent announcing one storage key's new value.","type":"object","additionalProperties":false,"required":["specversion","id","type","source","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["module.storage.changed"]},"source":{"type":"string","enum":["barkloader","api"]},"time":{"$ref":"#/components/schemas/EventTime"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"sessionId":{"description":"The stream session the publisher knew when it published; absent when it knew none.","type":"string","minLength":1,"maxLength":200},"data":{"$ref":"#/components/schemas/ModuleStorageChange"}}},"ModuleStorageChange":{"description":"`value` is the value after the write, already decoded, and null when the key was cleared. It is any JSON value, so the key must be present and its content belongs to the module.\n","type":"object","additionalProperties":false,"required":["moduleId","key","value","occurredAt"],"properties":{"moduleId":{"$ref":"#/components/schemas/EntityId"},"key":{"type":"string","minLength":1},"value":{},"occurredAt":{"$ref":"#/components/schemas/EventTime"}}},"HeartbeatEvent":{"description":"CloudEvent saying one service is alive and whether it is ready.","type":"object","additionalProperties":false,"required":["specversion","id","type","source","subject","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["com.woofx3.heartbeat"]},"source":{"$ref":"#/components/schemas/EventSource"},"subject":{"type":"string","enum":["HEARTBEAT"]},"time":{"$ref":"#/components/schemas/EventTime"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"data":{"$ref":"#/components/schemas/HeartbeatData"}}},"HeartbeatData":{"description":"`application` is the name dependents wait for (the service's runtime name). `ready` is false while the service is up but not yet usable.\n","type":"object","additionalProperties":false,"required":["application","ready"],"properties":{"application":{"$ref":"#/components/schemas/EntityId"},"ready":{"type":"boolean"}}},"ModuleFieldOptionsRequest":{"description":"CloudEvent naming the module function that lists a field's options.","type":"object","additionalProperties":false,"required":["id","type","source","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["barkloader.module.field_options"]},"source":{"$ref":"#/components/schemas/EventSource"},"time":{"$ref":"#/components/schemas/EventTime"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"data":{"$ref":"#/components/schemas/ModuleFieldOptions"}}},"ModuleFieldOptions":{"description":"The function that runs is `<moduleId>:function:<functionId>`.","type":"object","additionalProperties":false,"required":["moduleId","functionId"],"properties":{"moduleId":{"$ref":"#/components/schemas/EntityId"},"functionId":{"$ref":"#/components/schemas/EntityId"}}}}}}"####;
+pub const DOCUMENT: &str = r####"{"openapi":"3.1.0","info":{"title":"woofx3 bus messages","version":"1.0.0"},"paths":{"/barkloader.module.field_options":{"post":{"operationId":"moduleFieldOptions","x-consumers":["ts","rust"],"summary":"List the options of a module's select field by running one of its functions. Published by the api, answered by barkloader.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ModuleFieldOptionsRequest"}}}},"responses":{"200":{"description":"The function's own result, a list of options or an object with an error; its shape belongs to the module.","content":{"application/json":{"schema":{}}}}}}},"/com.woofx3.heartbeat":{"post":{"operationId":"heartbeat","x-consumers":["go","ts","rust"],"summary":"Report whether a service is ready to be depended on. Published by every service, read by the runtime health monitors and the api's readiness probe.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/HeartbeatEvent"}}}},"responses":{"202":{"description":"Published to the bus; nothing replies."}}}},"/module.storage.changed":{"post":{"operationId":"moduleStorageChanged","x-consumers":["ts","rust"],"summary":"A key of a module's persistent storage was written or cleared. Published on `module.storage.<moduleId>.changed` by barkloader after a module function's write and by the api for each session-scoped key a session end cleared; read by the api, which forwards it as a webhook, and by the scene manager.\n","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ModuleStorageChangedEvent"}}}},"responses":{"202":{"description":"Published; nothing answers an event."}}}},"/session.started":{"post":{"operationId":"sessionStarted","x-consumers":["ts","rust"],"summary":"Name the session events are stamped with. Published by the api on a new session and when it starts; read by every publishing process.","requestBody":{"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SessionStartedEvent"}}}},"responses":{"202":{"description":"Published to the bus; nothing replies."}}}}},"components":{"schemas":{"SessionStartedEvent":{"description":"CloudEvent stating the current session. It carries no `sessionId` attribute, since it is what establishes one.","type":"object","additionalProperties":false,"required":["specversion","id","type","source","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["session.started"]},"source":{"$ref":"#/components/schemas/EventSource"},"time":{"$ref":"#/components/schemas/EventTime"},"origin":{"$ref":"#/components/schemas/EventOrigin"},"simulated":{"$ref":"#/components/schemas/EventSimulated"},"occurredAt":{"description":"When the event happened at its source; `time` is publish time.","$ref":"#/components/schemas/EventTime"},"platformEventId":{"$ref":"#/components/schemas/PlatformEventId"},"dataschema":{"$ref":"#/components/schemas/EventDataSchema"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"data":{"$ref":"#/components/schemas/SessionStarted"}}},"SessionStarted":{"type":"object","additionalProperties":false,"required":["sessionId","startedAt"],"properties":{"sessionId":{"$ref":"#/components/schemas/EntityId"},"startedAt":{"$ref":"#/components/schemas/EventTime"}}},"EventTime":{"description":"RFC 3339 timestamp of when the event was produced.","type":"string","maxLength":40,"pattern":"^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"},"EntityId":{"description":"Id of a record owned by another component, opaque to the reader.","type":"string","minLength":1,"maxLength":200},"Tracestate":{"description":"W3C Trace Context `tracestate`, paired with `traceparent`.","type":"string","maxLength":512},"Traceparent":{"description":"W3C Trace Context `traceparent` of the span that published the event (CloudEvents Distributed Tracing extension); absent when the publisher was not tracing.\n","type":"string","minLength":55,"maxLength":55,"pattern":"^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"},"EventDataSchema":{"description":"The CloudEvents `dataschema` attribute, a URI ending `@<version>`; no version means 1.","type":"string","minLength":1,"maxLength":400},"PlatformEventId":{"description":"The source's own id for the event, the key for deduplicating a redelivery.","type":"string","minLength":1,"maxLength":200},"EventSimulated":{"description":"Present, as true, only on an event a dashboard or API simulation produced.","type":"boolean"},"EventOrigin":{"description":"Who produced the event; the CloudEvents extension `origin`.","type":"string","enum":["platform","module","engine","dashboard","workflow","schedule"]},"EventSource":{"description":"Name of the component that produced the event.","type":"string","minLength":1,"maxLength":200},"EventId":{"description":"Unique id of one event; the producer chooses the format.","type":"string","minLength":1,"maxLength":200},"EventSpecVersion":{"description":"The `specversion` every bus message carries. `1.0.0` is not a CloudEvents specification value (that is `1.0`); it is what the TypeScript and Rust event factories wrote first, and every producer and consumer agrees on it.\n","type":"string","enum":["1.0.0"]},"ModuleStorageChangedEvent":{"description":"CloudEvent announcing one storage key's new value.","type":"object","additionalProperties":false,"required":["specversion","id","type","source","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["module.storage.changed"]},"source":{"type":"string","enum":["barkloader","api"]},"time":{"$ref":"#/components/schemas/EventTime"},"origin":{"$ref":"#/components/schemas/EventOrigin"},"simulated":{"$ref":"#/components/schemas/EventSimulated"},"occurredAt":{"description":"When the event happened at its source; `time` is publish time.","$ref":"#/components/schemas/EventTime"},"platformEventId":{"$ref":"#/components/schemas/PlatformEventId"},"dataschema":{"$ref":"#/components/schemas/EventDataSchema"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"sessionId":{"description":"The stream session the publisher knew when it published; absent when it knew none.","type":"string","minLength":1,"maxLength":200},"data":{"$ref":"#/components/schemas/ModuleStorageChange"}}},"ModuleStorageChange":{"description":"`value` is the value after the write, already decoded, and null when the key was cleared. It is any JSON value, so the key must be present and its content belongs to the module.\n","type":"object","additionalProperties":false,"required":["moduleId","key","value","occurredAt"],"properties":{"moduleId":{"$ref":"#/components/schemas/EntityId"},"key":{"type":"string","minLength":1},"value":{},"occurredAt":{"$ref":"#/components/schemas/EventTime"}}},"HeartbeatEvent":{"description":"CloudEvent saying one service is alive and whether it is ready.","type":"object","additionalProperties":false,"required":["specversion","id","type","source","subject","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["com.woofx3.heartbeat"]},"source":{"$ref":"#/components/schemas/EventSource"},"subject":{"type":"string","enum":["HEARTBEAT"]},"time":{"$ref":"#/components/schemas/EventTime"},"origin":{"$ref":"#/components/schemas/EventOrigin"},"simulated":{"$ref":"#/components/schemas/EventSimulated"},"occurredAt":{"description":"When the event happened at its source; `time` is publish time.","$ref":"#/components/schemas/EventTime"},"platformEventId":{"$ref":"#/components/schemas/PlatformEventId"},"dataschema":{"$ref":"#/components/schemas/EventDataSchema"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"data":{"$ref":"#/components/schemas/HeartbeatData"}}},"HeartbeatData":{"description":"`application` is the name dependents wait for (the service's runtime name). `ready` is false while the service is up but not yet usable.\n","type":"object","additionalProperties":false,"required":["application","ready"],"properties":{"application":{"$ref":"#/components/schemas/EntityId"},"ready":{"type":"boolean"}}},"ModuleFieldOptionsRequest":{"description":"CloudEvent naming the module function that lists a field's options.","type":"object","additionalProperties":false,"required":["id","type","source","time","data"],"properties":{"specversion":{"$ref":"#/components/schemas/EventSpecVersion"},"id":{"$ref":"#/components/schemas/EventId"},"type":{"type":"string","enum":["barkloader.module.field_options"]},"source":{"$ref":"#/components/schemas/EventSource"},"time":{"$ref":"#/components/schemas/EventTime"},"origin":{"$ref":"#/components/schemas/EventOrigin"},"simulated":{"$ref":"#/components/schemas/EventSimulated"},"occurredAt":{"description":"When the event happened at its source; `time` is publish time.","$ref":"#/components/schemas/EventTime"},"platformEventId":{"$ref":"#/components/schemas/PlatformEventId"},"dataschema":{"$ref":"#/components/schemas/EventDataSchema"},"traceparent":{"$ref":"#/components/schemas/Traceparent"},"tracestate":{"$ref":"#/components/schemas/Tracestate"},"data":{"$ref":"#/components/schemas/ModuleFieldOptions"}}},"ModuleFieldOptions":{"description":"The function that runs is `<moduleId>:function:<functionId>`.","type":"object","additionalProperties":false,"required":["moduleId","functionId"],"properties":{"moduleId":{"$ref":"#/components/schemas/EntityId"},"functionId":{"$ref":"#/components/schemas/EntityId"}}}}}}"####;
