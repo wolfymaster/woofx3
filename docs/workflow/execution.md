@@ -163,6 +163,18 @@ never written to. A parameter whose expression does not resolve, or that
 resolves to the wrong type, fails the task with an error naming it, and no
 sub-workflow starts.
 
+## Event freshness
+
+An event that is old when it reaches the engine starts no workflow run and raises no alert. A reconnect to the platform or an engine waking from sleep can hand over a backlog of events that happened minutes ago, and replaying them as live alerts would be wrong. The platform proxy only forwards events in order; the engine decides.
+
+- **Window.** The default is 60 seconds (`freshness.defaultMaxAge` in the event rules file). A trigger replaces it with `maxEventAge`: an ISO 8601 duration, or `never`. See [`TriggerConfig`](./schema.md#triggerconfig).
+- **Age.** `now - occurredAt`, where `occurredAt` is the event's `occurredAt` envelope extension and falls back to `time` when the publisher does not stamp it. An event stamped in the future has age 0; a source that stamps events more than 5 seconds ahead of the engine's clock is logged once.
+- **Judged once.** Age is judged when the event reaches the workflow trigger, and again when an alert reaches the scene manager's dispatch, using the triggering workflow's `maxEventAge` carried on the alert. It is never judged again while an alert waits in the queue, so a flood of alerts that takes minutes to play plays in full. A stale alert is recorded as not played, with the reason "event too old", against its alert log row when there is one.
+- **What is judged.** Only events the rules attribute to a platform or a module. Engine-originated events, simulated events and event types the rules do not list are always fresh. Manual runs, replays, schedule triggers and chat command runs do not pass through the trigger match and are never judged. An operator's replay of an alert plays however old the alert is.
+- **What is not affected.** Facts, metrics, the session totals and the user event log read every event, old or not.
+
+A sleeping engine has to wake and finish booting well inside the window, or the first events of a stream arrive already stale. Budget the wake path accordingly.
+
 ## Manual Runs and Sample Trigger Data
 
 `workflow.execute` runs one named workflow on request. Without sample data the

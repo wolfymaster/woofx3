@@ -88,6 +88,13 @@ export const ENGINE_CAPABILITIES = {
    * `platformEventId` where they apply. See docs/services/cloudevents.md.
    */
   eventsEnvelope: "events.envelope",
+  /**
+   * The workflow trigger's `maxEventAge` (`TriggerConfig.maxEventAge` in
+   * ./workflow-definition.ts): an engine that has it starts no run and raises
+   * no alert for an event older than the window, and takes the field on save.
+   * One without it accepts the field and ignores it.
+   */
+  eventsMaxEventAge: "events.maxEventAge",
 } as const;
 
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[keyof typeof ENGINE_CAPABILITIES];
