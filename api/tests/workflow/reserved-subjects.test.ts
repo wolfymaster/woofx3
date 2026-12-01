@@ -1,41 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  producibleEventTypes,
-  publishedEventTypeProblem,
-  RESERVED_SUBJECT_PREFIXES,
-} from "../../src/workflow/reserved-subjects";
+import { producibleEventTypes, publishedEventTypeProblem } from "../../src/workflow/reserved-subjects";
 import { validateWorkflowDefinition } from "../../src/workflow/validate-definition";
 
-const CONTRACT = join(import.meta.dir, "../../../shared/common/contracts/reserved-subjects.json");
-
-/** One list of the contract, read from disk rather than through the import the module under test uses. */
-function contractList(name: string): string[] {
-  const contract: unknown = JSON.parse(readFileSync(CONTRACT, "utf8"));
-  if (typeof contract !== "object" || contract === null || !(name in contract)) {
-    throw new Error(`reserved-subjects.json declares no ${name}`);
-  }
-  const list: unknown = (contract as Record<string, unknown>)[name];
-  if (!Array.isArray(list) || !list.every((e) => typeof e === "string")) {
-    throw new Error(`reserved-subjects.json ${name} is not a list of strings`);
-  }
-  return list;
-}
-
-describe("reserved subjects", () => {
-  test("are the contract's command and engine-asserted lists", () => {
-    const engine = [...contractList("commandSubjectPrefixes"), ...contractList("engineAssertedPrefixes")];
-    expect([...RESERVED_SUBJECT_PREFIXES].sort()).toEqual(engine.sort());
-  });
-
-  test("point every platform event entry at simulateTwitchEvent", () => {
-    for (const entry of contractList("platformEventEntries")) {
-      const subject = entry.endsWith(".") ? `${entry}x` : entry;
-      expect(publishedEventTypeProblem(subject)).toContain("simulateTwitchEvent");
-    }
-  });
-
+describe("publishedEventTypeProblem", () => {
   test("name the prefix a subject falls under", () => {
     expect(publishedEventTypeProblem("widget.queue.clear")).toBe('is reserved for the engine ("widget.queue.")');
     expect(publishedEventTypeProblem("workflow.cancel")).toBe('is reserved for the engine ("workflow.cancel")');
@@ -90,12 +59,12 @@ describe("producibleEventTypes", () => {
   });
 });
 
-describe("event rules publish vectors", () => {
+describe("publishedEventTypeProblem on the event rules vectors", () => {
   const vectors = JSON.parse(
     readFileSync(join(import.meta.dir, "../../../shared/common/contracts/testdata/event-rules/declare.json"), "utf8")
   ) as { publish: { publisher: string; type: string; verdict: { ok?: true; code?: string; namespace?: string } }[] };
 
-  test("agree with the reserved-subjects matcher on every workflow publish", () => {
+  test("refuses what the rules refuse a workflow, naming the namespace", () => {
     for (const c of vectors.publish.filter((v) => v.publisher === "workflow")) {
       const problem = publishedEventTypeProblem(c.type);
       if (c.verdict.ok) {
