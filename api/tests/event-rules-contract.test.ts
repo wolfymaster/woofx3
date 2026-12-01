@@ -9,6 +9,7 @@ import {
   Catalog,
   classify,
   type Facts,
+  fromLegacy,
   isFresh,
   isPattern,
   type KindEntry,
@@ -125,6 +126,20 @@ const POLICIES: Readonly<Record<string, (f: Facts) => boolean>> = {
   streamTally,
   wakesEngine,
 };
+
+describe("legacy vectors", () => {
+  const vectors = readVectors("legacy.json");
+  for (const c of list(vectors, "cases")) {
+    test(String(c.name), () => {
+      expect({ ...unwrap(fromLegacy(c.envelope)) }).toEqual(c.want as Json);
+    });
+  }
+  for (const c of list(vectors, "errors")) {
+    test(String(c.name), () => {
+      expect(errorCode(fromLegacy(c.envelope))).toBe(String(c.error));
+    });
+  }
+});
 
 describe("policy vectors", () => {
   const vectors = readVectors("policies.json");

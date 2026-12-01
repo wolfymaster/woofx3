@@ -145,7 +145,84 @@ pub struct Envelope {
     #[serde(default)]
     pub time: Option<String>,
     #[serde(default)]
+    pub origin: Option<String>,
+    #[serde(default)]
+    pub simulated: Option<bool>,
+    #[serde(default)]
     pub data: Option<Map<String, Value>>,
+}
+
+/// Who produced an event: the `origin` envelope extension. Not [`Origin`],
+/// which is who asserts a kind of event in the rules.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnvelopeOrigin {
+    Platform,
+    Module,
+    Engine,
+    Dashboard,
+    Workflow,
+    Schedule,
+}
+
+impl std::str::FromStr for EnvelopeOrigin {
+    type Err = RulesError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "platform" => Ok(EnvelopeOrigin::Platform),
+            "module" => Ok(EnvelopeOrigin::Module),
+            "engine" => Ok(EnvelopeOrigin::Engine),
+            "dashboard" => Ok(EnvelopeOrigin::Dashboard),
+            "workflow" => Ok(EnvelopeOrigin::Workflow),
+            "schedule" => Ok(EnvelopeOrigin::Schedule),
+            _ => Err(RulesError::UnknownValue {
+                axis: "EnvelopeOrigin",
+                value: value.to_string(),
+            }),
+        }
+    }
+}
+
+/// The provenance a consumer reads off an envelope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stamp {
+    pub origin: EnvelopeOrigin,
+    pub simulated: bool,
+}
+
+/// The [`Stamp`] of an envelope. One that names an origin is read as stamped.
+/// One from an engine that does not stamp is inferred: a platform and a source
+/// that is not a simulation source is a platform event; a platform with a
+/// simulation source is a simulated dashboard event; anything else is the
+/// engine's own. Old engines only: it goes once every engine stamps.
+pub fn from_legacy(envelope: &Envelope) -> Result<Stamp, RulesError> {
+    if let Some(origin) = envelope.origin.as_deref().filter(|o| !o.is_empty()) {
+        let origin = origin.parse().map_err(|_| {
+            RulesError::MalformedEnvelope(format!("origin {origin:?} is not an envelope origin"))
+        })?;
+        return Ok(Stamp {
+            origin,
+            simulated: envelope.simulated.unwrap_or(false),
+        });
+    }
+    if envelope.platform.as_deref().is_none_or(str::is_empty) {
+        return Ok(Stamp {
+            origin: EnvelopeOrigin::Engine,
+            simulated: false,
+        });
+    }
+    let simulated = envelope
+        .source
+        .as_deref()
+        .is_some_and(|source| SIMULATED_SOURCES.contains(&source));
+    Ok(Stamp {
+        origin: if simulated {
+            EnvelopeOrigin::Dashboard
+        } else {
+            EnvelopeOrigin::Platform
+        },
+        simulated,
+    })
 }
 
 /// The kind entries [`classify`] looks types up in: the static ones from the

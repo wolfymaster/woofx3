@@ -316,6 +316,47 @@ export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts
   });
 }
 
+/** Who produced an event: the `origin` envelope extension. Not `Origin`, which is who asserts a kind of event in the rules. */
+export const ENVELOPE_ORIGINS = ["platform", "module", "engine", "dashboard", "workflow", "schedule"] as const;
+
+export type EnvelopeOrigin = (typeof ENVELOPE_ORIGINS)[number];
+
+/** The provenance a consumer reads off an envelope. */
+export interface Stamp {
+  readonly origin: EnvelopeOrigin;
+  readonly simulated: boolean;
+}
+
+/**
+ * The `Stamp` of an envelope. One that names an origin is read as stamped. One
+ * from an engine that does not stamp is inferred: a platform and a source that
+ * is not a simulation source is a platform event; a platform with a simulation
+ * source is a simulated dashboard event; anything else is the engine's own.
+ * Old engines only: it goes once every engine stamps.
+ */
+export function fromLegacy(envelope: unknown): RulesResult<Stamp> {
+  if (!isPayload(envelope)) {
+    return fail("malformedEnvelope", "an envelope is an object");
+  }
+  const source = optionalString(envelope, "source");
+  const platform = optionalString(envelope, "platform");
+  const origin = optionalString(envelope, "origin");
+  if (source === undefined || platform === undefined || origin === undefined) {
+    return fail("malformedEnvelope", "source, platform and origin are strings");
+  }
+  if (origin !== null && origin !== "") {
+    if (!(ENVELOPE_ORIGINS as readonly string[]).includes(origin)) {
+      return fail("malformedEnvelope", `origin ${JSON.stringify(origin)} is not an envelope origin`);
+    }
+    return ok({ origin: origin as EnvelopeOrigin, simulated: envelope.simulated === true });
+  }
+  if (platform === null || platform === "") {
+    return ok({ origin: "engine", simulated: false });
+  }
+  const simulated = source !== null && SIMULATED_SOURCES.includes(source);
+  return ok({ origin: simulated ? "dashboard" : "platform", simulated });
+}
+
 export interface RetentionRule {
   readonly class: RetentionClass;
   /** null when the class keeps events forever. */

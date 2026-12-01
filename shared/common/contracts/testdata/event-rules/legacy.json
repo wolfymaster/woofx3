@@ -1,0 +1,47 @@
+{
+  "rulesVersion": 1,
+  "cases": [
+    {
+      "name": "no origin, a platform and a non-api source is a platform event",
+      "envelope": { "type": "channel.follow", "source": "connectors", "platform": "twitch" },
+      "want": { "origin": "platform", "simulated": false }
+    },
+    {
+      "name": "no origin, a platform and the api as source is a simulated dashboard event",
+      "envelope": { "type": "channel.follow", "source": "api", "platform": "twitch" },
+      "want": { "origin": "dashboard", "simulated": true }
+    },
+    {
+      "name": "no origin, no platform and the api as source is an engine event, not simulated",
+      "envelope": { "type": "session.started", "source": "api" },
+      "want": { "origin": "engine", "simulated": false }
+    },
+    {
+      "name": "no origin and no platform is an engine event",
+      "envelope": { "type": "workflow.run.started", "source": "workflow" },
+      "want": { "origin": "engine", "simulated": false }
+    },
+    {
+      "name": "an empty platform counts as none",
+      "envelope": { "type": "workflow.run.started", "source": "workflow", "platform": "" },
+      "want": { "origin": "engine", "simulated": false }
+    },
+    {
+      "name": "a stamped envelope is returned as stamped, whatever its source says",
+      "envelope": { "type": "channel.follow", "source": "api", "platform": "twitch", "origin": "module", "simulated": false },
+      "want": { "origin": "module", "simulated": false }
+    },
+    {
+      "name": "a stamped simulation stays simulated",
+      "envelope": { "type": "channel.follow", "source": "api", "platform": "twitch", "origin": "dashboard", "simulated": true },
+      "want": { "origin": "dashboard", "simulated": true }
+    }
+  ],
+  "errors": [
+    {
+      "name": "an origin the envelope does not define is malformed",
+      "envelope": { "type": "channel.follow", "source": "connectors", "origin": "robot" },
+      "error": "malformedEnvelope"
+    }
+  ]
+}

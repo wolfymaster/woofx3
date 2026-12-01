@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
     alert_default_on, alertable, always_logged, browser_default, classify, is_fresh, is_pattern,
-    kind_from_trigger, log_offered, may_declare, may_publish, metric, proxy_subscription,
+    from_legacy, kind_from_trigger, log_offered, may_declare, may_publish, metric, proxy_subscription,
     proxy_subscriptions, retention, session_total, stream_tally, wakes_engine,
 };
 
@@ -108,6 +108,32 @@ fn test_vectors_classify() {
         let entries: Vec<KindEntry> = serde_json::from_value(case["entries"].clone()).unwrap();
         let outcome = Catalog::static_catalog().with(entries);
         let code = outcome.as_ref().err().map(error_code);
+        if json!(code) != case["error"] {
+            failures.push(format!("{name}: got {code:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn test_vectors_legacy() {
+    let vectors = read_vectors("legacy.json");
+    let mut failures = Vec::new();
+    for case in cases(&vectors, "cases") {
+        let name = case["name"].as_str().unwrap();
+        let envelope: Envelope = serde_json::from_value(case["envelope"].clone()).unwrap();
+        let got = from_legacy(&envelope).map(|stamp| {
+            let origin = format!("{:?}", stamp.origin).to_lowercase();
+            json!({ "origin": origin, "simulated": stamp.simulated })
+        });
+        if got.as_ref().ok() != Some(&case["want"]) {
+            failures.push(format!("{name}: got {got:?}"));
+        }
+    }
+    for case in cases(&vectors, "errors") {
+        let name = case["name"].as_str().unwrap();
+        let envelope: Envelope = serde_json::from_value(case["envelope"].clone()).unwrap();
+        let code = from_legacy(&envelope).err().map(|e| error_code(&e));
         if json!(code) != case["error"] {
             failures.push(format!("{name}: got {code:?}"));
         }
