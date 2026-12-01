@@ -286,6 +286,11 @@ func (e *Engine[TServices]) validateDefinition(def *types.WorkflowDefinition) er
 	if err := refuseInvalidFunctionCalls(def); err != nil {
 		return err
 	}
+	if def.Trigger != nil {
+		if _, err := types.ParseMaxEventAge(def.Trigger.MaxEventAge); err != nil {
+			return fmt.Errorf("trigger: %w", err)
+		}
+	}
 	for i := range def.Tasks {
 		task := &def.Tasks[i]
 		if task.Disabled {

@@ -71,6 +71,10 @@ type TriggerConfig struct {
 	// event trigger is ordered; a command trigger's workflow is started by
 	// Engine.RunCommand, which ignores Order.
 	Order *int `json:"order,omitempty" yaml:"order,omitempty"`
+	// MaxEventAge overrides the default freshness window for this trigger:
+	// an ISO 8601 duration, or "never" to accept events of any age. Empty
+	// means the default. See ParseMaxEventAge.
+	MaxEventAge string `json:"maxEventAge,omitempty" yaml:"maxEventAge,omitempty"`
 }
 
 type ConditionConfig struct {
