@@ -64,6 +64,16 @@ func (e *Engine[TServices]) isStale(wf *types.WorkflowDefinition, event *types.E
 	return true
 }
 
+// triggerMaxEventAge is the maxEventAge text of a workflow's trigger, empty
+// when it has none or the workflow is no longer registered.
+func (e *Engine[TServices]) triggerMaxEventAge(workflowID string) string {
+	wf, err := e.workflowRegistry.Get(workflowID)
+	if err != nil || wf.Trigger == nil {
+		return ""
+	}
+	return wf.Trigger.MaxEventAge
+}
+
 // noteClockSkew warns, once per source, that a source stamps events further
 // ahead of the engine's clock than the threshold.
 func (e *Engine[TServices]) noteClockSkew(source string, occurredAt, now time.Time) {

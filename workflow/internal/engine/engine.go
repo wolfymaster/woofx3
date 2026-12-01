@@ -2244,6 +2244,7 @@ func (e *Engine[TServices]) executeTask(ctx context.Context, taskDef *types.Task
 		ExecutionID:  execution.ID,
 		TaskID:       taskDef.ID,
 		TriggerEvent: event,
+		MaxEventAge:  e.triggerMaxEventAge(execution.WorkflowID),
 		Variables:    execution.Variables,
 		TaskExports:  taskExports,
 		Logger:       e.logger,

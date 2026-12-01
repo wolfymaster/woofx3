@@ -29,9 +29,12 @@ type TaskContext struct {
 	ExecutionID  string
 	TaskID       string
 	TriggerEvent *types.Event
-	Variables    map[string]any
-	TaskExports  map[string]map[string]any // task ID -> exports
-	Logger       Logger
+	// MaxEventAge is the workflow trigger's maxEventAge text, empty for the
+	// default window. See types.TriggerConfig.MaxEventAge.
+	MaxEventAge string
+	Variables   map[string]any
+	TaskExports map[string]map[string]any // task ID -> exports
+	Logger      Logger
 }
 
 type Logger interface {
@@ -109,7 +112,9 @@ type ActionContext[TServices any] struct {
 	ExecutionID  string
 	TaskID       string
 	TriggerEvent *types.Event
-	Logger       Logger
+	// MaxEventAge is TaskContext.MaxEventAge.
+	MaxEventAge string
+	Logger      Logger
 	// Context is done when the run is cancelled; see TaskContext.Context.
 	Context context.Context
 }
