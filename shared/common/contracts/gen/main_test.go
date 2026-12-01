@@ -452,3 +452,225 @@ func TestNames(t *testing.T) {
 		})
 	}
 }
+
+const (
+	eventRulesPath = "../event-rules.json"
+	// The committed event rules outputs, which double as golden files.
+	eventRulesGoOutputPath      = "../../golang/eventrules/rules_gen.go"
+	eventRulesTSOutputPath      = "../eventrules/rules.gen.ts"
+	eventRulesRustOutputPath    = "../../rust/eventrules/src/rules_gen.rs"
+	eventRulesPlatformsFromPath = "../platform-gateway.json"
+)
+
+func TestEventRulesGoldenOutputs(t *testing.T) {
+	rules, err := readEventRules(eventRulesPath)
+	if err != nil {
+		t.Fatalf("reading rules: %v", err)
+	}
+	emitters := []struct {
+		name string
+		path string
+		emit func(eventRules) ([]byte, error)
+	}{
+		{"go", eventRulesGoOutputPath, func(r eventRules) ([]byte, error) { return emitEventRulesGo(r, "eventrules") }},
+		{"ts", eventRulesTSOutputPath, emitEventRulesTS},
+		{"rust", eventRulesRustOutputPath, emitEventRulesRust},
+	}
+	for _, e := range emitters {
+		t.Run(e.name, func(t *testing.T) {
+			want, err := os.ReadFile(e.path)
+			if err != nil {
+				t.Fatalf("reading committed output: %v", err)
+			}
+			got, err := e.emit(rules)
+			if err != nil {
+				t.Fatalf("emitting: %v", err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatalf("%s is stale; run scripts/gen-contracts.sh", e.path)
+			}
+		})
+	}
+}
+
+// validEventRules is the smallest rules file the generator accepts; each case
+// below breaks one rule of it.
+const validEventRules = `{
+  "rulesVersion": 1,
+  "axes": {
+    "domain": ["activity", "stream"],
+    "kind": ["fact", "lifecycle"],
+    "audience": ["self", "otherChannel"],
+    "unit": ["bits", "none"],
+    "origin": ["platform", "engine"],
+    "lifecycle": ["stream.start"]
+  },
+  "simulatedSources": ["api"],
+  "namespaces": [
+    {"prefix": "channel.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
+    {"prefix": "stream.online", "kind": "lifecycle", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
+    {"prefix": "badge.", "kind": "fact", "origin": "engine", "publishers": ["engine", "workflow"], "declaredBy": "anyModule"}
+  ],
+  "kinds": [
+    {"type": "channel.cheer", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits", "tallyPlatform": "twitch"},
+    {"type": "stream.online", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none", "lifecycle": "stream.start"},
+    {"type": "badge.awarded", "domain": "activity", "kind": "fact", "audience": "self", "unit": "none"}
+  ],
+  "policies": {
+    "metric": {"all": [{"eq": ["origin", "platform"]}, {"not": "simulated"}, {"eq": ["kind", "fact"]}]},
+    "sessionTotal": {"all": ["metric", {"in": ["unit", ["bits", "none"]]}]},
+    "streamTally": {"all": ["sessionTotal", {"eq": ["platform", {"fact": "tallyPlatform"}]}]},
+    "alertable": {"eq": ["kind", "fact"]},
+    "alertDefaultOn": "alertable",
+    "alwaysLogged": "metric",
+    "logOffered": {"any": ["metric", "wakesEngine"]},
+    "browserDefault": "tallied",
+    "wakesEngine": {"eq": ["lifecycle", "stream.start"]},
+    "proxySubscription": {"any": ["metric", "wakesEngine"]}
+  },
+  "retentionDefaults": {"log": "P7D", "compacted": "forever"},
+  "freshness": {"defaultMaxAge": "PT1M", "appliesTo": {"eq": ["origin", "platform"]}},
+  "grandfathered": ["channel.cheer", "stream.online"]
+}`
+
+func parseEventRulesText(t *testing.T, rules string) (eventRules, error) {
+	t.Helper()
+	gateway, err := os.ReadFile(eventRulesPlatformsFromPath)
+	if err != nil {
+		t.Fatalf("reading %s: %v", eventRulesPlatformsFromPath, err)
+	}
+	return parseEventRules([]byte(rules), gateway)
+}
+
+// The smallest rules emit in every language, so each template's optional
+// parts are exercised with and without their data.
+func TestEventRulesAcceptsAndEmitsTheSmallestRules(t *testing.T) {
+	rules, err := parseEventRulesText(t, validEventRules)
+	if err != nil {
+		t.Fatalf("parsing: %v", err)
+	}
+	if rules.Kinds[2].Origin != "engine" {
+		t.Fatalf("badge.awarded has origin %q; want the engine origin of its namespace", rules.Kinds[2].Origin)
+	}
+	if rules.Kinds[0].Retention != defaultRetentionClass {
+		t.Fatalf("an entry naming no retention has class %q; want %q", rules.Kinds[0].Retention, defaultRetentionClass)
+	}
+	if _, err := emitEventRulesGo(rules, "eventrules"); err != nil {
+		t.Fatalf("emitting Go: %v", err)
+	}
+	if _, err := emitEventRulesTS(rules); err != nil {
+		t.Fatalf("emitting TypeScript: %v", err)
+	}
+	if _, err := emitEventRulesRust(rules); err != nil {
+		t.Fatalf("emitting Rust: %v", err)
+	}
+}
+
+func TestEventRulesRefusesBadRules(t *testing.T) {
+	cases := []struct {
+		name    string
+		from    string
+		to      string
+		wantErr string
+	}{
+		{"unknown top-level field", `"simulatedSources"`, `"simulatedSourcez": [], "simulatedSources"`, "unknown field"},
+		{"unknown kind field", `"unit": "none", "lifecycle"`, `"unit": "none", "colour": "red", "lifecycle"`, "unknown field"},
+		{"origin stated on a kind", `"unit": "none"}`, `"unit": "none", "origin": "engine"}`, "unknown field"},
+		{"unknown axis value", `"domain": "stream"`, `"domain": "weather"`, `"weather" is not a value of axis domain`},
+		{"unknown axis value in a policy", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["kind", "rumour"]}]}`, `"rumour" is not a value of axis kind`},
+		{"unknown platform", `"tallyPlatform": "twitch"`, `"tallyPlatform": "myspace"`, "not a platform"},
+		{"policy cycle", `"alertable": {"eq": ["kind", "fact"]}`, `"alertable": "alertDefaultOn"`, "cycle"},
+		{"self cycle", `"browserDefault": "tallied"`, `"browserDefault": "browserDefault"`, "cycle"},
+		{"non-grammar new name", `"badge.awarded"`, `"badge.award"`, "naming grammar"},
+		{"camelCase new name", `"badge.awarded"`, `"badge.wasAwarded"`, "naming grammar"},
+		{"platform in a new name", `"badge.awarded"`, `"badge.twitch.awarded"`, "naming grammar"},
+		{"grandfathered list grows", `["channel.cheer", "stream.online"]`, `["channel.cheer", "stream.online", "badge.award"]`, "only shrink"},
+		{"grandfathered name without an entry", `"stream.online"]`, `"stream.online", "channel.unraid"]`, "names no kind entry"},
+		{"duplicate entry", `{"type": "badge.awarded"`, `{"type": "channel.cheer", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits"}, {"type": "badge.awarded"`, "duplicate entry"},
+		{"type under no namespace", `"badge.awarded"`, `"medal.awarded"`, "falls under no namespace"},
+		{"unknown policy", `"alertable": {`, `"glows": "metric", "alertable": {`, "unknown policy"},
+		{"missing policy", `"alwaysLogged": "metric",`, ``, "policies.alwaysLogged"},
+		{"string operation", `{"eq": ["origin", "platform"]}, {"not"`, `{"startsWith": ["type", "channel."]}, {"not"`, "unknown operator"},
+		{"unknown fact", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["type", "channel.cheer"]}]}`, "not a fact"},
+		{"comparing a boolean fact", `"alertable": {"eq": ["kind", "fact"]}`, `"alertable": {"eq": ["simulated", "true"]}`, "boolean fact"},
+		{"comparing two axes", `{"eq": ["platform", {"fact": "tallyPlatform"}]}`, `{"eq": ["domain", {"fact": "kind"}]}`, "platform facts"},
+		{"in with one value", `{"in": ["unit", ["bits", "none"]]}`, `{"in": ["unit", ["bits"]]}`, "use eq for one"},
+		{"bare unknown name", `"browserDefault": "tallied"`, `"browserDefault": "shiny"`, "neither a policy nor a boolean fact"},
+		{"unknown publisher", `"publishers": ["engine", "workflow"]`, `"publishers": ["engine", "anyone"]`, "not one of engine, workflow"},
+		{"unknown declaredBy", `"declaredBy": "anyModule"}
+  ],`, `"declaredBy": "everyone"}
+  ],`, "not one of anyModule"},
+		{"duplicate namespace", `{"prefix": "badge."`, `{"prefix": "channel.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"}, {"prefix": "badge."`, "duplicate namespace"},
+		{"no default retention class", `"log": "P7D", `, ``, `must define "log"`},
+		{"calendar duration", `"P7D"`, `"P1M"`, "not a duration"},
+		{"forever freshness", `"PT1M"`, `"forever"`, "not a duration"},
+		{"zero rules version", `"rulesVersion": 1`, `"rulesVersion": 0`, "rulesVersion"},
+		{"trailing data", "]\n}", "]\n} {}", "trailing data"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(validEventRules, tc.from) {
+				t.Fatalf("the case's anchor %q is not in the valid rules", tc.from)
+			}
+			_, err := parseEventRulesText(t, strings.Replace(validEventRules, tc.from, tc.to, 1))
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("error %q does not mention %q", err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestConformsToGrammar(t *testing.T) {
+	cases := []struct {
+		name string
+		want bool
+	}{
+		{"badge.awarded", true},
+		{"tip.received", true},
+		{"moderation.action.taken", true},
+		{"stream.segment.marker.placed", true},
+		{"queue.item.skipped", true},
+		{"channel.cheer", false},
+		{"badge", false},
+		{"a.b.c.d.awarded", false},
+		{"badge.wasAwarded", false},
+		{"Badge.awarded", false},
+		{"badge.twitch.awarded", false},
+		{"badge..awarded", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := conformsToGrammar(tc.name, []string{"twitch"}); got != tc.want {
+				t.Fatalf("conformsToGrammar(%q) = %v; want %v", tc.name, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestParseISODuration(t *testing.T) {
+	cases := []struct {
+		value string
+		want  int64
+		ok    bool
+	}{
+		{"P7D", 7 * 24 * 60 * 60 * 1000, true},
+		{"PT1M", 60 * 1000, true},
+		{"P1DT2H3M4S", ((24+2)*60*60 + 3*60 + 4) * 1000, true},
+		{"P", 0, false},
+		{"PT", 0, false},
+		{"P1Y", 0, false},
+		{"P0D", 0, false},
+		{"7 days", 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.value, func(t *testing.T) {
+			got, err := parseISODuration(tc.value)
+			if (err == nil) != tc.ok || got != tc.want {
+				t.Fatalf("parseISODuration(%q) = %d, %v; want %d, ok %v", tc.value, got, err, tc.want, tc.ok)
+			}
+		})
+	}
+}
