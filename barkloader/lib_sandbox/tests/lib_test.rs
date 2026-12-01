@@ -1051,7 +1051,10 @@ fn test_ctx_result_publishes_declared_events_and_returns_only_the_value() {
         assert_eq!(envelope["source"], "module/announcer");
         assert_eq!(envelope["origin"], "module", "{ext}");
         assert_eq!(envelope["occurredAt"], envelope["time"], "{ext}");
-        assert_eq!(envelope["dataschema"], "urn:woofx3:event:thing.happened@1", "{ext}");
+        assert_eq!(
+            envelope["dataschema"], "urn:woofx3:event:thing.happened@1",
+            "{ext}"
+        );
         assert_eq!(envelope["data"], serde_json::json!({ "n": 1 }));
     }
 }

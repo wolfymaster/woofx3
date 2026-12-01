@@ -301,7 +301,9 @@ export default class TwitchEvents {
     attributes: TwitchEvent.ChatMessageAttributes = {}
   ): EventTuple {
     assertPlainPayload(event);
-    const wire = JSON.stringify(Event({ ...attributes, type, source: this.source, platform: PLATFORM, origin: EventOrigin.Platform }, event));
+    const wire = JSON.stringify(
+      Event({ ...attributes, type, source: this.source, platform: PLATFORM, origin: EventOrigin.Platform }, event)
+    );
     const validate = VALIDATORS[type];
     if (!validate(JSON.parse(wire))) {
       const problem = validate.errors?.[0];

@@ -156,21 +156,23 @@ describe("handleInboundWebhook", () => {
     expect(occurredAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
-  test.each(["occurredAt", "platformEventId", "origin", "simulated"])(
-    "refuses a handler event that sets %s, publishing nothing",
-    async (field) => {
-      const { handle, published } = harness({
-        handler: async () => ({
-          status: 200,
-          events: [{ type: "store.order.created", data: {}, [field]: "x" }],
-        }),
-      });
-      const response = await handle();
+  test.each([
+    "occurredAt",
+    "platformEventId",
+    "origin",
+    "simulated",
+  ])("refuses a handler event that sets %s, publishing nothing", async (field) => {
+    const { handle, published } = harness({
+      handler: async () => ({
+        status: 200,
+        events: [{ type: "store.order.created", data: {}, [field]: "x" }],
+      }),
+    });
+    const response = await handle();
 
-      expect(response.status).toBe(500);
-      expect(published).toEqual([]);
-    }
-  );
+    expect(response.status).toBe(500);
+    expect(published).toEqual([]);
+  });
 
   test("404 for a malformed id, an unknown trigger, or a trigger that is not a webhook", async () => {
     expect((await harness().handle("orders")).status).toBe(404);

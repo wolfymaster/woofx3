@@ -28,12 +28,24 @@
     },
     {
       "name": "a stamped envelope is returned as stamped, whatever its source says",
-      "envelope": { "type": "channel.follow", "source": "api", "platform": "twitch", "origin": "module", "simulated": false },
+      "envelope": {
+        "type": "channel.follow",
+        "source": "api",
+        "platform": "twitch",
+        "origin": "module",
+        "simulated": false
+      },
       "want": { "origin": "module", "simulated": false }
     },
     {
       "name": "a stamped simulation stays simulated",
-      "envelope": { "type": "channel.follow", "source": "api", "platform": "twitch", "origin": "dashboard", "simulated": true },
+      "envelope": {
+        "type": "channel.follow",
+        "source": "api",
+        "platform": "twitch",
+        "origin": "dashboard",
+        "simulated": true
+      },
       "want": { "origin": "dashboard", "simulated": true }
     }
   ],

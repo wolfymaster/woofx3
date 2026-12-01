@@ -8,9 +8,9 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
-    alert_default_on, alertable, always_logged, browser_default, classify, is_fresh, is_pattern,
-    from_legacy, kind_from_trigger, log_offered, may_declare, may_publish, metric, proxy_subscription,
-    proxy_subscriptions, retention, session_total, stream_tally, wakes_engine,
+    alert_default_on, alertable, always_logged, browser_default, classify, from_legacy, is_fresh,
+    is_pattern, kind_from_trigger, log_offered, may_declare, may_publish, metric,
+    proxy_subscription, proxy_subscriptions, retention, session_total, stream_tally, wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
