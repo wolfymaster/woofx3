@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { publishedEventTypeProblem, RESERVED_SUBJECT_PREFIXES } from "../../src/workflow/reserved-subjects";
+import {
+  producibleEventTypes,
+  publishedEventTypeProblem,
+  RESERVED_SUBJECT_PREFIXES,
+} from "../../src/workflow/reserved-subjects";
 import { validateWorkflowDefinition } from "../../src/workflow/validate-definition";
 
 const CONTRACT = join(import.meta.dir, "../../../shared/common/contracts/reserved-subjects.json");
@@ -76,5 +80,12 @@ describe("validateWorkflowDefinition publish_event", () => {
   test("accepts an event of the workflow's own, and leaves an expression to the engine", () => {
     expect(publishing("badge.awarded").ok).toBe(true);
     expect(publishing("${trigger.data.kind}").ok).toBe(true);
+  });
+});
+
+describe("producibleEventTypes", () => {
+  test("keeps a module's own events and drops engine-declared ones it only listens to", () => {
+    const declared = ["store.order.created", "module.shop.sold", "channel.cheer", "stream.online", "module.other.x"];
+    expect([...producibleEventTypes(declared, "shop")].sort()).toEqual(["module.shop.sold", "store.order.created"]);
   });
 });
