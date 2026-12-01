@@ -58,6 +58,22 @@ describe("TwitchEvents", () => {
     expect(decoded(bytes)).toMatchObject({ workflowChain: "wf-a,wf-b", platform: "twitch", data: CHAT_MESSAGE });
   });
 
+  test("stamps the platform's own time and id when given them", () => {
+    const occurredAt = new Date("2026-03-04T05:06:07.890Z");
+    const [, bytes] = new TwitchEvents("twitch", { occurredAt, platformEventId: "msg-9" }).follow({
+      userId: "1",
+      userName: "pup",
+    });
+
+    expect(decoded(bytes)).toMatchObject({ occurredAt: occurredAt.toISOString(), platformEventId: "msg-9" });
+  });
+
+  test("leaves the platform id off an event built without a stamp", () => {
+    const [, bytes] = new TwitchEvents("twitch").follow({ userId: "1", userName: "pup" });
+
+    expect(decoded(bytes)).not.toHaveProperty("platformEventId");
+  });
+
   test("leaves the chain off a chat message no workflow said", () => {
     const [, bytes] = new TwitchEvents("twitch").chatMessage({ ...CHAT_MESSAGE, fromEngine: false });
 

@@ -30,7 +30,10 @@ import type { SelfSentRegistry } from "./lib/self-sent";
 import { enqueueShoutoutOverNats } from "./lib/shoutoutQueue";
 import TwitchApi, { isTwitchApiCommand, type TwitchApiCall, twitchApiErrorCodeOf } from "./lib/twitch";
 import { TWITCH_API_HANDLERS } from "./lib/twitchApiCommands";
-import TwitchEventBus from "./lib/twitchEventBus";
+import { DirectEventTransport } from "./lib/transport/direct";
+import { TransportRegistry } from "./lib/transport/registry";
+import { type EventTransport, TRANSPORT_IDS } from "./lib/transport/types";
+import { TWITCH_DESIRED_SUBSCRIPTIONS } from "./lib/twitchEventBus";
 import { untilAborted } from "./lib/untilAborted";
 import type { EventPublisher } from "./types";
 
@@ -80,6 +83,11 @@ function isNotLinked(err: unknown): boolean {
   return err instanceof Error && err.name === TWITCH_NOT_LINKED;
 }
 
+/** Required subscriptions the adapter expects Twitch to confirm. */
+const EXPECTED_SUBSCRIPTION_COUNT = TWITCH_DESIRED_SUBSCRIPTIONS.filter(
+  (subscription) => !subscription.optional
+).length;
+
 /** The slice of the adapter's scoped bus the twitch application uses. */
 export type TwitchBus = Pick<ScopedBus, "publish" | "subscribe" | "request">;
 
@@ -128,7 +136,7 @@ export type ConnectOutcome = "connected" | "not_linked";
 interface Connection {
   client: TwitchClient;
   adBreakScheduler?: AdBreakScheduler;
-  eventBus?: TwitchEventBus;
+  eventBus?: EventTransport;
   /**
    * Set once closed by stop, a failed connect or a reconnecting relink, so a
    * late renewal failure from it is ignored. An in-place token swap keeps the
@@ -150,7 +158,7 @@ interface Connected {
 async function closeConnection(connection: Connection): Promise<void> {
   connection.closed = true;
   try {
-    connection.eventBus?.disconnect();
+    await connection.eventBus?.stop();
   } finally {
     try {
       connection.adBreakScheduler?.stop();
@@ -253,11 +261,11 @@ export default class TwitchApplication {
       await this.connect(ctx);
       return;
     }
-    await eventBus.resubscribe(signal, TWITCH_DEFAULTS.subscriptionSettleTimeoutMs);
+    await eventBus.resubscribe(signal);
     signal.throwIfAborted();
     ctx.logger.info("twitch: relinked token applied", {
       established: eventBus.establishedCount(),
-      expected: TwitchEventBus.expectedSubscriptionCount,
+      expected: EXPECTED_SUBSCRIPTION_COUNT,
     });
   }
 
@@ -442,9 +450,14 @@ export default class TwitchApplication {
         ctx.liveStatus.changed(live ? { live, startedAt } : { live });
       },
     };
-    const eventBus = new TwitchEventBus(eventBusCtx, listener);
+    const transports = new TransportRegistry();
+    transports.register(
+      TRANSPORT_IDS.Direct,
+      () => new DirectEventTransport(eventBusCtx, listener, TWITCH_DEFAULTS.subscriptionSettleTimeoutMs)
+    );
+    const eventBus = transports.create(ctx.config.transport);
     connection.eventBus = eventBus;
-    await eventBus.start(signal, TWITCH_DEFAULTS.subscriptionSettleTimeoutMs);
+    await eventBus.start(TWITCH_DESIRED_SUBSCRIPTIONS, signal);
     signal.throwIfAborted();
     if (!eventBus.isReady()) {
       // Deliberately not fatal: the `twitchapi` request/reply surface is
@@ -452,7 +465,7 @@ export default class TwitchApplication {
       // subscriptions. The adapter's /health detail shows the shortfall.
       ctx.logger.error("Twitch EventSub subscriptions incomplete; no events arrive for the missing ones", {
         established: eventBus.establishedCount(),
-        expected: TwitchEventBus.expectedSubscriptionCount,
+        expected: EXPECTED_SUBSCRIPTION_COUNT,
         failures: eventBus.failedSubscriptions(),
       });
     }
@@ -542,7 +555,7 @@ export default class TwitchApplication {
     const eventBus = this.connection?.eventBus;
     return {
       established: eventBus?.establishedCount() ?? 0,
-      expected: TwitchEventBus.expectedSubscriptionCount,
+      expected: EXPECTED_SUBSCRIPTION_COUNT,
       ready: eventBus?.isReady() ?? false,
     };
   }
