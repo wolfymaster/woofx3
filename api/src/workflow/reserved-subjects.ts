@@ -1,3 +1,4 @@
+import { mayPublish } from "@woofx3/contracts/eventrules";
 import reservedSubjects from "@woofx3/contracts/reserved-subjects.json";
 
 /**
@@ -73,4 +74,16 @@ export function testEventProblem(kind: TestEventKind, eventType: string): string
     }
   }
   return "is not a platform event, so it cannot be simulated; use triggerEvent for custom events";
+}
+
+/**
+ * The events a module's handlers may publish out of the eventbus triggers it
+ * declares. A trigger on an engine-declared event (channel.cheer) is a
+ * subscription, so the event rules' publish check drops it; the module's own
+ * `module.<moduleId>.` events stay. The rules name no module publisher, and
+ * "workflow" is the one non-engine publisher they know.
+ */
+export function producibleEventTypes(declared: Iterable<string>, moduleId: string): Set<string> {
+  const ownNamespace = `module.${moduleId}.`;
+  return new Set([...declared].filter((type) => type.startsWith(ownNamespace) || mayPublish("workflow", type).ok));
 }

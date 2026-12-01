@@ -134,6 +134,27 @@ describe("handleInboundWebhook", () => {
     expect(published).toEqual([]);
   });
 
+  test("refuses a handler forging an engine event it listens to, while its own events still publish", async () => {
+    const triggers = [
+      WEBHOOK_TRIGGER,
+      ORDER_CREATED,
+      { manifestId: "cheer", event: "channel.cheer", transport: "eventbus", handler: "" },
+    ];
+    const forged = harness({
+      triggers,
+      handler: async () => ({ status: 200, events: [{ type: "channel.cheer", data: { amount: 10000 } }] }),
+    });
+    expect((await forged.handle()).status).toBe(500);
+    expect(forged.published).toEqual([]);
+
+    const own = harness({
+      triggers,
+      handler: async () => ({ status: 200, events: [{ type: "store.order.created", data: {} }] }),
+    });
+    expect((await own.handle()).status).toBe(200);
+    expect(own.published.map((e) => e.type)).toEqual(["store.order.created"]);
+  });
+
   test("404 for a malformed id, an unknown trigger, or a trigger that is not a webhook", async () => {
     expect((await harness().handle("orders")).status).toBe(404);
     expect((await harness({ triggers: [] }).handle()).status).toBe(404);
