@@ -176,4 +176,28 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn test_declared_event_reservation_agrees_with_event_rules_vectors() {
+        let raw =
+            include_str!("../../../shared/common/contracts/testdata/event-rules/declare.json");
+        let vectors: serde_json::Value = serde_json::from_str(raw).unwrap();
+        let cases = vectors["declare"].as_array().unwrap();
+        assert!(cases.len() > 100);
+        for case in cases {
+            let provenance = match case["provenance"].as_str().unwrap() {
+                "system" => InstallProvenance::System,
+                _ => InstallProvenance::User,
+            };
+            let trigger = case["trigger"].as_str().unwrap();
+            let module_id = case["moduleId"].as_str().unwrap();
+            let want = case["verdict"]["namespace"].as_str();
+            assert_eq!(
+                declared_event_reservation(trigger, module_id, provenance),
+                want,
+                "{}",
+                case["name"]
+            );
+        }
+    }
 }

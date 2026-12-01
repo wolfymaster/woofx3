@@ -89,3 +89,32 @@ describe("producibleEventTypes", () => {
     expect([...producibleEventTypes(declared, "shop")].sort()).toEqual(["module.shop.sold", "store.order.created"]);
   });
 });
+
+describe("event rules publish vectors", () => {
+  const vectors = JSON.parse(
+    readFileSync(join(import.meta.dir, "../../../shared/common/contracts/testdata/event-rules/declare.json"), "utf8")
+  ) as { publish: { publisher: string; type: string; verdict: { ok?: true; code?: string; namespace?: string } }[] };
+
+  test("agree with the reserved-subjects matcher on every workflow publish", () => {
+    for (const c of vectors.publish.filter((v) => v.publisher === "workflow")) {
+      const problem = publishedEventTypeProblem(c.type);
+      if (c.verdict.ok) {
+        expect({ type: c.type, problem }).toEqual({ type: c.type, problem: null });
+        continue;
+      }
+      expect({ type: c.type, refused: problem !== null }).toEqual({ type: c.type, refused: true });
+      if (c.verdict.code === "malformed") {
+        expect(problem).toContain("wildcard");
+        continue;
+      }
+      expect({ type: c.type, entry: problem?.includes(`(${JSON.stringify(c.verdict.namespace)})`) }).toEqual({
+        type: c.type,
+        entry: true,
+      });
+      expect({ type: c.type, platform: problem?.includes("simulateTwitchEvent") }).toEqual({
+        type: c.type,
+        platform: c.verdict.code === "platformEvent",
+      });
+    }
+  });
+});
