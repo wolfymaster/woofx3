@@ -334,13 +334,13 @@ export interface ModuleFunctionRegisteredEvent {
  * One widget exposed by an installed module. Widgets are placeable
  * components for the Convex scene manager — the engine never renders them.
  * The UI persists these in `moduleWidgets` and lets the user drop them into
- * scenes (where they receive `AlertContext` events filtered by `alertTypes`).
+ * scenes (where they receive alerts filtered by `alertTypes`).
  *
  * `directory` is the path inside the module zip that holds the widget's
  * frontend assets (HTML/JS/CSS bundle). The UI fetches this via the
  * widget-asset HTTP endpoint at render time.
  *
- * `alertTypes` declares which `AlertContext.type` values this widget knows
+ * `alertTypes` declares which alert type strings this widget knows
  * how to render. `["*"]` means "any alert" (subject to scene config).
  */
 export interface WidgetDefinition {
