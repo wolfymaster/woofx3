@@ -101,6 +101,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       { describeHealth },
       { ENGINE_CAPABILITIES_SCHEMA, hostingOffersPairing, supportedEngineCapabilities },
       { createLogs },
+      { capabilitiesReportedEvent },
     ] = await Promise.all([
       import("@woofx3/nats"),
       import("./alert-log-handlers"),
@@ -147,6 +148,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       import("./health"),
       import("@woofx3/api"),
       import("./engine-logs"),
+      import("./capability-report"),
     ]);
 
     const config = ctx.runtimeConfig;
@@ -265,6 +267,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
     api.setWebhookClient(webhookClient);
     try {
       await webhookClient.refreshCallbackUrls();
+      webhookClient.shipToEventsTargets(capabilitiesReportedEvent(config.version, config.hosting));
     } catch (err) {
       logger.warn("Loading webhook callback URLs failed; they load again at the next registration", {
         error: err instanceof Error ? err.message : String(err),

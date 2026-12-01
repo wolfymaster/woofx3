@@ -100,6 +100,7 @@ export const EngineEventType = {
   TWITCH_LINK_CHANGED: "twitch.link.changed",
   CLIENT_PAIRING_STARTED: "client.pairing.started",
   STREAM_EVENT_PUSHED: "stream.event.pushed",
+  ENGINE_CAPABILITIES_REPORTED: "engine.capabilities.reported",
 } as const;
 
 export type EngineEventType = (typeof EngineEventType)[keyof typeof EngineEventType];
@@ -1585,6 +1586,21 @@ export interface StreamEventPushedEvent {
 }
 
 /**
+ * The build and capability ids this engine runs, for the fleet record kept by
+ * the maintenance service. Shipped to events targets only, on startup and
+ * whenever a target is set; a dashboard never receives it.
+ */
+export interface EngineCapabilitiesReportedEvent {
+  type: typeof EngineEventType.ENGINE_CAPABILITIES_REPORTED;
+  /** The running release (`WOOFX3_VERSION`). */
+  version: string;
+  /** `ENGINE_CAPABILITIES_SCHEMA`: the version of `enabled`'s meaning. */
+  schema: number;
+  /** The ids `GET /health` advertises, sorted. */
+  enabled: string[];
+}
+
+/**
  * Discriminated union of every event the engine can deliver via webhook.
  * Consumers should narrow on `event.type` — TypeScript will pick the right
  * branch without casts.
@@ -1653,7 +1669,8 @@ export type CallbackEvent =
   | UISettingChangedEvent
   | TwitchLinkChangedEvent
   | ClientPairingStartedEvent
-  | StreamEventPushedEvent;
+  | StreamEventPushedEvent
+  | EngineCapabilitiesReportedEvent;
 
 /**
  * Lookup from event-type string → payload type. Useful for emitter code
@@ -1724,6 +1741,7 @@ export type CallbackEventByType = {
   [EngineEventType.TWITCH_LINK_CHANGED]: TwitchLinkChangedEvent;
   [EngineEventType.CLIENT_PAIRING_STARTED]: ClientPairingStartedEvent;
   [EngineEventType.STREAM_EVENT_PUSHED]: StreamEventPushedEvent;
+  [EngineEventType.ENGINE_CAPABILITIES_REPORTED]: EngineCapabilitiesReportedEvent;
 };
 
 // ---------------------------------------------------------------------------
