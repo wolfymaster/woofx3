@@ -1,0 +1,2053 @@
+{
+  "rulesVersion": 1,
+  "cases": [
+    {
+      "name": "user.message",
+      "envelope": {
+        "type": "user.message",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.cheer",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.follow",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.hypetrain",
+      "envelope": {
+        "type": "channel.hypetrain",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.raid",
+      "envelope": {
+        "type": "channel.raid",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channelpoints.redeem",
+      "envelope": {
+        "type": "channelpoints.redeem",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "stream.online",
+      "envelope": {
+        "type": "stream.online",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": true
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "stream.offline",
+      "envelope": {
+        "type": "stream.offline",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.subscribe",
+      "envelope": {
+        "type": "channel.subscribe",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.subscriptionGift",
+      "envelope": {
+        "type": "channel.subscriptionGift",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.resub",
+      "envelope": {
+        "type": "channel.resub",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.giftPaidUpgrade",
+      "envelope": {
+        "type": "channel.giftPaidUpgrade",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.primePaidUpgrade",
+      "envelope": {
+        "type": "channel.primePaidUpgrade",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.unraid",
+      "envelope": {
+        "type": "channel.unraid",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.payItForward",
+      "envelope": {
+        "type": "channel.payItForward",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.announcement",
+      "envelope": {
+        "type": "channel.announcement",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.charityDonation",
+      "envelope": {
+        "type": "channel.charityDonation",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.bitsBadgeTier",
+      "envelope": {
+        "type": "channel.bitsBadgeTier",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.watchStreak",
+      "envelope": {
+        "type": "channel.watchStreak",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedSubscribe",
+      "envelope": {
+        "type": "channel.sharedSubscribe",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedSubscriptionGift",
+      "envelope": {
+        "type": "channel.sharedSubscriptionGift",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedRaid",
+      "envelope": {
+        "type": "channel.sharedRaid",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedResub",
+      "envelope": {
+        "type": "channel.sharedResub",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedGiftPaidUpgrade",
+      "envelope": {
+        "type": "channel.sharedGiftPaidUpgrade",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedPrimePaidUpgrade",
+      "envelope": {
+        "type": "channel.sharedPrimePaidUpgrade",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedPayItForward",
+      "envelope": {
+        "type": "channel.sharedPayItForward",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.sharedAnnouncement",
+      "envelope": {
+        "type": "channel.sharedAnnouncement",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.ad_break.upcoming",
+      "envelope": {
+        "type": "channel.ad_break.upcoming",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.ad_break.begin",
+      "envelope": {
+        "type": "channel.ad_break.begin",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.ad_break.end",
+      "envelope": {
+        "type": "channel.ad_break.end",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "moderation.action.taken",
+      "envelope": {
+        "type": "moderation.action.taken",
+        "source": "api-moderation",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": false,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.cheer simulated from the dashboard",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.follow simulated from the dashboard",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "stream.online simulated from the dashboard",
+      "envelope": {
+        "type": "stream.online",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": true
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "moderation.action.taken simulated from the dashboard",
+      "envelope": {
+        "type": "moderation.action.taken",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": false,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.cheer with no platform is not tallied",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "channel.raid with no platform is not tallied",
+      "envelope": {
+        "type": "channel.raid",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "an unknown type answers false to every policy",
+      "envelope": {
+        "type": "badge.awarded",
+        "source": "workflow",
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": false,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "a module's own kind entry",
+      "entries": [
+        {
+          "type": "module.store.order.placed",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "money",
+          "origin": "module",
+          "retention": "compacted"
+        }
+      ],
+      "envelope": {
+        "type": "module.store.order.placed",
+        "source": "barkloader",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {}
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "compacted",
+        "maxAgeMs": null
+      },
+      "fresh": true
+    },
+    {
+      "name": "a module's metric",
+      "entries": [
+        {
+          "type": "module.tips.tip.received",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "retention": "log"
+        }
+      ],
+      "envelope": {
+        "type": "module.tips.tip.received",
+        "source": "barkloader",
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "a platform event a minute old is fresh",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323105000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "a platform event past a minute old is stale",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323105001,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": false
+    },
+    {
+      "name": "a caller may allow an older event",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323345000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true,
+      "maxAgeMs": 300000
+    },
+    {
+      "name": "a caller may allow less",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323046000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": false,
+      "maxAgeMs": 999
+    },
+    {
+      "name": "an event with no time is fresh",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "an event from the future is fresh",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323040000,
+      "policies": {
+        "alertDefaultOn": true,
+        "alertable": true,
+        "alwaysLogged": true,
+        "browserDefault": true,
+        "logOffered": true,
+        "metric": true,
+        "proxySubscription": true,
+        "sessionTotal": true,
+        "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "an engine event's age is not judged",
+      "envelope": {
+        "type": "moderation.action.taken",
+        "source": "api-moderation",
+        "platform": "twitch",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767326645000,
+      "policies": {
+        "alertDefaultOn": false,
+        "alertable": false,
+        "alwaysLogged": true,
+        "browserDefault": false,
+        "logOffered": false,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    }
+  ],
+  "proxySubscriptions": [
+    "channel.cheer",
+    "channel.follow",
+    "channel.raid",
+    "channelpoints.redeem",
+    "stream.online",
+    "channel.subscribe",
+    "channel.subscriptionGift",
+    "channel.resub",
+    "channel.giftPaidUpgrade",
+    "channel.primePaidUpgrade",
+    "channel.payItForward"
+  ]
+}
