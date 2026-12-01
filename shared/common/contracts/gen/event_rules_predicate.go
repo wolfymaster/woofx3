@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -170,7 +171,7 @@ func comparedFact(key string, raw json.RawMessage) (string, factSpec, error) {
 // checkLiteral refuses a value the fact can never hold.
 func (r *eventRules) checkLiteral(key string, spec factSpec, value string) error {
 	if spec.kind == factPlatform {
-		if !contains(r.platforms, value) {
+		if !slices.Contains(r.platforms, value) {
 			return fmt.Errorf("%s: %q is not a platform of %s", key, value, platformGatewayFile)
 		}
 		return nil

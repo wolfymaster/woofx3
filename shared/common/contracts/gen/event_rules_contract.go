@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -258,17 +259,8 @@ func validateAxis(key string, values []string) error {
 	return nil
 }
 
-func contains(values []string, value string) bool {
-	for _, v := range values {
-		if v == value {
-			return true
-		}
-	}
-	return false
-}
-
 func checkAxisValue(key, axis string, values []string, value string) error {
-	if !contains(values, value) {
+	if !slices.Contains(values, value) {
 		return fmt.Errorf("%s: %q is not a value of axis %s (%s)", key, value, axis, strings.Join(values, ", "))
 	}
 	return nil
@@ -355,7 +347,7 @@ func (r *eventRules) validateNamespaces() error {
 		}
 		seenPublishers := map[string]bool{}
 		for j, publisher := range ns.Publishers {
-			if !contains(publisherKinds(), publisher) {
+			if !slices.Contains(publisherKinds(), publisher) {
 				return fmt.Errorf("%s.publishers[%d]: %q is not one of %s", key, j, publisher, strings.Join(publisherKinds(), ", "))
 			}
 			if seenPublishers[publisher] {
@@ -363,7 +355,7 @@ func (r *eventRules) validateNamespaces() error {
 			}
 			seenPublishers[publisher] = true
 		}
-		if !contains(declaredByKinds(), ns.DeclaredBy) {
+		if !slices.Contains(declaredByKinds(), ns.DeclaredBy) {
 			return fmt.Errorf("%s.declaredBy: %q is not one of %s", key, ns.DeclaredBy, strings.Join(declaredByKinds(), ", "))
 		}
 		if ns.OwnNamespace != nil {
@@ -429,7 +421,7 @@ func (r *eventRules) validateKinds() error {
 				return err
 			}
 		}
-		if k.TallyPlatform != "" && !contains(r.platforms, k.TallyPlatform) {
+		if k.TallyPlatform != "" && !slices.Contains(r.platforms, k.TallyPlatform) {
 			return fmt.Errorf("%s.tallyPlatform: %q is not a platform of %s", key, k.TallyPlatform, platformGatewayFile)
 		}
 		if k.Retention == "" {
@@ -480,7 +472,7 @@ func conformsToGrammar(name string, platforms []string) bool {
 		return false
 	}
 	for _, segment := range segments {
-		if !grammarSegment.MatchString(segment) || contains(platforms, segment) {
+		if !grammarSegment.MatchString(segment) || slices.Contains(platforms, segment) {
 			return false
 		}
 	}
@@ -530,7 +522,7 @@ func (r *eventRules) validatePolicies() error {
 	}
 	r.policies = map[string]predicate{}
 	for _, name := range sortedKeys(r.Policies) {
-		if !contains(required, name) {
+		if !slices.Contains(required, name) {
 			return fmt.Errorf("policies.%s: unknown policy; the policies are %s", name, strings.Join(required, ", "))
 		}
 		if !policyName.MatchString(name) {
