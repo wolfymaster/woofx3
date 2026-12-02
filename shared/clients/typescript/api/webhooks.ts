@@ -1021,7 +1021,7 @@ export interface WorkflowGroupDeletedEvent {
 
 /**
  * One row in the engine's alert log. Captured every time the
- * workflow `alert` action publishes to `engine.alert.enqueue`. The
+ * workflow `alert` action publishes to `ui.notify.alert`. The
  * `payload` is the verbatim AlertPayload envelope (`{ id,
  * parameters, event }`) — same JSON streamware broadcasts to overlay
  * clients — so replay re-fires it identically.
@@ -1420,7 +1420,7 @@ export interface OverlayTokenRevokedEvent {
 
 /**
  * Fired when the engine's Twitch EventSub listener observes
- * `stream.started` for the bootstrapped broadcaster. Carries enough
+ * `stream.online` for the bootstrapped broadcaster. Carries enough
  * context for the UI to flip its header pill to LIVE and start a
  * client-side uptime ticker.
  *
@@ -1428,7 +1428,7 @@ export interface OverlayTokenRevokedEvent {
  * authoritative over local clocks.
  *
  * `viewerCount`, `streamTitle`, `gameName` are best-effort — the raw
- * `stream.started` EventSub payload doesn't include them, so the
+ * `stream.online` EventSub payload doesn't include them, so the
  * engine either omits them or backfills via a follow-up Helix
  * `getStreamByUserId` lookup before emitting. UI consumers must
  * tolerate any of them being absent.
@@ -1444,7 +1444,7 @@ export interface StreamOnlineEvent {
 
 /**
  * Fired when the engine's Twitch EventSub listener observes
- * `stream.ended` for the bootstrapped broadcaster. The UI flips
+ * `stream.offline` for the bootstrapped broadcaster. The UI flips
  * to OFFLINE and clears uptime / viewer count.
  */
 export interface StreamOfflineEvent {
@@ -1456,9 +1456,9 @@ export interface StreamOfflineEvent {
  * Names the stream session the engine is currently stamping events with.
  *
  * A session is the *logical* span a broadcast belongs to: it survives brief
- * dropouts, so it is not the same thing as `stream.started`. This is emitted by
+ * dropouts, so it is not the same thing as `stream.online`. This is emitted by
  * the resolver that owns that decision, in the same step where it adopts the
- * session — deliberately not folded into `stream.started`, because both
+ * session — deliberately not folded into `stream.online`, because both
  * subscribe to the same bus subject with no ordering between them, and a split
  * would then report the previous session.
  *
@@ -1576,7 +1576,7 @@ export interface ClientPairingStartedEvent {
 /**
  * A stream event (a follow, a cheer, an ad break, a module's own event) the
  * engine forwards for a dashboard to show live, the same frame a connected
- * client would be pushed. Distinct from `stream.started` and `stream.ended`,
+ * client would be pushed. Distinct from `stream.online` and `stream.offline`,
  * which carry session state: those are callbacks about the engine, this one
  * wraps an event from the stream. Frames fire at human pace; chat never does.
  */
