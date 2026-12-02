@@ -1,21 +1,11 @@
-import { parseDataShape } from "@woofx3/api/ui-schema";
 import { EVENTBUS_TRANSPORT } from "@woofx3/api/webhooks";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { type ActorPaths, emitsActor } from "@woofx3/contracts/eventrules";
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { DbClient } from "./db-client";
-
-/** Where an event's data names the viewer it is about, from its trigger's `emits`. */
-export interface ViewerIdentity {
-  /** Dot path of the viewer's id. */
-  path: string;
-  /** Dot path of a boolean that is true when the platform withheld the identity. */
-  anonymousWhen?: string;
-  /** Dot path of the viewer's display name. */
-  displayName?: string;
-}
 
 /** One subject the event log may record, and what its registered triggers say about it. */
 export interface LoggedEvent {
@@ -24,8 +14,8 @@ export interface LoggedEvent {
   moduleId: string;
   /** True when any of its triggers is alert-worthy; see `isDefaultTaxonomy`. */
   onByDefault: boolean;
-  /** Absent when its triggers mark no single viewer, or disagree on where it is. */
-  identity?: ViewerIdentity;
+  /** Where its events name their viewer, from its triggers' `emits`. Absent when they mark no single viewer, or disagree on where it is. */
+  identity?: ActorPaths;
 }
 
 export type EventCatalogListener = (events: ReadonlyMap<string, LoggedEvent>) => Promise<void> | void;
@@ -118,7 +108,7 @@ export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, Log
  * when any of them declares none or they differ: a path that only some of
  * the subject's declarations vouch for cannot be trusted for its events.
  */
-function agreedIdentity(declared: readonly Trigger[]): ViewerIdentity | undefined {
+function agreedIdentity(declared: readonly Trigger[]): ActorPaths | undefined {
   const identities = declared.map(identityOf);
   const [first, ...rest] = identities;
   if (first === undefined) {
@@ -129,21 +119,13 @@ function agreedIdentity(declared: readonly Trigger[]): ViewerIdentity | undefine
 }
 
 /**
- * The trigger's one `string` viewer identity field. A trigger marking several,
- * or an `array` of viewers, names no single viewer to attribute its event to.
+ * The trigger's one `string` viewer, as the event rules read its `emits`.
+ * Emits that is not a data shape names no viewer; barkloader refuses such a
+ * manifest at install, so only a row written around it can carry one.
  */
-function identityOf(trigger: Trigger): ViewerIdentity | undefined {
-  const shape = parseDataShape(trigger.emits);
-  const marked = shape?.fields.filter((field) => field.identity === "viewer") ?? [];
-  const [field] = marked;
-  if (marked.length !== 1 || field === undefined || field.type !== "string") {
-    return undefined;
-  }
-  return {
-    path: field.path,
-    ...(field.anonymousWhen ? { anonymousWhen: field.anonymousWhen } : {}),
-    ...(field.displayName ? { displayName: field.displayName } : {}),
-  };
+function identityOf(trigger: Trigger): ActorPaths | undefined {
+  const read = emitsActor(trigger.emits);
+  return read.ok && read.value.actor !== null ? read.value.actor : undefined;
 }
 
 export interface EventCatalogOptions {

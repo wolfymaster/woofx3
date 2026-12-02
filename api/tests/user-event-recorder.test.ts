@@ -275,7 +275,7 @@ describe("toRequest", () => {
       subject: "kofi.donation",
       moduleId: "woofx3_kofi",
       onByDefault: true,
-      identity: { path: "from.id", displayName: "from.name", anonymousWhen: "isPrivate" },
+      identity: { id: "from.id", login: "from.name", anonymousWhen: "isPrivate" },
     };
     const data = { from: { id: "k-1", name: "Supporter" }, isPrivate: false, amount: 5 };
     const req = toRequest(logged, envelope("kofi.donation", data, { platform: undefined, source: "kofi" }));
@@ -298,7 +298,7 @@ describe("toRequest", () => {
       subject: "kofi.donation",
       moduleId: "woofx3_kofi",
       onByDefault: true,
-      identity: { path: "from.id", anonymousWhen: "isPrivate" },
+      identity: { id: "from.id", login: null, anonymousWhen: "isPrivate" },
     };
     const req = toRequest(logged, envelope("kofi.donation", { from: { id: "k-1" }, isPrivate: true }));
 
@@ -322,7 +322,7 @@ describe("toRequest", () => {
       subject: "kofi.donation",
       moduleId: "woofx3_kofi",
       onByDefault: true,
-      identity: { path: "id", displayName: "name" },
+      identity: { id: "id", login: "name", anonymousWhen: null },
     };
 
     const longName = toRequest(logged, envelope("kofi.donation", { id: "k-1", name: "n".repeat(101) }));
