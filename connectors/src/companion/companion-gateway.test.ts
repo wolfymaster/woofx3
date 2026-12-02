@@ -157,7 +157,9 @@ describe("EngineCompanionGateway claims", () => {
     expect([...scope.handlers.keys()]).toEqual([
       "db.module.setting.updated.*",
       "engine.companion.relay_config.set",
+      "engine.relay_config.set",
       "engine.companion.module.request",
+      "engine.companion_module.request",
     ]);
   });
 });

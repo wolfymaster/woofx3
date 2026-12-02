@@ -612,3 +612,13 @@ export function emitsActor(emits: string): RulesResult<{ marked: boolean; actor:
   }
   return ok({ marked: true, actor: { id: field.path, login: field.displayName, anonymousWhen: field.anonymousWhen } });
 }
+
+/**
+ * Every spelling a served subject may arrive under: the bus's own and the
+ * canonical one. A subject without a rename has one. Callers move to the
+ * canonical name on their own schedule, so a server answers both until the old
+ * one is retired.
+ */
+export function subjectSpellings(subject: string): string[] {
+  return [...new Set([busName(subject), canonicalName(subject)])];
+}

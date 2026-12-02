@@ -11,6 +11,7 @@ import {
   TWITCH_ANNOUNCEMENT_COLORS,
 } from "@woofx3/api/platform-gateway";
 import type { HelixCommandArgs, HelixCommandResult } from "@woofx3/common/cloudevents/Twitch/commands";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { GatewayEnvSchema, gatewayConfig } from "../../config/gateway";
 import { EgressRegistry } from "../../gateway/egress-registry";
 import { type GatewayAdapters, PlatformGateway } from "../../gateway/platform-gateway";
@@ -623,7 +624,11 @@ describe("twitch egress through the platform gateway", () => {
     const scope = new ScopedBus({
       scope: "host",
       client: bus,
-      grants: { publishes: [], subscribes: Object.values(PLATFORM_GATEWAY_SUBJECTS), requests: [] },
+      grants: {
+        publishes: [],
+        subscribes: Object.values(PLATFORM_GATEWAY_SUBJECTS).flatMap(subjectSpellings),
+        requests: [],
+      },
       limits: { concurrency: 16, queueCap: 16 },
       logger,
       counters: new ScopeCounters(),

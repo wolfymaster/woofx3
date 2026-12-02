@@ -6,6 +6,7 @@ import {
   parseModuleEndpointReply,
 } from "@woofx3/common/cloudevents/Companion/module-request";
 import type { RelayGrant, StoredRelayConfig } from "@woofx3/common/cloudevents/Relay/relay";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { OBS_ENDPOINT } from "../adapters/obs/settings";
 import { CompanionEnvSchema, companionConfig } from "../config/companion";
 import { HostRequests } from "../host/host-requests";
@@ -121,7 +122,10 @@ async function setup(options: Options = {}) {
     client: bus,
     grants: {
       publishes: [],
-      subscribes: [...COMPANION_GATEWAY_GRANTS.subscribes, ...gateway.served.map(({ subject }) => subject)],
+      subscribes: [
+        ...COMPANION_GATEWAY_GRANTS.subscribes,
+        ...gateway.served.flatMap(({ subject }) => subjectSpellings(subject)),
+      ],
       requests: [...COMPANION_GATEWAY_GRANTS.requests],
     },
     limits: { concurrency: 8, queueCap: 8 },
