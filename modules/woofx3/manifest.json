@@ -467,7 +467,7 @@
           "source": {
             "kind": "internal",
             "request": {
-              "event": "platform.gateway.field_options",
+              "event": "platform.field_options.get",
               "payload": {
                 "action": "chat.send"
               }
@@ -515,7 +515,7 @@
           "source": {
             "kind": "internal",
             "request": {
-              "event": "platform.gateway.field_options",
+              "event": "platform.field_options.get",
               "payload": {
                 "action": "chat.announce"
               }
@@ -600,7 +600,7 @@
           "source": {
             "kind": "internal",
             "request": {
-              "event": "platform.gateway.field_options",
+              "event": "platform.field_options.get",
               "payload": {
                 "action": "chat.pin"
               }
@@ -1852,7 +1852,7 @@
       "name": "Workflow created",
       "description": "Fires when a workflow is created.",
       "type": "eventbus",
-      "event": "db.workflow.created.*",
+      "event": "db.workflow.created",
       "taxonomy": [
         "system.workflow"
       ],
@@ -1915,7 +1915,7 @@
       "name": "Workflow updated",
       "description": "Fires when a workflow is changed.",
       "type": "eventbus",
-      "event": "db.workflow.updated.*",
+      "event": "db.workflow.updated",
       "taxonomy": [
         "system.workflow"
       ],
@@ -1978,7 +1978,7 @@
       "name": "Workflow deleted",
       "description": "Fires when a workflow is deleted.",
       "type": "eventbus",
-      "event": "db.workflow.deleted.*",
+      "event": "db.workflow.deleted",
       "taxonomy": [
         "system.workflow"
       ],
@@ -2041,7 +2041,7 @@
       "name": "Chat command",
       "description": "Fires when a viewer uses a chat command. Name a command to react to just that one.",
       "type": "eventbus",
-      "event": "chat.command.*",
+      "event": "command.*.invoked",
       "taxonomy": [
         "system.chat"
       ],
@@ -2089,7 +2089,7 @@
       "name": "Module installed",
       "description": "Fires when a module is installed.",
       "type": "eventbus",
-      "event": "module.change.add",
+      "event": "module.installed",
       "taxonomy": [
         "system.module"
       ],
@@ -2308,7 +2308,7 @@
       "name": "Next in queue",
       "description": "Fires when the entry at the front of a queue is taken.",
       "type": "eventbus",
-      "event": "queue.next",
+      "event": "queue.advanced",
       "taxonomy": [
         "system.queue"
       ],
