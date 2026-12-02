@@ -15,6 +15,9 @@ import (
 //go:embed templates/eventrules.go.tmpl
 var eventRulesGoTemplate string
 
+//go:embed templates/eventrules_names.go.tmpl
+var eventRulesNamesGoTemplate string
+
 //go:embed templates/event-rules.ts.tmpl
 var eventRulesTSTemplate string
 
@@ -351,7 +354,7 @@ func emitEventRulesGo(r eventRules, pkg string) ([]byte, error) {
 	}
 	lookup := enumLookup(r.enums())
 	data := r.data(pkg, goDialect(lookup), func(p *rulesPolicy) *lowered { return &p.Go })
-	source, err := executeRulesTemplate("go", eventRulesGoTemplate, lookup, data)
+	source, err := executeRulesTemplate("go", eventRulesGoTemplate+eventRulesNamesGoTemplate, lookup, data)
 	if err != nil {
 		return nil, err
 	}

@@ -2,7 +2,12 @@
 
 package eventrules
 
-import "time"
+import (
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+)
 
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
@@ -1084,4 +1089,604 @@ func WakesEngine(f Facts) bool {
 	}
 	e := f.Entry
 	return e.Lifecycle == LifecycleStreamStart
+}
+
+// BusNames is the spelling of an event's name that the bus carries: its
+// legacy name or its canonical one.
+type BusNames string
+
+const (
+	BusNamesLegacy    BusNames = "legacy"
+	BusNamesCanonical BusNames = "canonical"
+)
+
+// CurrentBusNames is the spelling the bus carries in the release these rules
+// were generated for.
+const CurrentBusNames BusNames = "legacy"
+
+const (
+	renameParam  = "{slug}"
+	outboxPrefix = "db"
+	outboxScope  = "system"
+)
+
+// renameRows are the old and new spelling of every renamed name, in the
+// order of the rules.
+func renameRows() [][2]string {
+	return [][2]string{
+		{"user.message", "chat.message.posted"},
+		{"channel.follow", "follow.received"},
+		{"channel.cheer", "bits.cheered"},
+		{"channel.subscribe", "subscription.started"},
+		{"channel.subscriptionGift", "subscription.gifted"},
+		{"channel.resub", "subscription.renewed"},
+		{"channel.giftPaidUpgrade", "subscription.gift_upgraded"},
+		{"channel.primePaidUpgrade", "subscription.prime_upgraded"},
+		{"channel.payItForward", "subscription.gift_forwarded"},
+		{"channel.raid", "raid.received"},
+		{"channel.unraid", "raid.cancelled"},
+		{"channel.hypetrain", "hype_train.started"},
+		{"channelpoints.redeem", "reward.redeemed"},
+		{"channel.announcement", "chat.announcement.posted"},
+		{"channel.charityDonation", "charity.donation.received"},
+		{"channel.bitsBadgeTier", "bits.badge_tier.reached"},
+		{"channel.watchStreak", "watch_streak.shared"},
+		{"channel.sharedSubscribe", "shared.subscription.started"},
+		{"channel.sharedSubscriptionGift", "shared.subscription.gifted"},
+		{"channel.sharedRaid", "shared.raid.received"},
+		{"channel.sharedResub", "shared.subscription.renewed"},
+		{"channel.sharedGiftPaidUpgrade", "shared.subscription.gift_upgraded"},
+		{"channel.sharedPrimePaidUpgrade", "shared.subscription.prime_upgraded"},
+		{"channel.sharedPayItForward", "shared.subscription.gift_forwarded"},
+		{"channel.sharedAnnouncement", "shared.chat.announcement.posted"},
+		{"channel.ad_break.upcoming", "ad_break.scheduled"},
+		{"channel.ad_break.begin", "ad_break.started"},
+		{"channel.ad_break.end", "ad_break.ended"},
+		{"stream.online", "stream.started"},
+		{"stream.offline", "stream.ended"},
+		{"stream.status.requested", "connectors.stream_status.refresh"},
+		{"queue.next", "queue.advanced"},
+		{"workflow.health.snapshot", "workflow.health.reported"},
+		{"module.change.add", "module.installed"},
+		{"module.change.update", "module.updated"},
+		{"module.change.delete", "module.deleted"},
+		{"module.change.state", "module.state.changed"},
+		{"command.created", "db.command.created"},
+		{"command.updated", "db.command.updated"},
+		{"command.deleted", "db.command.deleted"},
+		{"kofi.donation", "kofi.donation.received"},
+		{"kofi.subscription", "kofi.subscription.paid"},
+		{"kofi.shop_order", "kofi.order.placed"},
+		{"kofi.commission", "kofi.commission.ordered"},
+		{"fourthwall.donation", "fourthwall.donation.received"},
+		{"buymeacoffee.donation", "buymeacoffee.donation.received"},
+		{"giveaways.winner", "giveaways.winner.drawn"},
+		{"HEARTBEAT", "service.heartbeat.reported"},
+		{"workflow.execute", "workflow.run.start"},
+		{"workflow.cancel", "workflow.run.cancel"},
+		{"workflow.replay", "workflow.run.replay"},
+		{"action.execute", "workflow.action.execute"},
+		{"engine.scene.command", "engine.scene.apply"},
+		{"engine.obs.command", "engine.obs.execute"},
+		{"engine.obs.options", "engine.obs_options.get"},
+		{"engine.obs.status", "engine.obs_status.get"},
+		{"engine.obs.browser_source.refresh", "engine.browser_source.refresh"},
+		{"engine.companion.module.request", "engine.companion_module.request"},
+		{"engine.companion.dashboard_credential", "engine.companion_credential.get"},
+		{"engine.companion.relay_config.set", "engine.relay_config.set"},
+		{"platform.gateway.capabilities", "platform.capabilities.get"},
+		{"platform.gateway.field_options", "platform.field_options.get"},
+		{"barkloader.module.field_options", "barkloader.field_options.get"},
+		{"ui.notify.alert", "engine.alert.enqueue"},
+		{"widget.queue.skip", "engine.widget_queue.skip"},
+		{"widget.queue.clear", "engine.widget_queue.clear"},
+		{"widget.queue.replay", "engine.widget_queue.replay"},
+	}
+}
+
+func newNameOf(old string) (string, bool) {
+	switch old {
+	case "user.message":
+		return "chat.message.posted", true
+	case "channel.follow":
+		return "follow.received", true
+	case "channel.cheer":
+		return "bits.cheered", true
+	case "channel.subscribe":
+		return "subscription.started", true
+	case "channel.subscriptionGift":
+		return "subscription.gifted", true
+	case "channel.resub":
+		return "subscription.renewed", true
+	case "channel.giftPaidUpgrade":
+		return "subscription.gift_upgraded", true
+	case "channel.primePaidUpgrade":
+		return "subscription.prime_upgraded", true
+	case "channel.payItForward":
+		return "subscription.gift_forwarded", true
+	case "channel.raid":
+		return "raid.received", true
+	case "channel.unraid":
+		return "raid.cancelled", true
+	case "channel.hypetrain":
+		return "hype_train.started", true
+	case "channelpoints.redeem":
+		return "reward.redeemed", true
+	case "channel.announcement":
+		return "chat.announcement.posted", true
+	case "channel.charityDonation":
+		return "charity.donation.received", true
+	case "channel.bitsBadgeTier":
+		return "bits.badge_tier.reached", true
+	case "channel.watchStreak":
+		return "watch_streak.shared", true
+	case "channel.sharedSubscribe":
+		return "shared.subscription.started", true
+	case "channel.sharedSubscriptionGift":
+		return "shared.subscription.gifted", true
+	case "channel.sharedRaid":
+		return "shared.raid.received", true
+	case "channel.sharedResub":
+		return "shared.subscription.renewed", true
+	case "channel.sharedGiftPaidUpgrade":
+		return "shared.subscription.gift_upgraded", true
+	case "channel.sharedPrimePaidUpgrade":
+		return "shared.subscription.prime_upgraded", true
+	case "channel.sharedPayItForward":
+		return "shared.subscription.gift_forwarded", true
+	case "channel.sharedAnnouncement":
+		return "shared.chat.announcement.posted", true
+	case "channel.ad_break.upcoming":
+		return "ad_break.scheduled", true
+	case "channel.ad_break.begin":
+		return "ad_break.started", true
+	case "channel.ad_break.end":
+		return "ad_break.ended", true
+	case "stream.online":
+		return "stream.started", true
+	case "stream.offline":
+		return "stream.ended", true
+	case "stream.status.requested":
+		return "connectors.stream_status.refresh", true
+	case "queue.next":
+		return "queue.advanced", true
+	case "workflow.health.snapshot":
+		return "workflow.health.reported", true
+	case "module.change.add":
+		return "module.installed", true
+	case "module.change.update":
+		return "module.updated", true
+	case "module.change.delete":
+		return "module.deleted", true
+	case "module.change.state":
+		return "module.state.changed", true
+	case "command.created":
+		return "db.command.created", true
+	case "command.updated":
+		return "db.command.updated", true
+	case "command.deleted":
+		return "db.command.deleted", true
+	case "kofi.donation":
+		return "kofi.donation.received", true
+	case "kofi.subscription":
+		return "kofi.subscription.paid", true
+	case "kofi.shop_order":
+		return "kofi.order.placed", true
+	case "kofi.commission":
+		return "kofi.commission.ordered", true
+	case "fourthwall.donation":
+		return "fourthwall.donation.received", true
+	case "buymeacoffee.donation":
+		return "buymeacoffee.donation.received", true
+	case "giveaways.winner":
+		return "giveaways.winner.drawn", true
+	case "HEARTBEAT":
+		return "service.heartbeat.reported", true
+	case "workflow.execute":
+		return "workflow.run.start", true
+	case "workflow.cancel":
+		return "workflow.run.cancel", true
+	case "workflow.replay":
+		return "workflow.run.replay", true
+	case "action.execute":
+		return "workflow.action.execute", true
+	case "engine.scene.command":
+		return "engine.scene.apply", true
+	case "engine.obs.command":
+		return "engine.obs.execute", true
+	case "engine.obs.options":
+		return "engine.obs_options.get", true
+	case "engine.obs.status":
+		return "engine.obs_status.get", true
+	case "engine.obs.browser_source.refresh":
+		return "engine.browser_source.refresh", true
+	case "engine.companion.module.request":
+		return "engine.companion_module.request", true
+	case "engine.companion.dashboard_credential":
+		return "engine.companion_credential.get", true
+	case "engine.companion.relay_config.set":
+		return "engine.relay_config.set", true
+	case "platform.gateway.capabilities":
+		return "platform.capabilities.get", true
+	case "platform.gateway.field_options":
+		return "platform.field_options.get", true
+	case "barkloader.module.field_options":
+		return "barkloader.field_options.get", true
+	case "ui.notify.alert":
+		return "engine.alert.enqueue", true
+	case "widget.queue.skip":
+		return "engine.widget_queue.skip", true
+	case "widget.queue.clear":
+		return "engine.widget_queue.clear", true
+	case "widget.queue.replay":
+		return "engine.widget_queue.replay", true
+	}
+	return "", false
+}
+
+func oldNameOf(name string) (string, bool) {
+	switch name {
+	case "chat.message.posted":
+		return "user.message", true
+	case "follow.received":
+		return "channel.follow", true
+	case "bits.cheered":
+		return "channel.cheer", true
+	case "subscription.started":
+		return "channel.subscribe", true
+	case "subscription.gifted":
+		return "channel.subscriptionGift", true
+	case "subscription.renewed":
+		return "channel.resub", true
+	case "subscription.gift_upgraded":
+		return "channel.giftPaidUpgrade", true
+	case "subscription.prime_upgraded":
+		return "channel.primePaidUpgrade", true
+	case "subscription.gift_forwarded":
+		return "channel.payItForward", true
+	case "raid.received":
+		return "channel.raid", true
+	case "raid.cancelled":
+		return "channel.unraid", true
+	case "hype_train.started":
+		return "channel.hypetrain", true
+	case "reward.redeemed":
+		return "channelpoints.redeem", true
+	case "chat.announcement.posted":
+		return "channel.announcement", true
+	case "charity.donation.received":
+		return "channel.charityDonation", true
+	case "bits.badge_tier.reached":
+		return "channel.bitsBadgeTier", true
+	case "watch_streak.shared":
+		return "channel.watchStreak", true
+	case "shared.subscription.started":
+		return "channel.sharedSubscribe", true
+	case "shared.subscription.gifted":
+		return "channel.sharedSubscriptionGift", true
+	case "shared.raid.received":
+		return "channel.sharedRaid", true
+	case "shared.subscription.renewed":
+		return "channel.sharedResub", true
+	case "shared.subscription.gift_upgraded":
+		return "channel.sharedGiftPaidUpgrade", true
+	case "shared.subscription.prime_upgraded":
+		return "channel.sharedPrimePaidUpgrade", true
+	case "shared.subscription.gift_forwarded":
+		return "channel.sharedPayItForward", true
+	case "shared.chat.announcement.posted":
+		return "channel.sharedAnnouncement", true
+	case "ad_break.scheduled":
+		return "channel.ad_break.upcoming", true
+	case "ad_break.started":
+		return "channel.ad_break.begin", true
+	case "ad_break.ended":
+		return "channel.ad_break.end", true
+	case "stream.started":
+		return "stream.online", true
+	case "stream.ended":
+		return "stream.offline", true
+	case "connectors.stream_status.refresh":
+		return "stream.status.requested", true
+	case "queue.advanced":
+		return "queue.next", true
+	case "workflow.health.reported":
+		return "workflow.health.snapshot", true
+	case "module.installed":
+		return "module.change.add", true
+	case "module.updated":
+		return "module.change.update", true
+	case "module.deleted":
+		return "module.change.delete", true
+	case "module.state.changed":
+		return "module.change.state", true
+	case "db.command.created":
+		return "command.created", true
+	case "db.command.updated":
+		return "command.updated", true
+	case "db.command.deleted":
+		return "command.deleted", true
+	case "kofi.donation.received":
+		return "kofi.donation", true
+	case "kofi.subscription.paid":
+		return "kofi.subscription", true
+	case "kofi.order.placed":
+		return "kofi.shop_order", true
+	case "kofi.commission.ordered":
+		return "kofi.commission", true
+	case "fourthwall.donation.received":
+		return "fourthwall.donation", true
+	case "buymeacoffee.donation.received":
+		return "buymeacoffee.donation", true
+	case "giveaways.winner.drawn":
+		return "giveaways.winner", true
+	case "service.heartbeat.reported":
+		return "HEARTBEAT", true
+	case "workflow.run.start":
+		return "workflow.execute", true
+	case "workflow.run.cancel":
+		return "workflow.cancel", true
+	case "workflow.run.replay":
+		return "workflow.replay", true
+	case "workflow.action.execute":
+		return "action.execute", true
+	case "engine.scene.apply":
+		return "engine.scene.command", true
+	case "engine.obs.execute":
+		return "engine.obs.command", true
+	case "engine.obs_options.get":
+		return "engine.obs.options", true
+	case "engine.obs_status.get":
+		return "engine.obs.status", true
+	case "engine.browser_source.refresh":
+		return "engine.obs.browser_source.refresh", true
+	case "engine.companion_module.request":
+		return "engine.companion.module.request", true
+	case "engine.companion_credential.get":
+		return "engine.companion.dashboard_credential", true
+	case "engine.relay_config.set":
+		return "engine.companion.relay_config.set", true
+	case "platform.capabilities.get":
+		return "platform.gateway.capabilities", true
+	case "platform.field_options.get":
+		return "platform.gateway.field_options", true
+	case "barkloader.field_options.get":
+		return "barkloader.module.field_options", true
+	case "engine.alert.enqueue":
+		return "ui.notify.alert", true
+	case "engine.widget_queue.skip":
+		return "widget.queue.skip", true
+	case "engine.widget_queue.clear":
+		return "widget.queue.clear", true
+	case "engine.widget_queue.replay":
+		return "widget.queue.replay", true
+	}
+	return "", false
+}
+
+// renameFamily maps names that differ only in one command slug segment.
+type renameFamily struct {
+	old []string
+	new []string
+}
+
+func renameFamilies() []renameFamily {
+	return []renameFamily{
+		{old: strings.Split("chat.command.{slug}", "."), new: strings.Split("command.{slug}.invoked", ".")},
+	}
+}
+
+// retiredPrefixes are leading tokens of legacy names that are all renamed,
+// so a pattern under one holds nothing the rows do not know.
+func retiredPrefixes() [][]string {
+	return [][]string{
+		strings.Split("channel", "."),
+		strings.Split("channelpoints", "."),
+		strings.Split("user", "."),
+		strings.Split("chat.command", "."),
+	}
+}
+
+// outboxEntity returns the dotted entity an outbox name's folded entity
+// segment stands for.
+func outboxEntity(folded string) (string, bool) {
+	switch folded {
+	case "alert":
+		return "alert", true
+	case "client":
+		return "client", true
+	case "command":
+		return "command", true
+	case "module":
+		return "module", true
+	case "module_action":
+		return "module.action", true
+	case "module_asset":
+		return "module.asset", true
+	case "module_background_task":
+		return "module.background_task", true
+	case "module_function":
+		return "module.function", true
+	case "module_resource_instance":
+		return "module.resource.instance", true
+	case "module_setting":
+		return "module.setting", true
+	case "module_trigger":
+		return "module.trigger", true
+	case "module_widget":
+		return "module.widget", true
+	case "overlay_token":
+		return "overlay_token", true
+	case "scene":
+		return "scene", true
+	case "stream_session":
+		return "stream_session", true
+	case "user":
+		return "user", true
+	case "viewer_fact":
+		return "viewer.fact", true
+	case "viewer_segment":
+		return "viewer.segment", true
+	case "widget_status":
+		return "widget_status", true
+	case "workflow":
+		return "workflow", true
+	case "workflow_execution":
+		return "workflow_execution", true
+	case "workflow_execution_step":
+		return "workflow_execution_step", true
+	case "workflow_group":
+		return "workflow_group", true
+	}
+	return "", false
+}
+
+func hasWildcard(subject string) bool {
+	return slices.ContainsFunc(strings.Split(subject, "."), func(token string) bool { return token == "*" || token == ">" })
+}
+
+// isSlug is the rule for a command's subject segment: lowercase, and none of
+// "." "*" ">" or whitespace. Unicode slugs are valid.
+func isSlug(segment string) bool {
+	return segment != "" && segment == strings.ToLower(segment) && !strings.ContainsFunc(segment, func(r rune) bool {
+		return r == '.' || r == '*' || r == '>' || r == '\uFEFF' || unicode.IsSpace(r)
+	})
+}
+
+func isOutboxSegment(segment string) bool {
+	if segment == "" || segment[0] < 'a' || segment[0] > 'z' {
+		return false
+	}
+	return !strings.ContainsFunc(segment, func(r rune) bool {
+		return (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '_'
+	})
+}
+
+func mapFamily(from, to, tokens []string) (string, bool) {
+	if len(tokens) != len(from) {
+		return "", false
+	}
+	param := ""
+	for i, token := range from {
+		if token == renameParam {
+			if !isSlug(tokens[i]) {
+				return "", false
+			}
+			param = tokens[i]
+		} else if token != tokens[i] {
+			return "", false
+		}
+	}
+	mapped := make([]string, len(to))
+	for i, token := range to {
+		if token == renameParam {
+			token = param
+		}
+		mapped[i] = token
+	}
+	return strings.Join(mapped, "."), true
+}
+
+func familyWildcard(tokens []string) string {
+	wild := make([]string, len(tokens))
+	for i, token := range tokens {
+		if token == renameParam {
+			token = "*"
+		}
+		wild[i] = token
+	}
+	return strings.Join(wild, ".")
+}
+
+// CanonicalName is the canonical name of an event name: a legacy name maps to
+// its new one; a new or unknown name is returned as it is.
+func CanonicalName(name string) string {
+	if renamed, ok := newNameOf(name); ok {
+		return renamed
+	}
+	tokens := strings.Split(name, ".")
+	for _, family := range renameFamilies() {
+		if mapped, ok := mapFamily(family.old, family.new, tokens); ok {
+			return mapped
+		}
+	}
+	last := len(tokens) - 1
+	if last >= 3 && tokens[0] == outboxPrefix && tokens[last] == outboxScope && !slices.ContainsFunc(tokens, func(t string) bool { return !isOutboxSegment(t) }) {
+		return outboxPrefix + "." + strings.Join(tokens[1:last-1], "_") + "." + tokens[last-1]
+	}
+	return name
+}
+
+// LegacyName is the legacy name of an event name, or the name itself when it
+// has none.
+func LegacyName(name string) string {
+	if old, ok := oldNameOf(name); ok {
+		return old
+	}
+	tokens := strings.Split(name, ".")
+	for _, family := range renameFamilies() {
+		if mapped, ok := mapFamily(family.new, family.old, tokens); ok {
+			return mapped
+		}
+	}
+	if len(tokens) == 3 && tokens[0] == outboxPrefix {
+		if entity, ok := outboxEntity(tokens[1]); ok {
+			return outboxPrefix + "." + entity + "." + tokens[2] + "." + outboxScope
+		}
+	}
+	return name
+}
+
+// BusName is the spelling of name the bus carries in the era: the legacy name
+// until the flip, the canonical one after.
+func BusName(name string, era BusNames) string {
+	if era == BusNamesLegacy {
+		return LegacyName(CanonicalName(name))
+	}
+	return CanonicalName(name)
+}
+
+// CanonicalPattern returns the canonical subjects that cover what a legacy
+// subscription pattern covers. A pattern over legacy names only expands to the
+// canonical names its matches map to; one that may also match names the rows
+// do not know is kept as well. No returned subject is covered by another one
+// in the set.
+func CanonicalPattern(pattern string) []string {
+	if !hasWildcard(pattern) {
+		return []string{CanonicalName(pattern)}
+	}
+	tokens := strings.Split(pattern, ".")
+	var found []string
+	for _, row := range renameRows() {
+		if Matches(pattern, row[0]) {
+			found = append(found, row[1])
+		}
+	}
+	for _, family := range renameFamilies() {
+		if Matches(pattern, familyWildcard(family.old)) {
+			found = append(found, familyWildcard(family.new))
+		} else if one, ok := mapFamily(family.old, family.new, tokens); ok {
+			found = append(found, one)
+		}
+	}
+	retired := tokens[0] != "*" && tokens[0] != ">" && slices.ContainsFunc(retiredPrefixes(), func(prefix []string) bool {
+		return len(tokens) >= len(prefix) && slices.Equal(tokens[:len(prefix)], prefix)
+	})
+	if !retired {
+		found = append(found, pattern)
+	}
+	var unique []string
+	for _, subject := range found {
+		if !slices.Contains(unique, subject) {
+			unique = append(unique, subject)
+		}
+	}
+	var kept []string
+	for _, subject := range unique {
+		covered := slices.ContainsFunc(unique, func(other string) bool { return other != subject && Matches(other, subject) })
+		if !covered {
+			kept = append(kept, subject)
+		}
+	}
+	return kept
 }

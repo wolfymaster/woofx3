@@ -14,7 +14,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/common/cloudevents"
 	"github.com/wolfymaster/woofx3/common/eventrules"
-	"github.com/wolfymaster/woofx3/workflow/internal/eventmatch"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
@@ -877,8 +876,8 @@ func (e *Engine[TServices]) evaluateTrigger(wf *types.WorkflowDefinition, event 
 
 	// `event` may be an exact subject ("twitch.channel.cheer") or a
 	// NATS-style pattern ("channel.*", "workflow.>").
-	// eventmatch.Matches handles both.
-	if !eventmatch.Matches(wf.Trigger.Event, event.Type) {
+	// eventrules.Matches handles both.
+	if !eventrules.Matches(wf.Trigger.Event, event.Type) {
 		return fmt.Errorf("trigger event mismatch: pattern=%q event=%q", wf.Trigger.Event, event.Type)
 	}
 

@@ -3,7 +3,7 @@ package engine
 import (
 	"fmt"
 
-	"github.com/wolfymaster/woofx3/workflow/internal/eventmatch"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -53,7 +53,7 @@ func (e *Engine[TServices]) RunCommand(run CommandRun) (CommandRunOutcome, strin
 	if def.Trigger == nil || def.Trigger.Type != types.TriggerTypeCommand {
 		return "", "", fmt.Errorf("RunCommand: workflow %s is not a command's workflow", def.ID)
 	}
-	if !eventmatch.Matches(def.Trigger.Event, run.Event.Type) {
+	if !eventrules.Matches(def.Trigger.Event, run.Event.Type) {
 		return "", "", fmt.Errorf("RunCommand: workflow %s runs on %q, not on %q", def.ID, def.Trigger.Event, run.Event.Type)
 	}
 
