@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 3,
+  "rulesVersion": 4,
   "declare": [
     {
       "name": "user module store declares platform.gateway.send",
@@ -395,15 +395,6 @@
       "name": "user module store declares store.order.created",
       "moduleId": "store",
       "trigger": "store.order.created",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares widget.event",
-      "moduleId": "store",
-      "trigger": "widget.event",
       "provenance": "user",
       "verdict": {
         "ok": true
@@ -1444,51 +1435,6 @@
       "name": "system module system declares viewer.x",
       "moduleId": "system",
       "trigger": "viewer.x",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares widget.event",
-      "moduleId": "system",
-      "trigger": "widget.event",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares widget.eventx",
-      "moduleId": "store",
-      "trigger": "widget.eventx",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares widget.eventx",
-      "moduleId": "system",
-      "trigger": "widget.eventx",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares widget.event.later",
-      "moduleId": "store",
-      "trigger": "widget.event.later",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares widget.event.later",
-      "moduleId": "system",
-      "trigger": "widget.event.later",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -2805,31 +2751,6 @@
       "verdict": {
         "code": "reserved",
         "namespace": "viewer."
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.event'",
-      "publisher": "workflow",
-      "type": "widget.event",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "widget.event"
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.eventx'",
-      "publisher": "workflow",
-      "type": "widget.eventx",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.event.later'",
-      "publisher": "workflow",
-      "type": "widget.event.later",
-      "verdict": {
-        "ok": true
       }
     },
     {

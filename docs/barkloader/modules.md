@@ -990,7 +990,7 @@ interface WidgetEvent {
 }
 ```
 
-`reportStatus` and `reportComplete` send a P1 `status.report` message to the scene manager, which forwards it over the unified `widget.event` NATS channel. The streamware dispatcher persists generic events to the `widget_status` table and routes `alert.lifecycle` reports to the event queue — see [Widget event channel](../services/widget-events.md).
+`reportStatus` and `reportComplete` send a P1 `status.report` message to the scene manager, which records it in the `widget_status` table — see [Widget status reports](../services/widget-events.md).
 
 `onEvent` is the downward channel: the widget sends a P1 `events.subscribe` message and the scene manager relays deliveries as `event.deliver`. Scenes are only sent alerts, so a widget playing in an alert layout receives one `alert` event per alert (see [Alerts](../services/widget-events.md#alerts)), and a widget placed on a scene receives nothing — the right default for display widgets.
 

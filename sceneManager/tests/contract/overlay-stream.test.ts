@@ -36,15 +36,15 @@ describe("encodeStreamFrame and parseStreamFrame", () => {
 describe("parseStreamFrame", () => {
   it("parses a well-formed delivery frame", () => {
     const raw =
-      'event: delivery\ndata: {"eventId":"e1","instanceId":"i1","type":"widget.event","key":"count","value":5}';
+      'event: delivery\ndata: {"eventId":"e1","instanceId":"i1","type":"counter.updated","key":"count","value":5}';
     expect(parseStreamFrame(raw)).toEqual({
       kind: "delivery",
-      frame: { eventId: "e1", instanceId: "i1", type: "widget.event", key: "count", value: 5 },
+      frame: { eventId: "e1", instanceId: "i1", type: "counter.updated", key: "count", value: 5 },
     });
   });
 
   it("ignores an event with no name: the scene manager names every frame", () => {
-    const raw = 'data: {"eventId":"e1","instanceId":"i1","type":"widget.event","key":"count","value":5}';
+    const raw = 'data: {"eventId":"e1","instanceId":"i1","type":"counter.updated","key":"count","value":5}';
     expect(parseStreamFrame(raw)).toBeNull();
   });
 

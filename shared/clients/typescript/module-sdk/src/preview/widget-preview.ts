@@ -287,7 +287,6 @@ export function createMockHost(opts: MockHostOptions = {}): MockHostController {
 
   function emitReport(key: string, value: unknown): void {
     const report: WidgetStatusReport = {
-      kind: "widget.event",
       moduleId,
       instanceId,
       key,

@@ -20,7 +20,7 @@ export interface SceneEvent {
   id: string;
   sceneId: string;
   /**
-   * Event class, e.g. "widget.event", "alert" — mirrors the
+   * Event class, e.g. "counter.updated", "alert" — mirrors the
    * `OverlayWidgetEvent`/CloudEvent `type` convention used elsewhere.
    */
   type: string;

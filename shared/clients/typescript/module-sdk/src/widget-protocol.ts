@@ -264,8 +264,8 @@ export interface WidgetEventCompleteMessage extends WidgetProtocolEnvelope {
   eventId: string;
 }
 
-/** `widgetHost.reportStatus` on the wire — the parent forwards it onto
- *  the existing `widget.event` NATS path. */
+/** `widgetHost.reportStatus` on the wire — the parent forwards it to
+ *  the scene manager. */
 export interface WidgetStatusReportMessage extends WidgetProtocolEnvelope {
   type: "status.report";
   key: string;

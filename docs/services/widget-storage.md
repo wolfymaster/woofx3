@@ -119,7 +119,7 @@ The protocol has no `storage.set`. A widget is a display; changing a value is an
 action the engine performs, requested through a module function
 ([engine integrity](./engine-integrity.md)). A widget that wants to change
 something reports a widget event, which is the existing channel for that
-([Widget event channel](./widget-events.md)).
+([Widget status reports](./widget-events.md)).
 
 ## Not covered
 

@@ -57,6 +57,11 @@ module code never reads or sets these attributes.
 Five attributes say who produced an event and when it happened. Their names are
 camelCase like `sessionId` and `triggerId`, which deviates from the CloudEvents
 rule that extension names are lowercase; `dataschema` is the standard attribute.
+The Go CloudEvents SDK drops any extension name that is not lowercase, so the db
+outbox writes these attributes onto the encoded envelope (`stampEnvelope`)
+instead of setting them through the SDK; its own `entityid`, `sessionid` and
+`acksubject` stay lowercase. Every consumer therefore sees one spelling,
+whichever language published.
 
 | Attribute | Value | Stamped by |
 |---|---|---|
@@ -531,9 +536,6 @@ const (
 
     // Streamware queue manager → streamware broadcaster (dispatch).
     SubjectUIAlertBroadcast Subject = "ui.alert.broadcast"
-
-    // Overlay → backend (unified widget event channel).
-    SubjectWidgetEvent Subject = "widget.event"
 )
 ```
 
@@ -541,17 +543,11 @@ const (
 |---------|-----------|---------|---------|
 | `ui.notify.alert` | workflow → sceneManager | `AlertEnvelope` JSON: `{ id, parameters, event, rowId }` (`rowId` absent when the alert log row could not be recorded) | publish/subscribe |
 | `ui.alert.broadcast` | streamware queue → streamware broadcaster | The same `AlertEnvelope`, re-emitted when it's the alert's turn to play | publish/subscribe |
-| `widget.event` | overlay → streamware | CloudEvents 1.0 envelope; `data` is `{ moduleId, instanceId, widgetCanonicalId?, key, value, occurredAt }` | publish/subscribe |
 | `widget.queue.skip` | api → sceneManager | `{}`; reply `{ ok, skipped, reason? }` | NATS request/reply |
 | `widget.queue.clear` | api → sceneManager | `{}`; reply `{ ok, cleared, reason? }` | NATS request/reply |
 | `widget.queue.replay` | api → sceneManager | `{ id }` (alert row id); reply `{ ok, replayEnvelopeId?, reason? }` | NATS request/reply |
 
-Routing rules for `widget.event` are handled in `streamware/src/events/handlers.ts`. Dispatch is keyed on `data.key`:
-
-- `data.key === "alert.lifecycle"` and `data.instanceId === "alert-overlay"` → `EventQueueManager.handleStatus` (state transitions on the in-flight alert lease).
-- Anything else → `db.upsertWidgetStatus` (latest-value upsert per `(instanceId, key)`).
-
-See [Widget event channel](./widget-events.md) for the full message shape, queue semantics, and host API contract, and [Skip, clear and replay](./widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
+See [Widget status reports](./widget-events.md) for the report shape, queue semantics, and host API contract, and [Skip, clear and replay](./widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
 
 ## Go — DB-Outbox Subjects (engine → api)
 
