@@ -926,6 +926,7 @@ dependencies = [
  "uuid",
  "woofx3",
  "woofx3-cloudevents",
+ "woofx3-eventrules",
  "woofx3-logging",
  "woofx3-runtime",
  "woofx3-twirp",
