@@ -58,6 +58,8 @@ export interface KindEntry {
   readonly tallyPlatform: string | null;
   readonly actor: ActorPaths | null;
   readonly amount: AmountPath | null;
+  /** The payload path of a boolean that, when true, keeps the event out of the metrics. */
+  readonly metricUnless: string | null;
   readonly retention: RetentionClass;
 }
 
@@ -91,6 +93,8 @@ export interface Facts {
   readonly type: string;
   readonly platform: string | null;
   readonly simulated: boolean;
+  /** True when the payload holds true at the entry's `metricUnless` path. */
+  readonly exempt: boolean;
   readonly actor: Actor | null;
   readonly amount: number | null;
   readonly timeMs: number | null;
@@ -109,6 +113,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: {{if .TallyPlatform}}{{quote .TallyPlatform}}{{else}}null{{end}},
     actor: {{with .Actor}}{ id: {{quote .ID}}, login: {{if .Login}}{{quote .Login}}{{else}}null{{end}}, anonymousWhen: {{if .AnonymousWhen}}{{quote .AnonymousWhen}}{{else}}null{{end}} }{{else}}null{{end}},
     amount: {{with .Amount}}{ path: {{quote .Path}} }{{else}}null{{end}},
+    metricUnless: {{if .MetricUnless}}{{quote .MetricUnless}}{{else}}null{{end}},
     retention: {{quote .Retention}},
   },
 {{- end}}

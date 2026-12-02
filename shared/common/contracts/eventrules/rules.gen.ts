@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -74,6 +74,8 @@ export interface KindEntry {
   readonly tallyPlatform: string | null;
   readonly actor: ActorPaths | null;
   readonly amount: AmountPath | null;
+  /** The payload path of a boolean that, when true, keeps the event out of the metrics. */
+  readonly metricUnless: string | null;
   readonly retention: RetentionClass;
 }
 
@@ -107,6 +109,8 @@ export interface Facts {
   readonly type: string;
   readonly platform: string | null;
   readonly simulated: boolean;
+  /** True when the payload holds true at the entry's `metricUnless` path. */
+  readonly exempt: boolean;
   readonly actor: Actor | null;
   readonly amount: number | null;
   readonly timeMs: number | null;
@@ -124,6 +128,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -137,6 +142,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: "twitch",
     actor: { id: "userId", login: "userName", anonymousWhen: "isAnonymous" },
     amount: { path: "amount" },
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -150,6 +156,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: "twitch",
     actor: { id: "userId", login: "userName", anonymousWhen: null },
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -163,6 +170,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -176,6 +184,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: "twitch",
     actor: { id: "fromBroadcasterUserId", login: "fromBroadcasterUserName", anonymousWhen: null },
     amount: { path: "viewers" },
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -189,6 +198,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: { id: "userId", login: "userName", anonymousWhen: null },
     amount: { path: "rewardCost" },
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -202,6 +212,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -215,6 +226,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -228,6 +240,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: "twitch",
     actor: { id: "userId", login: "userName", anonymousWhen: null },
     amount: null,
+    metricUnless: "isGift",
     retention: "log",
   },
   {
@@ -241,6 +254,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: "twitch",
     actor: { id: "gifterId", login: "gifterName", anonymousWhen: "isAnonymous" },
     amount: { path: "amount" },
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -254,6 +268,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -267,6 +282,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -280,6 +296,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -293,6 +310,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -306,6 +324,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -319,6 +338,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -332,6 +352,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -345,6 +366,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -358,6 +380,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -371,6 +394,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -384,6 +408,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -397,6 +422,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -410,6 +436,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -423,6 +450,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -436,6 +464,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -449,6 +478,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -462,6 +492,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -475,6 +506,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -488,6 +520,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -501,6 +534,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: null,
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
   {
@@ -514,6 +548,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     tallyPlatform: null,
     actor: { id: "viewer", login: "chatterLogin", anonymousWhen: null },
     amount: null,
+    metricUnless: null,
     retention: "log",
   },
 ];
@@ -904,12 +939,14 @@ export function metric(f: Facts): boolean {
   const p1 = (e.origin === "platform" || e.origin === "module");
   const p2 = f.simulated;
   const p3 = !p2;
-  const p4 = e.audience === "self";
-  const p5 = (e.domain === "activity" || e.domain === "monetization");
-  const p6 = e.kind === "fact";
-  const p7 = e.unit === "money";
-  const p8 = !p7;
-  return p1 && p3 && p4 && p5 && p6 && p8;
+  const p4 = f.exempt;
+  const p5 = !p4;
+  const p6 = e.audience === "self";
+  const p7 = (e.domain === "activity" || e.domain === "monetization");
+  const p8 = e.kind === "fact";
+  const p9 = e.unit === "money";
+  const p10 = !p9;
+  return p1 && p3 && p5 && p6 && p7 && p8 && p10;
 }
 
 /** Whether the event is one a platform proxy subscribes to on a sleeping engine's behalf. False for a type the catalog does not hold. */

@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 1;
+pub const RULES_VERSION: u32 = 2;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -402,6 +402,10 @@ pub struct KindEntry {
     pub tally_platform: Option<String>,
     pub actor: Option<ActorPaths>,
     pub amount: Option<AmountPath>,
+    /// The payload path of a boolean that, when true, keeps the event out of
+    /// the metrics.
+    #[serde(default)]
+    pub metric_unless: Option<String>,
     pub retention: RetentionClass,
 }
 
@@ -439,6 +443,8 @@ pub struct Facts {
     pub r#type: String,
     pub platform: Option<String>,
     pub simulated: bool,
+    /// True when the payload holds true at the entry's `metric_unless` path.
+    pub exempt: bool,
     pub actor: Option<Actor>,
     pub amount: Option<u64>,
     pub time_ms: Option<i64>,
@@ -457,6 +463,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -476,6 +483,7 @@ fn static_entries() -> Vec<KindEntry> {
             amount: Some(AmountPath {
                 path: "amount".to_string(),
             }),
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -493,6 +501,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: None,
             }),
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -506,6 +515,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -525,6 +535,7 @@ fn static_entries() -> Vec<KindEntry> {
             amount: Some(AmountPath {
                 path: "viewers".to_string(),
             }),
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -544,6 +555,7 @@ fn static_entries() -> Vec<KindEntry> {
             amount: Some(AmountPath {
                 path: "rewardCost".to_string(),
             }),
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -557,6 +569,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -570,6 +583,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -587,6 +601,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: None,
             }),
             amount: None,
+            metric_unless: Some("isGift".to_string()),
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -606,6 +621,7 @@ fn static_entries() -> Vec<KindEntry> {
             amount: Some(AmountPath {
                 path: "amount".to_string(),
             }),
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -623,6 +639,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: Some("chatterIsAnonymous".to_string()),
             }),
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -640,6 +657,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: Some("chatterIsAnonymous".to_string()),
             }),
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -657,6 +675,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: Some("chatterIsAnonymous".to_string()),
             }),
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -670,6 +689,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -687,6 +707,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: Some("chatterIsAnonymous".to_string()),
             }),
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -700,6 +721,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -713,6 +735,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -726,6 +749,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -739,6 +763,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -752,6 +777,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -765,6 +791,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -778,6 +805,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -791,6 +819,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -804,6 +833,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -817,6 +847,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -830,6 +861,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -843,6 +875,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -856,6 +889,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -869,6 +903,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -882,6 +917,7 @@ fn static_entries() -> Vec<KindEntry> {
             tally_platform: None,
             actor: None,
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -899,6 +935,7 @@ fn static_entries() -> Vec<KindEntry> {
                 anonymous_when: None,
             }),
             amount: None,
+            metric_unless: None,
             retention: RetentionClass::Log,
         },
     ]
@@ -1297,12 +1334,14 @@ pub fn metric(f: &Facts) -> bool {
     let p1 = matches!(e.origin, Origin::Platform | Origin::Module);
     let p2 = f.simulated;
     let p3 = !p2;
-    let p4 = e.audience == Audience::SelfAudience;
-    let p5 = matches!(e.domain, Domain::Activity | Domain::Monetization);
-    let p6 = e.kind == Kind::Fact;
-    let p7 = e.unit == Unit::Money;
-    let p8 = !p7;
-    p1 && p3 && p4 && p5 && p6 && p8
+    let p4 = f.exempt;
+    let p5 = !p4;
+    let p6 = e.audience == Audience::SelfAudience;
+    let p7 = matches!(e.domain, Domain::Activity | Domain::Monetization);
+    let p8 = e.kind == Kind::Fact;
+    let p9 = e.unit == Unit::Money;
+    let p10 = !p9;
+    p1 && p3 && p5 && p6 && p7 && p8 && p10
 }
 
 /// Whether the event is one a platform proxy subscribes to on a sleeping engine's behalf.

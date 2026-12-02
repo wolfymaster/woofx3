@@ -379,9 +379,14 @@ ever taken inside one and carry its id.
 - *Subs* are subscriptions viewers took out or renewed themselves: new subs
   not paid for by a gift, plus resubs. *Gifted subs* are counted from the
   gifter's side, the gift's `amount`. The gifted `Subscribe` rows are left out
-  of subs, so the two add up without counting a gift twice. Telling a gifted
-  sub from a paid one reads `isGift` out of the payload JSON; the extraction is
-  spelled per dialect and runs only on sub rows inside the window.
+  of subs, so the two add up without counting a gift twice. Which rows the
+  totals read is the event rules' `sessionTotal` types, and a row is left out
+  when its kind entry names a `metricUnless` path that holds true in its
+  payload (`isGift` on `channel.subscribe`; see
+  [Event rules](./contracts.md#event-rules)). The extraction is spelled per
+  dialect and runs only on rows of those types inside the window. The rules
+  are compiled in, so an engine rolled back to a build with other rules reads
+  the same stored rows by its own rules; no row is rewritten.
 - *Peak* and *average viewers* use the minutes that have a viewer count; an
   unsampled minute or a failed read is left out, not counted as zero. Both are
   `null` when no minute was sampled.

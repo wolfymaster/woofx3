@@ -129,11 +129,14 @@ not a data shape is an error.
   prefix, so a manifest cannot declare a near-twin of a reserved name.
 - `kinds`: one entry per event type, with its axes, the payload paths of its
   viewer (`actor`, with `anonymousWhen`) and amount, the platform whose stream
-  tallies count it (`tallyPlatform`), and its retention class. Its origin is the
+  tallies count it (`tallyPlatform`), the payload path of a boolean that keeps
+  an event of the type out of the metrics when true (`metricUnless`: a
+  subscribe a gift paid for, `isGift`), and its retention class. Its origin is the
   origin of its namespace. Platform ids are read from `platform-gateway.json`.
 - `policies`: named predicates over facts, never over event types or platforms.
   The language is closed: `all`, `any`, `not`, `eq`, `in`, a policy name and a
-  boolean fact (`simulated`, `tallied`). The generator compiles each to a typed
+  boolean fact (`simulated`, `tallied`, and `exempt`, true when the payload
+  holds true at the entry's `metricUnless` path). The generator compiles each to a typed
   function and refuses an unknown field, an axis value no axis has, a cycle, and
   an unknown operator, so no rule can sniff a prefix.
 - `simulatedSources`, `retentionDefaults` (ISO 8601 durations or `forever`) and

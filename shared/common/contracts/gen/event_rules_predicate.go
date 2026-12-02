@@ -85,6 +85,8 @@ func facts() map[string]factSpec {
 		"platform":      {kind: factPlatform, optional: true, goField: "Platform", tsField: "platform", rsField: "platform"},
 		"tallyPlatform": {kind: factPlatform, optional: true, onEntry: true, goField: "TallyPlatform", tsField: "tallyPlatform", rsField: "tally_platform"},
 		"simulated":     {kind: factBool, goField: "Simulated", tsField: "simulated", rsField: "simulated"},
+		// exempt is whether the payload holds true at the entry's metricUnless path.
+		"exempt": {kind: factBool, goField: "Exempt", tsField: "exempt", rsField: "exempt"},
 		// tallied is whether the entry names a tally platform.
 		"tallied": {kind: factBool, onEntry: true},
 	}

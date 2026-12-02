@@ -301,6 +301,10 @@ pub fn classify(catalog: &Catalog, envelope: &Envelope) -> Result<Facts, RulesEr
     let actor = entry
         .as_ref()
         .and_then(|e| actor_of(e.actor.as_ref(), data));
+    let exempt = entry
+        .as_ref()
+        .and_then(|e| e.metric_unless.as_deref())
+        .is_some_and(|path| value_at(data, path) == Some(&Value::Bool(true)));
     let amount = entry
         .as_ref()
         .and_then(|e| e.amount.as_ref())
@@ -310,6 +314,7 @@ pub fn classify(catalog: &Catalog, envelope: &Envelope) -> Result<Facts, RulesEr
         r#type: envelope.r#type.clone(),
         platform: envelope.platform.clone().filter(|p| !p.is_empty()),
         simulated: from_legacy(envelope)?.simulated,
+        exempt,
         actor,
         amount,
         time_ms,
@@ -568,6 +573,7 @@ pub fn static_types(policy: fn(&Facts) -> bool) -> Vec<String> {
                 r#type: event_type.clone(),
                 platform: None,
                 simulated: false,
+                exempt: false,
                 actor: None,
                 amount: None,
                 time_ms: None,

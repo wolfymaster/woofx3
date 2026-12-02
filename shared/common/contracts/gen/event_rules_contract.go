@@ -146,7 +146,10 @@ type ruleKind struct {
 	TallyPlatform string      `json:"tallyPlatform"`
 	Actor         *ruleActor  `json:"actor"`
 	Amount        *ruleAmount `json:"amount"`
-	Retention     string      `json:"retention"`
+	// MetricUnless is the payload path of a boolean that, when true, keeps
+	// the event out of the metrics: the exempt fact.
+	MetricUnless string `json:"metricUnless"`
+	Retention    string `json:"retention"`
 
 	// Origin is the origin of the namespace the type falls under, filled by
 	// validation; the rules file never states it.
@@ -453,6 +456,9 @@ func (k ruleKind) validatePaths(key string) error {
 	}
 	if k.Amount != nil {
 		paths = append(paths, struct{ key, path string }{key + ".amount.path", k.Amount.Path})
+	}
+	if k.MetricUnless != "" {
+		paths = append(paths, struct{ key, path string }{key + ".metricUnless", k.MetricUnless})
 	}
 	for _, p := range paths {
 		if !payloadPath.MatchString(p.path) {

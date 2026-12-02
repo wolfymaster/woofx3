@@ -190,6 +190,7 @@ export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
   const tallyPlatform = optionalText(raw, "tallyPlatform");
   const actor = parseActorPaths(raw.actor);
   const amount = parseAmountPath(raw.amount);
+  const metricUnless = optionalText(raw, "metricUnless");
   if (
     !isOneOf(DOMAINS, domain) ||
     !isOneOf(KINDS, kind) ||
@@ -199,6 +200,7 @@ export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
     !isOneOf(RETENTION_CLASSES, retention) ||
     (lifecycle !== null && !isOneOf(LIFECYCLES, lifecycle)) ||
     tallyPlatform === undefined ||
+    metricUnless === undefined ||
     actor === undefined ||
     amount === undefined
   ) {
@@ -215,6 +217,7 @@ export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
     tallyPlatform,
     actor,
     amount,
+    metricUnless,
     retention,
   });
 }
@@ -326,6 +329,7 @@ export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts
     type: envelope.type,
     platform: platform === "" ? null : platform,
     simulated: stamp.value.simulated,
+    exempt: entry?.metricUnless != null && valueAt(data, entry.metricUnless) === true,
     actor: entry === null ? null : actorOf(entry.actor, data),
     amount: entry?.amount ? quantity(valueAt(data, entry.amount.path)) : null,
     timeMs,
@@ -419,6 +423,7 @@ export function staticTypes(policy: (f: Facts) => boolean): string[] {
       type: entry.type,
       platform: null,
       simulated: false,
+      exempt: false,
       actor: null,
       amount: null,
       timeMs: null,
