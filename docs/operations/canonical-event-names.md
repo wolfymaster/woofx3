@@ -68,6 +68,14 @@ Rolling back from R2 to R1 needs no down migration and no restore: R1 reads both
 
 Rolling back past R1, to the release before it, is the case that needs `event-names-restore`, because that release reads only the old spellings.
 
+## Saving names after the flip
+
+A retired spelling is refused when a workflow is saved, rather than stored: once the rename map is gone it would be an unknown name that never matches. The save refuses a trigger event or a wait event that is a retired name or pattern, and the error names the spelling to use, for example `trigger.event: "channel.follow" is a retired event name; use "follow.received"`. The same check covers a workflow in an imported bundle and the steps of a chat command. A name the rules do not know is accepted as written.
+
+The workflow service holds every definition it registers with its trigger event and event waits in the canonical spelling, so a row saved before the flip, or one the migration left alone, keeps matching until the map is removed. Fact sources take their event from the trigger row, which a module install writes (see the manifest work), so they are not checked at a save of their own.
+
+Order for the removal of the rename map (#695): the save-time refusal ships first (it is in R2), the stored-name migration runs, and the journal is checked for `unmappable` and `unparseable` rows. Only then is the map deleted.
+
 ## Known risks
 
 - **Skipping R1.** An engine that upgrades straight from the release before R1 to R2 rewrites its data and then has no release that reads both spellings to roll back to. Nothing refuses the skip yet; the guard comes with the removal of the rename map (#695). Managed engines are protected by fleet gating, a self-hosted engine is not.

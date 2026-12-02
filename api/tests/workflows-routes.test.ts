@@ -8,7 +8,7 @@ const commandWorkflow = {
   description: "",
   enabled: true,
   stepsJson: JSON.stringify([{ id: "say", type: "action", action: "print" }]),
-  triggerJson: JSON.stringify({ type: "command", event: "chat.command.hug" }),
+  triggerJson: JSON.stringify({ type: "command", event: "command.hug.invoked" }),
 };
 
 /**
@@ -37,14 +37,14 @@ describe("a chat command's workflow", () => {
     const definition = {
       id: "wf-hug",
       name: "!hug",
-      trigger: { type: "command" as const, event: "chat.command.hug" },
+      trigger: { type: "command" as const, event: "command.hug.invoked" },
       tasks: [{ id: "say", type: "action" as const, action: "print" }],
     };
 
     await expect(workflowsRoutes.createWorkflow.call(ctx as never, { definition })).rejects.toThrow(/command/);
     await expect(
       workflowsRoutes.updateWorkflow.call(ctx as never, "wf-hug", {
-        definition: { ...definition, trigger: { type: "event", event: "chat.command.hug" } },
+        definition: { ...definition, trigger: { type: "event", event: "command.hug.invoked" } },
       })
     ).rejects.toThrow(/from the command/);
     await expect(workflowsRoutes.setWorkflowEnabled.call(ctx as never, "wf-hug", false)).rejects.toThrow(
