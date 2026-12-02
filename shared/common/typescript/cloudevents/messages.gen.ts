@@ -2343,6 +2343,12 @@ export interface components {
             operation: DatabaseRecordChangedEventOperation;
             platform?: components["schemas"]["Platform"];
             sessionid?: components["schemas"]["SessionId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredAt?: components["schemas"]["EventTime"];
+            platformEventId?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["DatabaseRecordChange"];
         };
         /** @description Only the columns public at the time are carried, since the event feeds the public user page. `revision` orders one row's events. `publicValues` is null for a deleted row. */
