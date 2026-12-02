@@ -514,3 +514,47 @@ func EmitsActor(emits string) (paths *ActorPaths, marked bool, err error) {
 	field := fields[0]
 	return &ActorPaths{ID: field.Path, Login: field.DisplayName, AnonymousWhen: field.AnonymousWhen}, true, nil
 }
+
+// NATS-style subject matching, shared by the engine's trigger routing and the
+// canonical pattern expansion so wildcard rules cannot drift between them.
+// `*` matches exactly one token and a final `>` one or more; a pattern with no
+// wildcard is plain equality.
+
+// Matches reports whether `subject` is matched by the NATS-style `pattern`.
+//
+// Examples:
+//
+//	Matches("foo.bar", "foo.bar")        // true  (exact)
+//	Matches("foo.*", "foo.bar")          // true  (single-token wildcard)
+//	Matches("foo.>", "foo.bar.baz")      // true  (multi-token tail)
+//	Matches("foo.bar", "foo.baz")        // false
+//	Matches("channel.>", "channel.cheer")   // true  (every channel event)
+func Matches(pattern, subject string) bool {
+	pp := strings.Split(pattern, ".")
+	sp := strings.Split(subject, ".")
+	return matchTokens(pp, sp)
+}
+
+// MatchesTokens is Matches over a pattern and a subject already split on
+// dots, for a caller matching one subject against many patterns it split
+// once.
+func MatchesTokens(pattern, subject []string) bool {
+	return matchTokens(pattern, subject)
+}
+
+func matchTokens(pattern, subject []string) bool {
+	if len(pattern) == 0 {
+		return len(subject) == 0
+	}
+	// `>` matches one or more remaining tokens — must have at least one.
+	if pattern[0] == ">" {
+		return len(subject) > 0
+	}
+	if len(subject) == 0 {
+		return false
+	}
+	if pattern[0] == "*" || pattern[0] == subject[0] {
+		return matchTokens(pattern[1:], subject[1:])
+	}
+	return false
+}
