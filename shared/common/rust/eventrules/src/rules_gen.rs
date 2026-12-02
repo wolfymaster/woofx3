@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 5;
+pub const RULES_VERSION: u32 = 6;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -968,14 +968,6 @@ const NAMESPACES: &[Namespace] = &[
         own_namespace: None,
     },
     Namespace {
-        prefix: "twitchapi",
-        kind: Kind::Command,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
         prefix: "ui.notify.",
         kind: Kind::Command,
         origin: Origin::Engine,
@@ -1008,39 +1000,7 @@ const NAMESPACES: &[Namespace] = &[
         own_namespace: None,
     },
     Namespace {
-        prefix: "workflow.execute",
-        kind: Kind::Command,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "workflow.replay",
-        kind: Kind::Command,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "workflow.cancel",
-        kind: Kind::Command,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
         prefix: "workflow.command.execute",
-        kind: Kind::Command,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "action.execute",
         kind: Kind::Command,
         origin: Origin::Engine,
         publishers: &[Publisher::Engine],
@@ -1064,14 +1024,6 @@ const NAMESPACES: &[Namespace] = &[
         own_namespace: None,
     },
     Namespace {
-        prefix: "HEARTBEAT",
-        kind: Kind::Lifecycle,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
         prefix: "MESSAGEBUS_INIT",
         kind: Kind::Lifecycle,
         origin: Origin::Engine,
@@ -1083,30 +1035,6 @@ const NAMESPACES: &[Namespace] = &[
         prefix: "barkloader.",
         kind: Kind::Lifecycle,
         origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "channel.",
-        kind: Kind::Fact,
-        origin: Origin::Platform,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::AnyModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "channelpoints.",
-        kind: Kind::Fact,
-        origin: Origin::Platform,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::AnyModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "chat.command.",
-        kind: Kind::Fact,
-        origin: Origin::Platform,
         publishers: &[Publisher::Engine],
         declared_by: DeclaredBy::SystemModule,
         own_namespace: None,
@@ -1157,35 +1085,11 @@ const NAMESPACES: &[Namespace] = &[
         own_namespace: None,
     },
     Namespace {
-        prefix: "stream.offline",
-        kind: Kind::Lifecycle,
-        origin: Origin::Platform,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::AnyModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "stream.online",
-        kind: Kind::Lifecycle,
-        origin: Origin::Platform,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::AnyModule,
-        own_namespace: None,
-    },
-    Namespace {
         prefix: "stream.status.",
         kind: Kind::State,
         origin: Origin::Engine,
         publishers: &[Publisher::Engine],
         declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
-        prefix: "user.message",
-        kind: Kind::Fact,
-        origin: Origin::Platform,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::AnyModule,
         own_namespace: None,
     },
     Namespace {
@@ -1398,10 +1302,6 @@ const NAMESPACES: &[Namespace] = &[
     },
 ];
 
-/// Envelope sources of events the engine fired to test something, which are
-/// not facts about the channel.
-const SIMULATED_SOURCES: &[&str] = &["api"];
-
 /// How long the event log keeps an event of a class, in milliseconds; `None`
 /// keeps it forever.
 fn retention_max_age_ms(class: RetentionClass) -> Option<i64> {
@@ -1513,403 +1413,4 @@ pub fn wakes_engine(f: &Facts) -> bool {
         return false;
     };
     e.lifecycle == Some(Lifecycle::StreamStart)
-}
-
-/// The spelling of an event name the bus carries: its legacy name, or its
-/// canonical one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum BusNames {
-    Legacy,
-    Canonical,
-}
-
-impl std::fmt::Display for BusNames {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            BusNames::Legacy => "legacy",
-            BusNames::Canonical => "canonical",
-        })
-    }
-}
-
-impl std::str::FromStr for BusNames {
-    type Err = RulesError;
-
-    fn from_str(value: &str) -> Result<Self, Self::Err> {
-        match value {
-            "legacy" => Ok(BusNames::Legacy),
-            "canonical" => Ok(BusNames::Canonical),
-            _ => Err(RulesError::UnknownValue {
-                axis: "BusNames",
-                value: value.to_string(),
-            }),
-        }
-    }
-}
-
-/// The spelling the bus carries in the release these rules were generated for.
-pub const BUS_NAMES: BusNames = BusNames::Canonical;
-
-const RENAME_PARAM: &str = "{slug}";
-
-/// Old name, new name.
-const RENAMES: &[(&str, &str)] = &[
-    ("user.message", "chat.message.posted"),
-    ("channel.follow", "follow.received"),
-    ("channel.cheer", "bits.cheered"),
-    ("channel.subscribe", "subscription.started"),
-    ("channel.subscriptionGift", "subscription.gifted"),
-    ("channel.resub", "subscription.renewed"),
-    ("channel.giftPaidUpgrade", "subscription.gift_upgraded"),
-    ("channel.primePaidUpgrade", "subscription.prime_upgraded"),
-    ("channel.payItForward", "subscription.gift_forwarded"),
-    ("channel.raid", "raid.received"),
-    ("channel.unraid", "raid.cancelled"),
-    ("channel.hypetrain", "hype_train.started"),
-    ("channelpoints.redeem", "reward.redeemed"),
-    ("channel.announcement", "chat.announcement.posted"),
-    ("channel.charityDonation", "charity.donation.received"),
-    ("channel.bitsBadgeTier", "bits.badge_tier.reached"),
-    ("channel.watchStreak", "watch_streak.shared"),
-    ("channel.sharedSubscribe", "shared.subscription.started"),
-    (
-        "channel.sharedSubscriptionGift",
-        "shared.subscription.gifted",
-    ),
-    ("channel.sharedRaid", "shared.raid.received"),
-    ("channel.sharedResub", "shared.subscription.renewed"),
-    (
-        "channel.sharedGiftPaidUpgrade",
-        "shared.subscription.gift_upgraded",
-    ),
-    (
-        "channel.sharedPrimePaidUpgrade",
-        "shared.subscription.prime_upgraded",
-    ),
-    (
-        "channel.sharedPayItForward",
-        "shared.subscription.gift_forwarded",
-    ),
-    (
-        "channel.sharedAnnouncement",
-        "shared.chat.announcement.posted",
-    ),
-    ("channel.ad_break.upcoming", "ad_break.scheduled"),
-    ("channel.ad_break.begin", "ad_break.started"),
-    ("channel.ad_break.end", "ad_break.ended"),
-    ("stream.online", "stream.started"),
-    ("stream.offline", "stream.ended"),
-    (
-        "stream.status.requested",
-        "connectors.stream_status.refresh",
-    ),
-    ("queue.next", "queue.advanced"),
-    ("workflow.health.snapshot", "workflow.health.reported"),
-    ("module.change.add", "module.installed"),
-    ("module.change.update", "module.updated"),
-    ("module.change.delete", "module.deleted"),
-    ("module.change.state", "module.state.changed"),
-    ("command.created", "db.command.created"),
-    ("command.updated", "db.command.updated"),
-    ("command.deleted", "db.command.deleted"),
-    ("kofi.donation", "kofi.donation.received"),
-    ("kofi.subscription", "kofi.subscription.paid"),
-    ("kofi.shop_order", "kofi.order.placed"),
-    ("kofi.commission", "kofi.commission.ordered"),
-    ("fourthwall.donation", "fourthwall.donation.received"),
-    ("buymeacoffee.donation", "buymeacoffee.donation.received"),
-    ("giveaways.winner", "giveaways.winner.drawn"),
-    ("HEARTBEAT", "service.heartbeat.reported"),
-    ("workflow.execute", "workflow.run.start"),
-    ("workflow.cancel", "workflow.run.cancel"),
-    ("workflow.replay", "workflow.run.replay"),
-    ("action.execute", "workflow.action.execute"),
-    ("engine.scene.command", "engine.scene.apply"),
-    ("engine.obs.command", "engine.obs.execute"),
-    ("engine.obs.options", "engine.obs_options.get"),
-    ("engine.obs.status", "engine.obs_status.get"),
-    (
-        "engine.obs.browser_source.refresh",
-        "engine.browser_source.refresh",
-    ),
-    (
-        "engine.companion.module.request",
-        "engine.companion_module.request",
-    ),
-    (
-        "engine.companion.dashboard_credential",
-        "engine.companion_credential.get",
-    ),
-    (
-        "engine.companion.relay_config.set",
-        "engine.relay_config.set",
-    ),
-    ("platform.gateway.capabilities", "platform.capabilities.get"),
-    (
-        "platform.gateway.field_options",
-        "platform.field_options.get",
-    ),
-    (
-        "barkloader.module.field_options",
-        "barkloader.field_options.get",
-    ),
-    ("ui.notify.alert", "engine.alert.enqueue"),
-    ("widget.queue.skip", "engine.widget_queue.skip"),
-    ("widget.queue.clear", "engine.widget_queue.clear"),
-    ("widget.queue.replay", "engine.widget_queue.replay"),
-];
-
-struct RenameFamily {
-    old: &'static [&'static str],
-    new: &'static [&'static str],
-}
-const RENAME_FAMILIES: &[RenameFamily] = &[RenameFamily {
-    old: &["chat", "command", "{slug}"],
-    new: &["command", "{slug}", "invoked"],
-}];
-
-/// Leading tokens of legacy names that are all renamed, so a pattern under one
-/// holds nothing the map does not know.
-const RETIRED_PREFIXES: &[&[&str]] = &[
-    &["channel"],
-    &["channelpoints"],
-    &["user"],
-    &["chat", "command"],
-];
-
-const OUTBOX_PREFIX: &str = "db";
-const OUTBOX_SCOPE: &str = "system";
-
-/// Canonical entity segment, the dotted entity it was folded from.
-const OUTBOX_ENTITIES: &[(&str, &str)] = &[
-    ("alert", "alert"),
-    ("client", "client"),
-    ("command", "command"),
-    ("module", "module"),
-    ("module_action", "module.action"),
-    ("module_asset", "module.asset"),
-    ("module_background_task", "module.background_task"),
-    ("module_function", "module.function"),
-    ("module_resource_instance", "module.resource.instance"),
-    ("module_setting", "module.setting"),
-    ("module_trigger", "module.trigger"),
-    ("module_widget", "module.widget"),
-    ("overlay_token", "overlay_token"),
-    ("scene", "scene"),
-    ("stream_session", "stream_session"),
-    ("user", "user"),
-    ("viewer_fact", "viewer.fact"),
-    ("viewer_segment", "viewer.segment"),
-    ("widget_status", "widget_status"),
-    ("workflow", "workflow"),
-    ("workflow_execution", "workflow_execution"),
-    ("workflow_execution_step", "workflow_execution_step"),
-    ("workflow_group", "workflow_group"),
-];
-
-fn has_wildcard(subject: &str) -> bool {
-    subject.split('.').any(|token| token == "*" || token == ">")
-}
-
-fn is_outbox_segment(segment: &str) -> bool {
-    let mut bytes = segment.bytes();
-    bytes.next().is_some_and(|b| b.is_ascii_lowercase())
-        && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
-}
-
-/// The slug rule of a command's subject segment: lowercase, and none of "."
-/// "*" ">" or whitespace. U+FEFF counts as whitespace as it does in the other
-/// runtimes.
-fn is_slug(segment: &str) -> bool {
-    !segment.is_empty()
-        && !segment
-            .chars()
-            .any(|c| c == '.' || c == '*' || c == '>' || c == '\u{FEFF}' || c.is_whitespace())
-        && segment == segment.to_lowercase()
-}
-
-/// NATS subject matching: "*" is one token, a final ">" is one or more.
-fn nats_matches(pattern: &str, subject: &str) -> bool {
-    let p: Vec<&str> = pattern.split('.').collect();
-    let s: Vec<&str> = subject.split('.').collect();
-    for (i, token) in p.iter().enumerate() {
-        if *token == ">" {
-            return s.len() > i;
-        }
-        if i >= s.len() || (*token != "*" && *token != s[i]) {
-            return false;
-        }
-    }
-    p.len() == s.len()
-}
-
-fn map_family(from: &[&str], to: &[&str], tokens: &[&str]) -> Option<String> {
-    if tokens.len() != from.len() {
-        return None;
-    }
-    let mut param = "";
-    for (want, token) in from.iter().zip(tokens) {
-        if *want == RENAME_PARAM {
-            if !is_slug(token) {
-                return None;
-            }
-            param = token;
-        } else if want != token {
-            return None;
-        }
-    }
-    Some(
-        to.iter()
-            .map(|token| if *token == RENAME_PARAM { param } else { token })
-            .collect::<Vec<_>>()
-            .join("."),
-    )
-}
-
-fn family_pattern(tokens: &[&str]) -> String {
-    tokens
-        .iter()
-        .map(|token| if *token == RENAME_PARAM { "*" } else { token })
-        .collect::<Vec<_>>()
-        .join(".")
-}
-
-/// The canonical name of an event name: a legacy name maps to its new one; a
-/// new or unknown name is returned as it is.
-pub fn canonical_name(name: &str) -> String {
-    if let Some((_, renamed)) = RENAMES.iter().find(|(old, _)| *old == name) {
-        return renamed.to_string();
-    }
-    let tokens: Vec<&str> = name.split('.').collect();
-    for family in RENAME_FAMILIES {
-        if let Some(mapped) = map_family(family.old, family.new, &tokens) {
-            return mapped;
-        }
-    }
-    let last = tokens.len() - 1;
-    if last >= 3
-        && tokens[0] == OUTBOX_PREFIX
-        && tokens[last] == OUTBOX_SCOPE
-        && tokens.iter().all(|t| is_outbox_segment(t))
-    {
-        return format!(
-            "{OUTBOX_PREFIX}.{}.{}",
-            tokens[1..last - 1].join("_"),
-            tokens[last - 1]
-        );
-    }
-    name.to_string()
-}
-
-/// Maps a legacy outbox pattern to its canonical subject: `db.<entity>.<operation>.*`
-/// names one operation of one entity, and `db.<entity>.>` every operation of a
-/// known entity. A tree over a parent of several dotted entities is not mapped.
-fn outbox_pattern(tokens: &[&str]) -> Option<String> {
-    let last = tokens.len() - 1;
-    if last < 2
-        || tokens[0] != OUTBOX_PREFIX
-        || !tokens[1..last].iter().all(|t| is_outbox_segment(t))
-    {
-        return None;
-    }
-    match tokens[last] {
-        "*" if last >= 3 => {
-            let name = format!("{}.{OUTBOX_SCOPE}", tokens[..last].join("."));
-            let mapped = canonical_name(&name);
-            (mapped != name).then_some(mapped)
-        }
-        ">" => {
-            let entity = tokens[1..last].join(".");
-            let folded = entity.replace('.', "_");
-            OUTBOX_ENTITIES
-                .iter()
-                .any(|(f, e)| *f == folded && *e == entity)
-                .then(|| format!("{OUTBOX_PREFIX}.{folded}.>"))
-        }
-        _ => None,
-    }
-}
-
-/// The legacy name of an event name, or the name itself when it has none.
-pub fn legacy_name(name: &str) -> String {
-    if let Some((old, _)) = RENAMES.iter().find(|(_, new)| *new == name) {
-        return old.to_string();
-    }
-    let tokens: Vec<&str> = name.split('.').collect();
-    for family in RENAME_FAMILIES {
-        if let Some(mapped) = map_family(family.new, family.old, &tokens) {
-            return mapped;
-        }
-    }
-    if tokens.len() == 3
-        && tokens[0] == OUTBOX_PREFIX
-        && let Some((_, entity)) = OUTBOX_ENTITIES
-            .iter()
-            .find(|(folded, _)| *folded == tokens[1])
-    {
-        return format!("{OUTBOX_PREFIX}.{entity}.{}.{OUTBOX_SCOPE}", tokens[2]);
-    }
-    name.to_string()
-}
-
-/// The spelling of `name` the bus carries in `era`: the legacy name until the
-/// flip, the canonical one after. Pass [`BUS_NAMES`] for this release's.
-pub fn bus_name(name: &str, era: BusNames) -> String {
-    match era {
-        BusNames::Legacy => legacy_name(&canonical_name(name)),
-        BusNames::Canonical => canonical_name(name),
-    }
-}
-
-/// The canonical subjects that cover what a legacy subscription pattern
-/// covers. A pattern over legacy names only expands to the canonical names its
-/// matches map to; one that may also match names the map does not know is kept
-/// as well. No returned subject is covered by another one in the set.
-pub fn canonical_pattern(pattern: &str) -> Vec<String> {
-    if !has_wildcard(pattern) {
-        return vec![canonical_name(pattern)];
-    }
-    let tokens: Vec<&str> = pattern.split('.').collect();
-    if let Some(mapped) = outbox_pattern(&tokens) {
-        return vec![mapped];
-    }
-    let mut found: Vec<String> = Vec::new();
-    for (old, name) in RENAMES {
-        if nats_matches(pattern, old) {
-            found.push(name.to_string());
-        }
-    }
-    for family in RENAME_FAMILIES {
-        if nats_matches(pattern, &family_pattern(family.old)) {
-            found.push(family_pattern(family.new));
-        } else if let Some(one) = map_family(family.old, family.new, &tokens) {
-            found.push(one);
-        }
-    }
-    let retired = tokens[0] != "*"
-        && tokens[0] != ">"
-        && RETIRED_PREFIXES.iter().any(|prefix| {
-            prefix
-                .iter()
-                .enumerate()
-                .all(|(i, t)| tokens.get(i) == Some(t))
-        });
-    if !retired {
-        found.push(pattern.to_string());
-    }
-    let mut unique: Vec<String> = Vec::new();
-    for subject in found {
-        if !unique.contains(&subject) {
-            unique.push(subject);
-        }
-    }
-    unique
-        .iter()
-        .filter(|subject| {
-            !unique
-                .iter()
-                .any(|other| other != *subject && nats_matches(other, subject))
-        })
-        .cloned()
-        .collect()
 }
