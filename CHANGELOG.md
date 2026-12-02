@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.87.0](https://github.com/wolfymaster/woofx3/compare/v0.86.1...v0.87.0) (2026-12-02)
+
+### Features
+
+* **api:** advertise the events.canonicalNames capability ([536c6c2](https://github.com/wolfymaster/woofx3/commit/536c6c290c9ccbb1ee21715bef12f2001a72f2ae))
+* **api:** move callers to canonical command subjects and events ([43d9d7f](https://github.com/wolfymaster/woofx3/commit/43d9d7f1f8ab560a6d67907b3e744d999c2ef46b))
+* **api:** refuse retired event names in triggers and waits on save ([c48620e](https://github.com/wolfymaster/woofx3/commit/c48620e47c6a5e24eb57a380299c2631cd13e24d))
+* **barkloader:** use the canonical command subjects and heartbeat ([8c80209](https://github.com/wolfymaster/woofx3/commit/8c80209b85a4dcdd40b7f6b44369f1d139de49c8))
+* **contracts:** carry canonical event names on the bus ([eadc80e](https://github.com/wolfymaster/woofx3/commit/eadc80efede988090b4b1ec39efb9377d4fd9be2))
+* **contracts:** map legacy outbox patterns to canonical subjects ([07ac8b0](https://github.com/wolfymaster/woofx3/commit/07ac8b04bd5baefe0cf19fa92b3a9b74f992ed76))
+* **contracts:** name a command's invocation event command.<slug>.invoked ([1cdb355](https://github.com/wolfymaster/woofx3/commit/1cdb355d96af496ba70e15ea3cf4b36d5b55146f))
+* **contracts:** name message paths and gateway subjects canonically ([39e53d0](https://github.com/wolfymaster/woofx3/commit/39e53d0dc2f69c04fce44cb0e7ed3129567fc169))
+* **contracts:** serve a subject under its legacy spelling and outbox patterns ([1e65db4](https://github.com/wolfymaster/woofx3/commit/1e65db44b8f3fab20ce57caf08b5d989c11964f5))
+* **db:** add the stored event name rewrite with a restore journal ([f0bef14](https://github.com/wolfymaster/woofx3/commit/f0bef14e71c240e7ead0fd8465f0ff7dda80252f))
+* **db:** migrate commands to plan and restore the event name rewrite ([3c0dbf9](https://github.com/wolfymaster/woofx3/commit/3c0dbf99979d14eedefa0650a9150b69e27a243f))
+* **db:** migration 0083 rewrites stored event names ([8eea0c7](https://github.com/wolfymaster/woofx3/commit/8eea0c7040669d82480bbebf15d43fcfee75f43e))
+* **docs:** render the renamed events page from the rename data ([39a0dcf](https://github.com/wolfymaster/woofx3/commit/39a0dcf6ef737806bf2c729b5ea9132122ce792c))
+* **modules:** name bundled triggers and the queue announcement canonically ([5825228](https://github.com/wolfymaster/woofx3/commit/58252289889c1bad57953fe3ff23bfd0f9646faf))
+* **workflow:** hold trigger and wait events in the canonical spelling ([9de871c](https://github.com/wolfymaster/woofx3/commit/9de871c87c9b39887a0c06210b0e745ab7ecf11f))
+* **workflow:** publish and serve the canonical command and health subjects ([1bfb9fa](https://github.com/wolfymaster/woofx3/commit/1bfb9fad5134e8c8207daf5895f34dc9a63ca991))
+
+### Bug Fixes
+
+* **api:** subscribe outbox patterns and trees on the canonical subject ([7d25388](https://github.com/wolfymaster/woofx3/commit/7d253884bc92966d36727eb7db656b88918759b5))
+* name the companion module request subject canonically in its tests and docs ([6d0dd4f](https://github.com/wolfymaster/woofx3/commit/6d0dd4ff4ed6475c66df7428273d884fad47ff1c))
+
 ## [0.86.1](https://github.com/wolfymaster/woofx3/compare/v0.86.0...v0.86.1) (2026-12-02)
 
 ### Bug Fixes
