@@ -468,8 +468,8 @@ function namespaceHolds(prefix: string, eventType: string): boolean {
 
 /**
  * Whether publisher may publish eventType. A namespace ending in "." holds
- * every name it starts, any other exactly its name, so "message.send" leaves
- * "message.sent" open.
+ * every name it starts, any other exactly its name, so "workflow.cancel" leaves
+ * "workflow.cancelled" open.
  */
 export function mayPublish(publisher: Publisher, eventType: string): Verdict {
   if (isMalformedSubject(eventType)) {

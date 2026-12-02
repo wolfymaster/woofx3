@@ -3615,7 +3615,6 @@ mod tests {
             "db.module.trigger.registered",
             "engine.obs.command",
             "twitchapi",
-            "message.send",
             "ui.notify.alert",
             "ui.alert.queued",
             "widget.queue.skip",
@@ -3763,7 +3762,6 @@ mod tests {
         for event in [
             "engine.obs.command",
             "engine.obs.options",
-            "message.send",
             "workflow.execute",
             "platform.gateway.send",
             "platform.gateway.field_options",

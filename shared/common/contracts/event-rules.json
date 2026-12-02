@@ -27,13 +27,6 @@
       "declaredBy": "systemModule"
     },
     {
-      "prefix": "message.send",
-      "kind": "command",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
       "prefix": "ui.notify.",
       "kind": "command",
       "origin": "engine",
