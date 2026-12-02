@@ -1942,11 +1942,6 @@
       "default": false
     },
     {
-      "name": "alert. is not on by default",
-      "entry": "alert.",
-      "default": false
-    },
-    {
       "name": "alerts.follow is not on by default",
       "entry": "alerts.follow",
       "default": false

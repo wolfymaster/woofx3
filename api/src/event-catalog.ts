@@ -1,7 +1,13 @@
 import { EVENTBUS_TRANSPORT } from "@woofx3/api/webhooks";
-import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { type ActorPaths, emitsActor } from "@woofx3/contracts/eventrules";
+import {
+  type ActorPaths,
+  Catalog,
+  classify,
+  emitsActor,
+  isDefaultAlertTaxonomy,
+  logWithheld,
+} from "@woofx3/contracts/eventrules";
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
@@ -15,7 +21,7 @@ export interface LoggedEvent {
   subject: string;
   /** The module that registered it, the `created_by_ref` of its trigger. */
   moduleId: string;
-  /** True when any of its triggers is alert-worthy; see `isDefaultTaxonomy`. */
+  /** True when any of its triggers is alert-worthy; see `isDefaultAlertTaxonomy`. */
   onByDefault: boolean;
   /** Where its events name their viewer, from its triggers' `emits`. Absent when they mark no single viewer, or disagree on where it is. */
   identity?: ActorPaths;
@@ -29,39 +35,17 @@ export type EventCatalogListener = (events: ReadonlyMap<string, LoggedEvent>) =>
  */
 const TRIGGER_CHANGE_SUBJECT = "db.module_trigger.>";
 
-const SHARED_CHAT_PREFIX = "shared.";
-const CHAT_MESSAGE = EventType.ChatMessage;
-
 /**
- * Subjects never offered, whatever their triggers say. Chat is the engine's
- * one high-volume subject and has its own channel. The shared-chat events
- * happened in another channel during a shared chat session, and would read as
- * this channel's subs and raids. Must match `EventLogSettings.offered` in
- * shared/clients/typescript/api/stream-events.ts. Kept by hand, with
- * `NOT_DEFAULT_ALERT_ROOTS`: no event rules policy describes what is offered.
+ * Whether the event rules withhold a subject from the event log: chat is the
+ * engine's one high-volume subject and has its own channel, and the
+ * shared-chat events happened in another channel during a shared chat session,
+ * and would read as this channel's subs and raids. A subject the rules do not
+ * catalogue, a module's own event, is never withheld. Must match
+ * `EventLogSettings.offered` in shared/clients/typescript/api/stream-events.ts.
  */
-function isExcludedSubject(subject: string): boolean {
-  return subject === CHAT_MESSAGE || subject.startsWith(SHARED_CHAT_PREFIX);
-}
-
-/**
- * Taxonomy roots under `alert` that are not on by default: chat alerts fire
- * per message, and shared-chat alerts are about another channel. Module
- * events have no kind entry in the event rules, so their default comes from
- * the taxonomy their trigger declares, here, and not from a rules policy.
- */
-const NOT_DEFAULT_ALERT_ROOTS: readonly string[] = ["alert.chat", "alert.shared"];
-
-/**
- * Whether a trigger taxonomy entry makes its event on by default: an `alert.*`
- * entry, the same set the dashboard's Alerts menu offers, except the
- * `NOT_DEFAULT_ALERT_ROOTS` and anything under them.
- */
-export function isDefaultTaxonomy(entry: string): boolean {
-  if (!entry.startsWith("alert.")) {
-    return false;
-  }
-  return !NOT_DEFAULT_ALERT_ROOTS.some((root) => entry === root || entry.startsWith(`${root}.`));
+function isWithheldSubject(subject: string): boolean {
+  const facts = classify(Catalog.static(), { type: subject });
+  return facts.ok && logWithheld(facts.value);
 }
 
 /** NATS wildcard tokens. */
@@ -73,7 +57,7 @@ const WILDCARD = /(^|\.)(\*|>)(\.|$)/;
  *
  * - a wildcard pattern, which names a family of subjects (`command.*.invoked`)
  *   rather than one event, and could reach subjects no module declared;
- * - an `isExcludedSubject`.
+ * - a subject the event rules withhold (`logWithheld`).
  *
  * These are the types the streamer may select (`EventLogSettings.offered`);
  * `EventLogSelectionSource` narrows them to what is logged and shown.
@@ -87,7 +71,7 @@ export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, Log
     if (transport !== EVENTBUS_TRANSPORT || trigger.event === "") {
       continue;
     }
-    if (WILDCARD.test(trigger.event) || isExcludedSubject(trigger.event)) {
+    if (WILDCARD.test(trigger.event) || isWithheldSubject(trigger.event)) {
       continue;
     }
     const subject = trigger.event;
@@ -105,7 +89,7 @@ export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, Log
     // order the db returned them in.
     const moduleId = declared.map((trigger) => trigger.createdByRef).sort()[0] ?? "";
     const identity = agreedIdentity(declared);
-    const onByDefault = declared.some((trigger) => trigger.taxonomy.some(isDefaultTaxonomy));
+    const onByDefault = declared.some((trigger) => trigger.taxonomy.some(isDefaultAlertTaxonomy));
     catalog.set(subject, { subject, moduleId, onByDefault, ...(identity ? { identity } : {}) });
   }
   return catalog;
