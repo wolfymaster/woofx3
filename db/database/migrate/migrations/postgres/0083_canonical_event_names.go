@@ -24,8 +24,7 @@ func CanonicalEventNames() *gormigrate.Migration {
 			return nil
 		},
 		Rollback: func(tx *gorm.DB) error {
-			// Not reversible by a down migration: the old values live in the
-			// journal, and `migrate -cmd event-names-restore` puts them back.
+			// Not reversible: the old spellings are not kept.
 			return nil
 		},
 	}

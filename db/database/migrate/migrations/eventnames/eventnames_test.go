@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -47,12 +46,13 @@ type dialectUnderTest struct {
 	name    string
 	dialect eventnames.Dialect
 	open    func(t *testing.T) *gorm.DB
+	chain   func() []*gormigrate.Migration
 }
 
 func dialects() []dialectUnderTest {
 	return []dialectUnderTest{
-		{"sqlite", eventnames.SQLiteDialect(), openSQLite},
-		{"postgres", eventnames.PostgresDialect(), openPostgres},
+		{"sqlite", eventnames.SQLiteDialect(), openSQLite, sqlite.All},
+		{"postgres", eventnames.PostgresDialect(), openPostgres, postgres.All},
 	}
 }
 
@@ -214,12 +214,6 @@ func normalizeJSON(text string) string {
 	return strings.TrimSuffix(out.String(), "\n")
 }
 
-func journal(t *testing.T, db *gorm.DB, d dialectUnderTest) string {
-	t.Helper()
-	return strings.Join(column(t, db, `SELECT store || '|' || row_key || '|' || field_path || '|' || old_value || '|' || new_value || '|' || status || '|' ||
-		row_count || '|' || CAST(migrated_at AS TEXT) FROM `+d.dialect.Journal+` ORDER BY store, row_key, field_path`), "\n")
-}
-
 func apply(t *testing.T, db *gorm.DB, d dialectUnderTest) eventnames.Report {
 	t.Helper()
 	var report eventnames.Report
@@ -234,30 +228,14 @@ func apply(t *testing.T, db *gorm.DB, d dialectUnderTest) eventnames.Report {
 	return report
 }
 
-func TestApplyRewritesEveryStoreOnceAndRestoreUndoesIt(t *testing.T) {
+func TestApplyRewritesEveryStoreOnce(t *testing.T) {
 	for _, d := range dialects() {
 		t.Run(d.name, func(t *testing.T) {
 			db := d.open(t)
 			seed(t, db, d)
-			before := snapshot(t, db, d)
-
-			plan, err := eventnames.Plan(db, d.dialect)
-			if err != nil {
-				t.Fatalf("Plan: %v", err)
-			}
-			if got := snapshot(t, db, d); got != before {
-				t.Fatalf("Plan changed the database")
-			}
-			var journals int64
-			if db.Raw(`SELECT COUNT(*) FROM `+d.dialect.Journal).Scan(&journals).Error == nil {
-				t.Fatalf("Plan left the journal behind")
-			}
 
 			applied := apply(t, db, d)
-			if !reflect.DeepEqual(plan, applied) {
-				t.Fatalf("plan and apply disagree:\nplan:\n%s\napply:\n%s", plan, applied)
-			}
-			if applied.Count(eventnames.Unparseable) != 1 || applied.Count(eventnames.Unknown) == 0 || applied.Count(eventnames.Unmappable) < 2 {
+			if applied.Count(eventnames.Unparseable) != 1 || applied.Count(eventnames.Unmappable) < 2 {
 				t.Fatalf("unexpected report:\n%s", applied)
 			}
 
@@ -287,67 +265,38 @@ func TestApplyRewritesEveryStoreOnceAndRestoreUndoesIt(t *testing.T) {
 			if rows := column(t, db, `SELECT nats_subject FROM `+d.dialect.Outbox+` WHERE status = 'published'`); len(rows) != 1 || rows[0] != "db.workflow.created.system" {
 				t.Errorf("published outbox row changed: %v", rows)
 			}
-			if acme := column(t, db, `SELECT old_value FROM `+d.dialect.Journal+` WHERE old_value LIKE 'acme%'`); len(acme) != 0 {
-				t.Errorf("unknown names were journaled: %v", acme)
-			}
 
-			journalBefore := journal(t, db, d)
 			again := apply(t, db, d)
 			if again.Count(eventnames.Rewritten) != 0 {
 				t.Errorf("second run rewrote %d values", again.Count(eventnames.Rewritten))
 			}
-			if snapshot(t, db, d) != after || journal(t, db, d) != journalBefore {
-				t.Errorf("second run changed the database or the journal")
+			if snapshot(t, db, d) != after {
+				t.Errorf("second run changed the database")
 			}
+		})
+	}
+}
 
-			err = db.Transaction(func(tx *gorm.DB) error {
-				_, err := eventnames.Restore(tx, d.dialect)
-				return err
-			})
-			if err != nil {
-				t.Fatalf("Restore: %v", err)
+func TestDropEventNameJournalRemovesAnEarlierJournalAndPassesWithout(t *testing.T) {
+	const journalTable = "event_name_migrations"
+	for _, d := range dialects() {
+		for _, hadJournal := range []bool{true, false} {
+			name := d.name + "/journal"
+			if !hadJournal {
+				name = d.name + "/no journal"
 			}
-			restored := snapshot(t, db, d)
-			wantLines, gotLines := strings.Split(before, "\n"), strings.Split(restored, "\n")
-			for i := range wantLines {
-				if i >= len(gotLines) || gotLines[i] != wantLines[i] {
-					t.Fatalf("restore left line %d as\n%s\nwant\n%s", i, gotLines[i], wantLines[i])
+			t.Run(name, func(t *testing.T) {
+				db := d.open(t)
+				if hadJournal {
+					exec(t, db, d, `CREATE TABLE `+journalTable+` (store TEXT NOT NULL)`)
 				}
-			}
-		})
-	}
-}
-
-func TestRestoreWithoutAJournalFails(t *testing.T) {
-	for _, d := range dialects() {
-		t.Run(d.name, func(t *testing.T) {
-			db := d.open(t)
-			err := db.Transaction(func(tx *gorm.DB) error {
-				_, err := eventnames.Restore(tx, d.dialect)
-				return err
+				if err := gormigrate.New(db, gormigrate.DefaultOptions, d.chain()).MigrateTo("0084_drop_event_name_journal"); err != nil {
+					t.Fatalf("migrate: %v", err)
+				}
+				if db.Migrator().HasTable(journalTable) {
+					t.Fatalf("%s still exists", journalTable)
+				}
 			})
-			if err == nil || !strings.Contains(err.Error(), "event_name_migrations") {
-				t.Fatalf("Restore = %v, want an error naming the journal", err)
-			}
-		})
-	}
-}
-
-func TestJournalRefusesAnUnknownStatusAndKeepsOneRowPerKey(t *testing.T) {
-	for _, d := range dialects() {
-		t.Run(d.name, func(t *testing.T) {
-			db := d.open(t)
-			apply(t, db, d)
-			insert := `INSERT INTO ` + d.dialect.Journal + ` (store, row_key, field_path, old_value, new_value, status) VALUES ('s', 'k', 'p', 'a', 'b', ?)`
-			if err := db.Exec(insert, "lost").Error; err == nil {
-				t.Fatalf("a bad status was accepted")
-			}
-			if err := db.Exec(insert, "rewritten").Error; err != nil {
-				t.Fatalf("insert: %v", err)
-			}
-			if err := db.Exec(insert, "rewritten").Error; err == nil {
-				t.Fatalf("a second row for the same key was accepted")
-			}
-		})
+		}
 	}
 }

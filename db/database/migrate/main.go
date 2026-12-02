@@ -29,7 +29,7 @@ func main() {
 	defer sharedLogger.Close()
 	logger := sharedLogger.Slog()
 
-	cmd := flag.String("cmd", "up", "migration command (up, down, event-names-plan, event-names-restore)")
+	cmd := flag.String("cmd", "up", "migration command (up, down)")
 	dbURL := flag.String("db", env["WOOFX3_DATABASE_URL"], "database connection string")
 	flag.Parse()
 
@@ -69,24 +69,8 @@ func main() {
 		}
 		logger.Info("Rollback completed successfully")
 
-	case "event-names-plan":
-		report, err := EventNamesPlan(database, parsed.Dialect)
-		if err != nil {
-			logger.Error("Event name plan failed", "error", err)
-			exit(sharedLogger, 1)
-		}
-		fmt.Println(report)
-
-	case "event-names-restore":
-		report, err := EventNamesRestore(database, parsed.Dialect)
-		if err != nil {
-			logger.Error("Event name restore failed", "error", err)
-			exit(sharedLogger, 1)
-		}
-		fmt.Println(report)
-
 	default:
-		logger.Error("Unknown command. Use 'up', 'down', 'event-names-plan' or 'event-names-restore'", "command", *cmd)
+		logger.Error("Unknown command. Use 'up' or 'down'", "command", *cmd)
 		exit(sharedLogger, 1)
 	}
 }
