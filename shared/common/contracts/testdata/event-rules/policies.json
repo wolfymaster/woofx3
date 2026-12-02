@@ -2053,8 +2053,6 @@
       "channel.resub"
     ],
     "streamTally": [],
-    "wakesEngine": [
-      "stream.online"
-    ]
+    "wakesEngine": ["stream.online"]
   }
 }
