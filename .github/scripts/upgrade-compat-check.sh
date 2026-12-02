@@ -212,20 +212,24 @@ check_floor_upgrade() {
   check_ready_field '.migrations.pending' '0' 'the new release reports no pending migrations'
   check_ready_field '.services.dbProxy' 'true' 'the new release reports db-proxy up'
 
-  check_sql "SELECT count(*) FROM triggers WHERE event IN ('channel.follow', 'chat.command.1up', 'user.message', 'stream.online')" '0' \
-    'no trigger keeps a legacy event name'
-  check_sql "SELECT string_agg(event, ',' ORDER BY event) FROM triggers" \
-    'chat.message.posted,command.1up.invoked,follow.received,stream.started' 'the triggers hold the current names'
-  check_sql "SELECT trigger->>'event' || ' ' || (steps->1->'wait'->>'event') FROM workflow_definitions" \
+  # The engine adds rows of its own while it starts, so each check names the
+  # rows the seed script wrote.
+  check_sql "SELECT count(*) FROM triggers WHERE id::text LIKE '00000000-0000-0000-0000-0000000000a_' AND event IN ('channel.follow', 'chat.command.1up', 'user.message', 'stream.online')" '0' \
+    'no seeded trigger keeps a legacy event name'
+  check_sql "SELECT string_agg(event, ',' ORDER BY event) FROM triggers WHERE id::text LIKE '00000000-0000-0000-0000-0000000000a_'" \
+    'chat.message.posted,command.1up.invoked,follow.received,stream.started' 'the seeded triggers hold the current names'
+  check_sql "SELECT trigger->>'event' || ' ' || (steps->1->'wait'->>'event') FROM workflow_definitions WHERE id = '00000000-0000-0000-0000-0000000000b1'" \
     'follow.received chat.message.posted' 'a workflow trigger and its wait hold the current names'
-  check_sql "SELECT actions->0->'wait'->>'event' FROM commands" 'follow.received' 'a command wait holds the current name'
+  check_sql "SELECT actions->0->'wait'->>'event' FROM commands WHERE id = '00000000-0000-0000-0000-0000000000c1'" 'follow.received' \
+    'a command wait holds the current name'
   check_sql "SELECT value::jsonb->'shown'->>0 FROM settings WHERE key = 'eventLog.selection'" 'follow.received' \
     'the event log selection holds the current names'
   check_sql "SELECT count(*) FROM session_timeline_events WHERE event_type = 'follow.received'" '3' \
     'the session timeline holds the current names'
   check_sql "SELECT count(*) FROM session_timeline_events WHERE event_type = 'channel.follow'" '0' \
     'no timeline row keeps a legacy event name'
-  check_sql "SELECT nats_subject FROM worker_events" 'db.workflow.created' 'a pending outbox row holds the current subject'
+  check_sql "SELECT nats_subject FROM worker_events WHERE id = '00000000-0000-0000-0000-0000000000f1'" 'db.workflow.created' \
+    'a pending outbox row holds the current subject'
   check_sql "SELECT to_regclass('public.event_name_migrations') IS NULL" 't' 'the restore journal is gone'
 }
 
