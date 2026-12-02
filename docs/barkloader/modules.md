@@ -428,8 +428,8 @@ The UI never sends the descriptor. It names the field (`FieldOptionsReference` i
   "source": {
     "kind": "internal",
     "request": {
-      "event": "twitchapi",                                  // NATS subject
-      "payload": { "command": "listChannelPointRewards" }    // request body, opaque to the engine
+      "event": "platform.gateway.api.execute",               // NATS subject
+      "payload": { "platform": "twitch", "command": "listChannelPointRewards" }  // request body, opaque to the engine
     },
     "timeoutMs": 10000                                       // optional, defaults to 10s
   },
@@ -446,8 +446,8 @@ The field's `type` decides whether a value outside the options can be saved. `se
 The request is sent verbatim, so for an uploaded module barkloader accepts an `internal` `source` (or a button's `action`) only on these subjects, and refuses the install otherwise (see [Engine integrity](../services/engine-integrity.md)):
 
 - `barkloader.module.field_options`, for the module's own functions: `payload.moduleId` must be the manifest's `id`, and `payload.functionId` a function it declares. The responder runs that function with its module's permissions, so naming another module is refused.
-- `twitchapi`, for the reads in `TWITCHAPI_FORM_READS` (`barkloader/lib_module/src/manifest_validate.rs`), today only `listChannelPointRewards`. The subject answers any method of the Twitch client, writes included.
-- `platform.gateway.api.execute`, for the same reads: `payload.platform` must be `twitch` and `payload.command` one of the allowed reads. A module may not declare it as a trigger event, since `platform.gateway.` is reserved.
+- `platform.gateway.api.execute`, for the reads in `TWITCHAPI_FORM_READS` (`barkloader/lib_module/src/manifest_validate.rs`), today only `listChannelPointRewards`: `payload.platform` must be `twitch` and `payload.command` one of the allowed reads.
+- `twitchapi`, for the same reads, kept for modules built against an older engine until it is removed. The subject answers any method of the Twitch client, writes included. A module may not declare either as a trigger event: `twitchapi` and `platform.gateway.` are reserved.
 
 The bundled system module's forms may also read engine subjects. Engine-held names a platform module offers, such as OBS's scenes, come from one of its own functions calling a host extension (`ctx.obs.listScenes`), through `barkloader.module.field_options`.
 

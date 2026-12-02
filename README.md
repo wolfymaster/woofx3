@@ -179,7 +179,7 @@ adapted at the edges and republished onto the bus as CloudEvents.
 
 | Service | Path | Language | Role |
 | ------- | ---- | -------- | ---- |
-| **connectors** | [`connectors/`](connectors) | TypeScript (Bun) | Runs the engine's platform connections and its chat commands. Its Twitch adapter turns EventSub into CloudEvents on the bus and answers Twitch commands (`twitchapi`) through the Helix API, while Twitch is linked and enabled. Its chat command dispatcher matches chat lines from any platform against stored and built-in commands and replies through the platform gateway. Docs: [`docs/services/connectors.md`](docs/services/connectors.md). |
+| **connectors** | [`connectors/`](connectors) | TypeScript (Bun) | Runs the engine's platform connections and its chat commands. Its Twitch adapter turns EventSub into CloudEvents on the bus and answers Twitch commands (`platform.gateway.api.execute`) through the Helix API, while Twitch is linked and enabled. Its chat command dispatcher matches chat lines from any platform against stored and built-in commands and replies through the platform gateway. Docs: [`docs/services/connectors.md`](docs/services/connectors.md). |
 | **treats** | [`treats/`](treats) | _planned_ | Viewer-engagement currency / treats system. Not yet implemented. |
 | **irl/srt-live-server** | [`irl/srt-live-server/`](irl/srt-live-server) | C++ (vendored) | SRT relay used for IRL streaming setups. |
 

@@ -921,7 +921,7 @@ unlink), and stays up and healthy without it. With no account linked, the chat c
 dispatcher inside connectors still runs, but no chat lines arrive and any
 reply is reported as unavailable. Neither needs
 `WOOFX3_TWITCH_CHANNEL_NAME`; without one, the channel is whoever links the
-account. `twitchapi` requests answered while no account is linked report that
+account. Twitch api requests answered while no account is linked report that
 Twitch is not linked (`not_linked`), and while Twitch is linked but turned off
 or not running, `integration_unavailable`.
 
