@@ -68,7 +68,7 @@ const ENGINE_REQUEST_TIMEOUT_MS = 5_000;
  * rejects with its `InvokeTimeoutError`.
  */
 /** Envelope extensions a route sets on an event it publishes; everything else defaults in `Event()`. */
-export type EnvelopeStamp = Pick<BaseEvent<unknown>, "origin" | "simulated" | "occurredAt">;
+export type EnvelopeStamp = Pick<BaseEvent<unknown>, "origin" | "simulated" | "occurredat">;
 
 export interface FunctionInvoker {
   isConnected(): boolean;

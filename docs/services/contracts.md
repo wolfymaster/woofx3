@@ -156,11 +156,9 @@ not a data shape is an error.
 
 ### Envelope extension names
 
-The envelope extensions `origin`, `simulated`, `occurredAt`, `platformEventId`
-and `dataschema` have one spelling on every message contract, and `occurredAt`
-and `platformEventId` are camelCase, which deviates from the CloudEvents rule
-that extension names are lowercase. The outbox contract keeps the lowercase
-names its own attributes already use. See
+The envelope extensions `origin`, `simulated`, `occurredat`, `platformeventid`
+and `dataschema` have one spelling on every message contract, and it is
+lowercase, as CloudEvents requires of extension names. See
 [CloudEvents](./cloudevents.md#envelope-extensions).
 
 ### Log and alert defaults

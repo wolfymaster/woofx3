@@ -411,15 +411,15 @@ func (s *ChatCommandEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -470,8 +470,8 @@ var jsonFieldsNameOfChatCommandEvent = [19]string{
 	8:  "sessionId",
 	9:  "origin",
 	10: "simulated",
-	11: "occurredAt",
-	12: "platformEventId",
+	11: "occurredat",
+	12: "platformeventid",
 	13: "dataschema",
 	14: "triggerId",
 	15: "triggeredBy",
@@ -601,25 +601,25 @@ func (s *ChatCommandEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -1126,15 +1126,15 @@ func (s *DatabaseRecordChangedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -1164,8 +1164,8 @@ var jsonFieldsNameOfDatabaseRecordChangedEvent = [18]string{
 	11: "sessionid",
 	12: "origin",
 	13: "simulated",
-	14: "occurredAt",
-	15: "platformEventId",
+	14: "occurredat",
+	15: "platformeventid",
 	16: "dataschema",
 	17: "data",
 }
@@ -1319,25 +1319,25 @@ func (s *DatabaseRecordChangedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -2314,15 +2314,15 @@ func (s *HeartbeatEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -2358,8 +2358,8 @@ var jsonFieldsNameOfHeartbeatEvent = [14]string{
 	5:  "time",
 	6:  "origin",
 	7:  "simulated",
-	8:  "occurredAt",
-	9:  "platformEventId",
+	8:  "occurredat",
+	9:  "platformeventid",
 	10: "dataschema",
 	11: "traceparent",
 	12: "tracestate",
@@ -2455,25 +2455,25 @@ func (s *HeartbeatEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -4372,15 +4372,15 @@ func (s *SceneCommandRequest) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -4415,8 +4415,8 @@ var jsonFieldsNameOfSceneCommandRequest = [13]string{
 	4:  "time",
 	5:  "origin",
 	6:  "simulated",
-	7:  "occurredAt",
-	8:  "platformEventId",
+	7:  "occurredat",
+	8:  "platformeventid",
 	9:  "dataschema",
 	10: "traceparent",
 	11: "tracestate",
@@ -4502,25 +4502,25 @@ func (s *SceneCommandRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -5689,15 +5689,15 @@ func (s *UserPageFormSubmittedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -5727,8 +5727,8 @@ var jsonFieldsNameOfUserPageFormSubmittedEvent = [18]string{
 	11: "sessionid",
 	12: "origin",
 	13: "simulated",
-	14: "occurredAt",
-	15: "platformEventId",
+	14: "occurredat",
+	15: "platformeventid",
 	16: "dataschema",
 	17: "data",
 }
@@ -5882,25 +5882,25 @@ func (s *UserPageFormSubmittedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -6430,15 +6430,15 @@ func (s *ViewerSegmentEnteredEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -6468,8 +6468,8 @@ var jsonFieldsNameOfViewerSegmentEnteredEvent = [18]string{
 	11: "sessionid",
 	12: "origin",
 	13: "simulated",
-	14: "occurredAt",
-	15: "platformEventId",
+	14: "occurredat",
+	15: "platformeventid",
 	16: "dataschema",
 	17: "data",
 }
@@ -6623,25 +6623,25 @@ func (s *ViewerSegmentEnteredEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -6875,15 +6875,15 @@ func (s *ViewerSegmentLeftEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -6913,8 +6913,8 @@ var jsonFieldsNameOfViewerSegmentLeftEvent = [18]string{
 	11: "sessionid",
 	12: "origin",
 	13: "simulated",
-	14: "occurredAt",
-	15: "platformEventId",
+	14: "occurredat",
+	15: "platformeventid",
 	16: "dataschema",
 	17: "data",
 }
@@ -7068,25 +7068,25 @@ func (s *ViewerSegmentLeftEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -7716,15 +7716,15 @@ func (s *WorkflowCommandExecuteRequest) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -7789,8 +7789,8 @@ var jsonFieldsNameOfWorkflowCommandExecuteRequest = [18]string{
 	4:  "time",
 	5:  "origin",
 	6:  "simulated",
-	7:  "occurredAt",
-	8:  "platformEventId",
+	7:  "occurredat",
+	8:  "platformeventid",
 	9:  "dataschema",
 	10: "traceparent",
 	11: "tracestate",
@@ -7881,25 +7881,25 @@ func (s *WorkflowCommandExecuteRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -8540,15 +8540,15 @@ func (s *WorkflowExecuteRequest) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -8613,8 +8613,8 @@ var jsonFieldsNameOfWorkflowExecuteRequest = [18]string{
 	4:  "time",
 	5:  "origin",
 	6:  "simulated",
-	7:  "occurredAt",
-	8:  "platformEventId",
+	7:  "occurredat",
+	8:  "platformeventid",
 	9:  "dataschema",
 	10: "traceparent",
 	11: "tracestate",
@@ -8705,25 +8705,25 @@ func (s *WorkflowExecuteRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -9090,15 +9090,15 @@ func (s *WorkflowHealthChangedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -9132,8 +9132,8 @@ var jsonFieldsNameOfWorkflowHealthChangedEvent = [12]string{
 	3:  "time",
 	4:  "origin",
 	5:  "simulated",
-	6:  "occurredAt",
-	7:  "platformEventId",
+	6:  "occurredat",
+	7:  "platformeventid",
 	8:  "dataschema",
 	9:  "traceparent",
 	10: "tracestate",
@@ -9209,25 +9209,25 @@ func (s *WorkflowHealthChangedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -9699,15 +9699,15 @@ func (s *WorkflowHealthSnapshotEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -9741,8 +9741,8 @@ var jsonFieldsNameOfWorkflowHealthSnapshotEvent = [12]string{
 	3:  "time",
 	4:  "origin",
 	5:  "simulated",
-	6:  "occurredAt",
-	7:  "platformEventId",
+	6:  "occurredat",
+	7:  "platformeventid",
 	8:  "dataschema",
 	9:  "traceparent",
 	10: "tracestate",
@@ -9818,25 +9818,25 @@ func (s *WorkflowHealthSnapshotEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -10265,15 +10265,15 @@ func (s *WorkflowReplayRequest) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -10338,8 +10338,8 @@ var jsonFieldsNameOfWorkflowReplayRequest = [18]string{
 	4:  "time",
 	5:  "origin",
 	6:  "simulated",
-	7:  "occurredAt",
-	8:  "platformEventId",
+	7:  "occurredat",
+	8:  "platformeventid",
 	9:  "dataschema",
 	10: "traceparent",
 	11: "tracestate",
@@ -10430,25 +10430,25 @@ func (s *WorkflowReplayRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -10674,15 +10674,15 @@ func (s *WorkflowRunCancelledEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -10752,8 +10752,8 @@ var jsonFieldsNameOfWorkflowRunCancelledEvent = [18]string{
 	3:  "time",
 	4:  "origin",
 	5:  "simulated",
-	6:  "occurredAt",
-	7:  "platformEventId",
+	6:  "occurredat",
+	7:  "platformeventid",
 	8:  "dataschema",
 	9:  "traceparent",
 	10: "tracestate",
@@ -10835,25 +10835,25 @@ func (s *WorkflowRunCancelledEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -11253,15 +11253,15 @@ func (s *WorkflowRunCompletedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -11331,8 +11331,8 @@ var jsonFieldsNameOfWorkflowRunCompletedEvent = [18]string{
 	3:  "time",
 	4:  "origin",
 	5:  "simulated",
-	6:  "occurredAt",
-	7:  "platformEventId",
+	6:  "occurredat",
+	7:  "platformeventid",
 	8:  "dataschema",
 	9:  "traceparent",
 	10: "tracestate",
@@ -11414,25 +11414,25 @@ func (s *WorkflowRunCompletedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -11706,15 +11706,15 @@ func (s *WorkflowRunFailedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -11784,8 +11784,8 @@ var jsonFieldsNameOfWorkflowRunFailedEvent = [18]string{
 	3:  "time",
 	4:  "origin",
 	5:  "simulated",
-	6:  "occurredAt",
-	7:  "platformEventId",
+	6:  "occurredat",
+	7:  "platformeventid",
 	8:  "dataschema",
 	9:  "traceparent",
 	10: "tracestate",
@@ -11867,25 +11867,25 @@ func (s *WorkflowRunFailedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {
@@ -12159,15 +12159,15 @@ func (s *WorkflowRunStartedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.OccurredAt.Set {
-			e.FieldStart("occurredAt")
-			s.OccurredAt.Encode(e)
+		if s.Occurredat.Set {
+			e.FieldStart("occurredat")
+			s.Occurredat.Encode(e)
 		}
 	}
 	{
-		if s.PlatformEventId.Set {
-			e.FieldStart("platformEventId")
-			s.PlatformEventId.Encode(e)
+		if s.Platformeventid.Set {
+			e.FieldStart("platformeventid")
+			s.Platformeventid.Encode(e)
 		}
 	}
 	{
@@ -12237,8 +12237,8 @@ var jsonFieldsNameOfWorkflowRunStartedEvent = [18]string{
 	3:  "time",
 	4:  "origin",
 	5:  "simulated",
-	6:  "occurredAt",
-	7:  "platformEventId",
+	6:  "occurredat",
+	7:  "platformeventid",
 	8:  "dataschema",
 	9:  "traceparent",
 	10: "tracestate",
@@ -12320,25 +12320,25 @@ func (s *WorkflowRunStartedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"simulated\"")
 			}
-		case "occurredAt":
+		case "occurredat":
 			if err := func() error {
-				s.OccurredAt.Reset()
-				if err := s.OccurredAt.Decode(d); err != nil {
+				s.Occurredat.Reset()
+				if err := s.Occurredat.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"occurredAt\"")
+				return errors.Wrap(err, "decode field \"occurredat\"")
 			}
-		case "platformEventId":
+		case "platformeventid":
 			if err := func() error {
-				s.PlatformEventId.Reset()
-				if err := s.PlatformEventId.Decode(d); err != nil {
+				s.Platformeventid.Reset()
+				if err := s.Platformeventid.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
-				return errors.Wrap(err, "decode field \"platformEventId\"")
+				return errors.Wrap(err, "decode field \"platformeventid\"")
 			}
 		case "dataschema":
 			if err := func() error {

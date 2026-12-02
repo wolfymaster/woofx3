@@ -43,7 +43,7 @@ pub struct BaseEvent<T> {
     /// to `time`, when it was published. Follows `time`, so a host-side
     /// publisher relaying a module's event stamps its own receive time and
     /// module code can never supply one.
-    #[serde(rename = "occurredAt")]
+    #[serde(rename = "occurredat")]
     pub occurred_at: String,
     /// The standard CloudEvents `dataschema` attribute: a URI ending
     /// `@<version>`.
@@ -78,7 +78,7 @@ pub struct BaseEvent<T> {
 
 impl<T> BaseEvent<T> {
     /// Build an envelope, defaulting `specversion`, `id`, `time`, the origin
-    /// (`engine`), `occurredAt` (the same instant as `time`), `dataschema` and
+    /// (`engine`), `occurredat` (the same instant as `time`), `dataschema` and
     /// the session. Publishers call this instead of writing a `json!` literal so
     /// every event carries the same attributes.
     pub fn new(event_type: impl Into<String>, source: impl Into<String>, data: T) -> Self {
@@ -110,7 +110,7 @@ impl<T> BaseEvent<T> {
         self
     }
 
-    /// Override the generated timestamp, and `occurredAt` with it. For events
+    /// Override the generated timestamp, and `occurredat` with it. For events
     /// that also carry an occurrence time inside `data`, so the two cannot
     /// disagree.
     pub fn with_time(mut self, time: impl Into<String>) -> Self {
@@ -228,7 +228,7 @@ mod tests {
         let encoded = sample(json!({})).to_value().unwrap();
 
         assert_eq!(encoded["origin"], "engine");
-        assert_eq!(encoded["occurredAt"], encoded["time"]);
+        assert_eq!(encoded["occurredat"], encoded["time"]);
         assert_eq!(
             encoded["dataschema"],
             "urn:woofx3:event:module.storage.changed@1"
@@ -256,7 +256,7 @@ mod tests {
             .to_value()
             .unwrap();
 
-        assert_eq!(encoded["occurredAt"], "2026-01-01T00:00:00.000Z");
+        assert_eq!(encoded["occurredat"], "2026-01-01T00:00:00.000Z");
     }
 
     #[test]

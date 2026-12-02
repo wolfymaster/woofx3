@@ -52,9 +52,9 @@ fn heartbeat_event(app_name: &str, ready: bool, time: &str) -> Result<HeartbeatE
     let time: EventTime = time.parse().map_err(|e| format!("time: {e}"))?;
     Ok(HeartbeatEvent {
         origin: Some(EventOrigin::Engine),
-        occurred_at: Some(time.clone()),
+        occurredat: Some(time.clone()),
         dataschema: Some(DATASCHEMA.parse().map_err(|e| format!("dataschema: {e}"))?),
-        platform_event_id: None,
+        platformeventid: None,
         simulated: None,
         specversion: EventSpecVersion::X100,
         id: Uuid::new_v4()
@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(value["data"]["application"], "barkloader");
         assert_eq!(value["data"]["ready"], false);
         assert_eq!(value["origin"], "engine");
-        assert_eq!(value["occurredAt"], value["time"]);
+        assert_eq!(value["occurredat"], value["time"]);
         assert_eq!(value["dataschema"], DATASCHEMA);
     }
 
