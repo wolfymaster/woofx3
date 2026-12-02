@@ -28,16 +28,21 @@ type platformGateway struct {
 	Subjects gatewaySubjects `json:"subjects"`
 	// ReplyTypes are the CloudEvent types of each subject's replies, keyed
 	// like Subjects.
-	ReplyTypes         gatewaySubjects `json:"replyTypes"`
-	Platforms          []platform      `json:"platforms"`
-	Requesters         []string        `json:"requesters"`
-	FailureCodes       []string        `json:"failureCodes"`
-	OutcomeStatuses    []string        `json:"outcomeStatuses"`
-	UnavailableReasons []string        `json:"unavailableReasons"`
-	PlatformStates     []string        `json:"platformStates"`
-	Limits             limits          `json:"limits"`
-	PlatformOptions    platformOptions `json:"platformOptions"`
-	Actions            []action        `json:"actions"`
+	ReplyTypes         gatewayReplyTypes `json:"replyTypes"`
+	Platforms          []platform        `json:"platforms"`
+	Requesters         []string          `json:"requesters"`
+	FailureCodes       []string          `json:"failureCodes"`
+	OutcomeStatuses    []string          `json:"outcomeStatuses"`
+	UnavailableReasons []string          `json:"unavailableReasons"`
+	PlatformStates     []string          `json:"platformStates"`
+	// APIReplyCodes classify a refused api.execute request.
+	APIReplyCodes []string `json:"apiReplyCodes"`
+	// APICommands lists, per platform id, the command ids the platform's
+	// api.execute serves.
+	APICommands     map[string][]string `json:"apiCommands"`
+	Limits          limits              `json:"limits"`
+	PlatformOptions platformOptions     `json:"platformOptions"`
+	Actions         []action            `json:"actions"`
 }
 
 // limits are the numbers every side of the gateway must agree on. Each is
@@ -73,6 +78,19 @@ type gatewaySubjects struct {
 	Send         string `json:"send"`
 	Capabilities string `json:"capabilities"`
 	FieldOptions string `json:"fieldOptions"`
+	APIExecute   string `json:"apiExecute"`
+	// TokenGet is answered with a bare {token} or {error}, not a CloudEvent,
+	// so it has no reply type.
+	TokenGet string `json:"tokenGet"`
+}
+
+// gatewayReplyTypes holds the CloudEvent type of each subject's replies,
+// keyed like gatewaySubjects.
+type gatewayReplyTypes struct {
+	Send         string `json:"send"`
+	Capabilities string `json:"capabilities"`
+	FieldOptions string `json:"fieldOptions"`
+	APIExecute   string `json:"apiExecute"`
 }
 
 // entries lists the names in a fixed order, each with its contract key.
@@ -81,6 +99,17 @@ func (s gatewaySubjects) entries(prefix string) [][2]string {
 		{prefix + ".send", s.Send},
 		{prefix + ".capabilities", s.Capabilities},
 		{prefix + ".fieldOptions", s.FieldOptions},
+		{prefix + ".apiExecute", s.APIExecute},
+		{prefix + ".tokenGet", s.TokenGet},
+	}
+}
+
+func (t gatewayReplyTypes) entries(prefix string) [][2]string {
+	return [][2]string{
+		{prefix + ".send", t.Send},
+		{prefix + ".capabilities", t.Capabilities},
+		{prefix + ".fieldOptions", t.FieldOptions},
+		{prefix + ".apiExecute", t.APIExecute},
 	}
 }
 
@@ -173,6 +202,7 @@ var (
 	enumValuePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	actionIDPattern  = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`)
 	fieldNamePattern = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
+	commandPattern   = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 	errRequired      = errors.New("is required")
 )
 
@@ -234,6 +264,7 @@ func (c platformGateway) validate() error {
 		{"outcomeStatuses", c.OutcomeStatuses},
 		{"unavailableReasons", c.UnavailableReasons},
 		{"platformStates", c.PlatformStates},
+		{"apiReplyCodes", c.APIReplyCodes},
 	} {
 		if err := validateEnum(list.key, list.values); err != nil {
 			return err
@@ -249,6 +280,16 @@ func (c platformGateway) validate() error {
 		return err
 	}
 
+	for _, p := range c.Platforms {
+		if err := validateCommands("apiCommands."+p.ID, c.APICommands[p.ID]); err != nil {
+			return err
+		}
+	}
+	for id := range c.APICommands {
+		if !seenPlatforms[id] {
+			return fmt.Errorf("apiCommands.%s: %q is not one of the contract's platforms", id, id)
+		}
+	}
 	shapes := outcomeShapes()
 	for i, status := range c.OutcomeStatuses {
 		if _, ok := shapes[status]; !ok {
@@ -295,6 +336,23 @@ func (l limits) validate() error {
 	runs := l.MaxWorkflowChainRuns
 	if l.MaxRefLength > (maxSafeInteger-(runs-1))/runs {
 		return fmt.Errorf("limits: %d refs of %d characters make a workflowChain too long for TypeScript to hold exactly", runs, l.MaxRefLength)
+	}
+	return nil
+}
+
+func validateCommands(key string, values []string) error {
+	if len(values) == 0 {
+		return fmt.Errorf("%s: %w", key, errRequired)
+	}
+	seen := map[string]bool{}
+	for i, value := range values {
+		if !commandPattern.MatchString(value) {
+			return fmt.Errorf("%s[%d]: %q must match %s", key, i, value, commandPattern)
+		}
+		if seen[value] {
+			return fmt.Errorf("%s[%d]: duplicate value %q", key, i, value)
+		}
+		seen[value] = true
 	}
 	return nil
 }
