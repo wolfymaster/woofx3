@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/wolfymaster/woofx3/workflow/internal/eventmatch"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 )
 
@@ -223,7 +223,7 @@ func (idx *index) sourcesFor(eventType string) []*compiledSource {
 		groups = append(groups, exact)
 	}
 	for i := range idx.wildcard {
-		if eventmatch.MatchesTokens(idx.wildcard[i].tokens, subject) {
+		if eventrules.MatchesTokens(idx.wildcard[i].tokens, subject) {
 			groups = append(groups, idx.wildcard[i].sources)
 		}
 	}
