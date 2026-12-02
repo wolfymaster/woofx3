@@ -1014,7 +1014,7 @@ fn announcing_module(func_name: &str, code: &str, ext: &str) -> Arc<ModuleRegist
         .into_iter()
         .next()
         .unwrap();
-    module.event_types = ["thing.happened".to_string()].into_iter().collect();
+    module.event_types = [("thing.happened".to_string(), None)].into_iter().collect();
     registry
         .update_module("announcer".to_string(), module)
         .unwrap();
@@ -1071,7 +1071,31 @@ fn test_ctx_result_publishes_declared_events_and_returns_only_the_value() {
             "{ext}"
         );
         assert_eq!(envelope["data"], serde_json::json!({ "n": 1 }));
+        assert!(envelope.get("platform").is_none(), "{ext}");
     }
+}
+
+#[test]
+fn test_ctx_result_stamps_the_platform_the_trigger_declares() {
+    let code =
+        r#"function run(ctx) { return ctx.result(null, [{ type: "thing.happened", data: {} }]); }"#;
+    let registry = announcing_module("run", code, "js");
+    let mut module = registry
+        .list_registered_modules()
+        .into_iter()
+        .next()
+        .unwrap();
+    module.event_types = [("thing.happened".to_string(), Some("kofi".to_string()))]
+        .into_iter()
+        .collect();
+    registry
+        .update_module("announcer".to_string(), module)
+        .unwrap();
+
+    let (result, nats) = invoke_announcer(registry, "run", None);
+    result.unwrap();
+    let published = nats.published.lock().unwrap();
+    assert_eq!(published[0].1["platform"], "kofi");
 }
 
 #[test]
