@@ -17,6 +17,16 @@ function reason(result: unknown): string {
 }
 
 describe("validateWebhookHandlerResult", () => {
+  test("resolves an announced event to its canonical name before checking the allowed set", () => {
+    const allowed = new Set(["kofi.donation.received"]);
+    for (const type of ["kofi.donation", "kofi.donation.received"]) {
+      expect(validateWebhookHandlerResult({ status: 200, events: [{ type }] }, allowed).ok).toBe(true);
+    }
+    expect(validateWebhookHandlerResult({ status: 200, events: [{ type: "kofi.subscription" }] }, allowed).ok).toBe(
+      false
+    );
+  });
+
   test("accepts a status-only result as an empty response", () => {
     const checked = validateWebhookHandlerResult({ status: 204 }, ALLOWED);
     expect(checked).toEqual({ ok: true, response: { status: 204, headers: {}, body: "" }, events: [] });

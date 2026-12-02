@@ -124,6 +124,22 @@ describe("handleInboundWebhook", () => {
     expect(response).toEqual({ status: 200, headers: { "content-type": "application/json" }, body: '{"ok":true}' });
   });
 
+  test.each([
+    ["legacy", "kofi.donation"],
+    ["canonical", "kofi.donation.received"],
+  ])("accepts a %s announcement of an event the trigger declares under either spelling", async (_, announced) => {
+    for (const declared of ["kofi.donation", "kofi.donation.received"]) {
+      const { handle, published } = harness({
+        triggers: [WEBHOOK_TRIGGER, { ...ORDER_CREATED, event: declared }],
+        handler: async () => ({ status: 200, events: [{ type: announced, data: {} }] }),
+      });
+      const response = await handle();
+
+      expect(response.status).toBe(200);
+      expect(published.map((p) => p.type)).toEqual([announced]);
+    }
+  });
+
   test("relays the handler's rejection and publishes nothing", async () => {
     const { handle, published } = harness({ handler: async () => ({ status: 401 }) });
     const response = await handle();
