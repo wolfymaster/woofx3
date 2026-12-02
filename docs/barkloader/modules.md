@@ -447,6 +447,7 @@ The request is sent verbatim, so for an uploaded module barkloader accepts an `i
 
 - `barkloader.module.field_options`, for the module's own functions: `payload.moduleId` must be the manifest's `id`, and `payload.functionId` a function it declares. The responder runs that function with its module's permissions, so naming another module is refused.
 - `twitchapi`, for the reads in `TWITCHAPI_FORM_READS` (`barkloader/lib_module/src/manifest_validate.rs`), today only `listChannelPointRewards`. The subject answers any method of the Twitch client, writes included.
+- `platform.gateway.api.execute`, for the same reads: `payload.platform` must be `twitch` and `payload.command` one of the allowed reads. A module may not declare it as a trigger event, since `platform.gateway.` is reserved.
 
 The bundled system module's forms may also read engine subjects. Engine-held names a platform module offers, such as OBS's scenes, come from one of its own functions calling a host extension (`ctx.obs.listScenes`), through `barkloader.module.field_options`.
 

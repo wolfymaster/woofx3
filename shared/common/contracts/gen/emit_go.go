@@ -70,7 +70,7 @@ type goData struct {
 	HasIntegers   bool
 	Source        string
 	Subjects      gatewaySubjects
-	ReplyTypes    gatewaySubjects
+	ReplyTypes    gatewayReplyTypes
 	Limits        limits
 	Bounds        []integerBound
 	Enums         []goEnum
@@ -101,6 +101,7 @@ func emitGo(c platformGateway) ([]byte, error) {
 		goEnumOf("OutcomeStatus", "is what happened on one platform.", "Outcome", "OutcomeStatuses", c.OutcomeStatuses),
 		goEnumOf("FailureCode", "classifies a failed outcome or a refused request.", "Failure", "FailureCodes", c.FailureCodes),
 		goEnumOf("UnavailableReason", "says why a platform could not take a request.", "Unavailable", "UnavailableReasons", c.UnavailableReasons),
+		goEnumOf("APIReplyCode", "classifies a refused api.execute request.", "APIReply", "APIReplyCodes", c.APIReplyCodes),
 		goEnumOf("PlatformState", "is a platform adapter's lifecycle state, as a capabilities reply reports it.", "PlatformState", "PlatformStates", c.PlatformStates),
 		goEnumOf("TwitchAnnouncementColor", "is a colour of a Twitch announcement, options.twitch.color on chat.announce.", "TwitchAnnouncementColor", "TwitchAnnouncementColors", c.PlatformOptions.Twitch.AnnouncementColors),
 	}

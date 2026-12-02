@@ -19,15 +19,19 @@ const (
 	SubjectSend         = "platform.gateway.send"
 	SubjectCapabilities = "platform.gateway.capabilities"
 	SubjectFieldOptions = "platform.gateway.field_options"
+	SubjectAPIExecute   = "platform.gateway.api.execute"
+	SubjectTokenGet     = "platform.gateway.token.get"
 )
 
 // The CloudEvent type of each subject's replies; the reply's data is the
-// subject's reply shape: GatewayReply, CapabilitiesReply or
-// FieldOptionsReply.
+// subject's reply shape: GatewayReply, CapabilitiesReply, FieldOptionsReply
+// or, for api.execute, the ok/error union the connectors host answers with.
+// token.get answers a bare token or error, not a CloudEvent.
 const (
 	ReplyTypeSend         = "platform.gateway.send.result"
 	ReplyTypeCapabilities = "platform.gateway.capabilities.result"
 	ReplyTypeFieldOptions = "platform.gateway.field_options.result"
+	ReplyTypeAPIExecute   = "platform.gateway.api.execute.result"
 )
 
 // MaxRefLength bounds idempotency keys, requester refs and origin ids, in
@@ -226,6 +230,34 @@ func UnavailableReasons() []UnavailableReason {
 func (v UnavailableReason) Valid() bool {
 	switch v {
 	case UnavailableNotLinked, UnavailableDisabled, UnavailableStopped, UnavailableStarting, UnavailableParked:
+		return true
+	}
+	return false
+}
+
+// APIReplyCode classifies a refused api.execute request.
+type APIReplyCode string
+
+const (
+	APIReplyMissingScope           APIReplyCode = "missing_scope"
+	APIReplyUnauthorized           APIReplyCode = "unauthorized"
+	APIReplyRateLimited            APIReplyCode = "rate_limited"
+	APIReplyInvalidArguments       APIReplyCode = "invalid_arguments"
+	APIReplyNotLinked              APIReplyCode = "not_linked"
+	APIReplyIntegrationUnavailable APIReplyCode = "integration_unavailable"
+	APIReplyUnsupportedPlatform    APIReplyCode = "unsupported_platform"
+	APIReplyUnsupportedCommand     APIReplyCode = "unsupported_command"
+)
+
+// APIReplyCodes returns every APIReplyCode in contract order.
+func APIReplyCodes() []APIReplyCode {
+	return []APIReplyCode{APIReplyMissingScope, APIReplyUnauthorized, APIReplyRateLimited, APIReplyInvalidArguments, APIReplyNotLinked, APIReplyIntegrationUnavailable, APIReplyUnsupportedPlatform, APIReplyUnsupportedCommand}
+}
+
+// Valid reports whether v is one of the contract's values.
+func (v APIReplyCode) Valid() bool {
+	switch v {
+	case APIReplyMissingScope, APIReplyUnauthorized, APIReplyRateLimited, APIReplyInvalidArguments, APIReplyNotLinked, APIReplyIntegrationUnavailable, APIReplyUnsupportedPlatform, APIReplyUnsupportedCommand:
 		return true
 	}
 	return false

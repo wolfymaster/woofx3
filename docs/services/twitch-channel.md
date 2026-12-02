@@ -40,6 +40,21 @@ message:
 | `not_linked` | No Twitch account is linked. While the adapter is stopped, the connectors host answers every command with this code; a running adapter that finds no account sends it for `helix` only. While a running adapter reconnects after a relink to another account, it answers every command `integration_unavailable`. |
 | `integration_unavailable` | Twitch is linked, but the adapter is turned off (`integration.twitch.enabled` is false), still connecting, or parked after failing repeatedly. The connectors host sends it for every command. See [Connectors host](./connectors.md). |
 
+### The same commands on the platform gateway
+
+`platform.gateway.api.execute` answers the same commands with the platform
+named in the request, so a second platform needs no subject of its own. The
+request is `{ platform, command, args?, requestedBy? }`, bare or as the `data`
+of a CloudEvent. The reply is one CloudEvent of type
+`platform.gateway.api.execute.result` whose data is
+`{ ok: true, platform, command, result }` or
+`{ ok: false, platform?, error, code? }`, where `result` is what the
+`twitchapi` reply carries as its data. A Helix answer that is not 2xx is still
+a result (`{ ok: false, status, body }` inside `result`), apart from a refusal.
+`code` takes the values above plus `unsupported_platform` (the platform is not
+`twitch`) and `unsupported_command`. Both subjects are served by one handler
+and answer equivalently while callers move from the old one.
+
 Only the commands below are served (`TWITCHAPI_COMMANDS` in
 `shared/common/typescript/cloudevents/Twitch/commands.ts`, each checked against
 its args schema in `connectors/src/adapters/twitch/lib/twitchApiCommands.ts`);
@@ -523,7 +538,10 @@ holds it decides how the token is renewed:
   access token it answers with. The connectors service asks the
   api service on the `engine.twitch.token` NATS subject
   (`DashboardAuthProvider`, `shared/clients/typescript/twitch`), and need no
-  Twitch app credentials of their own.
+  Twitch app credentials of their own. The api service also answers the same
+  request on `platform.gateway.token.get`, with the platform in the body
+  (`{ platform: "twitch", force }`); any other platform is answered
+  `{ error: "unsupported platform" }`.
 - **A token from a device login** (see [Device login](#device-login)) was
   issued to the engine's public Twitch app and carries that app's id as
   `publicClientId`, and its refresh token. A public app has no secret, and

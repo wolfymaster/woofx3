@@ -263,12 +263,14 @@ it for the host:
 - **Manifest.** Publishes every Twitch event subject
   (`@woofx3/common/cloudevents/Twitch/events`), subscribes to
   `setting.integration.token.updated`, requests `engine.twitch.token` and
-  `engine.shoutout.enqueue` from the api, and serves `twitchapi` with a
-  9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
+  `engine.shoutout.enqueue` from the api, and serves `twitchapi` and
+  `platform.gateway.api.execute` (the same handler behind the gateway's request
+  and reply shapes) each with a 9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
   api, the sandbox's `ctx.twitch` and the chat dispatcher's built-in commands wait,
   and above a Helix call's own 8_000 ms deadline. A served `helix` call gets
   the smaller of that deadline and the time left in the budget.
-- **While it is down**, the host answers every `twitchapi` command with a
+- **While it is down**, the host answers every `twitchapi` command (and every
+  `platform.gateway.api.execute` request, as `ok: false` with the same code) with a
   `twitchapi.error` coded `not_linked` when no account is linked, else
   `integration_unavailable` (turned off, still connecting, or parked). The api
   reports the second as `unavailable`.

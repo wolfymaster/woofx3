@@ -5,6 +5,8 @@ export const PLATFORM_GATEWAY_SUBJECTS = {
   send: "{{.Subjects.Send}}",
   capabilities: "{{.Subjects.Capabilities}}",
   fieldOptions: "{{.Subjects.FieldOptions}}",
+  apiExecute: "{{.Subjects.APIExecute}}",
+  tokenGet: "{{.Subjects.TokenGet}}",
 } as const;
 
 /**
@@ -15,6 +17,7 @@ export const PLATFORM_GATEWAY_REPLY_TYPES = {
   send: "{{.ReplyTypes.Send}}",
   capabilities: "{{.ReplyTypes.Capabilities}}",
   fieldOptions: "{{.ReplyTypes.FieldOptions}}",
+  apiExecute: "{{.ReplyTypes.APIExecute}}",
 } as const;
 
 /** Bounds idempotency keys, requester refs and origin ids, in characters (Unicode code points). */
@@ -50,6 +53,13 @@ export function {{.Guard}}(value: unknown): value is {{.Type}} {
   return typeof value === "string" && ({{.Const}} as readonly string[]).includes(value);
 }
 {{end}}
+/** The commands each platform's api.execute serves. */
+export const PLATFORM_API_COMMANDS: Readonly<Record<PlatformId, readonly string[]>> = {
+{{- range .APICommands}}
+  {{.Platform}}: [{{.Commands}}],
+{{- end}}
+};
+
 /** Each platform's name as a streamer reads it. */
 export const PLATFORM_DISPLAY_NAMES: Readonly<Record<PlatformId, string>> = {
 {{- range .Platforms}}

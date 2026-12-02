@@ -1,3 +1,4 @@
+import { PLATFORM_GATEWAY_SUBJECTS } from "@woofx3/api/platform-gateway";
 import {
   SHOUTOUT_ENQUEUE_SUBJECT,
   TWITCHAPI_SERVED_BUDGET_MS,
@@ -20,6 +21,7 @@ import type { RandomSource, Timers } from "../../host/deps";
 import type { LinkState } from "../../host/link-readers";
 import TwitchApplication, { type TwitchAppContext, type TwitchReplyDeps, twitchApiErrorReply } from "./application";
 import { type TwitchEgressSession, twitchEgress } from "./egress";
+import { gatewayApiRefusal, readGatewayApiRequest, toGatewayApiReply } from "./gateway-api";
 import { EventMetrics } from "./lib/eventMetrics";
 import { PlatformConnectionMetrics } from "./lib/platformMetrics";
 import { SelfSentRegistry } from "./lib/self-sent";
@@ -95,6 +97,13 @@ export class TwitchAdapter implements Adapter {
           budgetMs: TWITCHAPI_SERVED_BUDGET_MS,
           handle: (request, ctx) => this.handle(request, ctx),
           unavailableReply: (unavailable) => twitchApiUnavailableReply(unavailable, deps),
+        },
+        {
+          subject: PLATFORM_GATEWAY_SUBJECTS.apiExecute,
+          budgetMs: TWITCHAPI_SERVED_BUDGET_MS,
+          handle: (request, ctx) => this.handleGatewayApi(request, ctx),
+          unavailableReply: (unavailable) =>
+            toGatewayApiReply(twitchApiUnavailableReply(unavailable, deps), undefined, deps),
         },
       ],
       egress: twitchEgress({ session: () => this.egressSession(), queue, clock: deps.clock }),
@@ -177,6 +186,15 @@ export class TwitchAdapter implements Adapter {
       throw new Error("twitchapi reached the twitch adapter while it is not running");
     }
     return run.app.handleTwitchApiRequest(run.ctx, request, ctx.deadline);
+  }
+
+  /** The same handler as `twitchapi`, behind the platform gateway's request and reply shapes. */
+  private async handleGatewayApi(request: Uint8Array, ctx: ServedRequestContext): Promise<Uint8Array> {
+    const read = readGatewayApiRequest(request);
+    if (read.kind === "refused") {
+      return gatewayApiRefusal(read.reply, this.deps);
+    }
+    return toGatewayApiReply(await this.handle(read.legacyBody, ctx), read.command, this.deps);
   }
 }
 

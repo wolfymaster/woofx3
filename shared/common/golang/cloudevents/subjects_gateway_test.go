@@ -24,6 +24,8 @@ func TestPlatformGatewaySubjectsMatchTheGatewayContract(t *testing.T) {
 		"send":         SubjectPlatformGatewaySend,
 		"capabilities": SubjectPlatformGatewayCapabilities,
 		"fieldOptions": SubjectPlatformGatewayFieldOptions,
+		"apiExecute":   SubjectPlatformGatewayAPIExecute,
+		"tokenGet":     SubjectPlatformGatewayTokenGet,
 	}
 	if len(contract.Subjects) != len(want) {
 		t.Fatalf("contract declares %d subjects, constants cover %d", len(contract.Subjects), len(want))
