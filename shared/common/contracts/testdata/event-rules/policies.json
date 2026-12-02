@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 6,
+  "rulesVersion": 7,
   "cases": [
     {
       "name": "chat.message.posted",

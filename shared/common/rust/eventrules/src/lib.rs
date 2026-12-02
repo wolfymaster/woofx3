@@ -597,6 +597,34 @@ pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesEr
     Ok(())
 }
 
+/// Whether function code of the module `module_id`, of `provenance`, may
+/// publish `event_type`; a refusal is [`RulesError::Refused`]. A system module
+/// may publish anything well-formed; any other module may publish into its own
+/// namespace and into every namespace that lists [`Publisher::Module`].
+pub fn may_publish_as_module(
+    module_id: &str,
+    provenance: Provenance,
+    event_type: &str,
+) -> Result<(), RulesError> {
+    if is_malformed_subject(event_type) {
+        return Err(RulesError::Refused {
+            code: RefusalCode::Malformed,
+            namespace: None,
+        });
+    }
+    if provenance == Provenance::System {
+        return Ok(());
+    }
+    if let Some(ns) = NAMESPACES.iter().find(|ns| {
+        namespace_holds(ns.prefix, event_type)
+            && !ns.publishers.contains(&Publisher::Module)
+            && !in_own_namespace(ns, module_id, event_type)
+    }) {
+        return Err(refusal_of(ns));
+    }
+    Ok(())
+}
+
 /// Whether `trigger` lies in `<prefix><module_id>.`, the namespace a module
 /// declares its own events in. A dotted id has none, or module `a` could
 /// speak for module `a.b`; nor does an id the engine publishes under itself.

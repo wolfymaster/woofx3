@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 6,
+  "rulesVersion": 7,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -64,7 +64,7 @@
       "prefix": "workflow.",
       "kind": "lifecycle",
       "origin": "engine",
-      "publishers": ["engine", "workflow"],
+      "publishers": ["engine", "workflow", "module"],
       "declaredBy": "systemModule"
     },
     {
@@ -162,7 +162,7 @@
       "prefix": "moderation.",
       "kind": "fact",
       "origin": "engine",
-      "publishers": ["engine", "workflow"],
+      "publishers": ["engine", "workflow", "module"],
       "declaredBy": "anyModule"
     },
     { "prefix": "follow.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule" },

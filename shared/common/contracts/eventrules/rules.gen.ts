@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -39,7 +39,7 @@ export const RETENTION_CLASSES = ["compacted", "log"] as const;
 export type RetentionClass = (typeof RETENTION_CLASSES)[number];
 
 /** A Publisher names who publishes an event on the bus. */
-export const PUBLISHERS = ["engine", "workflow"] as const;
+export const PUBLISHERS = ["engine", "workflow", "module"] as const;
 export type Publisher = (typeof PUBLISHERS)[number];
 
 /** A DeclaredBy says which modules may declare an event under a namespace. */
@@ -631,7 +631,7 @@ export const NAMESPACES: readonly Namespace[] = [
     prefix: "workflow.",
     kind: "lifecycle",
     origin: "engine",
-    publishers: ["engine", "workflow"],
+    publishers: ["engine", "workflow", "module"],
     declaredBy: "systemModule",
     ownNamespace: null,
   },
@@ -735,7 +735,7 @@ export const NAMESPACES: readonly Namespace[] = [
     prefix: "moderation.",
     kind: "fact",
     origin: "engine",
-    publishers: ["engine", "workflow"],
+    publishers: ["engine", "workflow", "module"],
     declaredBy: "anyModule",
     ownNamespace: null,
   },

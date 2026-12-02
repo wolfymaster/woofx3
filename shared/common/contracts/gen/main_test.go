@@ -651,7 +651,7 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"comparing two axes", `{"eq": ["platform", {"fact": "tallyPlatform"}]}`, `{"eq": ["domain", {"fact": "kind"}]}`, "platform facts"},
 		{"in with one value", `{"in": ["unit", ["bits", "none"]]}`, `{"in": ["unit", ["bits"]]}`, "use eq for one"},
 		{"bare unknown name", `"browserDefault": "tallied"`, `"browserDefault": "shiny"`, "neither a policy nor a boolean fact"},
-		{"unknown publisher", `"publishers": ["engine", "workflow"]`, `"publishers": ["engine", "anyone"]`, "not one of engine, workflow"},
+		{"unknown publisher", `"publishers": ["engine", "workflow"]`, `"publishers": ["engine", "anyone"]`, "not one of engine, workflow, module"},
 		{"unknown declaredBy", `"declaredBy": "anyModule"}
   ],`, `"declaredBy": "everyone"}
   ],`, "not one of anyModule"},

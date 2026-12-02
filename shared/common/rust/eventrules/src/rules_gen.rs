@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 6;
+pub const RULES_VERSION: u32 = 7;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -306,6 +306,8 @@ pub enum Publisher {
     Engine,
     #[serde(rename = "workflow")]
     Workflow,
+    #[serde(rename = "module")]
+    Module,
 }
 
 impl std::fmt::Display for Publisher {
@@ -313,6 +315,7 @@ impl std::fmt::Display for Publisher {
         f.write_str(match self {
             Publisher::Engine => "engine",
             Publisher::Workflow => "workflow",
+            Publisher::Module => "module",
         })
     }
 }
@@ -324,6 +327,7 @@ impl std::str::FromStr for Publisher {
         match value {
             "engine" => Ok(Publisher::Engine),
             "workflow" => Ok(Publisher::Workflow),
+            "module" => Ok(Publisher::Module),
             _ => Err(RulesError::UnknownValue {
                 axis: "Publisher",
                 value: value.to_string(),
@@ -1019,7 +1023,7 @@ const NAMESPACES: &[Namespace] = &[
         prefix: "workflow.",
         kind: Kind::Lifecycle,
         origin: Origin::Engine,
-        publishers: &[Publisher::Engine, Publisher::Workflow],
+        publishers: &[Publisher::Engine, Publisher::Workflow, Publisher::Module],
         declared_by: DeclaredBy::SystemModule,
         own_namespace: None,
     },
@@ -1128,7 +1132,7 @@ const NAMESPACES: &[Namespace] = &[
         prefix: "moderation.",
         kind: Kind::Fact,
         origin: Origin::Engine,
-        publishers: &[Publisher::Engine, Publisher::Workflow],
+        publishers: &[Publisher::Engine, Publisher::Workflow, Publisher::Module],
         declared_by: DeclaredBy::AnyModule,
         own_namespace: None,
     },
