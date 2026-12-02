@@ -1,17 +1,16 @@
 import { EngineEventType } from "@woofx3/api/webhooks";
 import Event from "@woofx3/common/cloudevents/BaseEvent";
 import type { SchemaModuleStorageChange } from "@woofx3/common/cloudevents/messages.gen";
-import { SessionEndedEventType, SessionStartedEventType } from "@woofx3/common/cloudevents/messages.gen";
 import {
-  validateSessionEndedEvent,
-  validateSessionStartedEvent,
-} from "@woofx3/common/cloudevents/messages.validate.gen";
-import {
+  SessionEndedEventType,
+  SessionStartedEventType,
   type SchemaStreamStatusObserved as StreamStatusObserved,
   StreamStatusObservedEventType,
   StreamStatusRequestedEventType,
 } from "@woofx3/common/cloudevents/messages.gen";
 import {
+  validateSessionEndedEvent,
+  validateSessionStartedEvent,
   validateStreamStatusObservedEvent,
   validateStreamStatusRequestedEvent,
 } from "@woofx3/common/cloudevents/messages.validate.gen";
@@ -23,6 +22,7 @@ import type * as storage from "@woofx3/db/storage.pb";
 import type * as stream_session from "@woofx3/db/stream_session.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
+import { subscribeBus } from "./bus-subject";
 import { type DbClient, DbError } from "./db-client";
 import { timestampFromDate, timestampToIso } from "./routes/helpers";
 import { decideOnStreamOnline, isBroadcastOver, type OpenSessionState } from "./stream-session-policy";
@@ -86,9 +86,9 @@ export class StreamSessionResolver {
     // swallow their own failures, so nothing can reject here; what this buys is
     // an observable completion instead of work that continues after the
     // subscription callback has already returned.
-    await this.nats.subscribe(EventType.StreamOnline, (msg: Msg) => this.handleStreamOnline(msg));
-    await this.nats.subscribe(EventType.StreamOffline, (msg: Msg) => this.handleStreamOffline(msg));
-    await this.nats.subscribe(StreamStatusObservedEventType.stream_status_observed, (msg: Msg) =>
+    await subscribeBus(this.nats, EventType.StreamOnline, (msg: Msg) => this.handleStreamOnline(msg));
+    await subscribeBus(this.nats, EventType.StreamOffline, (msg: Msg) => this.handleStreamOffline(msg));
+    await subscribeBus(this.nats, StreamStatusObservedEventType.stream_status_observed, (msg: Msg) =>
       this.handleStreamStatusObserved(msg)
     );
 

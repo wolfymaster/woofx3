@@ -4,6 +4,7 @@ import { validateModuleStorageChangedEvent } from "@woofx3/common/cloudevents/me
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
+import { subscribeBus } from "./bus-subject";
 import type { WebhookClient } from "./webhook-client";
 
 // Wildcard subject pattern emitted by the QuickJS / Lua sandbox after a
@@ -26,7 +27,7 @@ export class StorageChangeEmitter {
   ) {}
 
   async start(): Promise<void> {
-    await this.nats.subscribe(SUBJECT_MODULE_STORAGE_CHANGED_PATTERN, (msg: Msg) => {
+    await subscribeBus(this.nats, SUBJECT_MODULE_STORAGE_CHANGED_PATTERN, (msg: Msg) => {
       this.handle(msg);
     });
     this.logger.info("StorageChangeEmitter started", {

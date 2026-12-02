@@ -1,5 +1,6 @@
 import { EngineEventType } from "@woofx3/api/webhooks";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
+import { subscribeBus } from "../bus-subject";
 import { parseModuleTriggerDeregistered, parseModuleTriggerRegistered } from "../module-event-handlers";
 import { getStreamStatus, type StreamStatus } from "../twitch-stream-status";
 import { routeModule } from "./context";
@@ -29,7 +30,7 @@ export const subscriptionsRoutes = routeModule({
 
     this.logger.info("Initializing NATS subscriptions for module events");
 
-    await this.nats.subscribe("db.module.trigger.registered.*", async (msg) => {
+    await subscribeBus(this.nats, "db.module.trigger.registered.*", async (msg) => {
       try {
         const ce = msg.json() as Record<string, unknown>;
         const { clientId, event } = parseModuleTriggerRegistered(ce);
@@ -44,7 +45,7 @@ export const subscriptionsRoutes = routeModule({
       }
     });
 
-    await this.nats.subscribe("db.module.trigger.deregistered.*", async (msg) => {
+    await subscribeBus(this.nats, "db.module.trigger.deregistered.*", async (msg) => {
       try {
         const ce = msg.json() as Record<string, unknown>;
         const { clientId, event } = parseModuleTriggerDeregistered(ce);
@@ -63,7 +64,7 @@ export const subscriptionsRoutes = routeModule({
     // `stream.online` / `stream.offline` cloudevents from
     // its EventSub listener; we translate them to the webhook
     // `stream.online` / `stream.offline` events the UI subscribes to.
-    await this.nats.subscribe(EventType.StreamOnline, async (msg) => {
+    await subscribeBus(this.nats, EventType.StreamOnline, async (msg) => {
       try {
         const ce = msg.json() as Record<string, unknown>;
         const data = (ce.data as Record<string, unknown> | undefined) ?? ce;
@@ -109,7 +110,7 @@ export const subscriptionsRoutes = routeModule({
       }
     });
 
-    await this.nats.subscribe(EventType.StreamOffline, async (msg) => {
+    await subscribeBus(this.nats, EventType.StreamOffline, async (msg) => {
       try {
         const ce = msg.json() as Record<string, unknown>;
         const data = (ce.data as Record<string, unknown> | undefined) ?? ce;
