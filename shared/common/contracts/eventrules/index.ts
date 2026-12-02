@@ -13,9 +13,6 @@ import {
   type ActorPaths,
   type AmountPath,
   AUDIENCES,
-  busName,
-  canonicalName,
-  canonicalPattern,
   type DeclaredBy,
   DOMAINS,
   type Facts,
@@ -24,7 +21,6 @@ import {
   KINDS,
   type KindEntry,
   LIFECYCLES,
-  legacyName,
   NAMESPACES,
   type Namespace,
   ORIGINS,
@@ -33,7 +29,6 @@ import {
   RETENTION_CLASSES,
   RETENTION_MAX_AGE_MS,
   type RetentionClass,
-  SIMULATED_SOURCES,
   STATIC_ENTRIES,
   UNITS,
 } from "./rules.gen";
@@ -101,8 +96,6 @@ function valueAt(data: Payload | null, path: string): unknown {
  * rules and any added at run time, such as a module's own events.
  */
 export class Catalog {
-  // Keyed by the spelling the bus carries, which is how the static entries are generated; a lookup by
-  // either spelling of a renamed event therefore finds the same entry.
   private constructor(private readonly entries: ReadonlyMap<string, KindEntry>) {}
 
   /** The catalog of the rules this file was generated from; the generator refuses duplicates, so it cannot fail. */
@@ -122,17 +115,16 @@ export class Catalog {
       if (problem !== null) {
         return fail("invalidEntry", problem);
       }
-      const key = busName(entry.type);
-      if (next.has(key)) {
+      if (next.has(entry.type)) {
         return fail("duplicateEntry", `duplicate kind entry ${JSON.stringify(entry.type)}`);
       }
-      next.set(key, entry);
+      next.set(entry.type, entry);
     }
     return ok(new Catalog(next));
   }
 
   lookup(eventType: string): KindEntry | null {
-    return this.entries.get(busName(eventType)) ?? null;
+    return this.entries.get(eventType) ?? null;
   }
 }
 
@@ -306,7 +298,7 @@ function optionalString(envelope: Payload, key: string): string | null | undefin
  * What the rules need to know about one CloudEvent envelope. An unknown type
  * is not an error: its facts have no entry and every policy answers false,
  * so a consumer never fails on an event it does not know. Whether the event
- * is simulated is its `fromLegacy` stamp's answer.
+ * is simulated is the envelope's own `simulated` extension.
  */
 export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts> {
   if (!isPayload(envelope) || typeof envelope.type !== "string" || envelope.type === "") {
@@ -326,16 +318,16 @@ export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts
       return fail("malformedEnvelope", `time ${JSON.stringify(time)} is not an RFC 3339 timestamp`);
     }
   }
-  const stamp = fromLegacy(envelope);
-  if (!stamp.ok) {
-    return stamp;
+  const origin = optionalString(envelope, "origin");
+  if (origin === undefined || (origin !== null && origin !== "" && !isOneOf(ENVELOPE_ORIGINS, origin))) {
+    return fail("malformedEnvelope", "origin is a string naming an envelope origin");
   }
   const entry = catalog.lookup(envelope.type);
   return ok({
     entry,
     type: envelope.type,
     platform: platform === "" ? null : platform,
-    simulated: stamp.value.simulated,
+    simulated: envelope.simulated === true,
     exempt: entry?.metricUnless != null && valueAt(data, entry.metricUnless) === true,
     actor: entry === null ? null : actorOf(entry.actor, data),
     amount: entry?.amount ? quantity(valueAt(data, entry.amount.path)) : null,
@@ -347,42 +339,6 @@ export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts
 export const ENVELOPE_ORIGINS = ["platform", "module", "engine", "dashboard", "workflow", "schedule"] as const;
 
 export type EnvelopeOrigin = (typeof ENVELOPE_ORIGINS)[number];
-
-/** The provenance a consumer reads off an envelope. */
-export interface Stamp {
-  readonly origin: EnvelopeOrigin;
-  readonly simulated: boolean;
-}
-
-/**
- * The `Stamp` of an envelope. One that names an origin is read as stamped. One
- * from an engine that does not stamp is inferred: a platform and a source that
- * is not a simulation source is a platform event; a platform with a simulation
- * source is a simulated dashboard event; anything else is the engine's own.
- * Old engines only: it goes once every engine stamps.
- */
-export function fromLegacy(envelope: unknown): RulesResult<Stamp> {
-  if (!isPayload(envelope)) {
-    return fail("malformedEnvelope", "an envelope is an object");
-  }
-  const source = optionalString(envelope, "source");
-  const platform = optionalString(envelope, "platform");
-  const origin = optionalString(envelope, "origin");
-  if (source === undefined || platform === undefined || origin === undefined) {
-    return fail("malformedEnvelope", "source, platform and origin are strings");
-  }
-  if (origin !== null && origin !== "") {
-    if (!(ENVELOPE_ORIGINS as readonly string[]).includes(origin)) {
-      return fail("malformedEnvelope", `origin ${JSON.stringify(origin)} is not an envelope origin`);
-    }
-    return ok({ origin: origin as EnvelopeOrigin, simulated: envelope.simulated === true });
-  }
-  if (platform === null || platform === "") {
-    return ok({ origin: "engine", simulated: false });
-  }
-  const simulated = source !== null && SIMULATED_SOURCES.includes(source);
-  return ok({ origin: simulated ? "dashboard" : "platform", simulated });
-}
 
 export interface RetentionRule {
   readonly class: RetentionClass;
@@ -473,29 +429,17 @@ function namespaceHolds(prefix: string, eventType: string): boolean {
   return prefix.endsWith(".") ? eventType.startsWith(prefix) : eventType === prefix;
 }
 
-/** The spellings a name is judged under: as given, and canonical, so a legacy spelling is held to the canonical rules too. */
-function spellings(name: string): string[] {
-  const canonical = canonicalName(name);
-  return canonical === name ? [name] : [name, canonical];
-}
-
 /**
  * Whether publisher may publish eventType. A namespace ending in "." holds
  * every name it starts, any other exactly its name, so "workflow.cancel" leaves
- * "workflow.cancelled" open. A legacy spelling is refused wherever its canonical
- * spelling is.
+ * "workflow.cancelled" open.
  */
 export function mayPublish(publisher: Publisher, eventType: string): Verdict {
   if (isMalformedSubject(eventType)) {
     return { ok: false, code: "malformed", namespace: null };
   }
-  for (const name of spellings(eventType)) {
-    const refusing = NAMESPACES.find((ns) => namespaceHolds(ns.prefix, name) && !ns.publishers.includes(publisher));
-    if (refusing !== undefined) {
-      return refusalOf(refusing);
-    }
-  }
-  return ALLOWED;
+  const refusing = NAMESPACES.find((ns) => namespaceHolds(ns.prefix, eventType) && !ns.publishers.includes(publisher));
+  return refusing === undefined ? ALLOWED : refusalOf(refusing);
 }
 
 /**
@@ -533,15 +477,10 @@ function mayDeclareIn(ns: Namespace, moduleId: string, trigger: string, provenan
  * reserved name.
  */
 export function mayDeclare(moduleId: string, trigger: string, provenance: Provenance): Verdict {
-  for (const name of spellings(trigger)) {
-    const refusing = NAMESPACES.find(
-      (ns) => name.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, name, provenance)
-    );
-    if (refusing !== undefined) {
-      return refusalOf(refusing);
-    }
-  }
-  return ALLOWED;
+  const refusing = NAMESPACES.find(
+    (ns) => trigger.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, trigger, provenance)
+  );
+  return refusing === undefined ? ALLOWED : refusalOf(refusing);
 }
 
 /** The identity annotation on an emits field that names the viewer an event is about. */
@@ -613,21 +552,4 @@ export function emitsActor(emits: string): RulesResult<{ marked: boolean; actor:
     return ok({ marked: true, actor: null });
   }
   return ok({ marked: true, actor: { id: field.path, login: field.displayName, anonymousWhen: field.anonymousWhen } });
-}
-
-/** A legacy outbox pattern: `db.<entity>.<operation>.*`, or the tree `db.<entity>.>`. */
-const OUTBOX_PATTERN = /^db\..+\.[*>]$/;
-
-/**
- * Every spelling a served subject may arrive under: the bus's own, the
- * canonical one and the legacy one. A subject without a rename has one. Callers
- * move to the canonical name on their own schedule, so a server answers both
- * until the old one is retired.
- */
-export function subjectSpellings(subject: string): string[] {
-  if (OUTBOX_PATTERN.test(subject)) {
-    return [...new Set([...canonicalPattern(subject), subject])];
-  }
-  const canonical = canonicalName(subject);
-  return [...new Set([busName(subject), canonical, legacyName(canonical)])];
 }

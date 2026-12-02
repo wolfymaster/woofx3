@@ -54,7 +54,6 @@ type rulesData struct {
 	Enums      []rulesEnum
 	Kinds      []ruleKind
 	Namespaces []ruleNamespace
-	Simulated  []string
 	Retention  []retentionClass
 	FreshMs    int64
 	Freshness  rulesPolicy
@@ -134,7 +133,7 @@ func policyDocs() map[string]string {
 func (r eventRules) data(pkg string, d dialect, pick func(*rulesPolicy) *lowered) rulesData {
 	data := rulesData{
 		Source: eventRulesSource, Package: pkg, Version: r.RulesVersion, Enums: r.enums(),
-		Kinds: r.Kinds, Namespaces: r.Namespaces, Simulated: r.SimulatedSources,
+		Kinds: r.Kinds, Namespaces: r.Namespaces,
 		Retention: r.retention, FreshMs: r.freshnessMaxMs,
 	}
 	*pick(&data.Freshness) = lowerPredicate(r.freshnessPolicy, d)

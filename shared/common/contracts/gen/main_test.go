@@ -133,7 +133,7 @@ func TestDispatchRefusesBadArguments(t *testing.T) {
 // validContract is the smallest contract the generator accepts; each case
 // below breaks one rule of it.
 const validContract = `{
-  "subjects": {"send": "platform.gateway.send", "capabilities": "platform.gateway.capabilities", "fieldOptions": "platform.gateway.field_options", "apiExecute": "platform.gateway.api.execute", "tokenGet": "platform.gateway.token.get"},
+  "subjects": {"send": "platform.gateway.send", "capabilities": "platform.capabilities.get", "fieldOptions": "platform.field_options.get", "apiExecute": "platform.gateway.api.execute", "tokenGet": "platform.gateway.token.get"},
   "replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result", "apiExecute": "platform.gateway.api.execute.result"},
   "platforms": [{"id": "twitch", "displayName": "Twitch"}],
   "requesters": ["workflow"],
@@ -212,8 +212,8 @@ func TestParseRefusesBadContracts(t *testing.T) {
 		{"duplicate requester", `["workflow"]`, `["workflow", "workflow"]`, "duplicate value"},
 		{"duplicate action", `"actions": [`, `"actions": [{"id": "chat.send", "fields": [{"name": "message", "type": "string", "required": true, "maxLength": 1}]}, `, "duplicate action"},
 		{"duplicate field", `"maxLength": 500}]`, `"maxLength": 500}, {"name": "message", "type": "string", "required": false, "maxLength": 5}]`, "duplicate field"},
-		{"shared subject", `"platform.gateway.capabilities"`, `"platform.gateway.send"`, "is also"},
-		{"bad subject", `"platform.gateway.field_options"`, `"Field Options"`, "not a dotted lowercase name"},
+		{"shared subject", `"platform.capabilities.get"`, `"platform.gateway.send"`, "is also"},
+		{"bad subject", `"platform.field_options.get"`, `"Field Options"`, "not a dotted lowercase name"},
 		{"missing reply types", `"replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result", "apiExecute": "platform.gateway.api.execute.result"},`, ``, "replyTypes.send"},
 		{"bad reply type", `"platform.gateway.send.result"`, `"send result"`, "replyTypes.send"},
 		{"shared reply type", `"platform.gateway.field_options.result"`, `"platform.gateway.capabilities.result"`, "is also replyTypes.capabilities"},
@@ -287,7 +287,7 @@ func TestRunWritesCompanionOutputs(t *testing.T) {
 // validCompanionContract is a small companion contract the generator
 // accepts; each case below breaks one rule of it.
 const validCompanionContract = `{
-  "subjects": [{"name": "moduleRequest", "subject": "engine.companion.module.request", "request": "req", "reply": "rep"}],
+  "subjects": [{"name": "moduleRequest", "subject": "engine.companion_module.request", "request": "req", "reply": "rep"}],
   "limits": [{"name": "maxPair", "value": 9}],
   "formats": [{"name": "id", "pattern": "^[a-z0-9_-]{1,40}$"}],
   "enums": [{"name": "code", "values": ["busy"]}],
@@ -352,8 +352,8 @@ func TestParseCompanionRefusesBadContracts(t *testing.T) {
 	}{
 		{"unknown top-level key", `"formats"`, `"patterns": [], "formats"`, "unknown field"},
 		{"unknown field key", `"format": "id"}`, `"format": "id", "pattern": "x"}`, "unknown field"},
-		{"no subjects", `"subjects": [{"name": "moduleRequest", "subject": "engine.companion.module.request", "request": "req", "reply": "rep"}]`, `"subjects": []`, "subjects: is required"},
-		{"bad subject", `"engine.companion.module.request"`, `"Module Request"`, "not a dotted lowercase name"},
+		{"no subjects", `"subjects": [{"name": "moduleRequest", "subject": "engine.companion_module.request", "request": "req", "reply": "rep"}]`, `"subjects": []`, "subjects: is required"},
+		{"bad subject", `"engine.companion_module.request"`, `"Module Request"`, "not a dotted lowercase name"},
 		{"undeclared request", `"request": "req"`, `"request": "nope"`, "not a declared message"},
 		{"message carried twice", `"reply": "rep"`, `"reply": "req"`, "is also"},
 		{"message carried by no subject", `"messages": [`, `"messages": [{"name": "spare", "discriminant": "kind", "variants": [{"tag": "a", "name": "spareA", "fields": [{"name": "x", "type": "integer", "required": true, "min": 0, "max": 1}]}, {"tag": "b", "name": "spareB", "fields": [{"name": "y", "type": "integer", "required": true, "min": 0, "max": 1}]}]},`, "carried by no subject"},
@@ -563,7 +563,6 @@ const validEventRules = `{
     "origin": ["platform", "engine"],
     "lifecycle": ["stream.start"]
   },
-  "simulatedSources": ["api"],
   "namespaces": [
     {"prefix": "bits.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
     {"prefix": "stream.started", "kind": "lifecycle", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
@@ -628,7 +627,7 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		to      string
 		wantErr string
 	}{
-		{"unknown top-level field", `"simulatedSources"`, `"simulatedSourcez": [], "simulatedSources"`, "unknown field"},
+		{"unknown top-level field", `"namespaces"`, `"namespacez": [], "namespaces"`, "unknown field"},
 		{"unknown kind field", `"unit": "none", "lifecycle"`, `"unit": "none", "colour": "red", "lifecycle"`, "unknown field"},
 		{"origin stated on a kind", `"unit": "none"}`, `"unit": "none", "origin": "engine"}`, "unknown field"},
 		{"unknown axis value", `"domain": "stream"`, `"domain": "weather"`, `"weather" is not a value of axis domain`},
@@ -698,7 +697,7 @@ func TestConformsToGrammar(t *testing.T) {
 		{"engine.obs_options.get", true, true},
 		{"engine.widget_queue.skip", false, false},
 		{"badge.awarded", true, false},
-		{"channel.cheer", false, false},
+		{"bits.cheered", false, false},
 		{"badge", false, false},
 		{"a.b.c.d.awarded", false, false},
 		{"badge.wasAwarded", false, false},

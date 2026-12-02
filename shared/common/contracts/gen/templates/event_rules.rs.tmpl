@@ -196,10 +196,6 @@ const NAMESPACES: &[Namespace] = &[
 {{- end}}
 ];
 
-/// Envelope sources of events the engine fired to test something, which are
-/// not facts about the channel.
-const SIMULATED_SOURCES: &[&str] = &[{{range $i, $s := .Simulated}}{{if $i}}, {{end}}{{quote $s}}{{end}}];
-
 /// How long the event log keeps an event of a class, in milliseconds; `None`
 /// keeps it forever.
 fn retention_max_age_ms(class: RetentionClass) -> Option<i64> {

@@ -8,19 +8,11 @@
     "origin": ["platform", "module", "engine"],
     "lifecycle": ["stream.start", "stream.end"]
   },
-  "simulatedSources": ["api"],
   "namespaces": [
     { "prefix": "webhook.", "kind": "command", "origin": "engine", "publishers": ["engine"], "declaredBy": "noModule" },
     { "prefix": "db.", "kind": "command", "origin": "engine", "publishers": ["engine"], "declaredBy": "systemModule" },
     {
       "prefix": "engine.",
-      "kind": "command",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
-      "prefix": "twitchapi",
       "kind": "command",
       "origin": "engine",
       "publishers": ["engine"],
@@ -55,35 +47,7 @@
       "declaredBy": "systemModule"
     },
     {
-      "prefix": "workflow.execute",
-      "kind": "command",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
-      "prefix": "workflow.replay",
-      "kind": "command",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
-      "prefix": "workflow.cancel",
-      "kind": "command",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
       "prefix": "workflow.command.execute",
-      "kind": "command",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
-      "prefix": "action.execute",
       "kind": "command",
       "origin": "engine",
       "publishers": ["engine"],
@@ -104,13 +68,6 @@
       "declaredBy": "systemModule"
     },
     {
-      "prefix": "HEARTBEAT",
-      "kind": "lifecycle",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    {
       "prefix": "MESSAGEBUS_INIT",
       "kind": "lifecycle",
       "origin": "engine",
@@ -121,21 +78,6 @@
       "prefix": "barkloader.",
       "kind": "lifecycle",
       "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "systemModule"
-    },
-    { "prefix": "channel.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule" },
-    {
-      "prefix": "channelpoints.",
-      "kind": "fact",
-      "origin": "platform",
-      "publishers": ["engine"],
-      "declaredBy": "anyModule"
-    },
-    {
-      "prefix": "chat.command.",
-      "kind": "fact",
-      "origin": "platform",
       "publishers": ["engine"],
       "declaredBy": "systemModule"
     },
@@ -188,32 +130,11 @@
       "declaredBy": "systemModule"
     },
     {
-      "prefix": "stream.offline",
-      "kind": "lifecycle",
-      "origin": "platform",
-      "publishers": ["engine"],
-      "declaredBy": "anyModule"
-    },
-    {
-      "prefix": "stream.online",
-      "kind": "lifecycle",
-      "origin": "platform",
-      "publishers": ["engine"],
-      "declaredBy": "anyModule"
-    },
-    {
       "prefix": "stream.status.",
       "kind": "state",
       "origin": "engine",
       "publishers": ["engine"],
       "declaredBy": "systemModule"
-    },
-    {
-      "prefix": "user.message",
-      "kind": "fact",
-      "origin": "platform",
-      "publishers": ["engine"],
-      "declaredBy": "anyModule"
     },
     {
       "prefix": "userpage.",

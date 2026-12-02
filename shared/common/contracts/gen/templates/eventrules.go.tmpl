@@ -2,12 +2,7 @@
 
 package {{.Package}}
 
-import (
-	"slices"
-	"strings"
-	"time"
-	"unicode"
-)
+import "time"
 
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
@@ -150,12 +145,6 @@ func namespaces() []Namespace {
 		},
 {{- end}}
 	}
-}
-
-// simulatedSources are the envelope sources of events the engine fired to
-// test something, which are not facts about the channel.
-func simulatedSources() []string {
-	return []string{ {{- range $i, $s := .Simulated}}{{if $i}}, {{end}}{{quote $s}}{{end -}} }
 }
 
 // retentionMaxAge is how long the event log keeps an event of a class; ok is
