@@ -5,7 +5,7 @@
  */
 
 export interface paths {
-    "/barkloader.module.field_options": {
+    "/barkloader.field_options.get": {
         parameters: {
             query?: never;
             header?: never;
@@ -22,7 +22,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/com.woofx3.heartbeat": {
+    "/service.heartbeat.reported": {
         parameters: {
             query?: never;
             header?: never;
@@ -73,7 +73,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/engine.scene.command": {
+    "/engine.scene.apply": {
         parameters: {
             query?: never;
             header?: never;
@@ -124,7 +124,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/user.message": {
+    "/chat.message.posted": {
         parameters: {
             query?: never;
             header?: never;
@@ -133,7 +133,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on user.message. */
+        /** Published by connectors on chat.message.posted. */
         post: operations["userMessage"];
         delete?: never;
         options?: never;
@@ -141,7 +141,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/chat.command.{slug}": {
+    "/command.{slug}.invoked": {
         parameters: {
             query?: never;
             header?: never;
@@ -158,7 +158,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.cheer": {
+    "/bits.cheered": {
         parameters: {
             query?: never;
             header?: never;
@@ -167,7 +167,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.cheer. */
+        /** Published by connectors on bits.cheered. */
         post: operations["channelCheer"];
         delete?: never;
         options?: never;
@@ -175,7 +175,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.follow": {
+    "/follow.received": {
         parameters: {
             query?: never;
             header?: never;
@@ -184,7 +184,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.follow. */
+        /** Published by connectors on follow.received. */
         post: operations["channelFollow"];
         delete?: never;
         options?: never;
@@ -192,7 +192,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.hypetrain": {
+    "/hype_train.started": {
         parameters: {
             query?: never;
             header?: never;
@@ -201,7 +201,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.hypetrain. */
+        /** Published by connectors on hype_train.started. */
         post: operations["channelHypeTrain"];
         delete?: never;
         options?: never;
@@ -209,7 +209,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.raid": {
+    "/raid.received": {
         parameters: {
             query?: never;
             header?: never;
@@ -218,7 +218,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.raid. */
+        /** Published by connectors on raid.received. */
         post: operations["channelRaid"];
         delete?: never;
         options?: never;
@@ -226,7 +226,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channelpoints.redeem": {
+    "/reward.redeemed": {
         parameters: {
             query?: never;
             header?: never;
@@ -235,7 +235,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channelpoints.redeem. */
+        /** Published by connectors on reward.redeemed. */
         post: operations["channelPointsRedeem"];
         delete?: never;
         options?: never;
@@ -243,7 +243,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/stream.online": {
+    "/stream.started": {
         parameters: {
             query?: never;
             header?: never;
@@ -252,7 +252,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on stream.online. */
+        /** Published by connectors on stream.started. */
         post: operations["streamOnline"];
         delete?: never;
         options?: never;
@@ -260,7 +260,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/stream.offline": {
+    "/stream.ended": {
         parameters: {
             query?: never;
             header?: never;
@@ -269,7 +269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on stream.offline. */
+        /** Published by connectors on stream.ended. */
         post: operations["streamOffline"];
         delete?: never;
         options?: never;
@@ -277,7 +277,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.subscribe": {
+    "/subscription.started": {
         parameters: {
             query?: never;
             header?: never;
@@ -286,7 +286,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.subscribe. */
+        /** Published by connectors on subscription.started. */
         post: operations["channelSubscribe"];
         delete?: never;
         options?: never;
@@ -294,7 +294,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.subscriptionGift": {
+    "/subscription.gifted": {
         parameters: {
             query?: never;
             header?: never;
@@ -303,7 +303,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.subscriptionGift. */
+        /** Published by connectors on subscription.gifted. */
         post: operations["channelSubscriptionGift"];
         delete?: never;
         options?: never;
@@ -311,7 +311,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.resub": {
+    "/subscription.renewed": {
         parameters: {
             query?: never;
             header?: never;
@@ -320,7 +320,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.resub. */
+        /** Published by connectors on subscription.renewed. */
         post: operations["channelResub"];
         delete?: never;
         options?: never;
@@ -328,7 +328,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.giftPaidUpgrade": {
+    "/subscription.gift_upgraded": {
         parameters: {
             query?: never;
             header?: never;
@@ -337,7 +337,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.giftPaidUpgrade. */
+        /** Published by connectors on subscription.gift_upgraded. */
         post: operations["channelGiftPaidUpgrade"];
         delete?: never;
         options?: never;
@@ -345,7 +345,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.primePaidUpgrade": {
+    "/subscription.prime_upgraded": {
         parameters: {
             query?: never;
             header?: never;
@@ -354,7 +354,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.primePaidUpgrade. */
+        /** Published by connectors on subscription.prime_upgraded. */
         post: operations["channelPrimePaidUpgrade"];
         delete?: never;
         options?: never;
@@ -362,7 +362,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.unraid": {
+    "/raid.cancelled": {
         parameters: {
             query?: never;
             header?: never;
@@ -371,7 +371,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.unraid. */
+        /** Published by connectors on raid.cancelled. */
         post: operations["channelUnraid"];
         delete?: never;
         options?: never;
@@ -379,7 +379,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.payItForward": {
+    "/subscription.gift_forwarded": {
         parameters: {
             query?: never;
             header?: never;
@@ -388,7 +388,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.payItForward. */
+        /** Published by connectors on subscription.gift_forwarded. */
         post: operations["channelPayItForward"];
         delete?: never;
         options?: never;
@@ -396,7 +396,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.announcement": {
+    "/chat.announcement.posted": {
         parameters: {
             query?: never;
             header?: never;
@@ -405,7 +405,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.announcement. */
+        /** Published by connectors on chat.announcement.posted. */
         post: operations["channelAnnouncement"];
         delete?: never;
         options?: never;
@@ -413,7 +413,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.charityDonation": {
+    "/charity.donation.received": {
         parameters: {
             query?: never;
             header?: never;
@@ -422,7 +422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.charityDonation. */
+        /** Published by connectors on charity.donation.received. */
         post: operations["channelCharityDonation"];
         delete?: never;
         options?: never;
@@ -430,7 +430,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.bitsBadgeTier": {
+    "/bits.badge_tier.reached": {
         parameters: {
             query?: never;
             header?: never;
@@ -439,7 +439,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.bitsBadgeTier. */
+        /** Published by connectors on bits.badge_tier.reached. */
         post: operations["channelBitsBadgeTier"];
         delete?: never;
         options?: never;
@@ -447,7 +447,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.watchStreak": {
+    "/watch_streak.shared": {
         parameters: {
             query?: never;
             header?: never;
@@ -456,7 +456,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.watchStreak. */
+        /** Published by connectors on watch_streak.shared. */
         post: operations["channelWatchStreak"];
         delete?: never;
         options?: never;
@@ -464,7 +464,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedSubscribe": {
+    "/shared.subscription.started": {
         parameters: {
             query?: never;
             header?: never;
@@ -473,7 +473,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedSubscribe. */
+        /** Published by connectors on shared.subscription.started. */
         post: operations["channelSharedSubscribe"];
         delete?: never;
         options?: never;
@@ -481,7 +481,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedSubscriptionGift": {
+    "/shared.subscription.gifted": {
         parameters: {
             query?: never;
             header?: never;
@@ -490,7 +490,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedSubscriptionGift. */
+        /** Published by connectors on shared.subscription.gifted. */
         post: operations["channelSharedSubscriptionGift"];
         delete?: never;
         options?: never;
@@ -498,7 +498,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedRaid": {
+    "/shared.raid.received": {
         parameters: {
             query?: never;
             header?: never;
@@ -507,7 +507,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedRaid. */
+        /** Published by connectors on shared.raid.received. */
         post: operations["channelSharedRaid"];
         delete?: never;
         options?: never;
@@ -515,7 +515,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedResub": {
+    "/shared.subscription.renewed": {
         parameters: {
             query?: never;
             header?: never;
@@ -524,7 +524,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedResub. */
+        /** Published by connectors on shared.subscription.renewed. */
         post: operations["channelSharedResub"];
         delete?: never;
         options?: never;
@@ -532,7 +532,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedGiftPaidUpgrade": {
+    "/shared.subscription.gift_upgraded": {
         parameters: {
             query?: never;
             header?: never;
@@ -541,7 +541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedGiftPaidUpgrade. */
+        /** Published by connectors on shared.subscription.gift_upgraded. */
         post: operations["channelSharedGiftPaidUpgrade"];
         delete?: never;
         options?: never;
@@ -549,7 +549,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedPrimePaidUpgrade": {
+    "/shared.subscription.prime_upgraded": {
         parameters: {
             query?: never;
             header?: never;
@@ -558,7 +558,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedPrimePaidUpgrade. */
+        /** Published by connectors on shared.subscription.prime_upgraded. */
         post: operations["channelSharedPrimePaidUpgrade"];
         delete?: never;
         options?: never;
@@ -566,7 +566,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedPayItForward": {
+    "/shared.subscription.gift_forwarded": {
         parameters: {
             query?: never;
             header?: never;
@@ -575,7 +575,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedPayItForward. */
+        /** Published by connectors on shared.subscription.gift_forwarded. */
         post: operations["channelSharedPayItForward"];
         delete?: never;
         options?: never;
@@ -583,7 +583,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.sharedAnnouncement": {
+    "/shared.chat.announcement.posted": {
         parameters: {
             query?: never;
             header?: never;
@@ -592,7 +592,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.sharedAnnouncement. */
+        /** Published by connectors on shared.chat.announcement.posted. */
         post: operations["channelSharedAnnouncement"];
         delete?: never;
         options?: never;
@@ -600,7 +600,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.ad_break.upcoming": {
+    "/ad_break.scheduled": {
         parameters: {
             query?: never;
             header?: never;
@@ -609,7 +609,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.ad_break.upcoming. */
+        /** Published by connectors on ad_break.scheduled. */
         post: operations["channelAdBreakUpcoming"];
         delete?: never;
         options?: never;
@@ -617,7 +617,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.ad_break.begin": {
+    "/ad_break.started": {
         parameters: {
             query?: never;
             header?: never;
@@ -626,7 +626,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.ad_break.begin. */
+        /** Published by connectors on ad_break.started. */
         post: operations["channelAdBreakBegin"];
         delete?: never;
         options?: never;
@@ -634,7 +634,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/channel.ad_break.end": {
+    "/ad_break.ended": {
         parameters: {
             query?: never;
             header?: never;
@@ -643,7 +643,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published by connectors on channel.ad_break.end. */
+        /** Published by connectors on ad_break.ended. */
         post: operations["channelAdBreakEnd"];
         delete?: never;
         options?: never;
@@ -668,7 +668,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/stream.status.requested": {
+    "/connectors.stream_status.refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -685,7 +685,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/workflow.execute": {
+    "/workflow.run.start": {
         parameters: {
             query?: never;
             header?: never;
@@ -702,7 +702,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/workflow.replay": {
+    "/workflow.run.replay": {
         parameters: {
             query?: never;
             header?: never;
@@ -736,7 +736,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/workflow.cancel": {
+    "/workflow.run.cancel": {
         parameters: {
             query?: never;
             header?: never;
@@ -821,7 +821,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/workflow.health.snapshot": {
+    "/workflow.health.reported": {
         parameters: {
             query?: never;
             header?: never;
@@ -1155,7 +1155,7 @@ export interface components {
             attempt: number;
             outputs?: string;
         };
-        /** @description The engine's answer to a workflow.execute request. Open, so the engine can add a field before the api knows it. */
+        /** @description The engine's answer to a workflow.run.start request. Open, so the engine can add a field before the api knows it. */
         WorkflowExecuteReply: {
             /** @enum {string} */
             outcome: WorkflowExecuteReplyOutcome;
@@ -1246,7 +1246,7 @@ export interface components {
             live: boolean;
             startedAt?: components["schemas"]["EventTime"];
         };
-        /** @description The `channel.ad_break.end` CloudEvent as the connectors publish it. */
+        /** @description The `ad_break.ended` CloudEvent as the connectors publish it. */
         ChannelAdBreakEndEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1279,7 +1279,7 @@ export interface components {
          * @enum {string}
          */
         PlatformId: PlatformId;
-        /** @description The `channel.ad_break.begin` CloudEvent as the connectors publish it. */
+        /** @description The `ad_break.started` CloudEvent as the connectors publish it. */
         ChannelAdBreakBeginEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1307,7 +1307,7 @@ export interface components {
             startedAt: string;
             endsAt: string;
         };
-        /** @description The `channel.ad_break.upcoming` CloudEvent as the connectors publish it. */
+        /** @description The `ad_break.scheduled` CloudEvent as the connectors publish it. */
         ChannelAdBreakUpcomingEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1334,7 +1334,7 @@ export interface components {
             secondsUntil: number;
             durationSeconds: number;
         };
-        /** @description The `channel.sharedAnnouncement` CloudEvent as the connectors publish it. */
+        /** @description The `shared.chat.announcement.posted` CloudEvent as the connectors publish it. */
         ChannelSharedAnnouncementEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1368,7 +1368,7 @@ export interface components {
             broadcasterName: string;
             color: string;
         };
-        /** @description The `channel.sharedPayItForward` CloudEvent as the connectors publish it. */
+        /** @description The `shared.subscription.gift_forwarded` CloudEvent as the connectors publish it. */
         ChannelSharedPayItForwardEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1404,7 +1404,7 @@ export interface components {
             gifterId: string | null;
             gifterName: string | null;
         };
-        /** @description The `channel.sharedPrimePaidUpgrade` CloudEvent as the connectors publish it. */
+        /** @description The `shared.subscription.prime_upgraded` CloudEvent as the connectors publish it. */
         ChannelSharedPrimePaidUpgradeEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1438,7 +1438,7 @@ export interface components {
             broadcasterName: string;
             tier: string;
         };
-        /** @description The `channel.sharedGiftPaidUpgrade` CloudEvent as the connectors publish it. */
+        /** @description The `shared.subscription.gift_upgraded` CloudEvent as the connectors publish it. */
         ChannelSharedGiftPaidUpgradeEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1474,7 +1474,7 @@ export interface components {
             gifterId: string | null;
             gifterName: string | null;
         };
-        /** @description The `channel.sharedResub` CloudEvent as the connectors publish it. */
+        /** @description The `shared.subscription.renewed` CloudEvent as the connectors publish it. */
         ChannelSharedResubEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1516,7 +1516,7 @@ export interface components {
             gifterId: string | null;
             gifterName: string | null;
         };
-        /** @description The `channel.sharedRaid` CloudEvent as the connectors publish it. */
+        /** @description The `shared.raid.received` CloudEvent as the connectors publish it. */
         ChannelSharedRaidEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1552,7 +1552,7 @@ export interface components {
             broadcasterId: string;
             broadcasterName: string;
         };
-        /** @description The `channel.sharedSubscriptionGift` CloudEvent as the connectors publish it. */
+        /** @description The `shared.subscription.gifted` CloudEvent as the connectors publish it. */
         ChannelSharedSubscriptionGiftEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1590,7 +1590,7 @@ export interface components {
             broadcasterId: string;
             broadcasterName: string;
         };
-        /** @description The `channel.sharedSubscribe` CloudEvent as the connectors publish it. */
+        /** @description The `shared.subscription.started` CloudEvent as the connectors publish it. */
         ChannelSharedSubscribeEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1628,7 +1628,7 @@ export interface components {
             broadcasterId: string;
             broadcasterName: string;
         };
-        /** @description The `channel.watchStreak` CloudEvent as the connectors publish it. */
+        /** @description The `watch_streak.shared` CloudEvent as the connectors publish it. */
         ChannelWatchStreakEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1663,7 +1663,7 @@ export interface components {
             streakCount: number;
             channelPointsAwarded: number;
         };
-        /** @description The `channel.bitsBadgeTier` CloudEvent as the connectors publish it. */
+        /** @description The `bits.badge_tier.reached` CloudEvent as the connectors publish it. */
         ChannelBitsBadgeTierEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1697,7 +1697,7 @@ export interface components {
             broadcasterName: string;
             newTier: number;
         };
-        /** @description The `channel.charityDonation` CloudEvent as the connectors publish it. */
+        /** @description The `charity.donation.received` CloudEvent as the connectors publish it. */
         ChannelCharityDonationEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1733,7 +1733,7 @@ export interface components {
             amount: number;
             currency: string;
         };
-        /** @description The `channel.announcement` CloudEvent as the connectors publish it. */
+        /** @description The `chat.announcement.posted` CloudEvent as the connectors publish it. */
         ChannelAnnouncementEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1754,7 +1754,7 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAnnouncement"];
         };
-        /** @description The `channel.payItForward` CloudEvent as the connectors publish it. */
+        /** @description The `subscription.gift_forwarded` CloudEvent as the connectors publish it. */
         ChannelPayItForwardEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1775,7 +1775,7 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPayItForward"];
         };
-        /** @description The `channel.unraid` CloudEvent as the connectors publish it. */
+        /** @description The `raid.cancelled` CloudEvent as the connectors publish it. */
         ChannelUnraidEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1808,7 +1808,7 @@ export interface components {
             broadcasterId: string;
             broadcasterName: string;
         };
-        /** @description The `channel.primePaidUpgrade` CloudEvent as the connectors publish it. */
+        /** @description The `subscription.prime_upgraded` CloudEvent as the connectors publish it. */
         ChannelPrimePaidUpgradeEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1829,7 +1829,7 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPrimePaidUpgrade"];
         };
-        /** @description The `channel.giftPaidUpgrade` CloudEvent as the connectors publish it. */
+        /** @description The `subscription.gift_upgraded` CloudEvent as the connectors publish it. */
         ChannelGiftPaidUpgradeEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1850,7 +1850,7 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelGiftPaidUpgrade"];
         };
-        /** @description The `channel.resub` CloudEvent as the connectors publish it. */
+        /** @description The `subscription.renewed` CloudEvent as the connectors publish it. */
         ChannelResubEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1871,7 +1871,7 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelResub"];
         };
-        /** @description The `channel.subscriptionGift` CloudEvent as the connectors publish it. */
+        /** @description The `subscription.gifted` CloudEvent as the connectors publish it. */
         ChannelSubscriptionGiftEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1900,7 +1900,7 @@ export interface components {
             isAnonymous: boolean;
             tier: string;
         };
-        /** @description The `channel.subscribe` CloudEvent as the connectors publish it. */
+        /** @description The `subscription.started` CloudEvent as the connectors publish it. */
         ChannelSubscribeEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1929,7 +1929,7 @@ export interface components {
             userId: string | null;
             userName: string | null;
         };
-        /** @description The `stream.offline` CloudEvent as the connectors publish it. */
+        /** @description The `stream.ended` CloudEvent as the connectors publish it. */
         StreamOfflineEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1955,7 +1955,7 @@ export interface components {
             broadcasterUserId: string;
             broadcasterUserName: string;
         };
-        /** @description The `stream.online` CloudEvent as the connectors publish it. */
+        /** @description The `stream.started` CloudEvent as the connectors publish it. */
         StreamOnlineEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -1982,7 +1982,7 @@ export interface components {
             broadcasterUserName: string;
             startedAt: string;
         };
-        /** @description The `channelpoints.redeem` CloudEvent as the connectors publish it. */
+        /** @description The `reward.redeemed` CloudEvent as the connectors publish it. */
         ChannelPointsRedeemEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -2013,7 +2013,7 @@ export interface components {
             userName: string;
             message?: string;
         };
-        /** @description The `channel.raid` CloudEvent as the connectors publish it. */
+        /** @description The `raid.received` CloudEvent as the connectors publish it. */
         ChannelRaidEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -2040,7 +2040,7 @@ export interface components {
             fromBroadcasterUserName: string;
             viewers: number;
         };
-        /** @description The `channel.hypetrain` CloudEvent as the connectors publish it. */
+        /** @description The `hype_train.started` CloudEvent as the connectors publish it. */
         ChannelHypeTrainEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -2083,7 +2083,7 @@ export interface components {
             /** @description Points. Bits count one each, a subscription counts by tier. */
             total: number;
         };
-        /** @description The `channel.follow` CloudEvent as the connectors publish it. */
+        /** @description The `follow.received` CloudEvent as the connectors publish it. */
         ChannelFollowEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -2109,7 +2109,7 @@ export interface components {
             userId: string;
             userName: string;
         };
-        /** @description The `channel.cheer` CloudEvent as the connectors publish it. */
+        /** @description The `bits.cheered` CloudEvent as the connectors publish it. */
         ChannelCheerEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -2189,7 +2189,7 @@ export interface components {
             platform: "twitch" | null;
             channelId?: string;
         };
-        /** @description The `user.message` CloudEvent as the connectors publish it. */
+        /** @description The `chat.message.posted` CloudEvent as the connectors publish it. */
         UserMessageEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];
@@ -3729,7 +3729,7 @@ export enum EventOrigin {
     schedule = "schedule"
 }
 export enum WorkflowHealthSnapshotEventType {
-    workflow_health_snapshot = "workflow.health.snapshot"
+    workflow_health_reported = "workflow.health.reported"
 }
 export enum WorkflowHealthSnapshotEventSource {
     workflow = "workflow"
@@ -3771,7 +3771,7 @@ export enum EventSpecVersion {
     Value1_0_0 = "1.0.0"
 }
 export enum WorkflowReplayRequestType {
-    workflow_replay = "workflow.replay"
+    workflow_run_replay = "workflow.run.replay"
 }
 export enum WorkflowExecuteReplyOutcome {
     started = "started",
@@ -3779,97 +3779,97 @@ export enum WorkflowExecuteReplyOutcome {
     refused = "refused"
 }
 export enum WorkflowExecuteRequestType {
-    workflow_execute = "workflow.execute"
+    workflow_run_start = "workflow.run.start"
 }
 export enum StreamStatusRequestedEventType {
-    stream_status_requested = "stream.status.requested"
+    connectors_stream_status_refresh = "connectors.stream_status.refresh"
 }
 export enum StreamStatusObservedEventType {
     stream_status_observed = "stream.status.observed"
 }
 export enum ChannelAdBreakEndEventType {
-    channel_ad_break_end = "channel.ad_break.end"
+    ad_break_ended = "ad_break.ended"
 }
 export enum PlatformId {
     twitch = "twitch"
 }
 export enum ChannelAdBreakBeginEventType {
-    channel_ad_break_begin = "channel.ad_break.begin"
+    ad_break_started = "ad_break.started"
 }
 export enum ChannelAdBreakUpcomingEventType {
-    channel_ad_break_upcoming = "channel.ad_break.upcoming"
+    ad_break_scheduled = "ad_break.scheduled"
 }
 export enum ChannelSharedAnnouncementEventType {
-    channel_sharedAnnouncement = "channel.sharedAnnouncement"
+    shared_chat_announcement_posted = "shared.chat.announcement.posted"
 }
 export enum ChannelSharedPayItForwardEventType {
-    channel_sharedPayItForward = "channel.sharedPayItForward"
+    shared_subscription_gift_forwarded = "shared.subscription.gift_forwarded"
 }
 export enum ChannelSharedPrimePaidUpgradeEventType {
-    channel_sharedPrimePaidUpgrade = "channel.sharedPrimePaidUpgrade"
+    shared_subscription_prime_upgraded = "shared.subscription.prime_upgraded"
 }
 export enum ChannelSharedGiftPaidUpgradeEventType {
-    channel_sharedGiftPaidUpgrade = "channel.sharedGiftPaidUpgrade"
+    shared_subscription_gift_upgraded = "shared.subscription.gift_upgraded"
 }
 export enum ChannelSharedResubEventType {
-    channel_sharedResub = "channel.sharedResub"
+    shared_subscription_renewed = "shared.subscription.renewed"
 }
 export enum ChannelSharedRaidEventType {
-    channel_sharedRaid = "channel.sharedRaid"
+    shared_raid_received = "shared.raid.received"
 }
 export enum ChannelSharedSubscriptionGiftEventType {
-    channel_sharedSubscriptionGift = "channel.sharedSubscriptionGift"
+    shared_subscription_gifted = "shared.subscription.gifted"
 }
 export enum ChannelSharedSubscribeEventType {
-    channel_sharedSubscribe = "channel.sharedSubscribe"
+    shared_subscription_started = "shared.subscription.started"
 }
 export enum ChannelWatchStreakEventType {
-    channel_watchStreak = "channel.watchStreak"
+    watch_streak_shared = "watch_streak.shared"
 }
 export enum ChannelBitsBadgeTierEventType {
-    channel_bitsBadgeTier = "channel.bitsBadgeTier"
+    bits_badge_tier_reached = "bits.badge_tier.reached"
 }
 export enum ChannelCharityDonationEventType {
-    channel_charityDonation = "channel.charityDonation"
+    charity_donation_received = "charity.donation.received"
 }
 export enum ChannelAnnouncementEventType {
-    channel_announcement = "channel.announcement"
+    chat_announcement_posted = "chat.announcement.posted"
 }
 export enum ChannelPayItForwardEventType {
-    channel_payItForward = "channel.payItForward"
+    subscription_gift_forwarded = "subscription.gift_forwarded"
 }
 export enum ChannelUnraidEventType {
-    channel_unraid = "channel.unraid"
+    raid_cancelled = "raid.cancelled"
 }
 export enum ChannelPrimePaidUpgradeEventType {
-    channel_primePaidUpgrade = "channel.primePaidUpgrade"
+    subscription_prime_upgraded = "subscription.prime_upgraded"
 }
 export enum ChannelGiftPaidUpgradeEventType {
-    channel_giftPaidUpgrade = "channel.giftPaidUpgrade"
+    subscription_gift_upgraded = "subscription.gift_upgraded"
 }
 export enum ChannelResubEventType {
-    channel_resub = "channel.resub"
+    subscription_renewed = "subscription.renewed"
 }
 export enum ChannelSubscriptionGiftEventType {
-    channel_subscriptionGift = "channel.subscriptionGift"
+    subscription_gifted = "subscription.gifted"
 }
 export enum ChannelSubscribeEventType {
-    channel_subscribe = "channel.subscribe"
+    subscription_started = "subscription.started"
 }
 export enum StreamOfflineEventType {
-    stream_offline = "stream.offline"
+    stream_ended = "stream.ended"
 }
 export enum StreamOnlineEventType {
-    stream_online = "stream.online"
+    stream_started = "stream.started"
 }
 export enum ChannelPointsRedeemEventType {
-    channelpoints_redeem = "channelpoints.redeem"
+    reward_redeemed = "reward.redeemed"
 }
 export enum ChannelRaidEventType {
-    channel_raid = "channel.raid"
+    raid_received = "raid.received"
 }
 export enum ChannelHypeTrainEventType {
-    channel_hypetrain = "channel.hypetrain"
+    hype_train_started = "hype_train.started"
 }
 export enum HypeTrainContributionType {
     bits = "bits",
@@ -3877,13 +3877,13 @@ export enum HypeTrainContributionType {
     other = "other"
 }
 export enum ChannelFollowEventType {
-    channel_follow = "channel.follow"
+    follow_received = "follow.received"
 }
 export enum ChannelCheerEventType {
-    channel_cheer = "channel.cheer"
+    bits_cheered = "bits.cheered"
 }
 export enum UserMessageEventType {
-    user_message = "user.message"
+    chat_message_posted = "chat.message.posted"
 }
 export enum SessionEndedEventType {
     session_ended = "session.ended"
@@ -3898,7 +3898,7 @@ export enum SceneCommandAppliedStatus {
     ok = "ok"
 }
 export enum SceneCommandRequestType {
-    engine_scene_command = "engine.scene.command"
+    engine_scene_apply = "engine.scene.apply"
 }
 export enum SceneCommandCommand {
     set_placement_visibility = "set_placement_visibility"
@@ -3928,11 +3928,11 @@ export enum ModuleStorageChangedEventSource {
     api = "api"
 }
 export enum HeartbeatEventType {
-    com_woofx3_heartbeat = "com.woofx3.heartbeat"
+    service_heartbeat_reported = "service.heartbeat.reported"
 }
 export enum HeartbeatEventSubject {
-    HEARTBEAT = "HEARTBEAT"
+    service_heartbeat_reported = "service.heartbeat.reported"
 }
 export enum ModuleFieldOptionsRequestType {
-    barkloader_module_field_options = "barkloader.module.field_options"
+    barkloader_field_options_get = "barkloader.field_options.get"
 }

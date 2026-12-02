@@ -1174,7 +1174,7 @@ func (s *HeartbeatEvent) Validate() error {
 
 func (s HeartbeatEventSubject) Validate() error {
 	switch s {
-	case "HEARTBEAT":
+	case "service.heartbeat.reported":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -1183,7 +1183,7 @@ func (s HeartbeatEventSubject) Validate() error {
 
 func (s HeartbeatEventType) Validate() error {
 	switch s {
-	case "com.woofx3.heartbeat":
+	case "service.heartbeat.reported":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -1722,7 +1722,7 @@ func (s *SceneCommandRequest) Validate() error {
 
 func (s SceneCommandRequestType) Validate() error {
 	switch s {
-	case "engine.scene.command":
+	case "engine.scene.apply":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -4023,7 +4023,7 @@ func (s *WorkflowExecuteRequest) Validate() error {
 
 func (s WorkflowExecuteRequestType) Validate() error {
 	switch s {
-	case "workflow.execute":
+	case "workflow.run.start":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -4602,7 +4602,7 @@ func (s WorkflowHealthSnapshotEventSource) Validate() error {
 
 func (s WorkflowHealthSnapshotEventType) Validate() error {
 	switch s {
-	case "workflow.health.snapshot":
+	case "workflow.health.reported":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -5005,7 +5005,7 @@ func (s *WorkflowReplayRequest) Validate() error {
 
 func (s WorkflowReplayRequestType) Validate() error {
 	switch s {
-	case "workflow.replay":
+	case "workflow.run.replay":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)

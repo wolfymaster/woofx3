@@ -3,8 +3,8 @@
 /** The subjects the platform gateway answers on, request/reply. */
 export const PLATFORM_GATEWAY_SUBJECTS = {
   send: "platform.gateway.send",
-  capabilities: "platform.gateway.capabilities",
-  fieldOptions: "platform.gateway.field_options",
+  capabilities: "platform.capabilities.get",
+  fieldOptions: "platform.field_options.get",
   apiExecute: "platform.gateway.api.execute",
   tokenGet: "platform.gateway.token.get",
 } as const;

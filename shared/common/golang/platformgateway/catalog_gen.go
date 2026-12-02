@@ -17,8 +17,8 @@ import (
 // The subjects the platform gateway answers on, request/reply.
 const (
 	SubjectSend         = "platform.gateway.send"
-	SubjectCapabilities = "platform.gateway.capabilities"
-	SubjectFieldOptions = "platform.gateway.field_options"
+	SubjectCapabilities = "platform.capabilities.get"
+	SubjectFieldOptions = "platform.field_options.get"
 	SubjectAPIExecute   = "platform.gateway.api.execute"
 	SubjectTokenGet     = "platform.gateway.token.get"
 )
