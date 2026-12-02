@@ -785,13 +785,6 @@ func namespaces() []Namespace {
 			DeclaredBy: DeclaredBySystemModule,
 		},
 		{
-			Prefix:     "widget.event",
-			Kind:       KindFact,
-			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine},
-			DeclaredBy: DeclaredByAnyModule,
-		},
-		{
 			Prefix:     "workflow.health.",
 			Kind:       KindState,
 			Origin:     OriginEngine,

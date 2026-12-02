@@ -812,14 +812,6 @@ export const NAMESPACES: readonly Namespace[] = [
     ownNamespace: null,
   },
   {
-    prefix: "widget.event",
-    kind: "fact",
-    origin: "engine",
-    publishers: ["engine"],
-    declaredBy: "anyModule",
-    ownNamespace: null,
-  },
-  {
     prefix: "workflow.health.",
     kind: "state",
     origin: "engine",
