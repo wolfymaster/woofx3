@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"github.com/wolfymaster/woofx3/db/database/repository"
 	"go.opentelemetry.io/otel"
@@ -120,14 +121,29 @@ func validExtensionName(name string) bool {
 	return true
 }
 
-// outboxSubject is the subject a change to an entity is published on.
-// Subscribers match `db.<entity>.<operation>.*`, so the subject carries a
-// fixed fourth token.
+// outboxSubject is the subject a change to an entity is published on, in the
+// spelling the bus carries (eventrules.CurrentBusNames). The legacy spelling
+// is `db.<entity>.<operation>.system`, which subscribers match as
+// `db.<entity>.<operation>.*`; the canonical one is `db.<entity_snake>.<operation>`.
 func outboxSubject(opts PublishOptions) string {
-	return fmt.Sprintf("db.%s.%s.%s", opts.EntityType, opts.Operation, subjectScope)
+	return busSubjectFor(opts, eventrules.CurrentBusNames)
 }
 
+// outboxType is the CloudEvent type: `<entity>.<operation>` in the legacy
+// spelling, the subject itself in the canonical one.
 func outboxType(opts PublishOptions) string {
+	return outboxTypeFor(opts, eventrules.CurrentBusNames)
+}
+
+func busSubjectFor(opts PublishOptions, era eventrules.BusNames) string {
+	legacy := fmt.Sprintf("db.%s.%s.%s", opts.EntityType, opts.Operation, subjectScope)
+	return eventrules.BusName(legacy, era)
+}
+
+func outboxTypeFor(opts PublishOptions, era eventrules.BusNames) string {
+	if era == eventrules.BusNamesCanonical {
+		return busSubjectFor(opts, era)
+	}
 	return fmt.Sprintf("%s.%s", opts.EntityType, opts.Operation)
 }
 
