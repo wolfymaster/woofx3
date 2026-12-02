@@ -197,6 +197,7 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 		return f, nil
 	}
 	f.Entry = &e
+	f.Exempt = e.MetricUnless != "" && valueAt(env.Data, e.MetricUnless) == true
 	f.Actor = ActorAt(e.Actor, env.Data)
 	if e.Amount != nil {
 		f.Amount = quantity(valueAt(env.Data, e.Amount.Path))

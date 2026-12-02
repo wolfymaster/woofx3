@@ -54,7 +54,10 @@ type KindEntry struct {
 	TallyPlatform string         `json:"tallyPlatform,omitempty"`
 	Actor         *ActorPaths    `json:"actor,omitempty"`
 	Amount        *AmountPath    `json:"amount,omitempty"`
-	Retention     RetentionClass `json:"retention"`
+	// MetricUnless is the payload path of a boolean that, when true, keeps
+	// the event out of the metrics.
+	MetricUnless string         `json:"metricUnless,omitempty"`
+	Retention    RetentionClass `json:"retention"`
 }
 
 // OwnNamespace lets a module declare events under <prefix><module id>.,
@@ -88,7 +91,9 @@ type Facts struct {
 	Type      string
 	Platform  string
 	Simulated bool
-	Actor     *Actor
+	// Exempt is true when the payload holds true at the entry's MetricUnless path.
+	Exempt bool
+	Actor  *Actor
 	Amount    *int64
 	Time      *time.Time
 }
@@ -114,6 +119,9 @@ func staticEntries() []KindEntry {
 {{- end}}
 {{- with .Amount}}
 			Amount: &AmountPath{Path: {{quote .Path}}},
+{{- end}}
+{{- if .MetricUnless}}
+			MetricUnless: {{quote .MetricUnless}},
 {{- end}}
 			Retention: {{goConst "RetentionClass" .Retention}},
 		},

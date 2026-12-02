@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 1,
+  "rulesVersion": 2,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -306,6 +306,7 @@
       "audience": "self",
       "unit": "subs",
       "actor": { "id": "userId", "login": "userName" },
+      "metricUnless": "isGift",
       "tallyPlatform": "twitch"
     },
     {
@@ -440,6 +441,7 @@
       "all": [
         { "in": ["origin", ["platform", "module"]] },
         { "not": "simulated" },
+        { "not": "exempt" },
         { "eq": ["audience", "self"] },
         { "in": ["domain", ["activity", "monetization"]] },
         { "eq": ["kind", "fact"] },

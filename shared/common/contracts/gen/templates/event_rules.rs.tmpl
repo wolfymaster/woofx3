@@ -91,6 +91,10 @@ pub struct KindEntry {
     pub tally_platform: Option<String>,
     pub actor: Option<ActorPaths>,
     pub amount: Option<AmountPath>,
+    /// The payload path of a boolean that, when true, keeps the event out of
+    /// the metrics.
+    #[serde(default)]
+    pub metric_unless: Option<String>,
     pub retention: RetentionClass,
 }
 
@@ -128,6 +132,8 @@ pub struct Facts {
     pub r#type: String,
     pub platform: Option<String>,
     pub simulated: bool,
+    /// True when the payload holds true at the entry's `metric_unless` path.
+    pub exempt: bool,
     pub actor: Option<Actor>,
     pub amount: Option<u64>,
     pub time_ms: Option<i64>,
@@ -161,6 +167,7 @@ fn static_entries() -> Vec<KindEntry> {
 {{- else}}
             amount: None,
 {{- end}}
+            metric_unless: {{if .MetricUnless}}Some({{quote .MetricUnless}}.to_string()){{else}}None{{end}},
             retention: {{rsVariant "RetentionClass" .Retention}},
         },
 {{- end}}
