@@ -105,7 +105,7 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 
 		args := eventTypeArgs()
 		args["session"] = session.ID
-		args["types"] = sessionTotalTypes()
+		args["types"] = namesFor(sessionTotalTypes()...)
 		exempt, err := r.exemptRows("e.", args)
 		if err != nil {
 			return err
@@ -137,11 +137,11 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 			FROM (
 				SELECT c.session_id, e.platform, e.platform_user_id,
 					MAX(CASE WHEN e.user_name IS NOT NULL THEN e.occurred_at END) AS last_named_at,
-					CAST(COALESCE(SUM(CASE WHEN e.event_type = @cheer THEN e.amount END), 0) AS BIGINT) AS bits,
-					COUNT(CASE WHEN e.event_type = @cheer THEN 1 END) AS cheers,
-					CAST(COALESCE(SUM(CASE WHEN e.event_type = @gift THEN e.amount END), 0) AS BIGINT) AS gifted_subs,
-					COUNT(CASE WHEN e.event_type = @gift THEN 1 END) AS gifts,
-					COUNT(CASE WHEN (e.event_type = @resub OR e.event_type = @subscribe)
+					CAST(COALESCE(SUM(CASE WHEN e.event_type IN @cheer THEN e.amount END), 0) AS BIGINT) AS bits,
+					COUNT(CASE WHEN e.event_type IN @cheer THEN 1 END) AS cheers,
+					CAST(COALESCE(SUM(CASE WHEN e.event_type IN @gift THEN e.amount END), 0) AS BIGINT) AS gifted_subs,
+					COUNT(CASE WHEN e.event_type IN @gift THEN 1 END) AS gifts,
+					COUNT(CASE WHEN (e.event_type IN @resub OR e.event_type IN @subscribe)
 						AND NOT COALESCE(%s, FALSE) THEN 1 END) AS subs
 				FROM user_events e
 				JOIN stream_session_compactions c
@@ -255,13 +255,13 @@ func (r *UserEventRepository) CompactedTotals(sessionID uuid.UUID) (*SessionEven
 	args["session"] = sessionID
 	var totals SessionEventTotals
 	err := r.db.Raw(`SELECT
-		CAST(COALESCE(SUM(CASE WHEN event_type = @cheer THEN amount END), 0) AS BIGINT) AS bits,
-		COUNT(CASE WHEN event_type = @cheer THEN 1 END) AS cheers,
-		COUNT(CASE WHEN event_type = @resub OR event_type = @subscribe THEN 1 END) AS subs,
-		CAST(COALESCE(SUM(CASE WHEN event_type = @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
-		COUNT(CASE WHEN event_type = @follow THEN 1 END) AS follows,
-		COUNT(CASE WHEN event_type = @raid THEN 1 END) AS raids,
-		CAST(COALESCE(SUM(CASE WHEN event_type = @raid THEN amount END), 0) AS BIGINT) AS raiders
+		CAST(COALESCE(SUM(CASE WHEN event_type IN @cheer THEN amount END), 0) AS BIGINT) AS bits,
+		COUNT(CASE WHEN event_type IN @cheer THEN 1 END) AS cheers,
+		COUNT(CASE WHEN event_type IN @resub OR event_type IN @subscribe THEN 1 END) AS subs,
+		CAST(COALESCE(SUM(CASE WHEN event_type IN @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
+		COUNT(CASE WHEN event_type IN @follow THEN 1 END) AS follows,
+		COUNT(CASE WHEN event_type IN @raid THEN 1 END) AS raids,
+		CAST(COALESCE(SUM(CASE WHEN event_type IN @raid THEN amount END), 0) AS BIGINT) AS raiders
 		FROM session_timeline_events
 		WHERE session_id = @session`, args).Scan(&totals).Error
 	if err != nil {

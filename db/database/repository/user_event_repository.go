@@ -2,6 +2,7 @@ package repository
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -100,19 +101,19 @@ type LeaderboardEntry struct {
 // GiftedSubs, so the recipients' rows are left out here.
 func (r *UserEventRepository) Totals(window EventWindow) (*SessionEventTotals, error) {
 	args := eventTypeArgs()
-	args["types"] = sessionTotalTypes()
+	args["types"] = namesFor(sessionTotalTypes()...)
 	exempt, err := r.exemptRows("", args)
 	if err != nil {
 		return nil, err
 	}
 	query := fmt.Sprintf(`SELECT
-		CAST(COALESCE(SUM(CASE WHEN event_type = @cheer THEN amount END), 0) AS BIGINT) AS bits,
-		COUNT(CASE WHEN event_type = @cheer THEN 1 END) AS cheers,
-		COUNT(CASE WHEN event_type = @resub OR event_type = @subscribe THEN 1 END) AS subs,
-		CAST(COALESCE(SUM(CASE WHEN event_type = @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
-		COUNT(CASE WHEN event_type = @follow THEN 1 END) AS follows,
-		COUNT(CASE WHEN event_type = @raid THEN 1 END) AS raids,
-		CAST(COALESCE(SUM(CASE WHEN event_type = @raid THEN amount END), 0) AS BIGINT) AS raiders
+		CAST(COALESCE(SUM(CASE WHEN event_type IN @cheer THEN amount END), 0) AS BIGINT) AS bits,
+		COUNT(CASE WHEN event_type IN @cheer THEN 1 END) AS cheers,
+		COUNT(CASE WHEN event_type IN @resub OR event_type IN @subscribe THEN 1 END) AS subs,
+		CAST(COALESCE(SUM(CASE WHEN event_type IN @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
+		COUNT(CASE WHEN event_type IN @follow THEN 1 END) AS follows,
+		COUNT(CASE WHEN event_type IN @raid THEN 1 END) AS raids,
+		CAST(COALESCE(SUM(CASE WHEN event_type IN @raid THEN amount END), 0) AS BIGINT) AS raiders
 		FROM user_events
 		WHERE event_type IN @types AND NOT COALESCE(%s, FALSE) AND %s`, exempt, windowClause(&window))
 	addWindowArgs(args, &window)
@@ -164,7 +165,7 @@ func (r *UserEventRepository) Recent(query RecentQuery) (*RecentPage, error) {
 		span = span.Where("occurred_at >= ?", query.Since.UTC())
 	}
 	if len(query.EventTypes) > 0 {
-		span = span.Where("event_type IN ?", query.EventTypes)
+		span = span.Where("event_type IN ?", namesFor(query.EventTypes...))
 	}
 
 	var total int64
@@ -202,7 +203,7 @@ func (r *UserEventRepository) Recent(query RecentQuery) (*RecentPage, error) {
 // ordered by id, so a read is stable across calls.
 func (r *UserEventRepository) SessionEvents(window EventWindow, limit int) ([]*models.UserEvent, int64, error) {
 	args := eventTypeArgs()
-	args["types"] = sessionTotalTypes()
+	args["types"] = namesFor(sessionTotalTypes()...)
 	exempt, err := r.exemptRows("", args)
 	if err != nil {
 		return nil, 0, err
@@ -236,10 +237,10 @@ func (r *UserEventRepository) SessionEvents(window EventWindow, limit int) ([]*m
 // elsewhere.
 func (r *UserEventRepository) ViewerTotals(platform, platformUserID string, window *EventWindow) (*ViewerEventTotals, error) {
 	raw := fmt.Sprintf(`SELECT
-		COALESCE(SUM(CASE WHEN e.event_type = @cheer THEN e.amount END), 0) AS bits,
-		COUNT(CASE WHEN e.event_type = @cheer THEN 1 END) AS cheers,
-		COALESCE(SUM(CASE WHEN e.event_type = @gift THEN e.amount END), 0) AS gifted_subs,
-		COUNT(CASE WHEN e.event_type = @gift THEN 1 END) AS gifts
+		COALESCE(SUM(CASE WHEN e.event_type IN @cheer THEN e.amount END), 0) AS bits,
+		COUNT(CASE WHEN e.event_type IN @cheer THEN 1 END) AS cheers,
+		COALESCE(SUM(CASE WHEN e.event_type IN @gift THEN e.amount END), 0) AS gifted_subs,
+		COUNT(CASE WHEN e.event_type IN @gift THEN 1 END) AS gifts
 		FROM user_events e
 		WHERE e.platform = @platform AND e.platform_user_id = @user
 			AND e.event_type IN @types AND %s`, windowClause(window))
@@ -260,7 +261,7 @@ func (r *UserEventRepository) ViewerTotals(platform, platformUserID string, wind
 	args := eventTypeArgs()
 	args["platform"] = platform
 	args["user"] = platformUserID
-	args["types"] = []string{models.UserEventTypeCheer, models.UserEventTypeSubscriptionGift}
+	args["types"] = namesFor(models.UserEventTypeCheer, models.UserEventTypeSubscriptionGift)
 	addWindowArgs(args, window)
 
 	var totals ViewerEventTotals
@@ -288,7 +289,7 @@ func (r *UserEventRepository) Leaderboard(eventType string, window *EventWindow,
 		COALESCE(SUM(e.amount), 0) AS total,
 		COUNT(*) AS events
 		FROM user_events e
-		WHERE e.event_type = @type AND e.platform_user_id IS NOT NULL AND %s`, windowClause(window))
+		WHERE e.event_type IN @type AND e.platform_user_id IS NOT NULL AND %s`, windowClause(window))
 	compacted := ""
 	if window == nil {
 		raw += " AND " + uncoveredByCompaction
@@ -306,7 +307,7 @@ func (r *UserEventRepository) Leaderboard(eventType string, window *EventWindow,
 		LIMIT @limit`, raw, compacted)
 
 	args := map[string]interface{}{
-		"type":  eventType,
+		"type":  namesFor(eventType),
 		"min":   minTotal,
 		"limit": limit,
 	}
@@ -431,9 +432,9 @@ func (r *UserEventRepository) exemptRows(alias string, args map[string]interface
 			continue
 		}
 		key := fmt.Sprintf("exempt%d", len(clauses))
-		args[key+"Type"] = eventType
+		args[key+"Type"] = namesFor(eventType)
 		holds := r.payloadHoldsTrue(alias, key+"Path", entry.MetricUnless, args)
-		clauses = append(clauses, fmt.Sprintf(`(%sevent_type = @%sType AND %s)`, alias, key, holds))
+		clauses = append(clauses, fmt.Sprintf(`(%sevent_type IN @%sType AND %s)`, alias, key, holds))
 	}
 	if len(clauses) == 0 {
 		return "FALSE", nil
@@ -460,13 +461,30 @@ func sessionTotalTypes() []string {
 
 func eventTypeArgs() map[string]interface{} {
 	return map[string]interface{}{
-		"cheer":     models.UserEventTypeCheer,
-		"resub":     models.UserEventTypeResub,
-		"subscribe": models.UserEventTypeSubscribe,
-		"gift":      models.UserEventTypeSubscriptionGift,
-		"follow":    models.UserEventTypeFollow,
-		"raid":      models.UserEventTypeRaid,
+		"cheer":     namesFor(models.UserEventTypeCheer),
+		"resub":     namesFor(models.UserEventTypeResub),
+		"subscribe": namesFor(models.UserEventTypeSubscribe),
+		"gift":      namesFor(models.UserEventTypeSubscriptionGift),
+		"follow":    namesFor(models.UserEventTypeFollow),
+		"raid":      namesFor(models.UserEventTypeRaid),
 	}
+}
+
+// namesFor is every spelling a stored event_type may have for each of names:
+// the canonical and the legacy one, once each. Rows are written in whichever
+// spelling the bus carried when they were recorded, so a read must match both
+// until a rewrite migration leaves only one. The spellings come from the
+// generated rename rules, never a list kept here.
+func namesFor(names ...string) []string {
+	spellings := make([]string, 0, 2*len(names))
+	for _, name := range names {
+		for _, spelling := range []string{eventrules.CanonicalName(name), eventrules.BusName(name, eventrules.BusNamesLegacy)} {
+			if !slices.Contains(spellings, spelling) {
+				spellings = append(spellings, spelling)
+			}
+		}
+	}
+	return spellings
 }
 
 func windowClause(window *EventWindow) string {
