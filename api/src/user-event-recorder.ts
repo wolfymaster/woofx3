@@ -3,7 +3,9 @@ import {
   type ActorPaths,
   actorAt,
   alwaysLogged,
+  busName,
   Catalog,
+  canonicalName,
   classify,
   fromLegacy,
   metric,
@@ -122,12 +124,13 @@ export class UserEventRecorder {
   }
 
   private follow(enabled: readonly string[]): Promise<void> {
-    this.recorded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES]);
+    this.recorded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES].map(canonicalName));
     return this.subscriptions.sync(this.recorded);
   }
 
   /** Exposed for tests; resolves once the event is recorded or given up on. */
-  async handle(subject: string, msg: Msg): Promise<void> {
+  async handle(busSubject: string, msg: Msg): Promise<void> {
+    const subject = canonicalName(busSubject);
     if (!this.recorded.has(subject)) {
       // Delivered just after its type was turned off or its triggers removed.
       return;
@@ -187,7 +190,7 @@ export class UserEventRecorder {
  * events by.
  */
 export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUserEventRequest | null {
-  const subject = logged.subject;
+  const subject = canonicalName(logged.subject);
   const eventId = text(ce.id);
   const source = text(ce.source);
   const platform = text(ce.platform) ?? text(logged.moduleId);
@@ -211,7 +214,7 @@ export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUs
   return {
     eventId,
     source,
-    eventType: text(ce.type) ?? subject,
+    eventType: text(ce.type) ?? busName(subject),
     platform,
     ...(platformUserId !== undefined ? { platformUserId } : {}),
     ...(userName !== undefined ? { userName } : {}),
