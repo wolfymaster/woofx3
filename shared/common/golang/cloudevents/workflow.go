@@ -44,7 +44,7 @@ func (w *WorkflowChangeEvent) Encode() ([]byte, error) {
 
 // Decode decodes JSON data into the workflow change event
 func (w *WorkflowChangeEvent) Decode(data []byte) error {
-	return Decode(data, w)
+	return DecodeEvent(data, &w.Event)
 }
 
 // Data extracts WorkflowChangeData from the workflow change event.
