@@ -16,18 +16,18 @@ const REQUEST_SCHEMA: &str = "ModuleFieldOptionsRequest";
 
 /// The subject the contract fixes as the request's `type`.
 fn subject() -> String {
-    ModuleFieldOptionsRequestType::BarkloaderModuleFieldOptions.to_string()
+    ModuleFieldOptionsRequestType::BarkloaderFieldOptionsGet.to_string()
 }
 
-/// Every subject the request is served on: the contract's and its canonical
-/// spelling, which are one event.
+/// Every subject the request is served on: the contract's and its legacy
+/// spelling, which are one event, so a caller that has not moved is answered.
 fn subjects() -> Vec<String> {
     let contract = subject();
-    let canonical = canonical_name(&contract);
-    if canonical == contract {
+    let legacy = legacy_name(&contract);
+    if legacy == contract {
         return vec![contract];
     }
-    vec![contract, canonical]
+    vec![contract, legacy]
 }
 
 /// A validator for the request schema of the embedded contract document.
@@ -46,10 +46,10 @@ fn parse_request(
     payload: &[u8],
 ) -> Result<ModuleFieldOptionsRequest, String> {
     let mut value: Value = serde_json::from_slice(payload).map_err(|e| e.to_string())?;
-    // The contract names the event by its legacy spelling; a request that
-    // names it canonically is the same request.
+    // The contract names the event canonically; a request that names it by
+    // its legacy spelling is the same request.
     if let Some(event_type) = value.get("type").and_then(Value::as_str) {
-        value["type"] = Value::String(legacy_name(event_type));
+        value["type"] = Value::String(canonical_name(event_type));
     }
     validator.validate(&value).map_err(|e| e.to_string())?;
     serde_json::from_value(value).map_err(|e| e.to_string())
@@ -216,12 +216,12 @@ mod tests {
     }
 
     #[test]
-    fn test_subjects_serve_the_contract_subject_and_its_canonical_spelling() {
+    fn test_subjects_serve_the_contract_subject_and_its_legacy_spelling() {
         assert_eq!(
             subjects(),
             [
-                "barkloader.module.field_options",
-                "barkloader.field_options.get"
+                "barkloader.field_options.get",
+                "barkloader.module.field_options"
             ]
         );
     }

@@ -25,7 +25,7 @@ export interface CommandInvocation {
   /** Named argument_pattern captures; see extractCommandVariables. */
   variables: Record<string, unknown>;
   /**
-   * The invocation's `chat.command.<slug>` event, already announced. A
+   * The invocation's `command.<slug>.invoked` event, already announced. A
    * handler that hands the invocation on hands on this same event, so both
    * carry one id.
    */

@@ -15,7 +15,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -36,7 +36,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -58,7 +58,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -79,7 +79,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -99,7 +99,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -119,7 +119,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -139,7 +139,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -159,7 +159,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -191,7 +191,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -212,7 +212,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -233,7 +233,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }
@@ -254,7 +254,7 @@
           "workflowId": "wf-1",
           "event": {
             "id": "e1",
-            "type": "chat.command.hello",
+            "type": "command.hello.invoked",
             "data": {
               "chatter": "a"
             }

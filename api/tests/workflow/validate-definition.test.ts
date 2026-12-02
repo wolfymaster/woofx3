@@ -10,7 +10,7 @@ describe("validateWorkflowDefinition", () => {
     const def = {
       id: "x",
       name: "X",
-      trigger: { type: "event" as const, event: "channel.cheer" },
+      trigger: { type: "event" as const, event: "bits.cheered" },
       tasks: [{ id: "t1", type: "action" as const, action: "print", parameters: { message: "hi" } }],
     };
     expect(validateWorkflowDefinition(def)).toEqual({ ok: true, value: def });
@@ -20,7 +20,7 @@ describe("validateWorkflowDefinition", () => {
     const def = {
       id: "x",
       name: "!hug",
-      trigger: { type: "command" as const, event: "chat.command.hug" },
+      trigger: { type: "command" as const, event: "command.hug.invoked" },
       tasks: [{ id: "t1", type: "action" as const, action: "print", parameters: { message: "hi" } }],
     };
     const refused = validateWorkflowDefinition(def);
@@ -35,7 +35,7 @@ describe("validateWorkflowDefinition", () => {
     const withMaxEventAge = (maxEventAge: unknown) => ({
       id: "x",
       name: "X",
-      trigger: { type: "event" as const, event: "channel.cheer", maxEventAge },
+      trigger: { type: "event" as const, event: "bits.cheered", maxEventAge },
       tasks: [{ id: "t1", type: "action" as const, action: "print", parameters: { message: "hi" } }],
     });
 
@@ -180,7 +180,7 @@ describe("schedule triggers", () => {
       validateWorkflowDefinition({
         id: "x",
         name: "X",
-        trigger: { type: "event", event: "channel.raid" },
+        trigger: { type: "event", event: "raid.received" },
         tasks: [{ id: "pause", type: "wait", wait }],
       });
     const paths = (r: ReturnType<typeof validateWorkflowDefinition>) => (r.ok ? [] : r.errors.map((e) => e.path));
@@ -190,7 +190,9 @@ describe("schedule triggers", () => {
     });
 
     test("accepts an event wait with a timeout", () => {
-      expect(withWait({ type: "event", event: "channel.follow", timeout: "30s", onTimeout: "continue" }).ok).toBe(true);
+      expect(withWait({ type: "event", event: "follow.received", timeout: "30s", onTimeout: "continue" }).ok).toBe(
+        true
+      );
     });
 
     test("rejects a delay out of bounds", () => {
@@ -219,11 +221,11 @@ describe("schedule triggers", () => {
     });
 
     test("reads an empty type as event and ignores a zero durationMs", () => {
-      expect(withWait({ type: "", event: "channel.follow", durationMs: 0 }).ok).toBe(true);
+      expect(withWait({ type: "", event: "follow.received", durationMs: 0 }).ok).toBe(true);
     });
 
     test("accepts an event wait with no timeout", () => {
-      expect(withWait({ type: "event", event: "stream.offline" }).ok).toBe(true);
+      expect(withWait({ type: "event", event: "stream.ended" }).ok).toBe(true);
     });
 
     test("refuses a numeric timeout, which the engine reads as nanoseconds", () => {
@@ -251,7 +253,7 @@ describe("schedule triggers", () => {
     const withParameters = (parameters: Record<string, unknown>) => ({
       id: "x",
       name: "X",
-      trigger: { type: "event" as const, event: "channel.cheer" },
+      trigger: { type: "event" as const, event: "bits.cheered" },
       tasks: [{ id: "t1", type: "action" as const, action: "print", parameters }],
     });
 
@@ -292,7 +294,7 @@ describe("schedule triggers", () => {
         ...withParameters({ message: "hi" }),
         trigger: {
           type: "event" as const,
-          event: "channel.cheer",
+          event: "bits.cheered",
           conditions: [{ field: "${trigger.data.user}", operator: "eq" as const, value: "${env.OWNER}" }],
         },
       });
@@ -318,5 +320,42 @@ describe("schedule triggers", () => {
       expect(parseGoDurationMs("")).toBeNull();
       expect(parseGoDurationMs("1d")).toBeNull();
     });
+  });
+});
+
+describe("retired event names", () => {
+  const withEvents = (trigger: string, wait: string) =>
+    validateWorkflowDefinition({
+      id: "x",
+      name: "X",
+      trigger: { type: "event", event: trigger },
+      tasks: [{ id: "pause", type: "wait", wait: { type: "event", event: wait } }],
+    });
+  const problems = (r: ReturnType<typeof validateWorkflowDefinition>) =>
+    r.ok ? [] : r.errors.map((e) => `${e.path}: ${e.message}`);
+
+  const cases: { retired: string; canonical: string }[] = [
+    { retired: "channel.follow", canonical: "follow.received" },
+    { retired: "channel.cheer", canonical: "bits.cheered" },
+    { retired: "stream.offline", canonical: "stream.ended" },
+    { retired: "chat.command.hug", canonical: "command.hug.invoked" },
+    { retired: "chat.command.*", canonical: "command.*.invoked" },
+  ];
+
+  for (const { retired, canonical } of cases) {
+    test(`refuses ${retired} in a trigger and a wait, naming ${canonical}`, () => {
+      expect(problems(withEvents(retired, "follow.received"))).toEqual([
+        `trigger.event: "${retired}" is a retired event name; use "${canonical}"`,
+      ]);
+      expect(problems(withEvents("follow.received", retired))).toEqual([
+        `tasks[0].wait.event: "${retired}" is a retired event name; use "${canonical}"`,
+      ]);
+    });
+  }
+
+  test("accepts canonical names, patterns over them, and names the rules do not know", () => {
+    for (const name of ["follow.received", "command.*.invoked", "follow.>", "acme.custom"]) {
+      expect(withEvents(name, name).ok).toBe(true);
+    }
   });
 });

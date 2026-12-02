@@ -219,7 +219,7 @@ describe("initSceneHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initSceneHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.scene.created.system", {
+    await nats.dispatch("db.scene.created", {
       data: { ID: SCENE_ID, Name: "Main Scene" },
     });
 
@@ -232,7 +232,7 @@ describe("initSceneHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initSceneHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.scene.deleted.system", { data: { id: SCENE_ID } });
+    await nats.dispatch("db.scene.deleted", { data: { id: SCENE_ID } });
 
     expect(webhook.sentEvents).toHaveLength(1);
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.SCENE_DELETED);
@@ -243,7 +243,7 @@ describe("initSceneHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initSceneHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.scene.created.system", { data: {} });
+    await nats.dispatch("db.scene.created", { data: {} });
 
     expect(webhook.sentEvents).toHaveLength(0);
   });

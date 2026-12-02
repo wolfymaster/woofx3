@@ -237,13 +237,13 @@ export const workflowsExecutionRoutes = routeModule({
     };
 
     if (!triggerData && !dryRun) {
-      meetsContract<SchemaWorkflowExecute>(request, validateWorkflowExecute, "workflow.execute");
+      meetsContract<SchemaWorkflowExecute>(request, validateWorkflowExecute, "workflow.run.start");
       // Published for the engine to run, rather than written as a db-proxy
       // execution row. The row had no consumer -- nothing turned a pending row
       // into a run -- so it recorded an execution that never happened and left
       // the caller holding an id matching nothing. The engine owns execution
       // and reports the run's lifecycle itself.
-      await this.publishEvent("workflow.execute", request, undefined, undefined, "api", {
+      await this.publishEvent("workflow.run.start", request, undefined, undefined, "api", {
         triggerId: correlationId,
         triggeredBy: origin,
       });
@@ -273,14 +273,14 @@ export const workflowsExecutionRoutes = routeModule({
       ...(options.skipConditions ? { skipConditions: true } : {}),
       ...(dryRun ? { dryRun: true } : {}),
     };
-    meetsContract<SchemaWorkflowExecute>(manualRequest, validateWorkflowExecute, "workflow.execute");
+    meetsContract<SchemaWorkflowExecute>(manualRequest, validateWorkflowExecute, "workflow.run.start");
     const reply = meetsContract<SchemaWorkflowExecuteReply>(
-      await this.requestEvent<unknown>("workflow.execute", manualRequest, {
+      await this.requestEvent<unknown>("workflow.run.start", manualRequest, {
         triggerId: correlationId,
         triggeredBy: runOrigin,
       }),
       validateWorkflowExecuteReply,
-      "workflow.execute"
+      "workflow.run.start"
     );
 
     switch (reply.outcome) {
@@ -352,8 +352,8 @@ export const workflowsExecutionRoutes = routeModule({
       })),
     };
     await this.publishEvent(
-      "workflow.replay",
-      meetsContract<SchemaWorkflowReplay>(replay, validateWorkflowReplay, "workflow.replay"),
+      "workflow.run.replay",
+      meetsContract<SchemaWorkflowReplay>(replay, validateWorkflowReplay, "workflow.run.replay"),
       undefined,
       undefined,
       "api",
@@ -567,12 +567,12 @@ export const workflowsExecutionRoutes = routeModule({
     const cancelRequest = meetsContract<SchemaWorkflowCancelRequest>(
       { executionId, reason: why },
       validateWorkflowCancelRequest,
-      "workflow.cancel"
+      "workflow.run.cancel"
     );
     const reply = meetsContract<SchemaWorkflowCancelReply>(
-      await this.requestJson<unknown>("workflow.cancel", cancelRequest),
+      await this.requestJson<unknown>("workflow.run.cancel", cancelRequest),
       validateWorkflowCancelReply,
-      "workflow.cancel"
+      "workflow.run.cancel"
     );
     switch (reply.outcome) {
       case "cancelled":

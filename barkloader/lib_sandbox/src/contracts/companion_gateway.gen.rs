@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 /// The companion gateway subject carrying a [`ModuleEndpointRequest`], request/reply.
 /// The reply is a [`ModuleEndpointReply`] as raw JSON, with no CloudEvent envelope.
-pub const SUBJECT_MODULE_REQUEST: &str = "engine.companion.module.request";
+pub const SUBJECT_MODULE_REQUEST: &str = "engine.companion_module.request";
 
 /// The `min` of `ModuleEndpointSend.budgetMs` and
 /// `ModuleEndpointMatchRequest.budgetMs`.
@@ -403,7 +403,7 @@ impl ModuleEndpointFailed {
     }
 }
 
-/// A request on `engine.companion.module.request`, picked by its `op`.
+/// A request on `engine.companion_module.request`, picked by its `op`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "op")]
 pub enum ModuleEndpointRequest {
@@ -429,7 +429,7 @@ impl ModuleEndpointRequest {
     }
 }
 
-/// A reply on `engine.companion.module.request`, picked by its `status`.
+/// A reply on `engine.companion_module.request`, picked by its `status`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "status")]
 pub enum ModuleEndpointReply {

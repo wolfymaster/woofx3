@@ -87,11 +87,11 @@ func TestRenameVectors(t *testing.T) {
 }
 
 func TestBusNamesThisRelease(t *testing.T) {
-	if CurrentBusNames != BusNamesLegacy {
-		t.Fatalf("CurrentBusNames = %q, want legacy", CurrentBusNames)
+	if CurrentBusNames != BusNamesCanonical {
+		t.Fatalf("CurrentBusNames = %q, want canonical", CurrentBusNames)
 	}
-	if got := BusName("follow.received", CurrentBusNames); got != "channel.follow" {
-		t.Errorf("BusName(follow.received) = %q, want channel.follow", got)
+	if got := BusName("channel.follow", CurrentBusNames); got != "follow.received" {
+		t.Errorf("BusName(channel.follow) = %q, want follow.received", got)
 	}
 }
 

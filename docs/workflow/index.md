@@ -20,8 +20,8 @@ NATS Message Bus
     |
     v
 EventPatternRegistry        CloudEvents (workflow CRUD)
-  channel.*                      |
-  stream.*                       v
+  follow.*, stream.*, chat.*      |
+  (one pattern per root)          v
     |                      WorkflowManager
     v                        |         |
 WorkflowApp              LoadFromDB  Register/Unregister
@@ -67,20 +67,20 @@ The service subscribes to NATS patterns for workflow triggers:
 
 | Pattern | Events |
 |---------|--------|
-| `channel.*` | Cheers, follows, subscriptions, raids, hype trains |
-| `stream.*` | Stream online/offline |
-| `user.*` | Chat messages |
+| `bits.*`, `follow.*`, `subscription.*`, `raid.*`, `hype_train.*`, `reward.*` | Cheers, follows, subscriptions, raids, hype trains, redemptions |
+| `stream.*` | Stream started/ended |
+| `chat.*` | Chat messages and announcements |
 
 Additionally subscribes to workflow lifecycle events:
 
 | Subject | Purpose |
 |---------|---------|
 | `workflow.change` | Workflow create/update/delete notifications from DB |
-| `workflow.execute` | Direct workflow execution requests |
+| `workflow.run.start` | Direct workflow execution requests |
 
 ## Alert action
 
-Workflows that need to drive overlays use the built-in `alert` action. The engine's role ends at NATS publish — `workflow/actions.go` `buildAlertEnvelope` stamps a stable envelope `id` (UUID) onto every payload and publishes to `ui.notify.alert`. From there, streamware owns the queue, lease lifecycle, overlay dispatch, and `alerts` table persistence. See [Task Types — `alert`](./tasks.md#alert).
+Workflows that need to drive overlays use the built-in `alert` action. The engine's role ends at NATS publish — `workflow/actions.go` `buildAlertEnvelope` stamps a stable envelope `id` (UUID) onto every payload and publishes to `engine.alert.enqueue`. From there, streamware owns the queue, lease lifecycle, overlay dispatch, and `alerts` table persistence. See [Task Types — `alert`](./tasks.md#alert).
 
 ## API
 

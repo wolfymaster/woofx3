@@ -5,6 +5,7 @@ import { type ActorPaths, busName, canonicalName, emitsActor, legacyName } from 
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
+import { busSubject } from "./bus-subject";
 import type { DbClient } from "./db-client";
 
 /**
@@ -73,7 +74,7 @@ const WILDCARD = /(^|\.)(\*|>)(\.|$)/;
  * The events the engine may log and push to browsers: every subject an active
  * `eventbus` trigger fires on, except
  *
- * - a wildcard pattern, which names a family of subjects (`chat.command.*`)
+ * - a wildcard pattern, which names a family of subjects (`command.*.invoked`)
  *   rather than one event, and could reach subjects no module declared;
  * - an `isExcludedSubject`.
  *
@@ -198,7 +199,7 @@ export class EventCatalog {
 
   /** Reads the triggers once, then follows trigger changes. */
   async start(): Promise<void> {
-    await this.nats.subscribe(TRIGGER_CHANGE_SUBJECT, (_msg: Msg) => {
+    await this.nats.subscribe(busSubject(TRIGGER_CHANGE_SUBJECT), (_msg: Msg) => {
       this.request();
     });
     await this.reload();

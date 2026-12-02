@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 4;
+export const RULES_VERSION = 5;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -118,7 +118,7 @@ export interface Facts {
 
 export const STATIC_ENTRIES: readonly KindEntry[] = [
   {
-    type: "user.message",
+    type: "chat.message.posted",
     domain: "chat",
     kind: "fact",
     audience: "self",
@@ -132,7 +132,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.cheer",
+    type: "bits.cheered",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -146,7 +146,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.follow",
+    type: "follow.received",
     domain: "activity",
     kind: "fact",
     audience: "self",
@@ -160,7 +160,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.hypetrain",
+    type: "hype_train.started",
     domain: "monetization",
     kind: "lifecycle",
     audience: "self",
@@ -174,7 +174,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.raid",
+    type: "raid.received",
     domain: "activity",
     kind: "fact",
     audience: "self",
@@ -188,7 +188,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channelpoints.redeem",
+    type: "reward.redeemed",
     domain: "activity",
     kind: "fact",
     audience: "self",
@@ -202,7 +202,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "stream.online",
+    type: "stream.started",
     domain: "stream",
     kind: "lifecycle",
     audience: "self",
@@ -216,7 +216,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "stream.offline",
+    type: "stream.ended",
     domain: "stream",
     kind: "lifecycle",
     audience: "self",
@@ -230,7 +230,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.subscribe",
+    type: "subscription.started",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -244,7 +244,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.subscriptionGift",
+    type: "subscription.gifted",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -258,7 +258,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.resub",
+    type: "subscription.renewed",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -272,7 +272,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.giftPaidUpgrade",
+    type: "subscription.gift_upgraded",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -286,7 +286,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.primePaidUpgrade",
+    type: "subscription.prime_upgraded",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -300,7 +300,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.unraid",
+    type: "raid.cancelled",
     domain: "activity",
     kind: "lifecycle",
     audience: "self",
@@ -314,7 +314,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.payItForward",
+    type: "subscription.gift_forwarded",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -328,7 +328,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.announcement",
+    type: "chat.announcement.posted",
     domain: "chat",
     kind: "fact",
     audience: "self",
@@ -342,7 +342,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.charityDonation",
+    type: "charity.donation.received",
     domain: "monetization",
     kind: "fact",
     audience: "self",
@@ -356,7 +356,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.bitsBadgeTier",
+    type: "bits.badge_tier.reached",
     domain: "chat",
     kind: "fact",
     audience: "self",
@@ -370,7 +370,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.watchStreak",
+    type: "watch_streak.shared",
     domain: "chat",
     kind: "fact",
     audience: "self",
@@ -384,7 +384,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedSubscribe",
+    type: "shared.subscription.started",
     domain: "monetization",
     kind: "fact",
     audience: "otherChannel",
@@ -398,7 +398,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedSubscriptionGift",
+    type: "shared.subscription.gifted",
     domain: "monetization",
     kind: "fact",
     audience: "otherChannel",
@@ -412,7 +412,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedRaid",
+    type: "shared.raid.received",
     domain: "activity",
     kind: "fact",
     audience: "otherChannel",
@@ -426,7 +426,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedResub",
+    type: "shared.subscription.renewed",
     domain: "monetization",
     kind: "fact",
     audience: "otherChannel",
@@ -440,7 +440,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedGiftPaidUpgrade",
+    type: "shared.subscription.gift_upgraded",
     domain: "monetization",
     kind: "fact",
     audience: "otherChannel",
@@ -454,7 +454,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedPrimePaidUpgrade",
+    type: "shared.subscription.prime_upgraded",
     domain: "monetization",
     kind: "fact",
     audience: "otherChannel",
@@ -468,7 +468,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedPayItForward",
+    type: "shared.subscription.gift_forwarded",
     domain: "monetization",
     kind: "fact",
     audience: "otherChannel",
@@ -482,7 +482,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.sharedAnnouncement",
+    type: "shared.chat.announcement.posted",
     domain: "chat",
     kind: "fact",
     audience: "otherChannel",
@@ -496,7 +496,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.ad_break.upcoming",
+    type: "ad_break.scheduled",
     domain: "stream",
     kind: "lifecycle",
     audience: "self",
@@ -510,7 +510,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.ad_break.begin",
+    type: "ad_break.started",
     domain: "stream",
     kind: "lifecycle",
     audience: "self",
@@ -524,7 +524,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     retention: "log",
   },
   {
-    type: "channel.ad_break.end",
+    type: "ad_break.ended",
     domain: "stream",
     kind: "lifecycle",
     audience: "self",
@@ -1122,7 +1122,7 @@ export function wakesEngine(f: Facts): boolean {
 export type BusNames = "legacy" | "canonical";
 
 /** The spelling the bus carries in the release these rules were generated for. */
-export const BUS_NAMES: BusNames = "legacy";
+export const BUS_NAMES: BusNames = "canonical";
 
 const RENAME_PARAM = "{slug}";
 
@@ -1311,6 +1311,29 @@ export function canonicalName(name: string): string {
   return name;
 }
 
+/**
+ * Maps a legacy outbox pattern to its canonical subject: `db.<entity>.<operation>.*`
+ * names one operation of one entity, and `db.<entity>.>` every operation of a
+ * known entity. A tree over a parent of several dotted entities is not mapped.
+ */
+function outboxPattern(tokens: string[]): string | null {
+  const last = tokens.length - 1;
+  if (last < 2 || tokens[0] !== OUTBOX_PREFIX || !tokens.slice(1, last).every((t) => OUTBOX_SEGMENT.test(t))) {
+    return null;
+  }
+  if (tokens[last] === "*" && last >= 3) {
+    const name = `${tokens.slice(0, last).join(".")}.${OUTBOX_SCOPE}`;
+    const mapped = canonicalName(name);
+    return mapped === name ? null : mapped;
+  }
+  if (tokens[last] === ">") {
+    const entity = tokens.slice(1, last).join(".");
+    const folded = entity.replaceAll(".", "_");
+    return OUTBOX_ENTITIES.get(folded) === entity ? `${OUTBOX_PREFIX}.${folded}.>` : null;
+  }
+  return null;
+}
+
 /** The legacy name of an event name, or the name itself when it has none. */
 export function legacyName(name: string): string {
   const old = NEW_TO_OLD.get(name);
@@ -1344,6 +1367,10 @@ export function canonicalPattern(pattern: string): string[] {
     return [canonicalName(pattern)];
   }
   const tokens = pattern.split(".");
+  const outbox = outboxPattern(tokens);
+  if (outbox !== null) {
+    return [outbox];
+  }
   const found: string[] = [];
   for (const [old, name] of RENAMES) {
     if (natsMatches(pattern, old)) {

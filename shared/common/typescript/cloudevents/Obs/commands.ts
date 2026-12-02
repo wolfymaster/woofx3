@@ -109,10 +109,10 @@ export type ObsControlReply =
  * The reply is the api's `ObsStatus` without `unanswered`, which only the api
  * can observe.
  */
-export const OBS_STATUS_SUBJECT = "engine.obs.status";
+export const OBS_STATUS_SUBJECT = "engine.obs_status.get";
 
 /**
- * What to list, carried as the `data` of an `engine.obs.options` CloudEvent.
+ * What to list, carried as the `data` of an `engine.obs_options.get` CloudEvent.
  * Sent by barkloader's `ctx.obs.listScenes`, `listSources` and `listInputs`.
  * A subject apart from `engine.obs.command`, so that reading OBS's names
  * never needs the permission that changing OBS does.
@@ -143,7 +143,7 @@ export type ObsOptionsReply = ObsFieldOption[] | { error: string };
  * after its HTTP server listens, and again until a reply accepts it; whoever
  * holds the OBS connection answers.
  */
-export const OBS_BROWSER_SOURCE_REFRESH_SUBJECT = "engine.obs.browser_source.refresh";
+export const OBS_BROWSER_SOURCE_REFRESH_SUBJECT = "engine.browser_source.refresh";
 
 /** Longest `bootId` accepted: a UUID is 36 characters. */
 export const OBS_REFRESH_BOOT_ID_MAX_LENGTH = 64;
@@ -211,6 +211,6 @@ export function parseObsBrowserSourceRefreshReply(value: unknown): ParseResult<O
 }
 
 export enum EventType {
-  ObsCommand = "engine.obs.command",
-  ObsOptions = "engine.obs.options",
+  ObsCommand = "engine.obs.execute",
+  ObsOptions = "engine.obs_options.get",
 }

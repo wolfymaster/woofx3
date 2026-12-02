@@ -158,7 +158,7 @@ select_for_path() {
       ;;
     # api's tests import the capability Since script and read the table it
     # fills. Every path arrives with a trailing slash, files included.
-    .github/scripts/capability-since.mts/ | docs/services/engine-capabilities.md/)
+    .github/scripts/capability-since.mts/ | .github/scripts/renamed-events.mts/ | docs/* | README.md/)
       select_target "ts:api"
       return
       ;;

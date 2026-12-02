@@ -15,7 +15,7 @@ function event(overrides: Partial<user_event.UserEvent>): user_event.UserEvent {
     id: "ue-1",
     eventId: "ce-1",
     source: "twitch",
-    eventType: "channel.cheer",
+    eventType: "bits.cheered",
     platform: "twitch",
     eventValue: "{}",
     occurredAt: at("2026-09-27T12:00:00Z"),
@@ -74,8 +74,8 @@ describe("getDashboard", () => {
     const { getDashboard, recentRequests } = setup({
       events: [
         event({ id: "ue-2", eventType: "channel.subscription.gift", userName: "Bob", amount: 5n }),
-        event({ id: "ue-1", eventType: "channel.cheer", amount: 100n, occurredAt: at("2026-09-27T11:00:00Z") }),
-        event({ id: "ue-0", eventType: "channel.follow", userName: "Alice" }),
+        event({ id: "ue-1", eventType: "bits.cheered", amount: 100n, occurredAt: at("2026-09-27T11:00:00Z") }),
+        event({ id: "ue-0", eventType: "follow.received", userName: "Alice" }),
       ],
       total: 3n,
     });
@@ -89,9 +89,9 @@ describe("getDashboard", () => {
         amount: 5,
         timestamp: "2026-09-27T12:00:00.000Z",
       },
-      { type: "channel.cheer", platform: "twitch", userName: null, amount: 100, timestamp: "2026-09-27T11:00:00.000Z" },
+      { type: "bits.cheered", platform: "twitch", userName: null, amount: 100, timestamp: "2026-09-27T11:00:00.000Z" },
       {
-        type: "channel.follow",
+        type: "follow.received",
         platform: "twitch",
         userName: "Alice",
         amount: null,
@@ -103,8 +103,8 @@ describe("getDashboard", () => {
     // The log holds every trigger's events; recent activity is the Twitch
     // viewer activity Analytics attributes, and it wants the span counted.
     expect(recentRequests[0]?.eventTypes).toEqual([...ANALYTICS_EVENT_TYPES]);
-    expect(recentRequests[0]?.eventTypes).toContain("channel.cheer");
-    expect(recentRequests[0]?.eventTypes).not.toContain("user.message");
+    expect(recentRequests[0]?.eventTypes).toContain("bits.cheered");
+    expect(recentRequests[0]?.eventTypes).not.toContain("chat.message.posted");
     expect(recentRequests[0]?.skipTotal).toBeUndefined();
     const windowStart = sinceMs(recentRequests[0]);
     expect(windowStart).toBeGreaterThanOrEqual(before - RECENT_ACTIVITY_WINDOW_MS - 1000);

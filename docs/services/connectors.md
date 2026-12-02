@@ -70,8 +70,8 @@ and dials nothing.
 
 The settings watcher reads every link when the host starts, re-reads the
 adapters an event names when either settings event arrives, re-reads an
-adapter when an event its reader lists arrives (OBS: `db.module.installed.*`
-and `db.module.deleted.*`, which db-proxy publishes when an install or removal
+adapter when an event its reader lists arrives (OBS: `db.module.installed`
+and `db.module.deleted`, which db-proxy publishes when an install or removal
 finishes), and reads every link again on the backstop interval
 (`WOOFX3_CONNECTORS_RECONCILE_INTERVAL_MS`) in case an event was missed.
 Switching a module on or off publishes no event, so OBS follows that change on
@@ -332,7 +332,7 @@ is `unavailable` with `stopped` or `starting`.
 
 The engine speaks with the broadcaster's token, so every line it says comes
 back on EventSub's chat feed as the broadcaster's. The adapter tells those
-lines apart from the streamer typing and marks them on the `user.message`
+lines apart from the streamer typing and marks them on the `chat.message.posted`
 event (`lib/self-sent.ts`):
 
 - Every Send Chat Message call is recorded just before the request leaves,
@@ -400,12 +400,12 @@ attempt.
 
 | Subject | Budget | While the adapter is not running |
 |---|---|---|
-| `engine.obs.command` | 4_500 ms, below barkloader `ctx.obs`'s 5_000 | `{ok: false, error: "OBS is turned off in this engine"}`, or `"OBS is starting"` |
-| `engine.obs.options` | 4_500 ms | `{error: ...}` with the same messages |
-| `engine.obs.status` | 2_500 ms, below the api's 3_000 | `{state: "stopped", failure: null, address: null}` |
-| `engine.obs.browser_source.refresh` | 1_500 ms, below sceneManager's 2_000 request timeout | answered in every state (below) |
+| `engine.obs.execute` | 4_500 ms, below barkloader `ctx.obs`'s 5_000 | `{ok: false, error: "OBS is turned off in this engine"}`, or `"OBS is starting"` |
+| `engine.obs_options.get` | 4_500 ms | `{error: ...}` with the same messages |
+| `engine.obs_status.get` | 2_500 ms, below the api's 3_000 | `{state: "stopped", failure: null, address: null}` |
+| `engine.browser_source.refresh` | 1_500 ms, below sceneManager's 2_000 request timeout | answered in every state (below) |
 
-- **Overlay refresh.** `engine.obs.browser_source.refresh` has availability
+- **Overlay refresh.** `engine.browser_source.refresh` has availability
   `always`. The adapter module's host state is a refresh latch: the newest
   request and the last 16 boot ids already refreshed. A valid request is
   latched and accepted at once, whatever the adapter is doing, even while no
@@ -413,7 +413,7 @@ attempt.
   refreshes on the current or next OBS session, once per boot id. See
   [Local endpoints → Overlay recovery](./local-endpoints.md#overlay-recovery).
 - **`/health` detail.** `state`, `failure`, `route` and `address`, as in
-  `engine.obs.status`; never the password or a bridge ticket.
+  `engine.obs_status.get`; never the password or a bridge ticket.
 
 ## The companion gateway
 
@@ -421,12 +421,12 @@ The host builds one [companion gateway](./companion-gateway.md) before the
 supervisor and stops it after every adapter has stopped. It holds the claims
 every adapter manifest makes (`localEndpoints`), checked at startup, and hands
 each adapter a handle scoped to its own claims as `ctx.companion`. On the
-host's bus scope it subscribes to `db.module.setting.updated.*` for route
-changes, answers `engine.companion.relay_config.set` as the one writer of
-`relay.config`, requests `engine.companion.dashboard_credential` from the api,
+host's bus scope it subscribes to `db.module_setting.updated` for route
+changes, answers `engine.relay_config.set` as the one writer of
+`relay.config`, requests `engine.companion_credential.get` from the api,
 which asks the dashboard for the bridge credential the gateway caches, and
 answers module code's requests to its own endpoints on
-`engine.companion.module.request` (see
+`engine.companion_module.request` (see
 [Companion gateway → Module requests](./companion-gateway.md#module-requests)).
 
 ### The stream session
@@ -446,10 +446,10 @@ bus scope of its own that holds `CHAT_DISPATCHER_GRANTS` and nothing more. It
 starts once the platform gateway answers, because its replies go through the
 gateway, and before the first link settings are read. If the first command
 listing fails, the host does not start. No other
-service runs chat commands, and the dispatcher announces `chat.command.<slug>` with the event `source`
+service runs chat commands, and the dispatcher announces `command.<slug>.invoked` with the event `source`
 `connectors`.
 
-Each `user.message` goes through these steps in order:
+Each `chat.message.posted` goes through these steps in order:
 
 1. **Trust.** A line the engine said itself (`fromEngine: true`, see
    [Own lines on the chat feed](#own-lines-on-the-chat-feed)) is dropped. A
@@ -476,7 +476,7 @@ Each `user.message` goes through these steps in order:
    told so.
 5. **Cooldown.** The cooldown is per command. A line inside it is dropped
    completely and is not announced.
-6. **Handler.** The invocation is announced on `chat.command.<slug>`
+6. **Handler.** The invocation is announced on `command.<slug>.invoked`
    (source `connectors`, `platform` set to the line's platform), and then the
    command runs: a stored command runs its workflow or its actions.
 
@@ -495,7 +495,7 @@ Permission and group rows in db-proxy are keyed by the speaker's login,
 lowercased: db-proxy keys permission and group rows by login.
 
 **Stored commands** are read from db-proxy, the owner of the data.
-`command.created`, `command.updated` and `command.deleted` only trigger a
+`db.command.created`, `db.command.updated` and `db.command.deleted` only trigger a
 reload, and the snapshot they carry is never applied. Reloads wait
 `WOOFX3_CONNECTORS_DISPATCHER_RELOAD_DEBOUNCE_MS` for more events. Then one
 listing is read and applied by command id, so a renamed command stops
@@ -601,7 +601,7 @@ and these tunables:
 | `WOOFX3_OBS_BACKOFF_MAX_MS` | `30000` | Retry ceiling cap; at least the initial value. |
 | `WOOFX3_OBS_CONNECT_TIMEOUT_MS` | `3000` | One WebSocket connect and sign-in. Below the open timeout. |
 | `WOOFX3_OBS_OPEN_TIMEOUT_MS` | `15000` | One attempt, from dialing to a session ready for requests. Through the companion it must exceed the bridge credential request (6000) plus `WOOFX3_COMPANION_TICKET_TIMEOUT_MS` plus the upgrade; startup refuses one that does not exceed the first two. |
-| `WOOFX3_OBS_COMMAND_TIMEOUT_MS` | `3500` | One command or listing in OBS before the session is recycled. Below the 4500 ms reply budget of `engine.obs.command` and `engine.obs.options`. |
+| `WOOFX3_OBS_COMMAND_TIMEOUT_MS` | `3500` | One command or listing in OBS before the session is recycled. Below the 4500 ms reply budget of `engine.obs.execute` and `engine.obs_options.get`. |
 
 The host also reads the bus settings (`WOOFX3_MESSAGEBUS_URL`, `_JWT`, `_NKEY`,
 `_TOKEN`), `WOOFX3_DATABASE_PROXY_URL` and `WOOFX3_DB_PROXY_TOKEN`, the

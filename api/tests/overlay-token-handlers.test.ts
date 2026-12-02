@@ -91,7 +91,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_MINTED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.created.system", {
+    await nats.dispatch("db.overlay_token.created", {
       id: "tok-id-1",
       token: "ovl_abcdefghijklmnop",
       scene_id: "scene-1",
@@ -112,7 +112,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_MINTED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.created.system", {
+    await nats.dispatch("db.overlay_token.created", {
       id: "tok-id-2",
       token: "ovl_SUPERSECRETVALUE12345",
       scene_id: "scene-2",
@@ -134,7 +134,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_MINTED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.created.system", {
+    await nats.dispatch("db.overlay_token.created", {
       id: "tok-id-3",
       token: "ovl_longerthan8chars_andmore",
       scene_id: "s",
@@ -151,7 +151,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_MINTED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.created.system", {
+    await nats.dispatch("db.overlay_token.created", {
       token: "ovl_sometoken",
       scene_id: "scene-1",
       label: "",
@@ -173,7 +173,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_REVOKED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.updated.system", {
+    await nats.dispatch("db.overlay_token.updated", {
       id: "tok-id-4",
       token: "ovl_revokedtoken12345",
       scene_id: "scene-3",
@@ -197,7 +197,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_REVOKED", () => {
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
     // Simulate a lastUsedAt refresh update.
-    await nats.dispatch("db.overlay_token.updated.system", {
+    await nats.dispatch("db.overlay_token.updated", {
       id: "tok-id-5",
       token: "ovl_activetoken",
       scene_id: "scene-4",
@@ -213,7 +213,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_REVOKED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.updated.system", {
+    await nats.dispatch("db.overlay_token.updated", {
       id: "tok-id-6",
       token: "ovl_SECRETSECRET9999",
       scene_id: "scene-5",
@@ -231,7 +231,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_REVOKED", () => {
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.overlay_token.created.system", {
+    await nats.dispatch("db.overlay_token.created", {
       id: "tok-camel",
       token: "ovl_cameltoken123",
       sceneId: "scene-camel",

@@ -32,12 +32,12 @@ The code is in `connectors/src/companion/`:
 | `module-route-policy.ts` | `modulePolicy`: which endpoints module code may reach, and how |
 | `local-address.ts` | `checkLocalAddress`: whether a module endpoint's address is on the streamer's network |
 | `endpoint-sessions.ts` | `EndpointSessions`: the websocket sessions held for module requests |
-| `module-requests.ts` | `ModuleRequests`: answers `engine.companion.module.request` |
+| `module-requests.ts` | `ModuleRequests`: answers `engine.companion_module.request` |
 | `dialer.ts` | `EndpointDialer`: one resolution, direct or through the bridge |
 | `bridge-opens.ts` | `BridgeOpens`: the cap on bridge opens in flight |
 | `route-watch.ts` | `RouteWatch`: tells listeners when a route may have moved |
 | `relay-credentials.ts` | `RelayCredentialSource`: the bridge credential cache and the one writer of `relay.config` |
-| `relay-config-requests.ts` | Serves `engine.companion.relay_config.set`, the api's forwarded `setRelayConfig` |
+| `relay-config-requests.ts` | Serves `engine.relay_config.set`, the api's forwarded `setRelayConfig` |
 | `companion-gateway.ts` | `EngineCompanionGateway`, which puts them together |
 | `endpoint-store.ts` | The db-proxy reads (manifest, settings, secrets, `relay.config`) and the `relay.config` writes |
 
@@ -167,8 +167,8 @@ JSON, not CloudEvents; see
 
 | Subject | Direction | What it does |
 | --- | --- | --- |
-| `engine.companion.relay_config.set` | api asks, gateway answers within 4.5 s | Stores the dashboard's configuration, or clears it on `null`. |
-| `engine.companion.dashboard_credential` | gateway asks, api answers; the gateway waits 6 s | The api asks the dashboard for a credential and passes on its checked answer. |
+| `engine.relay_config.set` | api asks, gateway answers within 4.5 s | Stores the dashboard's configuration, or clears it on `null`. |
+| `engine.companion_credential.get` | gateway asks, api answers; the gateway waits 6 s | The api asks the dashboard for a credential and passes on its checked answer. |
 
 `RelayCredentialSource` caches the credential until a minute before it
 expires; concurrent resolutions share one renewal. The dashboard's answer is
@@ -200,7 +200,7 @@ afresh. It happens on:
   moves it off the route its latest attempt took (onto a bridge, off one, or
   to another bridge). A `local` engine never takes the bridge, so nothing
   moves there.
-- `db.module.setting.updated.*`, which the gateway subscribes to on the host's
+- `db.module_setting.updated`, which the gateway subscribes to on the host's
   scope for the life of the host: a write to any setting of the module that
   declares the endpoint.
 
@@ -216,7 +216,7 @@ authentication failure).
 Module code reaches its own declared `local[]` endpoints through one narrow
 capability: it names the endpoint and a message, and the gateway checks it
 may reach it, chooses the address, holds the socket and writes the frame. The
-wire contract, `engine.companion.module.request`, is described in
+wire contract, `engine.companion_module.request`, is described in
 [Companion gateway module requests](./companion-module-requests.md). The
 gateway answers it on the host's scope with a raw JSON reply.
 

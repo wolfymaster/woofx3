@@ -325,7 +325,7 @@ describe("initWorkflowHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initWorkflowHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.workflow.created.system", {
+    await nats.dispatch("db.workflow.created", {
       data: { ID: "wf-1", Name: "My Workflow", Steps: sampleSteps, Trigger: sampleTrigger },
     });
 
@@ -338,7 +338,7 @@ describe("initWorkflowHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initWorkflowHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.workflow.deleted.system", {
+    await nats.dispatch("db.workflow.deleted", {
       data: { id: "wf-1" },
     });
 
@@ -351,7 +351,7 @@ describe("initWorkflowHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initWorkflowHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.workflow.created.system", { data: {} });
+    await nats.dispatch("db.workflow.created", { data: {} });
 
     expect(webhook.sentEvents).toHaveLength(0);
   });

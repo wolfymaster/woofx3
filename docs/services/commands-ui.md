@@ -20,7 +20,7 @@ same file; webhook event types live in `shared/clients/typescript/api/webhooks.t
   pauses exactly as any workflow does. Answering in chat is the
   `woofx3:action:chat.reply` action; calling a module function is the
   `function` action. A command with no steps has no workflow; it still
-  matches and still fires its `chat.command.<slug>` event, which is what a
+  matches and still fires its `command.<slug>.invoked` event, which is what a
   trigger-only command is. See "How a command runs its steps" below.
 - **Group**: a named role (e.g. "moderator", "vip"). Users are added to
   groups by username; commands are granted to one or more groups and/or
@@ -81,12 +81,12 @@ interface CreateCommandInput {
   groupIds?: string[];        // defaults to []
   usernames?: string[];       // defaults to []
   argumentPattern?: string;   // defaults to "" (no named arguments)
-  correlationKey?: string;    // echoed back on the command.created webhook
+  correlationKey?: string;    // echoed back on the db.command.created webhook
 }
 
 // UpdateCommandInput is the same shape as CreateCommandInput minus
 // `correlationKey`'s create-only framing (it's still present, just echoed
-// on command.updated instead) - it's a full-replace update of everything but
+// on db.command.updated instead) - it's a full-replace update of everything but
 // the steps: every field is required except the optional ones, so send
 // (current snapshot ∪ changes), not a sparse patch. The steps change only
 // when `steps` (or, failing that, `actions`) is given.
@@ -154,7 +154,7 @@ interface AvailableFunction {
   commands can match the same invocation) — safe to omit / default to `0`
   in the UI unless a future ordering feature needs it.
 - **A command with no steps is a valid, intentional configuration**: the
-  command matches, still fires the `chat.command.<name>` event (see
+  command matches, still fires the `command.<name>.invoked` event (see
   "Triggering workflows from commands" below), and does nothing else. Don't
   add client-side validation that rejects it — it is how a trigger-only
   command is built. The engine does validate the steps it is given: an action
@@ -293,9 +293,9 @@ from other sessions (or from a future "manage via chat command" flow) live.
 
 | Event | `EngineEventType` constant | Fired by |
 |---|---|---|
-| `command.created` | `COMMAND_CREATED` | `createCommand` |
-| `command.updated` | `COMMAND_UPDATED` | `updateCommand` |
-| `command.deleted` | `COMMAND_DELETED` | `deleteCommand` |
+| `db.command.created` | `COMMAND_CREATED` | `createCommand` |
+| `db.command.updated` | `COMMAND_UPDATED` | `updateCommand` |
+| `db.command.deleted` | `COMMAND_DELETED` | `deleteCommand` |
 | `group.created` | `GROUP_CREATED` | `createGroup` |
 | `group.updated` | `GROUP_UPDATED` | `updateGroup` |
 | `group.deleted` | `GROUP_DELETED` | `deleteGroup` |
@@ -304,14 +304,14 @@ from other sessions (or from a future "manage via chat command" flow) live.
 
 ```ts
 interface CommandCreatedEvent {
-  type: "command.created";
+  type: "db.command.created";
   correlationKey?: string;    // present iff you passed one to createCommand
   command: CommandWebhookSnapshot;   // same shape as CommandSnapshot
 }
-// CommandUpdatedEvent is identical, type: "command.updated"
+// CommandUpdatedEvent is identical, type: "db.command.updated"
 
 interface CommandDeletedEvent {
-  type: "command.deleted";
+  type: "db.command.deleted";
   correlationKey?: string;
   commandId: string;   // id only — look up the name from your own cache if you need it
 }
@@ -364,11 +364,11 @@ interface GroupMemberAddedEvent {
 - **Running a command from the UI**: `executeCommand(commandName, username,
   text?)` runs a command as though `username` had typed
   `!<commandName> <text>` in chat — the command's actions run and
-  `chat.command.<slug>` fires, with `text` parsed into `args` and
+  `command.<slug>.invoked` fires, with `text` parsed into `args` and
   `argumentPattern` variables exactly as a chat message is. db-proxy's
   permission check applies; the command's cooldown does not. A run of the
   command's workflow reports through the usual `workflow.run.*` webhooks.
-  The command's own run is published before `chat.command.<slug>`: if it
+  The command's own run is published before `command.<slug>.invoked`: if it
   fails, nothing was announced and the call can be retried. If only the
   announcement fails, the call throws saying the steps already ran, since a
   retry would run them again.
@@ -377,11 +377,11 @@ interface GroupMemberAddedEvent {
 
 A command's actions are one way to make it do something; a workflow
 subscribed to it is the other, and both happen. Every command invocation
-fires a `chat.command.<name>` bus event
+fires a `command.<name>.invoked` bus event
 that the *workflow builder* can subscribe to as a trigger — the command must
 already exist before it's selectable there. Concretely, the workflow
 engine registers a single wildcard trigger definition once (`category:
-"chat"`, `name: "Chat Command"`, `event: "chat.command.*"`,
+"chat"`, `name: "Chat Command"`, `event: "command.*.invoked"`,
 `manifestId: "chat_command"`, surfaced through the normal `getTriggers()`
 trigger-picker list) with one config field:
 
@@ -394,7 +394,7 @@ When the workflow-builder UI resolves that field into the stored
 
 ```jsonc
 {
-  "event": "chat.command.*",
+  "event": "command.*.invoked",
   "conditions": [
     { "field": "trigger.data.command", "operator": "eq", "value": "<the command name the user typed into the field, without the '!' prefix>" }
   ]
@@ -421,7 +421,7 @@ order (`ChatDispatcher.handleLine` in `connectors/src/chat/dispatcher.ts`):
 2. It checks who may run the command (visibility, roles, groups and users).
    A refusal stops here, and does not spend the cooldown.
 3. It applies the cooldown. A throttled invocation is dropped whole.
-4. It publishes `chat.command.<slug>`, for any workflow listening to it. The
+4. It publishes `command.<slug>.invoked`, for any workflow listening to it. The
    event is built once for the invocation.
 5. It runs the command: for a command with a workflow, it publishes
    `workflow.command.execute` naming that workflow and carrying that very
@@ -436,7 +436,7 @@ run's publish fails, workflows listening for the command have still run. The
 dispatcher logs that and tells the chatter it could not run the command; a
 failed announcement is logged.
 The command's workflow has a trigger of type
-`"command"` (`{"type": "command", "event": "chat.command.<slug>"}`), which no
+`"command"` (`{"type": "command", "event": "command.<slug>.invoked"}`), which no
 trigger registrar subscribes to anything, so the event of step 4 cannot start
 it as well: it runs once per invocation. The workflow's trigger conditions,
 if any, still apply. A run is a normal workflow run, recorded in run history
@@ -452,7 +452,7 @@ links the workflow only if the command still links to none, so two db-proxies
 or two writers cannot give one command two workflows. A command it cannot
 convert, such as one whose action list is unreadable, is left as it was, with
 the reason in its `workflowError`: the dispatcher keeps running its actions
-without a workflow by publishing `action.execute` (`Engine.RunActions`),
+without a workflow by publishing `workflow.action.execute` (`Engine.RunActions`),
 which records no run history, and the next start tries again. Saving the
 command's steps also links it, and clears `workflowError`.
 
@@ -466,7 +466,7 @@ reads, so it decides for itself what to believe. The full order of steps is in
 [Chat command dispatcher](./connectors.md#chat-command-dispatcher).
 
 - **Its own lines are not commands.** The engine speaks with the broadcaster's
-  token, so Twitch hands its lines back on `user.message` as the
+  token, so Twitch hands its lines back on `chat.message.posted` as the
   broadcaster's, with broadcaster badges. The Twitch adapter recognises the
   lines the engine said and marks them `fromEngine`
   ([Own lines on the chat feed](./connectors.md#own-lines-on-the-chat-feed));
@@ -487,14 +487,14 @@ reads, so it decides for itself what to believe. The full order of steps is in
   not proven: this check keeps the api's simulated messages out of the groups,
   but it is not authentication. Telling the adapter apart from anything else
   on the bus needs per-service bus credentials.
-- **Command events are reload signals.** `command.created`,
-  `command.updated` and `command.deleted` only name a command id. The
+- **Command events are reload signals.** `db.command.created`,
+  `db.command.updated` and `db.command.deleted` only name a command id. The
   dispatcher lists the stored commands from db-proxy and applies what is
   stored, or removes the command when db-proxy no longer holds it; the
   snapshot an event carries is never applied. Reloads run one at a time, in
   the order their events arrive.
 
-Other readers of `user.message`, such as workflows triggered on it, see the
+Other readers of `chat.message.posted`, such as workflows triggered on it, see the
 engine's own lines too. They carry `fromEngine`, and a line a workflow sent
 carries that run's `workflowChain`, which is how the workflow engine stops a
 workflow that replies in chat to every message from triggering itself.

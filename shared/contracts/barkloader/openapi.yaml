@@ -6,7 +6,7 @@ info:
     Request/reply messages answered by barkloader. Each operation path is the NATS
     subject; the request's `type` is that same subject.
 paths:
-  /barkloader.module.field_options:
+  /barkloader.field_options.get:
     post:
       operationId: moduleFieldOptions
       x-consumers: [ts, rust]
@@ -37,7 +37,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [barkloader.module.field_options]
+          enum: [barkloader.field_options.get]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:

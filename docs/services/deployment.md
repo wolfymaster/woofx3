@@ -817,7 +817,7 @@ only once the engine can be depended on, and `503` until then:
 - `migrations` — how much of the chain this release ships the database has
   applied; ready needs `pending: 0`. All three fields are `null` while db-proxy
   cannot be asked.
-- `services.barkloader` — barkloader's last `HEARTBEAT` said ready, less than
+- `services.barkloader` — barkloader's last `service.heartbeat.reported` said ready, less than
   30 seconds ago (it reports ready once its bundled modules are installed).
 - `version` — the release tag the package was built with (`version` in its
   `.woofx3.json`, or `WOOFX3_VERSION` where the engine runs), or `dev` for an

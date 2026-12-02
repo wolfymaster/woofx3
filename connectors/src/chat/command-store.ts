@@ -17,7 +17,7 @@ export interface CommandRunner {
  * The definition a stored command runs as:
  * - linked to a workflow, it runs that workflow and tells chat when it could not;
  * - with actions, it runs them and tells chat when it could not; any other chat reply is one of those actions;
- * - with neither, it only announces itself on `chat.command.<slug>`.
+ * - with neither, it only announces itself on `command.<slug>.invoked`.
  */
 export function storedCommandDefinition(
   stored: StoredCommand,

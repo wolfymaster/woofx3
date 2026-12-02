@@ -143,7 +143,7 @@ func TestClientServiceWritesOutboxEventsWithoutSecrets(t *testing.T) {
 		for _, event := range events {
 			subjects = append(subjects, event.NATSSubject)
 		}
-		if strings.Join(subjects, ",") != "db.client.created.system,db.client.deleted.system" {
+		if strings.Join(subjects, ",") != "db.client.created,db.client.deleted" {
 			t.Fatalf("subjects = %v", subjects)
 		}
 		for _, event := range events {

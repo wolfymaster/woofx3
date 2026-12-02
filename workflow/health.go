@@ -163,7 +163,7 @@ func (t *WorkflowHealthTracker) AnnounceSnapshot() {
 	}
 	event := &types.Event{
 		ID:     uuid.New().String(),
-		Type:   string(cloudevents.SubjectWorkflowHealthSnapshot),
+		Type:   string(cloudevents.SubjectWorkflowHealthReported),
 		Source: "workflow",
 		Time:   at,
 		Data: map[string]any{

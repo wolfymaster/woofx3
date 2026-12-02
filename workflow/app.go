@@ -247,9 +247,9 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	// DB-proxy workflow lifecycle events (source of truth for registry updates).
 	// Subjects come from db/app/workers/publisher.go:58 as "db.workflow.{op}.{appId}".
 	for _, subject := range []string{
-		string(cloudevents.SubjectDbWorkflowCreatedPattern),
-		string(cloudevents.SubjectDbWorkflowUpdatedPattern),
-		string(cloudevents.SubjectDbWorkflowDeletedPattern),
+		string(cloudevents.SubjectDbWorkflowCreated),
+		string(cloudevents.SubjectDbWorkflowUpdated),
+		string(cloudevents.SubjectDbWorkflowDeleted),
 	} {
 		if err := a.subscribeToWorkflowEvents(natsClient, subject); err != nil {
 			return fmt.Errorf("subscribe to %s: %w", subject, err)
@@ -264,19 +264,19 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	// Subscribed with a reply handler: a caller that sends a request, rather
 	// than publishing, is told whether the run started and with which id. A
 	// plain publish has no reply subject, so the answer is simply dropped.
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowExecute) {
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowRunStart) {
 		if _, err := natsClient.SubscribeWithReply(subject, a.handleWorkflowExecuteEvent); err != nil {
 			a.logger.Error("Failed to subscribe to workflow execute events", "subject", subject, "error", err)
 		}
 	}
 
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowCancel) {
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowRunCancel) {
 		if _, err := natsClient.SubscribeWithReply(subject, a.handleWorkflowCancelRequest); err != nil {
 			a.logger.Error("Failed to subscribe to workflow cancel requests", "subject", subject, "error", err)
 		}
 	}
 
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowReplay) {
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowRunReplay) {
 		if _, err := natsClient.Subscribe(subject, func(msg natsclient.Msg) {
 			a.handleWorkflowReplayEvent(msg)
 		}); err != nil {
@@ -292,7 +292,7 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	}
 
 	// "Run these actions now", from a caller that has actions and no workflow.
-	for _, subject := range servedSubjects(cloudevents.SubjectActionExecute) {
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowActionExecute) {
 		if _, err := natsClient.Subscribe(subject, func(msg natsclient.Msg) {
 			a.handleActionExecuteEvent(msg)
 		}); err != nil {

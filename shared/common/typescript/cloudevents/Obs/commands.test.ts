@@ -7,7 +7,7 @@ import {
 
 describe("OBS_BROWSER_SOURCE_REFRESH_SUBJECT", () => {
   it("sits under the reserved engine. prefix", () => {
-    expect(OBS_BROWSER_SOURCE_REFRESH_SUBJECT).toBe("engine.obs.browser_source.refresh");
+    expect(OBS_BROWSER_SOURCE_REFRESH_SUBJECT).toBe("engine.browser_source.refresh");
   });
 });
 

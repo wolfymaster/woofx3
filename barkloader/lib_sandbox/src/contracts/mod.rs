@@ -6,7 +6,7 @@
 //! rustfmt's layout.
 
 /// The companion gateway's module request contract: what `ctx.local` sends
-/// on `engine.companion.module.request` and the raw reply connectors sends
+/// on `engine.companion_module.request` and the raw reply connectors sends
 /// back. Shared with connectors through
 /// `shared/common/typescript/cloudevents/Companion/module-request.gen.ts`.
 pub mod companion_gateway {

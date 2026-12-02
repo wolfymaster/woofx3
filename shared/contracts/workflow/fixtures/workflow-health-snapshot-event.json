@@ -7,7 +7,7 @@
       "valid": true,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -28,7 +28,7 @@
       "valid": true,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -42,7 +42,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -64,7 +64,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -85,7 +85,7 @@
       "name": "no id",
       "valid": false,
       "value": {
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -126,7 +126,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
           "workflows": [
@@ -146,7 +146,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "data": {
           "workflows": [
@@ -166,7 +166,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z"
       }
@@ -176,7 +176,7 @@
       "valid": false,
       "value": {
         "id": "",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -197,7 +197,7 @@
       "valid": false,
       "value": {
         "id": null,
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -218,7 +218,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "",
         "data": {
@@ -239,7 +239,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": null,
         "data": {
@@ -260,7 +260,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -274,7 +274,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.health.snapshot",
+        "type": "workflow.health.reported",
         "source": "workflow",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {

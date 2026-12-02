@@ -7,7 +7,8 @@ import (
 )
 
 // The rewrite itself is tested against sqlite and in the alertworkflows
-// package; this checks the postgres placeholders and casts hold.
+// package; this checks the postgres placeholders and casts hold. The event
+// name rewrite of the full chain turns the cheer trigger into its canonical name.
 func TestSplitAlertWorkflowsOnPostgres(t *testing.T) {
 	db := openEmptyPostgres(t)
 	if err := gormigrate.New(db, gormigrate.DefaultOptions, All()).MigrateTo("0063_action_sentence"); err != nil {
@@ -26,7 +27,7 @@ func TestSplitAlertWorkflowsOnPostgres(t *testing.T) {
 		t.Fatalf("migrate: %v", err)
 	}
 
-	if n := count(t, db, `SELECT COUNT(*) FROM workflow_definitions WHERE trigger->>'event' = 'channel.cheer'`); n != 2 {
+	if n := count(t, db, `SELECT COUNT(*) FROM workflow_definitions WHERE trigger->>'event' = 'bits.cheered'`); n != 2 {
 		t.Errorf("got %d cheer workflows, want 2", n)
 	}
 	if n := count(t, db, `SELECT COUNT(*) FROM workflow_definitions WHERE id = ? AND (trigger->>'order')::int = 0`, workflow); n != 1 {

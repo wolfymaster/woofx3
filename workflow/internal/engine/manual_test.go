@@ -94,8 +94,8 @@ func TestManualRunResolvesSampleTriggerData(t *testing.T) {
 	if result.Outcome != ManualRunStarted || result.ExecutionID == "" {
 		t.Fatalf("result = %+v, want started with an execution id", result)
 	}
-	if result.EventType != "channel.raid" {
-		t.Errorf("event type = %q, want the trigger's channel.raid", result.EventType)
+	if result.EventType != "raid.received" {
+		t.Errorf("event type = %q, want the trigger's canonical raid.received", result.EventType)
 	}
 	if status := h.log.awaitSettled(t, result.ExecutionID); status != types.ExecutionStatusCompleted {
 		t.Fatalf("settled %q, want completed", status)
@@ -105,8 +105,8 @@ func TestManualRunResolvesSampleTriggerData(t *testing.T) {
 	if params["who"] != "wolfy" || params["viewers"] != 42 || params["platform"] != "twitch" {
 		t.Errorf("resolved params = %v", params)
 	}
-	if event.Type != "channel.raid" {
-		t.Errorf("trigger type = %q, want channel.raid", event.Type)
+	if event.Type != "raid.received" {
+		t.Errorf("trigger type = %q, want raid.received", event.Type)
 	}
 	if _, leaked := event.Data["workflowId"]; leaked {
 		t.Error("the execute request's own data leaked into trigger.data")

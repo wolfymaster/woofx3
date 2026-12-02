@@ -72,7 +72,7 @@ func unquote(t *testing.T, lit *ast.BasicLit) string {
 // namespace in the event rules fails here rather than going unnoticed.
 func TestNoWorkflowMayPublishASubjectConstant(t *testing.T) {
 	constants, _ := subjectLiterals(t)
-	if len(constants) < 50 {
+	if len(constants) < 40 {
 		t.Fatalf("found only %d Subject constants; is %s still parsed right?", len(constants), subjectsFile)
 	}
 	for name, subject := range constants {

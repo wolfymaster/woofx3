@@ -2588,8 +2588,8 @@ func (s *HeartbeatEventSubject) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch HeartbeatEventSubject(v) {
-	case HeartbeatEventSubjectHEARTBEAT:
-		*s = HeartbeatEventSubjectHEARTBEAT
+	case HeartbeatEventSubjectServiceHeartbeatReported:
+		*s = HeartbeatEventSubjectServiceHeartbeatReported
 	default:
 		*s = HeartbeatEventSubject(v)
 	}
@@ -2626,8 +2626,8 @@ func (s *HeartbeatEventType) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch HeartbeatEventType(v) {
-	case HeartbeatEventTypeComWoofx3Heartbeat:
-		*s = HeartbeatEventTypeComWoofx3Heartbeat
+	case HeartbeatEventTypeServiceHeartbeatReported:
+		*s = HeartbeatEventTypeServiceHeartbeatReported
 	default:
 		*s = HeartbeatEventType(v)
 	}
@@ -4635,8 +4635,8 @@ func (s *SceneCommandRequestType) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch SceneCommandRequestType(v) {
-	case SceneCommandRequestTypeEngineSceneCommand:
-		*s = SceneCommandRequestTypeEngineSceneCommand
+	case SceneCommandRequestTypeEngineSceneApply:
+		*s = SceneCommandRequestTypeEngineSceneApply
 	default:
 		*s = SceneCommandRequestType(v)
 	}
@@ -8889,8 +8889,8 @@ func (s *WorkflowExecuteRequestType) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch WorkflowExecuteRequestType(v) {
-	case WorkflowExecuteRequestTypeWorkflowExecute:
-		*s = WorkflowExecuteRequestTypeWorkflowExecute
+	case WorkflowExecuteRequestTypeWorkflowRunStart:
+		*s = WorkflowExecuteRequestTypeWorkflowRunStart
 	default:
 		*s = WorkflowExecuteRequestType(v)
 	}
@@ -9989,8 +9989,8 @@ func (s *WorkflowHealthSnapshotEventType) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch WorkflowHealthSnapshotEventType(v) {
-	case WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot:
-		*s = WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot
+	case WorkflowHealthSnapshotEventTypeWorkflowHealthReported:
+		*s = WorkflowHealthSnapshotEventTypeWorkflowHealthReported
 	default:
 		*s = WorkflowHealthSnapshotEventType(v)
 	}
@@ -10614,8 +10614,8 @@ func (s *WorkflowReplayRequestType) Decode(d *jx.Decoder) error {
 	}
 	// Try to use constant string.
 	switch WorkflowReplayRequestType(v) {
-	case WorkflowReplayRequestTypeWorkflowReplay:
-		*s = WorkflowReplayRequestTypeWorkflowReplay
+	case WorkflowReplayRequestTypeWorkflowRunReplay:
+		*s = WorkflowReplayRequestTypeWorkflowRunReplay
 	default:
 		*s = WorkflowReplayRequestType(v)
 	}

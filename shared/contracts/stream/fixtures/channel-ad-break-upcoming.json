@@ -1,6 +1,6 @@
 {
   "schema": "ChannelAdBreakUpcomingEvent",
-  "description": "channel.ad_break.upcoming events. An event is closed: an unknown field, a missing or mistyped one, and a null where the contract has none are refused; a field that can be null is present and null, never omitted.",
+  "description": "ad_break.scheduled events. An event is closed: an unknown field, a missing or mistyped one, and a null where the contract has none are refused; a field that can be null is present and null, never omitted.",
   "cases": [
     {
       "name": "the event the connectors publish",
@@ -8,7 +8,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -25,7 +25,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -43,7 +43,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -59,7 +59,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -76,7 +76,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -93,7 +93,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -111,7 +111,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -129,7 +129,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "mixer",
@@ -146,7 +146,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -179,7 +179,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "yesterday",
         "platform": "twitch",
@@ -196,7 +196,7 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
@@ -213,7 +213,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",

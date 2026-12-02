@@ -1,9 +1,8 @@
-import { BUS_NAMES, busName, canonicalName } from "@woofx3/contracts/eventrules";
+import { BUS_NAMES, busName, canonicalPattern } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 
-/** An outbox pattern: `db.<entity>.<operation>.*`, the fourth token being the outbox's fixed scope. */
-const OUTBOX_PATTERN = /^(db\..+)\.\*$/;
-const OUTBOX_SCOPE = "system";
+/** An outbox pattern: `db.<entity>.<operation>.*`, or the tree `db.<entity>.>`. */
+const OUTBOX_PATTERN = /^db\..+\.[*>]$/;
 
 /**
  * The subject to subscribe to for an event, in the spelling the bus carries in
@@ -15,11 +14,10 @@ const OUTBOX_SCOPE = "system";
  * for concrete names only.
  */
 export function busSubject(subject: string): string {
-  const base = OUTBOX_PATTERN.exec(subject)?.[1];
-  if (base === undefined) {
-    return busName(subject);
+  if (OUTBOX_PATTERN.test(subject)) {
+    return BUS_NAMES === "legacy" ? subject : (canonicalPattern(subject)[0] ?? subject);
   }
-  return BUS_NAMES === "legacy" ? subject : canonicalName(`${base}.${OUTBOX_SCOPE}`);
+  return busName(subject);
 }
 
 /** Every api subscription to an event goes through here, so the subject follows the era's spelling. */

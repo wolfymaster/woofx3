@@ -62,7 +62,7 @@ scripts/check.sh contracts         # the same check, as check.sh runs it
 
 | Subject | Request | Reply |
 | --- | --- | --- |
-| `engine.companion.module.request` | `ModuleEndpointRequest` | `ModuleEndpointReply` |
+| `engine.companion_module.request` | `ModuleEndpointRequest` | `ModuleEndpointReply` |
 
 The request and the reply are both bare JSON. The reply has no CloudEvent
 envelope, which is how barkloader already reads raw replies from other host

@@ -236,7 +236,7 @@ fn test_companion_gateway_reply_golden_json() {
 
 #[test]
 fn test_companion_gateway_wire_names() {
-    assert_eq!(SUBJECT_MODULE_REQUEST, "engine.companion.module.request");
+    assert_eq!(SUBJECT_MODULE_REQUEST, "engine.companion_module.request");
     assert_eq!(
         ModuleEndpointFailureCode::StoreUnreadable.to_string(),
         "store_unreadable"

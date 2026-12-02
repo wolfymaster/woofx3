@@ -1,5 +1,6 @@
-import type { HealthMonitor, RequiredServicesProvider } from "../runtime";
+import { HeartbeatEventSubject } from "../../cloudevents/messages.gen";
 import { buildHeartbeat, livenessSubject, readHeartbeat } from "../heartbeat";
+import type { HealthMonitor, RequiredServicesProvider } from "../runtime";
 
 export type NATSClient = {
   publish(subject: string, data: Uint8Array): Promise<void> | void;
@@ -32,7 +33,13 @@ function parseJson(data: Uint8Array): unknown {
 export function createNATSMonitor(
   options: CreateNATSMonitorOptions
 ): HealthMonitor & Partial<RequiredServicesProvider> {
-  const { natsClient, applicationName, heartbeatSubject = "HEARTBEAT", heartbeatReady, requiredServices } = options;
+  const {
+    natsClient,
+    applicationName,
+    heartbeatSubject = HeartbeatEventSubject.service_heartbeat_reported,
+    heartbeatReady,
+    requiredServices,
+  } = options;
   if (applicationName === "") {
     throw new Error("createNATSMonitor: applicationName is empty, so its heartbeats would not fit their contract");
   }

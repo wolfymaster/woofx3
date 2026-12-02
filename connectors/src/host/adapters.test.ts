@@ -28,10 +28,10 @@ describe("loadAdapters", () => {
       "platform.gateway.api.execute",
     ]);
     expect(adapters.get("obs")?.manifest.serves.map((served) => served.subject)).toEqual([
-      "engine.obs.command",
-      "engine.obs.options",
-      "engine.obs.status",
-      "engine.obs.browser_source.refresh",
+      "engine.obs.execute",
+      "engine.obs_options.get",
+      "engine.obs_status.get",
+      "engine.browser_source.refresh",
     ]);
     expect(hostStates.get("obs")).toBeInstanceOf(RefreshLatch);
   });

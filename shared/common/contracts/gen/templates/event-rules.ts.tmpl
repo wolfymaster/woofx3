@@ -267,6 +267,29 @@ export function canonicalName(name: string): string {
   return name;
 }
 
+/**
+ * Maps a legacy outbox pattern to its canonical subject: `db.<entity>.<operation>.*`
+ * names one operation of one entity, and `db.<entity>.>` every operation of a
+ * known entity. A tree over a parent of several dotted entities is not mapped.
+ */
+function outboxPattern(tokens: string[]): string | null {
+  const last = tokens.length - 1;
+  if (last < 2 || tokens[0] !== OUTBOX_PREFIX || !tokens.slice(1, last).every((t) => OUTBOX_SEGMENT.test(t))) {
+    return null;
+  }
+  if (tokens[last] === "*" && last >= 3) {
+    const name = `${tokens.slice(0, last).join(".")}.${OUTBOX_SCOPE}`;
+    const mapped = canonicalName(name);
+    return mapped === name ? null : mapped;
+  }
+  if (tokens[last] === ">") {
+    const entity = tokens.slice(1, last).join(".");
+    const folded = entity.replaceAll(".", "_");
+    return OUTBOX_ENTITIES.get(folded) === entity ? `${OUTBOX_PREFIX}.${folded}.>` : null;
+  }
+  return null;
+}
+
 /** The legacy name of an event name, or the name itself when it has none. */
 export function legacyName(name: string): string {
   const old = NEW_TO_OLD.get(name);
@@ -300,6 +323,10 @@ export function canonicalPattern(pattern: string): string[] {
     return [canonicalName(pattern)];
   }
   const tokens = pattern.split(".");
+  const outbox = outboxPattern(tokens);
+  if (outbox !== null) {
+    return [outbox];
+  }
   const found: string[] = [];
   for (const [old, name] of RENAMES) {
     if (natsMatches(pattern, old)) {

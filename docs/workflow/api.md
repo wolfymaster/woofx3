@@ -451,9 +451,9 @@ With `triggerData` the call waits for the engine's answer (see
 {
   "executionId": "9b1c...",
   "status": "started",
-  "message": "Started \"Raid shoutout\" with sample channel.raid data",
+  "message": "Started \"Raid shoutout\" with sample raid.received data",
   "triggerId": "5f0c...",
-  "eventType": "channel.raid"
+  "eventType": "raid.received"
 }
 ```
 
@@ -463,7 +463,7 @@ With `triggerData` the call waits for the engine's answer (see
   "status": "conditions_not_met",
   "message": "The sample does not match the trigger conditions of \"Raid shoutout\": ${trigger.data.viewers} gte 10",
   "triggerId": "5f0c...",
-  "eventType": "channel.raid",
+  "eventType": "raid.received",
   "unmetConditions": [{ "field": "${trigger.data.viewers}", "operator": "gte", "value": 10 }]
 }
 ```
@@ -539,7 +539,7 @@ is kept as long as [getWorkflowHistory](#getworkflowhistory) keeps it.
     "workflowName": "Welcome New Follower",
     "status": "completed",
     "triggeredBy": "twitch",
-    "triggerEvent": "{\"type\":\"channel.follow\",...}",
+    "triggerEvent": "{\"type\":\"follow.received\",...}",
     "startedAt": "2026-01-15T10:30:00.000000000Z",
     "completedAt": "2026-01-15T10:30:06.000000000Z",
     "createdAt": "2026-01-15T10:30:00.000000000Z",
@@ -593,7 +593,7 @@ to 200 is refused, and a failed read rejects instead of answering an empty list.
     "workflowId": "wf-789",
     "status": "completed",
     "triggeredBy": "twitch",
-    "triggerEvent": "{\"type\":\"channel.follow\",...}",
+    "triggerEvent": "{\"type\":\"follow.received\",...}",
     "startedAt": "2026-01-15T10:30:00.000000000Z",
     "completedAt": "2026-01-15T10:30:06.000000000Z",
     "createdAt": "2026-01-15T10:30:00.000000000Z",
@@ -729,8 +729,8 @@ When workflows are created, updated, or deleted through the DB Proxy, CloudEvent
 | `workflow.change.add` | Workflow created | Engine registers the new workflow definition |
 | `workflow.change.update` | Workflow updated | Engine replaces the existing definition |
 | `workflow.change.delete` | Workflow deleted | Engine unregisters the workflow |
-| `workflow.execute` | Execution requested | Engine starts a new workflow execution; answers a request with the outcome |
-| `workflow.cancel` | Cancel requested (request/reply) | Engine stops the run and answers with the outcome |
+| `workflow.run.start` | Execution requested | Engine starts a new workflow execution; answers a request with the outcome |
+| `workflow.run.cancel` | Cancel requested (request/reply) | Engine stops the run and answers with the outcome |
 | `workflow.run.cancelled` | A run was cancelled | Relayed to a caller watching the run's `triggerId` |
 
 The parent subject `workflow.change` can be used to subscribe to all CRUD events at once.

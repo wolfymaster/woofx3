@@ -1,4 +1,4 @@
-// Answers `engine.companion.module.request`: barkloader's `ctx.local`, on
+// Answers `engine.companion_module.request`: barkloader's `ctx.local`, on
 // behalf of module code, asking the companion gateway to write a frame to one
 // of the module's own declared endpoints and optionally wait for the device's
 // answer. The module names the endpoint and the message; the gateway checks

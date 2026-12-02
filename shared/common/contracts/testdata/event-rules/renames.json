@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 4,
+  "rulesVersion": 5,
   "canonicalName": [
     { "name": "user.message", "want": "chat.message.posted" },
     { "name": "channel.follow", "want": "follow.received" },
@@ -323,6 +323,12 @@
     { "name": "db.unknown_thing.created", "want": "db.unknown_thing.created" }
   ],
   "canonicalPattern": [
+    { "pattern": "db.workflow.created.*", "want": ["db.workflow.created"] },
+    { "pattern": "db.module.resource.instance.created.*", "want": ["db.module_resource_instance.created"] },
+    { "pattern": "db.module.trigger.>", "want": ["db.module_trigger.>"] },
+    { "pattern": "db.viewer.fact.>", "want": ["db.viewer_fact.>"] },
+    { "pattern": "db.ack.>", "want": ["db.ack.>"] },
+    { "pattern": "db.nothing.happened.*", "want": ["db.nothing.happened"] },
     { "pattern": "chat.>", "want": ["command.*.invoked", "chat.>"] },
     {
       "pattern": "channel.*",

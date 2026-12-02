@@ -255,7 +255,7 @@ describe("initAlertLogHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.alert.created.system", snakeCe({ id: ALERT_ID, payload: "{}", status: "sent" }));
+    await nats.dispatch("db.alert.created", snakeCe({ id: ALERT_ID, payload: "{}", status: "sent" }));
 
     expect(webhook.sentEvents).toHaveLength(1);
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.ALERT_RECORDED);
@@ -266,7 +266,7 @@ describe("initAlertLogHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.alert.updated.system", snakeCe({ id: ALERT_ID, payload: "{}", status: "replayed" }));
+    await nats.dispatch("db.alert.updated", snakeCe({ id: ALERT_ID, payload: "{}", status: "replayed" }));
 
     expect(webhook.sentEvents).toHaveLength(1);
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.ALERT_REPLAYED);
@@ -277,7 +277,7 @@ describe("initAlertLogHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.alert.updated.system", snakeCe({ id: ALERT_ID, payload: "{}", status: "playing" }));
+    await nats.dispatch("db.alert.updated", snakeCe({ id: ALERT_ID, payload: "{}", status: "playing" }));
 
     expect(webhook.sentEvents).toHaveLength(1);
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.ALERT_PLAYING);
@@ -288,7 +288,7 @@ describe("initAlertLogHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.alert.updated.system", snakeCe({ id: ALERT_ID, payload: "{}", status: "sent" }));
+    await nats.dispatch("db.alert.updated", snakeCe({ id: ALERT_ID, payload: "{}", status: "sent" }));
 
     expect(webhook.sentEvents).toHaveLength(0);
   });

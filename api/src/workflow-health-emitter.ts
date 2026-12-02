@@ -25,7 +25,7 @@ import type { WebhookClient } from "./webhook-client";
 // shared/common/golang/cloudevents/subjects.go. The first two are both the
 // CloudEvent type and the NATS subject.
 export const SUBJECT_WORKFLOW_HEALTH_CHANGED = "workflow.health.changed";
-export const SUBJECT_WORKFLOW_HEALTH_SNAPSHOT = "workflow.health.snapshot";
+export const SUBJECT_WORKFLOW_HEALTH_REPORTED = "workflow.health.reported";
 export const SUBJECT_WORKFLOW_HEALTH_GET = "workflow.health.get";
 
 type Validator = ((value: unknown) => boolean) & { errors?: { instancePath: string; message?: string }[] | null };
@@ -90,14 +90,14 @@ export class WorkflowHealthEmitter {
     await subscribeBus(this.nats, SUBJECT_WORKFLOW_HEALTH_CHANGED, (msg: Msg) => {
       this.handleChanged(msg);
     });
-    await subscribeBus(this.nats, SUBJECT_WORKFLOW_HEALTH_SNAPSHOT, (msg: Msg) => {
+    await subscribeBus(this.nats, SUBJECT_WORKFLOW_HEALTH_REPORTED, (msg: Msg) => {
       this.handleSnapshot(msg);
     });
     await this.nats.onReconnect(() => {
       void this.resync();
     });
     this.logger.info("WorkflowHealthEmitter started", {
-      subjects: [SUBJECT_WORKFLOW_HEALTH_CHANGED, SUBJECT_WORKFLOW_HEALTH_SNAPSHOT],
+      subjects: [SUBJECT_WORKFLOW_HEALTH_CHANGED, SUBJECT_WORKFLOW_HEALTH_REPORTED],
     });
     void this.resync();
   }

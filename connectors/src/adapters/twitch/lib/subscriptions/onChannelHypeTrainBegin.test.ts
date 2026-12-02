@@ -89,7 +89,7 @@ describe("onChannelHypeTrainBegin", () => {
 
     expect(published).toHaveLength(1);
     const { topic, raw } = published[0];
-    expect(topic).toBe("channel.hypetrain");
+    expect(topic).toBe("hype_train.started");
     expect(raw).not.toContain("_client");
     expect(raw).not.toContain(CLIENT_SECRET);
     expect(raw).toContain('"level":2');

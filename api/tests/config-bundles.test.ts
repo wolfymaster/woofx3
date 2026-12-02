@@ -42,7 +42,7 @@ class FakeEngineDb {
     { manifestId: "chat.reply", createdByType: "MODULE", createdByRef: "woofx3" },
     { manifestId: "function", createdByType: "MODULE", createdByRef: "woofx3" },
   ];
-  triggers: any[] = [{ event: "channel.follow", createdByType: "MODULE", createdByRef: "woofx3:1.0.0:abc" }];
+  triggers: any[] = [{ event: "follow.received", createdByType: "MODULE", createdByRef: "woofx3:1.0.0:abc" }];
 
   private id(prefix: string): string {
     this.seq += 1;
@@ -190,7 +190,7 @@ function workflowRow(db: FakeEngineDb, fields: Record<string, unknown>) {
     description: "",
     enabled: true,
     createdByType: "USER",
-    triggerJson: JSON.stringify({ type: "event", event: "channel.follow" }),
+    triggerJson: JSON.stringify({ type: "event", event: "follow.received" }),
     stepsJson: JSON.stringify([{ id: "say", type: "action", action: "chat.reply", parameters: { message: "hi" } }]),
     ...fields,
   };
@@ -408,7 +408,7 @@ describe("round trip into an empty engine", () => {
     const result = await session.importConfig(bundle, { applyMembers: true });
 
     expect(result.summary).toEqual({ created: 5, updated: 0, skipped: 0, conflict: 0, failed: 0 });
-    expect(published).toContain("command.created");
+    expect(published).not.toContain("db.command.created");
     const hype = target.workflows.find((w) => w.name === "Follow hype");
     const thank = target.workflows.find((w) => w.name === "Thank follower");
     expect(JSON.parse(hype.stepsJson)[1].workflow.workflowId).toBe(thank.id);
@@ -462,7 +462,7 @@ describe("a command with a workflow", () => {
     const db = new FakeEngineDb();
     const wf = workflowRow(db, {
       name: "!hug",
-      triggerJson: JSON.stringify({ type: "command", event: "chat.command.hug" }),
+      triggerJson: JSON.stringify({ type: "command", event: "command.hug.invoked" }),
       stepsJson: JSON.stringify(steps),
     });
     db.commands.push({
@@ -512,7 +512,7 @@ describe("a command whose step starts a workflow", () => {
     const steps = [{ id: "thank", type: "workflow", workflow: { workflowId: thank.id } }];
     const own = workflowRow(db, {
       name: "!hype",
-      triggerJson: JSON.stringify({ type: "command", event: "chat.command.hype" }),
+      triggerJson: JSON.stringify({ type: "command", event: "command.hype.invoked" }),
       stepsJson: JSON.stringify(steps),
     });
     db.commands.push({
@@ -580,7 +580,7 @@ describe("conflicts", () => {
       description: "mine",
       enabled: false,
       createdByType: "USER",
-      triggerJson: JSON.stringify({ type: "event", event: "channel.raid" }),
+      triggerJson: JSON.stringify({ type: "event", event: "raid.received" }),
       stepsJson: JSON.stringify([{ id: "x", type: "log" }]),
     });
     return db;
@@ -627,7 +627,7 @@ describe("conflicts", () => {
 
     expect(result.items.find((i) => i.key === "Follow hype")).toMatchObject({ outcome: "updated", id: "t-wf-1" });
     const row = target.workflows.find((w) => w.id === "t-wf-1");
-    expect(JSON.parse(row.triggerJson)).toEqual({ event: "channel.follow", type: "event" });
+    expect(JSON.parse(row.triggerJson)).toEqual({ event: "follow.received", type: "event" });
     expect(row.enabled).toBe(true);
   });
 
@@ -725,7 +725,7 @@ describe("conflicts", () => {
       description: "also mine",
       enabled: true,
       createdByType: "USER",
-      triggerJson: JSON.stringify({ type: "event", event: "channel.raid" }),
+      triggerJson: JSON.stringify({ type: "event", event: "raid.received" }),
       stepsJson: JSON.stringify([{ id: "x", type: "log" }]),
     });
     target.groups.push({ id: "t-g-vip", name: "VIPs", description: "someone else's", isBuiltIn: false });

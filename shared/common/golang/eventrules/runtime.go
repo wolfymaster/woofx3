@@ -116,13 +116,19 @@ type Catalog struct {
 	entries map[string]KindEntry
 }
 
+// catalogKey is the spelling a catalog files a type under, so either spelling
+// of a renamed type finds the same entry.
+func catalogKey(eventType string) string {
+	return BusName(eventType, CurrentBusNames)
+}
+
 // StaticCatalog is the catalog of the rules this package was generated from.
 // The generator refuses duplicate entries, so it cannot fail.
 func StaticCatalog() Catalog {
 	entries := staticEntries()
 	c := Catalog{entries: make(map[string]KindEntry, len(entries))}
 	for _, e := range entries {
-		c.entries[e.Type] = e
+		c.entries[catalogKey(e.Type)] = e
 	}
 	return c
 }
@@ -139,10 +145,11 @@ func (c Catalog) With(entries ...KindEntry) (Catalog, error) {
 		if err := validateEntry(e); err != nil {
 			return Catalog{}, err
 		}
-		if _, ok := next.entries[e.Type]; ok {
+		key := catalogKey(e.Type)
+		if _, ok := next.entries[key]; ok {
 			return Catalog{}, fmt.Errorf("%w: %q", ErrDuplicateEntry, e.Type)
 		}
-		next.entries[e.Type] = e
+		next.entries[key] = e
 	}
 	return next, nil
 }
@@ -165,7 +172,7 @@ func KindFromTrigger(c Catalog, trigger string) (KindEntry, error) {
 	if IsPattern(trigger) {
 		return KindEntry{}, fmt.Errorf("%w: %q", ErrPattern, trigger)
 	}
-	e, ok := c.entries[trigger]
+	e, ok := c.entries[catalogKey(trigger)]
 	if !ok {
 		return KindEntry{}, fmt.Errorf("%w: %q", ErrUnknownType, trigger)
 	}
@@ -192,7 +199,7 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 		}
 		f.Time = &t
 	}
-	e, ok := c.entries[env.Type]
+	e, ok := c.entries[catalogKey(env.Type)]
 	if !ok {
 		return f, nil
 	}

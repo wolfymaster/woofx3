@@ -109,7 +109,7 @@ describe("parsed values", () => {
   });
 
   test("the subject and failure codes come from the contract", () => {
-    expect(COMPANION_GATEWAY_SUBJECTS.moduleRequest).toBe("engine.companion.module.request");
+    expect(COMPANION_GATEWAY_SUBJECTS.moduleRequest).toBe("engine.companion_module.request");
     expect(MODULE_ENDPOINT_FAILURE_CODES).toContain("adapter_owned");
   });
 });

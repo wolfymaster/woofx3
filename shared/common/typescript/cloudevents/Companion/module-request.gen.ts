@@ -6,7 +6,7 @@
  */
 export const COMPANION_GATEWAY_SUBJECTS = {
   /** Carries a ModuleEndpointRequest; the reply is a ModuleEndpointReply. */
-  moduleRequest: "engine.companion.module.request",
+  moduleRequest: "engine.companion_module.request",
 } as const;
 
 /**
@@ -80,10 +80,10 @@ export interface ModuleEndpointFailed {
   sessionEpoch?: string;
 }
 
-/** A request on `engine.companion.module.request`, picked by its `op`. */
+/** A request on `engine.companion_module.request`, picked by its `op`. */
 export type ModuleEndpointRequest = ModuleEndpointSend | ModuleEndpointMatchRequest;
 
-/** A reply on `engine.companion.module.request`, picked by its `status`. */
+/** A reply on `engine.companion_module.request`, picked by its `status`. */
 export type ModuleEndpointReply = ModuleEndpointOk | ModuleEndpointFailed;
 
 /** Names the first field a parser refused and why. */

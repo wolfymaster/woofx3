@@ -9,11 +9,11 @@ info:
     name. A field the platform can lack is required and nullable, never omitted:
     a workflow condition reads `null` where it would fail on a missing key.
 paths:
-  /user.message:
+  /chat.message.posted:
     post:
       operationId: userMessage
       x-consumers: [ts]
-      summary: Published by connectors on user.message.
+      summary: Published by connectors on chat.message.posted.
       requestBody:
         required: true
         content:
@@ -23,12 +23,12 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /chat.command.{slug}:
+  /command.{slug}.invoked:
     post:
       operationId: chatCommand
       x-consumers: [go, ts]
       summary: >
-        Published on `chat.command.<slug>` for each invocation of a chat command: by connectors when a
+        Published on `command.<slug>.invoked` for each invocation of a chat command: by connectors when a
         viewer types it, by the api when the dashboard runs it, and by the workflow engine when a
         `command.run` step runs it.
       parameters:
@@ -49,11 +49,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.cheer:
+  /bits.cheered:
     post:
       operationId: channelCheer
       x-consumers: [ts]
-      summary: Published by connectors on channel.cheer.
+      summary: Published by connectors on bits.cheered.
       requestBody:
         required: true
         content:
@@ -63,11 +63,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.follow:
+  /follow.received:
     post:
       operationId: channelFollow
       x-consumers: [ts]
-      summary: Published by connectors on channel.follow.
+      summary: Published by connectors on follow.received.
       requestBody:
         required: true
         content:
@@ -77,11 +77,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.hypetrain:
+  /hype_train.started:
     post:
       operationId: channelHypeTrain
       x-consumers: [ts]
-      summary: Published by connectors on channel.hypetrain.
+      summary: Published by connectors on hype_train.started.
       requestBody:
         required: true
         content:
@@ -91,11 +91,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.raid:
+  /raid.received:
     post:
       operationId: channelRaid
       x-consumers: [ts]
-      summary: Published by connectors on channel.raid.
+      summary: Published by connectors on raid.received.
       requestBody:
         required: true
         content:
@@ -105,11 +105,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channelpoints.redeem:
+  /reward.redeemed:
     post:
       operationId: channelPointsRedeem
       x-consumers: [ts]
-      summary: Published by connectors on channelpoints.redeem.
+      summary: Published by connectors on reward.redeemed.
       requestBody:
         required: true
         content:
@@ -119,11 +119,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /stream.online:
+  /stream.started:
     post:
       operationId: streamOnline
       x-consumers: [ts]
-      summary: Published by connectors on stream.online.
+      summary: Published by connectors on stream.started.
       requestBody:
         required: true
         content:
@@ -133,11 +133,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /stream.offline:
+  /stream.ended:
     post:
       operationId: streamOffline
       x-consumers: [ts]
-      summary: Published by connectors on stream.offline.
+      summary: Published by connectors on stream.ended.
       requestBody:
         required: true
         content:
@@ -147,11 +147,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.subscribe:
+  /subscription.started:
     post:
       operationId: channelSubscribe
       x-consumers: [ts]
-      summary: Published by connectors on channel.subscribe.
+      summary: Published by connectors on subscription.started.
       requestBody:
         required: true
         content:
@@ -161,11 +161,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.subscriptionGift:
+  /subscription.gifted:
     post:
       operationId: channelSubscriptionGift
       x-consumers: [ts]
-      summary: Published by connectors on channel.subscriptionGift.
+      summary: Published by connectors on subscription.gifted.
       requestBody:
         required: true
         content:
@@ -175,11 +175,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.resub:
+  /subscription.renewed:
     post:
       operationId: channelResub
       x-consumers: [ts]
-      summary: Published by connectors on channel.resub.
+      summary: Published by connectors on subscription.renewed.
       requestBody:
         required: true
         content:
@@ -189,11 +189,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.giftPaidUpgrade:
+  /subscription.gift_upgraded:
     post:
       operationId: channelGiftPaidUpgrade
       x-consumers: [ts]
-      summary: Published by connectors on channel.giftPaidUpgrade.
+      summary: Published by connectors on subscription.gift_upgraded.
       requestBody:
         required: true
         content:
@@ -203,11 +203,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.primePaidUpgrade:
+  /subscription.prime_upgraded:
     post:
       operationId: channelPrimePaidUpgrade
       x-consumers: [ts]
-      summary: Published by connectors on channel.primePaidUpgrade.
+      summary: Published by connectors on subscription.prime_upgraded.
       requestBody:
         required: true
         content:
@@ -217,11 +217,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.unraid:
+  /raid.cancelled:
     post:
       operationId: channelUnraid
       x-consumers: [ts]
-      summary: Published by connectors on channel.unraid.
+      summary: Published by connectors on raid.cancelled.
       requestBody:
         required: true
         content:
@@ -231,11 +231,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.payItForward:
+  /subscription.gift_forwarded:
     post:
       operationId: channelPayItForward
       x-consumers: [ts]
-      summary: Published by connectors on channel.payItForward.
+      summary: Published by connectors on subscription.gift_forwarded.
       requestBody:
         required: true
         content:
@@ -245,11 +245,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.announcement:
+  /chat.announcement.posted:
     post:
       operationId: channelAnnouncement
       x-consumers: [ts]
-      summary: Published by connectors on channel.announcement.
+      summary: Published by connectors on chat.announcement.posted.
       requestBody:
         required: true
         content:
@@ -259,11 +259,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.charityDonation:
+  /charity.donation.received:
     post:
       operationId: channelCharityDonation
       x-consumers: [ts]
-      summary: Published by connectors on channel.charityDonation.
+      summary: Published by connectors on charity.donation.received.
       requestBody:
         required: true
         content:
@@ -273,11 +273,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.bitsBadgeTier:
+  /bits.badge_tier.reached:
     post:
       operationId: channelBitsBadgeTier
       x-consumers: [ts]
-      summary: Published by connectors on channel.bitsBadgeTier.
+      summary: Published by connectors on bits.badge_tier.reached.
       requestBody:
         required: true
         content:
@@ -287,11 +287,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.watchStreak:
+  /watch_streak.shared:
     post:
       operationId: channelWatchStreak
       x-consumers: [ts]
-      summary: Published by connectors on channel.watchStreak.
+      summary: Published by connectors on watch_streak.shared.
       requestBody:
         required: true
         content:
@@ -301,11 +301,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedSubscribe:
+  /shared.subscription.started:
     post:
       operationId: channelSharedSubscribe
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedSubscribe.
+      summary: Published by connectors on shared.subscription.started.
       requestBody:
         required: true
         content:
@@ -315,11 +315,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedSubscriptionGift:
+  /shared.subscription.gifted:
     post:
       operationId: channelSharedSubscriptionGift
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedSubscriptionGift.
+      summary: Published by connectors on shared.subscription.gifted.
       requestBody:
         required: true
         content:
@@ -329,11 +329,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedRaid:
+  /shared.raid.received:
     post:
       operationId: channelSharedRaid
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedRaid.
+      summary: Published by connectors on shared.raid.received.
       requestBody:
         required: true
         content:
@@ -343,11 +343,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedResub:
+  /shared.subscription.renewed:
     post:
       operationId: channelSharedResub
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedResub.
+      summary: Published by connectors on shared.subscription.renewed.
       requestBody:
         required: true
         content:
@@ -357,11 +357,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedGiftPaidUpgrade:
+  /shared.subscription.gift_upgraded:
     post:
       operationId: channelSharedGiftPaidUpgrade
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedGiftPaidUpgrade.
+      summary: Published by connectors on shared.subscription.gift_upgraded.
       requestBody:
         required: true
         content:
@@ -371,11 +371,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedPrimePaidUpgrade:
+  /shared.subscription.prime_upgraded:
     post:
       operationId: channelSharedPrimePaidUpgrade
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedPrimePaidUpgrade.
+      summary: Published by connectors on shared.subscription.prime_upgraded.
       requestBody:
         required: true
         content:
@@ -385,11 +385,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedPayItForward:
+  /shared.subscription.gift_forwarded:
     post:
       operationId: channelSharedPayItForward
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedPayItForward.
+      summary: Published by connectors on shared.subscription.gift_forwarded.
       requestBody:
         required: true
         content:
@@ -399,11 +399,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.sharedAnnouncement:
+  /shared.chat.announcement.posted:
     post:
       operationId: channelSharedAnnouncement
       x-consumers: [ts]
-      summary: Published by connectors on channel.sharedAnnouncement.
+      summary: Published by connectors on shared.chat.announcement.posted.
       requestBody:
         required: true
         content:
@@ -413,11 +413,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.ad_break.upcoming:
+  /ad_break.scheduled:
     post:
       operationId: channelAdBreakUpcoming
       x-consumers: [ts]
-      summary: Published by connectors on channel.ad_break.upcoming.
+      summary: Published by connectors on ad_break.scheduled.
       requestBody:
         required: true
         content:
@@ -427,11 +427,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.ad_break.begin:
+  /ad_break.started:
     post:
       operationId: channelAdBreakBegin
       x-consumers: [ts]
-      summary: Published by connectors on channel.ad_break.begin.
+      summary: Published by connectors on ad_break.started.
       requestBody:
         required: true
         content:
@@ -441,11 +441,11 @@ paths:
       responses:
         "200":
           description: Published without a reply; the bus sends none.
-  /channel.ad_break.end:
+  /ad_break.ended:
     post:
       operationId: channelAdBreakEnd
       x-consumers: [ts]
-      summary: Published by connectors on channel.ad_break.end.
+      summary: Published by connectors on ad_break.ended.
       requestBody:
         required: true
         content:
@@ -1069,7 +1069,7 @@ components:
         endedAt:
           type: string
     UserMessageEvent:
-      description: The `user.message` CloudEvent as the connectors publish it.
+      description: The `chat.message.posted` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1080,7 +1080,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [user.message]
+          enum: [chat.message.posted]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1112,7 +1112,7 @@ components:
           $ref: "#/components/schemas/UserMessage"
     ChatCommandEvent:
       description: >
-        The `chat.command.<slug>` CloudEvent for one invocation of a chat command. `specversion` is
+        The `command.<slug>.invoked` CloudEvent for one invocation of a chat command. `specversion` is
         optional because the workflow engine does not stamp it; the TypeScript publishers always do.
         `platform` is absent when no platform's chat caused the run, such as a scheduled one.
       type: object
@@ -1125,9 +1125,9 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          minLength: 14
-          maxLength: 213
-          pattern: '^chat\.command\.[^.*>\s]+$'
+          minLength: 17
+          maxLength: 216
+          pattern: '^command\.[^.*>\s]+\.invoked$'
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1202,7 +1202,7 @@ components:
         channelId:
           type: string
     ChannelCheerEvent:
-      description: The `channel.cheer` CloudEvent as the connectors publish it.
+      description: The `bits.cheered` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1213,7 +1213,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.cheer]
+          enum: [bits.cheered]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1241,7 +1241,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelCheer"
     ChannelFollowEvent:
-      description: The `channel.follow` CloudEvent as the connectors publish it.
+      description: The `follow.received` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1252,7 +1252,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.follow]
+          enum: [follow.received]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1280,7 +1280,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelFollow"
     ChannelHypeTrainEvent:
-      description: The `channel.hypetrain` CloudEvent as the connectors publish it.
+      description: The `hype_train.started` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1291,7 +1291,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.hypetrain]
+          enum: [hype_train.started]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1319,7 +1319,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelHypeTrain"
     ChannelRaidEvent:
-      description: The `channel.raid` CloudEvent as the connectors publish it.
+      description: The `raid.received` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1330,7 +1330,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.raid]
+          enum: [raid.received]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1358,7 +1358,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelRaid"
     ChannelPointsRedeemEvent:
-      description: The `channelpoints.redeem` CloudEvent as the connectors publish it.
+      description: The `reward.redeemed` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1369,7 +1369,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channelpoints.redeem]
+          enum: [reward.redeemed]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1397,7 +1397,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelPointsRedeem"
     StreamOnlineEvent:
-      description: The `stream.online` CloudEvent as the connectors publish it.
+      description: The `stream.started` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1408,7 +1408,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [stream.online]
+          enum: [stream.started]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1436,7 +1436,7 @@ components:
         data:
           $ref: "#/components/schemas/StreamOnline"
     StreamOfflineEvent:
-      description: The `stream.offline` CloudEvent as the connectors publish it.
+      description: The `stream.ended` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1447,7 +1447,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [stream.offline]
+          enum: [stream.ended]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1475,7 +1475,7 @@ components:
         data:
           $ref: "#/components/schemas/StreamOffline"
     ChannelSubscribeEvent:
-      description: The `channel.subscribe` CloudEvent as the connectors publish it.
+      description: The `subscription.started` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1486,7 +1486,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.subscribe]
+          enum: [subscription.started]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1514,7 +1514,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelSubscribe"
     ChannelSubscriptionGiftEvent:
-      description: The `channel.subscriptionGift` CloudEvent as the connectors publish it.
+      description: The `subscription.gifted` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1525,7 +1525,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.subscriptionGift]
+          enum: [subscription.gifted]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1553,7 +1553,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelSubscriptionGift"
     ChannelResubEvent:
-      description: The `channel.resub` CloudEvent as the connectors publish it.
+      description: The `subscription.renewed` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1564,7 +1564,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.resub]
+          enum: [subscription.renewed]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1592,7 +1592,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelResub"
     ChannelGiftPaidUpgradeEvent:
-      description: The `channel.giftPaidUpgrade` CloudEvent as the connectors publish it.
+      description: The `subscription.gift_upgraded` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1603,7 +1603,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.giftPaidUpgrade]
+          enum: [subscription.gift_upgraded]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1631,7 +1631,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelGiftPaidUpgrade"
     ChannelPrimePaidUpgradeEvent:
-      description: The `channel.primePaidUpgrade` CloudEvent as the connectors publish it.
+      description: The `subscription.prime_upgraded` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1642,7 +1642,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.primePaidUpgrade]
+          enum: [subscription.prime_upgraded]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1670,7 +1670,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelPrimePaidUpgrade"
     ChannelUnraidEvent:
-      description: The `channel.unraid` CloudEvent as the connectors publish it.
+      description: The `raid.cancelled` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1681,7 +1681,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.unraid]
+          enum: [raid.cancelled]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1709,7 +1709,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelUnraid"
     ChannelPayItForwardEvent:
-      description: The `channel.payItForward` CloudEvent as the connectors publish it.
+      description: The `subscription.gift_forwarded` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1720,7 +1720,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.payItForward]
+          enum: [subscription.gift_forwarded]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1748,7 +1748,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelPayItForward"
     ChannelAnnouncementEvent:
-      description: The `channel.announcement` CloudEvent as the connectors publish it.
+      description: The `chat.announcement.posted` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1759,7 +1759,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.announcement]
+          enum: [chat.announcement.posted]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1787,7 +1787,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelAnnouncement"
     ChannelCharityDonationEvent:
-      description: The `channel.charityDonation` CloudEvent as the connectors publish it.
+      description: The `charity.donation.received` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1798,7 +1798,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.charityDonation]
+          enum: [charity.donation.received]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1826,7 +1826,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelCharityDonation"
     ChannelBitsBadgeTierEvent:
-      description: The `channel.bitsBadgeTier` CloudEvent as the connectors publish it.
+      description: The `bits.badge_tier.reached` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1837,7 +1837,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.bitsBadgeTier]
+          enum: [bits.badge_tier.reached]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1865,7 +1865,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelBitsBadgeTier"
     ChannelWatchStreakEvent:
-      description: The `channel.watchStreak` CloudEvent as the connectors publish it.
+      description: The `watch_streak.shared` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1876,7 +1876,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.watchStreak]
+          enum: [watch_streak.shared]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1904,7 +1904,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelWatchStreak"
     ChannelSharedSubscribeEvent:
-      description: The `channel.sharedSubscribe` CloudEvent as the connectors publish it.
+      description: The `shared.subscription.started` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1915,7 +1915,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedSubscribe]
+          enum: [shared.subscription.started]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1943,7 +1943,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelSharedSubscribe"
     ChannelSharedSubscriptionGiftEvent:
-      description: The `channel.sharedSubscriptionGift` CloudEvent as the connectors publish it.
+      description: The `shared.subscription.gifted` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1954,7 +1954,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedSubscriptionGift]
+          enum: [shared.subscription.gifted]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -1982,7 +1982,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelSharedSubscriptionGift"
     ChannelSharedRaidEvent:
-      description: The `channel.sharedRaid` CloudEvent as the connectors publish it.
+      description: The `shared.raid.received` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -1993,7 +1993,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedRaid]
+          enum: [shared.raid.received]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2021,7 +2021,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelSharedRaid"
     ChannelSharedResubEvent:
-      description: The `channel.sharedResub` CloudEvent as the connectors publish it.
+      description: The `shared.subscription.renewed` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2032,7 +2032,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedResub]
+          enum: [shared.subscription.renewed]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2060,7 +2060,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelResub"
     ChannelSharedGiftPaidUpgradeEvent:
-      description: The `channel.sharedGiftPaidUpgrade` CloudEvent as the connectors publish it.
+      description: The `shared.subscription.gift_upgraded` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2071,7 +2071,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedGiftPaidUpgrade]
+          enum: [shared.subscription.gift_upgraded]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2099,7 +2099,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelGiftPaidUpgrade"
     ChannelSharedPrimePaidUpgradeEvent:
-      description: The `channel.sharedPrimePaidUpgrade` CloudEvent as the connectors publish it.
+      description: The `shared.subscription.prime_upgraded` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2110,7 +2110,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedPrimePaidUpgrade]
+          enum: [shared.subscription.prime_upgraded]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2138,7 +2138,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelPrimePaidUpgrade"
     ChannelSharedPayItForwardEvent:
-      description: The `channel.sharedPayItForward` CloudEvent as the connectors publish it.
+      description: The `shared.subscription.gift_forwarded` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2149,7 +2149,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedPayItForward]
+          enum: [shared.subscription.gift_forwarded]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2177,7 +2177,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelPayItForward"
     ChannelSharedAnnouncementEvent:
-      description: The `channel.sharedAnnouncement` CloudEvent as the connectors publish it.
+      description: The `shared.chat.announcement.posted` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2188,7 +2188,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.sharedAnnouncement]
+          enum: [shared.chat.announcement.posted]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2216,7 +2216,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelAnnouncement"
     ChannelAdBreakUpcomingEvent:
-      description: The `channel.ad_break.upcoming` CloudEvent as the connectors publish it.
+      description: The `ad_break.scheduled` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2227,7 +2227,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.ad_break.upcoming]
+          enum: [ad_break.scheduled]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2255,7 +2255,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelAdBreakUpcoming"
     ChannelAdBreakBeginEvent:
-      description: The `channel.ad_break.begin` CloudEvent as the connectors publish it.
+      description: The `ad_break.started` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2266,7 +2266,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.ad_break.begin]
+          enum: [ad_break.started]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -2294,7 +2294,7 @@ components:
         data:
           $ref: "#/components/schemas/ChannelAdBreakBegin"
     ChannelAdBreakEndEvent:
-      description: The `channel.ad_break.end` CloudEvent as the connectors publish it.
+      description: The `ad_break.ended` CloudEvent as the connectors publish it.
       type: object
       additionalProperties: false
       required: [specversion, id, type, source, time, platform, data]
@@ -2305,7 +2305,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [channel.ad_break.end]
+          enum: [ad_break.ended]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:

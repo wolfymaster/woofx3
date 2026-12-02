@@ -134,7 +134,7 @@ describe("triggerWorkflowByName", () => {
     await trigger("wf-1");
     expect(executeWorkflowCalls()).toBe(0);
     expect(published).toHaveLength(1);
-    expect(published[0]?.eventType).toBe("workflow.execute");
+    expect(published[0]?.eventType).toBe("workflow.run.start");
   });
 
   test("carries the caller's correlation attributes onto the event", async () => {
@@ -176,7 +176,7 @@ describe("triggerWorkflowByName with sample trigger data", () => {
     const { trigger, published, requested } = setup(ROWS, {
       outcome: "started",
       executionId: "exec-9",
-      eventType: "channel.raid",
+      eventType: "raid.received",
     });
     const result = await trigger("wf-2", {}, undefined, "corr-1", undefined, {
       triggerData: RAID,
@@ -186,7 +186,7 @@ describe("triggerWorkflowByName with sample trigger data", () => {
 
     expect(published).toHaveLength(0);
     expect(requested).toHaveLength(1);
-    expect(requested[0]?.eventType).toBe("workflow.execute");
+    expect(requested[0]?.eventType).toBe("workflow.run.start");
     expect(requested[0]?.data).toMatchObject({ workflowId: "wf-2", triggerData: RAID, platform: "twitch" });
     expect(requested[0]?.data.skipConditions).toBeUndefined();
     expect(requested[0]?.correlation).toEqual({ triggerId: "corr-1", triggeredBy: "test" });
@@ -194,13 +194,13 @@ describe("triggerWorkflowByName with sample trigger data", () => {
       executionId: "exec-9",
       status: "started",
       triggerId: "corr-1",
-      eventType: "channel.raid",
+      eventType: "raid.received",
     });
   });
 
   test("reports the conditions a sample failed instead of doing nothing", async () => {
     const unmet = [{ field: "${trigger.data.viewers}", operator: "gte", value: 10 }];
-    const { trigger } = setup(ROWS, { outcome: "conditions_not_met", eventType: "channel.raid", unmet });
+    const { trigger } = setup(ROWS, { outcome: "conditions_not_met", eventType: "raid.received", unmet });
     const result = await trigger("wf-2", {}, undefined, undefined, "test", { triggerData: { viewers: 2 } });
 
     expect(result.status).toBe("conditions_not_met");
@@ -346,7 +346,7 @@ describe("cancelWorkflow", () => {
     const { cancel, requests, updates } = setupCancel({ outcome: "cancelled", status: "cancelled" });
     const result = await cancel("run-1", "from the dashboard");
     expect(requests).toEqual([
-      { subject: "workflow.cancel", body: { executionId: "run-1", reason: "from the dashboard" } },
+      { subject: "workflow.run.cancel", body: { executionId: "run-1", reason: "from the dashboard" } },
     ]);
     expect(result).toMatchObject({ executionId: "run-1", outcome: "cancelled", status: "cancelled" });
     // The engine settles the row itself, through its recorder.
@@ -424,7 +424,7 @@ describe("replayWorkflowRun", () => {
             id: req.id,
             workflowId: "wf-1",
             dryRun,
-            triggerEventJson: '{"id":"ev-1","type":"channel.follow"}',
+            triggerEventJson: '{"id":"ev-1","type":"follow.received"}',
             steps: [
               { stepId: "fetch", status: "success", attempt: 1, outputsJson: '{"user":"x"}' },
               { stepId: "alert", status: "failed", attempt: 1, outputsJson: "{}" },
@@ -473,9 +473,9 @@ describe("replayWorkflowRun", () => {
 
     expect(published).toHaveLength(1);
     const [message] = published;
-    expect(message?.eventType).toBe("workflow.replay");
+    expect(message?.eventType).toBe("workflow.run.replay");
     expect(message?.data.workflowId).toBe("wf-1");
-    expect(message?.data.triggerEvent).toBe('{"id":"ev-1","type":"channel.follow"}');
+    expect(message?.data.triggerEvent).toBe('{"id":"ev-1","type":"follow.received"}');
     expect(message?.data.fromTaskId).toBe("alert");
     expect(message?.data.steps).toEqual([
       { taskId: "fetch", status: "success", attempt: 1, outputs: '{"user":"x"}' },

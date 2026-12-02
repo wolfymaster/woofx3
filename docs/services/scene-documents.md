@@ -214,7 +214,7 @@ A save of a scene nobody has open does nothing: the next overlay or editor to
 open it loads it fresh. A save that lands while this process has document
 changes it has not written yet loses to them (their write replaces it), and
 the echo of this process's own write changes nothing. A workflow step
-(`engine.scene.command`) is committed the same way, as an `external` entry on
+(`engine.scene.apply`) is committed the same way, as an `external` entry on
 the published scene, always copied into the draft.
 
 ## Editors

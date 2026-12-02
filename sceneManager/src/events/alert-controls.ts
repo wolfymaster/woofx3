@@ -22,9 +22,9 @@ import type { AlertMetrics } from "./alert-metrics";
 import type { DeliveryStore, OpenDeliveryRef } from "./delivery-store";
 
 /** Operator requests the api forwards; request/reply, answered by this service. */
-export const ALERT_SKIP_SUBJECT = "widget.queue.skip";
-export const ALERT_CLEAR_SUBJECT = "widget.queue.clear";
-export const ALERT_REPLAY_SUBJECT = "widget.queue.replay";
+export const ALERT_SKIP_SUBJECT = "engine.widget_queue.skip";
+export const ALERT_CLEAR_SUBJECT = "engine.widget_queue.clear";
+export const ALERT_REPLAY_SUBJECT = "engine.widget_queue.replay";
 export const ALERT_QUEUE_STATE_SUBJECT = "widget.queue.state";
 
 export const NO_OVERLAY_OPEN = "no overlay is open";

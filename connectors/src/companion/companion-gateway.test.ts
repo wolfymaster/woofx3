@@ -137,12 +137,12 @@ describe("EngineCompanionGateway claims", () => {
   });
 
   it("asks the api for the dashboard's credential only on the host scope it was started with", async () => {
-    expect(COMPANION_GATEWAY_GRANTS.requests).toEqual(["engine.companion.dashboard_credential"]);
+    expect(COMPANION_GATEWAY_GRANTS.requests).toEqual(["engine.companion_credential.get"]);
     const { companion } = gateway({ store: { relayConfig: async () => CONFIG } });
     const scope = new FakeScope();
     await companion.start(scope);
     await companion.forAdapter("obs").resolve(OBS_ENDPOINT, { signal: live(), fallback: FALLBACK });
-    expect(scope.requested).toEqual([{ subject: "engine.companion.dashboard_credential", body: { clientId: "dash" } }]);
+    expect(scope.requested).toEqual([{ subject: "engine.companion_credential.get", body: { clientId: "dash" } }]);
     await expect(companion.start(scope)).rejects.toThrow("already started");
   });
 
@@ -151,15 +151,15 @@ describe("EngineCompanionGateway claims", () => {
     const scope = new FakeScope();
     await companion.start(scope);
     expect(companion.served).toEqual([
-      { subject: "engine.companion.relay_config.set", budgetMs: 4_500 },
-      { subject: "engine.companion.module.request", budgetMs: 4_500 },
+      { subject: "engine.relay_config.set", budgetMs: 4_500 },
+      { subject: "engine.companion_module.request", budgetMs: 4_500 },
     ]);
     expect([...scope.handlers.keys()]).toEqual([
       "db.module.setting.updated.*",
-      "engine.companion.relay_config.set",
       "engine.relay_config.set",
-      "engine.companion.module.request",
+      "engine.companion.relay_config.set",
       "engine.companion_module.request",
+      "engine.companion.module.request",
     ]);
   });
 });
@@ -275,11 +275,11 @@ describe("EngineCompanionGateway relay ownership", () => {
 
   it("stores a configuration it is sent, and clears it on null", async () => {
     const { scope, store } = await started();
-    expect(await reply(scope.deliver("engine.companion.relay_config.set", setConfig(CONFIG)))).toEqual({
+    expect(await reply(scope.deliver("engine.relay_config.set", setConfig(CONFIG)))).toEqual({
       status: "stored",
     });
     expect(store.relay.config).toEqual(CONFIG);
-    expect(await reply(scope.deliver("engine.companion.relay_config.set", setConfig(null)))).toEqual({
+    expect(await reply(scope.deliver("engine.relay_config.set", setConfig(null)))).toEqual({
       status: "stored",
     });
     expect(store.relay.config).toBeNull();
@@ -288,9 +288,7 @@ describe("EngineCompanionGateway relay ownership", () => {
   it("refuses a configuration without a dashboard client id, and stores nothing", async () => {
     const { scope, store } = await started();
     const { clientId: _, ...anonymous } = CONFIG;
-    const answer = await reply(
-      scope.deliver("engine.companion.relay_config.set", bytes(JSON.stringify({ config: anonymous })))
-    );
+    const answer = await reply(scope.deliver("engine.relay_config.set", bytes(JSON.stringify({ config: anonymous }))));
     expect(answer).toEqual({ status: "failed", error: "invalid: relay config clientId must be a non-empty string" });
     expect(store.relay.config).toBeNull();
   });
@@ -302,7 +300,7 @@ describe("EngineCompanionGateway relay ownership", () => {
         throw new Error("db-proxy SetSetting: unavailable");
       },
     } as ReturnType<typeof relayConfigStore>);
-    expect(await reply(scope.deliver("engine.companion.relay_config.set", setConfig(CONFIG)))).toEqual({
+    expect(await reply(scope.deliver("engine.relay_config.set", setConfig(CONFIG)))).toEqual({
       status: "failed",
       error: "db-proxy SetSetting: unavailable",
     });
@@ -334,9 +332,9 @@ describe("EngineCompanionGateway route changes", () => {
       "db.module.setting.updated.system",
       bytes(JSON.stringify({ type: "module.setting.updated", data: { moduleId: "woofx3_obs", key: "host" } }))
     );
-    scope.deliver("engine.companion.relay_config.set", bytes(JSON.stringify({ config: null })));
+    scope.deliver("engine.relay_config.set", bytes(JSON.stringify({ config: null })));
     await flush();
-    scope.deliver("engine.companion.relay_config.set", bytes(JSON.stringify({ config: CONFIG })));
+    scope.deliver("engine.relay_config.set", bytes(JSON.stringify({ config: CONFIG })));
     await flush();
     expect(heard).toEqual(["woofx3_obs settings changed", "Relay configuration changed"]);
 

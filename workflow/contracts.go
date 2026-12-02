@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 
 	"github.com/wolfymaster/woofx3/common/cloudevents"
 	"github.com/wolfymaster/woofx3/common/eventrules"
@@ -17,13 +16,15 @@ type wireMessage interface {
 }
 
 // checkWire decodes raw into T, which refuses a field the contract does not
-// list, and validates the result against the contract's bounds.
+// list, and validates the result against the contract's bounds. The contracts
+// name event types canonically, and a caller that has not moved to them still
+// sends the legacy spelling, so the type is read in its canonical spelling.
 func checkWire[T any, P interface {
 	*T
 	wireMessage
 }](raw []byte) error {
 	var message T
-	if err := P(&message).UnmarshalJSON(raw); err != nil {
+	if err := P(&message).UnmarshalJSON(withCanonicalType(raw)); err != nil {
 		return fmt.Errorf("decode: %w", err)
 	}
 	if err := P(&message).Validate(); err != nil {
@@ -32,18 +33,46 @@ func checkWire[T any, P interface {
 	return nil
 }
 
+// withCanonicalType is raw with its CloudEvent `type` spelled canonically. Raw
+// that is not a JSON object with a string type is returned as it is, for the
+// contract to refuse.
+func withCanonicalType(raw []byte) []byte {
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return raw
+	}
+	var eventType string
+	if err := json.Unmarshal(envelope["type"], &eventType); err != nil {
+		return raw
+	}
+	canonical := eventrules.CanonicalName(eventType)
+	if canonical == eventType {
+		return raw
+	}
+	spelled, err := json.Marshal(canonical)
+	if err != nil {
+		return raw
+	}
+	envelope["type"] = spelled
+	rewritten, err := json.Marshal(envelope)
+	if err != nil {
+		return raw
+	}
+	return rewritten
+}
+
 // checkPublished validates an event the engine is about to publish against
 // its contract in shared/contracts/workflow, or shared/contracts/stream for a
 // chat command's event, so a producer that drifts fails
 // where it publishes rather than in whoever reads the event. An event type
 // with no contract passes: those are events a workflow's own actions emit.
 //
-// The lists below name events in the spelling the subjects and contracts use
-// today; an event type is compared through its legacy spelling so either
-// spelling finds its contract.
+// The lists below name events in the canonical spelling the subjects and
+// contracts use; an event type is compared through it so either spelling
+// finds its contract.
 func checkPublished(eventType string, raw []byte) error {
-	spelled := eventrules.LegacyName(eventType)
-	if strings.HasPrefix(spelled, commandEventSubjectPrefix) {
+	spelled := eventrules.CanonicalName(eventType)
+	if isCommandEventType(spelled) {
 		return checkWire[messages.ChatCommandEvent](raw)
 	}
 	switch cloudevents.Subject(spelled) {
@@ -55,7 +84,7 @@ func checkPublished(eventType string, raw []byte) error {
 		return checkWire[messages.WorkflowRunFailedEvent](raw)
 	case cloudevents.SubjectWorkflowRunCancelled:
 		return checkWire[messages.WorkflowRunCancelledEvent](raw)
-	case cloudevents.SubjectWorkflowHealthSnapshot:
+	case cloudevents.SubjectWorkflowHealthReported:
 		return checkWire[messages.WorkflowHealthSnapshotEvent](raw)
 	case cloudevents.SubjectWorkflowHealthChanged:
 		return checkWire[messages.WorkflowHealthChangedEvent](raw)

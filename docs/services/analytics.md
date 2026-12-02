@@ -64,7 +64,7 @@ guarantee, so one failed write diverges them for good.
 There is a fifth problem specific to `lifetime: session`, and it is the one
 most likely to be mistaken for a bug. A session ends once the stream has stayed
 down past the grace window (`DEFAULT_SESSION_GRACE_MS`, ten minutes,
-`api/src/stream-session-policy.ts`) — never at `stream.offline`. So a
+`api/src/stream-session-policy.ts`) — never at `stream.ended`. So a
 session-scoped counter clears shortly after a broadcast ends, counts offline
 activity while the stream is down, and clears again when the next broadcast
 begins. That is correct for ephemeral state, which is what the setting is for. It
@@ -88,7 +88,7 @@ count and follower count are levels, not sums:
 
 - Twitch emits no unfollow event, so follows cannot be netted into a follower
   count. A log of follows tells you gross arrivals, never the standing total.
-- `stream.online` carries no viewer count at all — the payload comment says
+- `stream.started` carries no viewer count at all — the payload comment says
   title, game and viewers all need a follow-up Helix lookup.
 
 A design that only builds the event log will ship "followers over time" as a
@@ -219,10 +219,10 @@ either logged or not, and the streamer decides.
 - **Offered** (`EventLogSettings.offered`): the event catalog
   (`api/src/event-catalog.ts`), every subject an installed `eventbus` trigger
   fires, so installing a module offers its events. It leaves out chat
-  (`user.message`: it fires at chat rate, no total is built from it, and it
-  has its own channel), the `channel.shared*` events (they happened in another
+  (`chat.message.posted`: it fires at chat rate, no total is built from it, and it
+  has its own channel), the `shared.*` events (they happened in another
   channel during shared chat), and wildcard trigger patterns
-  (`chat.command.*`), which name a family of subjects rather than one event.
+  (`command.*.invoked`), which name a family of subjects rather than one event.
   The catalog re-reads the triggers on every trigger registration or
   deregistration on the bus, every five minutes as a safety net, and with
   backoff until its first read succeeds.
@@ -271,7 +271,7 @@ read by the rules' `emitsActor`: the one `string` field marked
 `identity: "viewer"`, its `displayName`, and `anonymousWhen`. A trigger that
 marks none, marks several, or disagrees with another trigger of the same
 subject attributes its events to nobody. Such events carry no `amount`.
-`channel.charityDonation` is monetization but its unit is money, which
+`charity.donation.received` is monetization but its unit is money, which
 `metric` leaves out, so it is not counted.
 
 **The totals read only the types they name.** Every aggregate filters by
@@ -323,7 +323,7 @@ offline session gets no rows rather than a flat line of zeroes, and
 `RecordStreamGaugeSample` itself refuses a sample when no segment is open or
 the sample predates the open one. A tick also skips the minute when Helix
 says the stream is not live, which it does for a minute or two after
-`stream.online` arrives: those minutes are left unsampled rather than guessed.
+`stream.started` arrives: those minutes are left unsampled rather than guessed.
 
 **A 429 is waited out, not dropped.** A rate-limited read is retried after
 Twitch's `Ratelimit-Reset`, or with doubling waits when it names none, for up
@@ -382,7 +382,7 @@ ever taken inside one and carry its id.
   of subs, so the two add up without counting a gift twice. Which rows the
   totals read is the event rules' `sessionTotal` types, and a row is left out
   when its kind entry names a `metricUnless` path that holds true in its
-  payload (`isGift` on `channel.subscribe`; see
+  payload (`isGift` on `subscription.started`; see
   [Event rules](./contracts.md#event-rules)). The extraction is spelled per
   dialect and runs only on rows of those types inside the window. The rules
   are compiled in, so an engine rolled back to a build with other rules reads
@@ -468,7 +468,7 @@ bounds moved — a merge, or a late correction — by sending it again:
 any time. A receiver that sees a `schemaVersion` it does not know should keep
 the row but not interpret fields it does not understand.
 
-**When it arrives.** A session ends on a split, at the next `stream.online`
+**When it arrives.** A session ends on a split, at the next `stream.started`
 past the grace window, so a summary can arrive hours or days after the
 stream it describes, and a broadcast that ends with a short dropout is never
 summarised until the next real one begins. The session currently open has no
@@ -564,7 +564,7 @@ the other worker settings must be positive, durations written like `168h` or
 | `alerts` | It settled (`completed`, `failed`, `timed_out`, `skipped`, `replayed`) and was created before the window. | A row still `sent`, `dispatched` or `playing`. |
 | `workflow_executions` and their `workflow_execution_steps` | The run settled (`completed`, `failed`, `cancelled`) before the window. | A pending or running run. |
 
-A session ends at the next `stream.online`, so a session can stay open well
+A session ends at the next `stream.started`, so a session can stay open well
 past a week; its raw events wait for it to end and be compacted.
 
 Once the cleaner deletes a session's first raw event, it marks the

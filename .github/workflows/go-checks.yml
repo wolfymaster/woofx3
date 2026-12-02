@@ -288,7 +288,7 @@ jobs:
         working-directory: db
         env:
           WOOFX3_MIGRATION_TEST_POSTGRES_URL: postgres://woofx3:migration-test@127.0.0.1:5432/woofx3_migration_test?sslmode=disable
-        run: go test -p 1 -count=1 ./database/migrate/migrations/postgres/...
+        run: go test -p 1 -count=1 ./database/migrate/migrations/postgres/... ./database/migrate/migrations/eventnames/...
 
       # The Postgres cases of the db services, repositories and models
       # (everything run through dbtest.ForEachDialect) skip without the

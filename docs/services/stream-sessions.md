@@ -13,7 +13,7 @@ carry a session id end to end — and the `listStreamSessions` /
 
 A **stream session** identifies a broadcast and everything that happened during
 it. It is a *logical* span, not a physical one: a session may cover several
-`stream.online` → `stream.offline` cycles, because a stream can end by accident,
+`stream.started` → `stream.ended` cycles, because a stream can end by accident,
 end briefly, or be deliberately treated as continuous with the one before it.
 
 Its purpose is to answer three questions:
@@ -28,7 +28,7 @@ Its purpose is to answer three questions:
 ## The model
 
 **A session is always present.** There is no gap between sessions and no state
-in which the current session is unknown. `stream.online` and `stream.offline`
+in which the current session is unknown. `stream.started` and `stream.ended`
 are *inputs to a decision*, not boundaries in themselves: going live asks
 whether to extend the open session or start a new one, and going offline closes
 a segment within whichever session is open. A session that has been live ends at
@@ -110,7 +110,7 @@ thing that joins the two.
 
 Two decisions are made here, one at a time:
 
-- **At `stream.online`:** extend the open session or start a new one. Back within
+- **At `stream.started`:** extend the open session or start a new one. Back within
   the grace window extends. An idle session is always left for a new one, so
   offline activity never sits at the front of the next recap. The exception is a
   session that began after the stream did, when the engine started mid-broadcast:
@@ -123,14 +123,14 @@ restart is the session row and the end of its last segment, because those are th
 inputs both decisions read, and both live in db-proxy behind
 `StreamSessionService`. Because the boundary is the segment's end and not the time
 of the check, a late or missed check delays the announcement but never moves it.
-`stream.online` applies the same boundary if no check has run since the grace
+`stream.started` applies the same boundary if no check has run since the grace
 window passed.
 
 Two partial unique indexes hold the invariants the rest of the design leans on:
 at most one open session, and at most one open segment. They sit
 in the schema rather than in resolver code because a concurrent second writer
 should fail a write, not silently corrupt the history every future aggregate
-will be computed from. A duplicate `stream.online` is the ordinary case — Twitch
+will be computed from. A duplicate `stream.started` is the ordinary case — Twitch
 redelivers notifications — and two open segments would give "when did the stream
 last go down" two answers.
 
@@ -166,7 +166,7 @@ not also claim to have happened during one, so the resolver passes an explicit
 `sessionId: undefined` to override the ambient holder. Undefined drops out at
 serialization, leaving the attribute absent rather than null.
 
-`session.ended` fires when the grace window passes — not on `stream.offline`. For
+`session.ended` fires when the grace window passes — not on `stream.ended`. For
 a brief dropout it never arrives at all. An idle session's end is not announced:
 no recap follows it.
 Anything that clears state must listen for this and not for the stream going
@@ -291,7 +291,7 @@ path: the resolver emits a `SESSION_STARTED` webhook as it adopts a session, and
 `onSessionStarted` (`convex/instanceLiveState.ts`, in the woofx3-ui repository)
 patches just those two keys.
 
-It is deliberately *not* folded into the `stream.online` webhook. That handler
+It is deliberately *not* folded into the `stream.started` webhook. That handler
 and the resolver are separate subscribers to the same bus subject with no
 ordering between them, so on a split the stream handler can still be holding the
 session that was just replaced.
@@ -383,7 +383,7 @@ Each step is independently useful and safe to stop after:
 
 ## Syncing with a stream that is already live
 
-`stream.online` and `stream.offline` are only delivered as they happen, so an
+`stream.started` and `stream.ended` are only delivered as they happen, so an
 engine that was off when a stream started or ended never hears them. Segments
 would then be wrong until the next one, and everything reading them with it,
 such as a schedule that only runs while live.
@@ -392,7 +392,7 @@ Two subjects carry the same fact as a state instead:
 
 - `stream.status.observed` says what a platform's stream is doing now, with the
   platform in the event's `platform` attribute.
-- `stream.status.requested` asks every connected platform to publish that.
+- `connectors.stream_status.refresh` asks every connected platform to publish that.
 
 Both are contracts, generated from `shared/contracts/streamstatus/openapi.yaml`:
 the observation is `{ live, startedAt? }` with the platform and, if the publisher
@@ -409,10 +409,10 @@ that is stopped, reports nothing: unknown never counts as offline.
 
 The resolver asks when it starts and applies each observation the way it would
 apply the event, so startup order does not matter and a state that already
-matches changes nothing. It does not publish `stream.online`, and neither subject
+matches changes nothing. It does not publish `stream.started`, and neither subject
 can trigger a workflow, so a stream found already live never replays what going
 live does. Those workflows do not run late. A broadcast end that the observation
 causes still announces `session.ended` and `session.started`, as it would have.
 
-An observed offline closes the open segment, as `stream.offline` does, stamped
+An observed offline closes the open segment, as `stream.ended` does, stamped
 with the time of the observation because the real end is not known.
