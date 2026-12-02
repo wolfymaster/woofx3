@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { subjectSpellings } from "./subject-spellings";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 
 describe("subjectSpellings", () => {
   const cases: Array<[string, string[]]> = [

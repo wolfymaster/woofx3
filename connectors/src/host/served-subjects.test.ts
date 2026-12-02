@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { AdapterContext, ServedSubject } from "./adapter";
 import { loadAdapters } from "./adapters";
 import { HostRequests } from "./host-requests";
 import type { LinkState } from "./link-readers";
 import { ScopeCounters, ScopedBus } from "./scoped-bus";
 import { ServedSubjects } from "./served-subjects";
-import { subjectSpellings } from "./subject-spellings";
 import { Supervisor } from "./supervisor";
 import {
   bytes,

@@ -10,12 +10,12 @@ import {
   type PlatformCapability,
   type PlatformId,
 } from "@woofx3/api/platform-gateway";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { AdapterManifest, AdapterStatus, EgressHandlers } from "../host/adapter";
 import type { AdapterId } from "../host/adapter-ids";
 import { HostRequests } from "../host/host-requests";
 import type { LinkState } from "../host/link-readers";
 import { ScopeCounters, ScopedBus } from "../host/scoped-bus";
-import { subjectSpellings } from "../host/subject-spellings";
 import {
   bytes,
   countingIds,

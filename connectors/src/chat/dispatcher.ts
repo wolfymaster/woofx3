@@ -5,10 +5,11 @@ import { EventType as CommandEventType } from "@woofx3/common/cloudevents/Comman
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
 import { EventType as TwitchEventType } from "@woofx3/common/cloudevents/Twitch";
 import { TWITCHAPI_SUBJECT } from "@woofx3/common/cloudevents/Twitch/commands";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { ChatConfig } from "../config/chat";
 import { type Clock, errorMessage, type Logger, type Timers } from "../host/deps";
 import type { ScopedBus, SubjectGrants } from "../host/scoped-bus";
-import { subjectSpellings, subscribeSpellings } from "../host/subject-spellings";
+import { subscribeSpellings } from "../host/subject-spellings";
 import { CommandStore, type CommandStoreCounters, storedCommandDefinition } from "./command-store";
 import { type ChatReplier, type CommandDefinition, type CommandMatch, CommandTable } from "./commands";
 import type { DispatcherDb, PermissionDecision } from "./db-client";

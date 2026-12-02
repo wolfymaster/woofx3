@@ -10,13 +10,13 @@ import {
   type PlatformResults,
   parseGatewayReply,
 } from "@woofx3/api/platform-gateway";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { GATEWAY_DEFAULTS, GatewayEnvSchema, gatewayConfig } from "../config/gateway";
 import type { AdapterManifest, AdapterStatus, EgressContext, EgressHandlerSpec, EgressHandlers } from "../host/adapter";
 import type { AdapterId } from "../host/adapter-ids";
 import { HostRequests, parsed, parseFailed } from "../host/host-requests";
 import type { LinkState } from "../host/link-readers";
 import { ScopeCounters, ScopedBus } from "../host/scoped-bus";
-import { subjectSpellings } from "../host/subject-spellings";
 import type { StatusListener } from "../host/supervisor";
 import {
   bytes,

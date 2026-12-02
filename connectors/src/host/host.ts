@@ -5,6 +5,7 @@ import {
   StreamStatusRequestedEventType,
 } from "@woofx3/common/cloudevents/messages.gen";
 import { type SessionBus, subscribeToSessionUpdates } from "@woofx3/common/cloudevents/session-subscriber";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { DispatcherDb } from "../chat/db-client";
 import { ClaimRegistry } from "../companion/claims";
 import { COMPANION_GATEWAY_GRANTS, EngineCompanionGateway } from "../companion/companion-gateway";
@@ -31,7 +32,7 @@ import { LiveStatusBoard } from "./live-status";
 import { type BusClient, ScopeCounters, ScopedBus, subjectCovered } from "./scoped-bus";
 import { ServedSubjects } from "./served-subjects";
 import { SettingsWatcher, watchedSubjects } from "./settings-watcher";
-import { subjectSpellings, subscribeSpellings } from "./subject-spellings";
+import { subscribeSpellings } from "./subject-spellings";
 import { Supervisor } from "./supervisor";
 
 /** The scope name of the host's own subscriptions, in refusals and log lines. */

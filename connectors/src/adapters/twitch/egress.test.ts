@@ -11,6 +11,7 @@ import {
   TWITCH_ANNOUNCEMENT_COLORS,
 } from "@woofx3/api/platform-gateway";
 import type { HelixCommandArgs, HelixCommandResult } from "@woofx3/common/cloudevents/Twitch/commands";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { GatewayEnvSchema, gatewayConfig } from "../../config/gateway";
 import { EgressRegistry } from "../../gateway/egress-registry";
 import { type GatewayAdapters, PlatformGateway } from "../../gateway/platform-gateway";
@@ -19,7 +20,6 @@ import type { AdapterId } from "../../host/adapter-ids";
 import { HostRequests } from "../../host/host-requests";
 import type { LinkState } from "../../host/link-readers";
 import { ScopeCounters, ScopedBus } from "../../host/scoped-bus";
-import { subjectSpellings } from "../../host/subject-spellings";
 import {
   bytes,
   countingIds,

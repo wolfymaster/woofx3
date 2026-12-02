@@ -6,11 +6,11 @@ import {
   parseModuleEndpointReply,
 } from "@woofx3/common/cloudevents/Companion/module-request";
 import type { RelayGrant, StoredRelayConfig } from "@woofx3/common/cloudevents/Relay/relay";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { OBS_ENDPOINT } from "../adapters/obs/settings";
 import { CompanionEnvSchema, companionConfig } from "../config/companion";
 import { HostRequests } from "../host/host-requests";
 import { ScopeCounters, ScopedBus } from "../host/scoped-bus";
-import { subjectSpellings } from "../host/subject-spellings";
 import { bytes, countingIds, emptyEndpointStore, FakeBus, FakeTime, RecordingLogger, text } from "../host/testing";
 import { ClaimRegistry } from "./claims";
 import { COMPANION_GATEWAY_GRANTS, EngineCompanionGateway } from "./companion-gateway";
