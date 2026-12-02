@@ -421,7 +421,6 @@ func (r *UserEventRepository) latestUserNames(viewers []viewerKey) (map[viewerKe
 // the types and paths go into args.
 func (r *UserEventRepository) exemptRows(alias string, args map[string]interface{}) (string, error) {
 	catalog := eventrules.StaticCatalog()
-	postgres := database.Dialect(r.db.Dialector.Name()) == database.DialectPostgres
 	var clauses []string
 	for _, eventType := range sessionTotalTypes() {
 		entry, err := eventrules.KindFromTrigger(catalog, eventType)
@@ -433,21 +432,24 @@ func (r *UserEventRepository) exemptRows(alias string, args map[string]interface
 		}
 		key := fmt.Sprintf("exempt%d", len(clauses))
 		args[key+"Type"] = eventType
-		segments := strings.Split(entry.MetricUnless, ".")
-		var holds string
-		if postgres {
-			args[key+"Path"] = "{" + strings.Join(segments, ",") + "}"
-			holds = fmt.Sprintf(`(%sevent_value #>> CAST(@%sPath AS text[])) = 'true'`, alias, key)
-		} else {
-			args[key+"Path"] = "$." + entry.MetricUnless
-			holds = fmt.Sprintf(`json_extract(%sevent_value, @%sPath) = 1`, alias, key)
-		}
+		holds := r.payloadHoldsTrue(alias, key+"Path", entry.MetricUnless, args)
 		clauses = append(clauses, fmt.Sprintf(`(%sevent_type = @%sType AND %s)`, alias, key, holds))
 	}
 	if len(clauses) == 0 {
 		return "FALSE", nil
 	}
 	return "(" + strings.Join(clauses, " OR ") + ")", nil
+}
+
+// payloadHoldsTrue is the SQL that is true when the row's payload holds true
+// at the dotted path, bound to args under param.
+func (r *UserEventRepository) payloadHoldsTrue(alias, param, path string, args map[string]interface{}) string {
+	if database.Dialect(r.db.Dialector.Name()) == database.DialectPostgres {
+		args[param] = "{" + strings.ReplaceAll(path, ".", ",") + "}"
+		return fmt.Sprintf(`(%sevent_value #>> CAST(@%s AS text[])) = 'true'`, alias, param)
+	}
+	args[param] = "$." + path
+	return fmt.Sprintf(`json_extract(%sevent_value, @%s) = 1`, alias, param)
 }
 
 // sessionTotalTypes are the types the session totals and timeline count: the
