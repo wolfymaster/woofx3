@@ -7,11 +7,12 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 use woofx3_eventrules::{
-    Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
-    alert_default_on, alertable, always_logged, browser_default, classify, emits_actor,
-    from_legacy, is_fresh, is_pattern, kind_from_trigger, log_offered, may_declare, may_publish,
-    metric, proxy_subscription, proxy_subscriptions, retention, session_total, static_types,
-    stream_tally, wakes_engine,
+    BUS_NAMES, BusNames, Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION,
+    RefusalCode, RulesError, alert_default_on, alertable, always_logged, browser_default, bus_name,
+    canonical_name, canonical_pattern, classify, emits_actor, from_legacy, is_fresh, is_pattern,
+    kind_from_trigger, legacy_name, log_offered, may_declare, may_publish, metric,
+    proxy_subscription, proxy_subscriptions, retention, session_total, static_types, stream_tally,
+    wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -252,4 +253,169 @@ fn test_vectors_declare_and_publish() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn string_of<'a>(case: &'a Value, key: &str) -> &'a str {
+    case[key]
+        .as_str()
+        .unwrap_or_else(|| panic!("{case}: no {key}"))
+}
+
+#[test]
+fn test_vectors_canonical_name() {
+    let vectors = read_vectors("renames.json");
+    for case in cases(&vectors, "canonicalName") {
+        assert_eq!(
+            canonical_name(string_of(case, "name")),
+            string_of(case, "want")
+        );
+    }
+}
+
+#[test]
+fn test_vectors_legacy_name() {
+    let vectors = read_vectors("renames.json");
+    for case in cases(&vectors, "legacyName") {
+        assert_eq!(
+            legacy_name(string_of(case, "name")),
+            string_of(case, "want")
+        );
+    }
+}
+
+#[test]
+fn test_vectors_canonical_pattern() {
+    let vectors = read_vectors("renames.json");
+    for case in cases(&vectors, "canonicalPattern") {
+        assert_eq!(
+            json!(canonical_pattern(string_of(case, "pattern"))),
+            case["want"],
+            "{}",
+            case["pattern"]
+        );
+    }
+}
+
+#[test]
+fn test_vectors_bus_name_in_both_eras() {
+    let vectors = read_vectors("renames.json");
+    for case in cases(&vectors, "busName") {
+        for era in [BusNames::Legacy, BusNames::Canonical] {
+            assert_eq!(
+                bus_name(string_of(case, "name"), era),
+                string_of(case, &era.to_string()),
+                "{} in the {era} era",
+                case["name"]
+            );
+        }
+    }
+    assert_eq!(BUS_NAMES, BusNames::Legacy);
+    assert_eq!(bus_name("follow.received", BUS_NAMES), "channel.follow");
+}
+
+#[test]
+fn test_vectors_grammar_names_are_canonical() {
+    let vectors = read_vectors("renames.json");
+    for name in cases(&vectors, "grammar") {
+        let name = name.as_str().unwrap();
+        assert_eq!(canonical_name(name), name);
+    }
+}
+
+#[test]
+fn test_bus_names_parses_only_its_two_spellings() {
+    assert_eq!("legacy".parse::<BusNames>(), Ok(BusNames::Legacy));
+    assert_eq!("canonical".parse::<BusNames>(), Ok(BusNames::Canonical));
+    assert!(matches!(
+        "Legacy".parse::<BusNames>(),
+        Err(RulesError::UnknownValue {
+            axis: "BusNames",
+            ..
+        })
+    ));
+}
+
+#[test]
+fn test_vectors_legacy_spelling_meets_canonical_rules() {
+    let vectors = read_vectors("renames.json");
+    let guards = &vectors["guards"];
+    let mut failures = Vec::new();
+    for case in guards["declare"].as_array().unwrap() {
+        let provenance: Provenance = string_of(case, "provenance").parse().unwrap();
+        let outcome = may_declare(
+            string_of(case, "moduleId"),
+            string_of(case, "trigger"),
+            provenance,
+        );
+        if code_view(outcome) != case["verdict"] {
+            failures.push(format!("declare {}", case["trigger"]));
+        }
+    }
+    for case in guards["publish"].as_array().unwrap() {
+        let outcome = may_publish(Publisher::Workflow, string_of(case, "type"));
+        if code_view(outcome) != case["verdict"] {
+            failures.push(format!("publish {}", case["type"]));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The verdict as renames.json spells it: the refusal code only.
+fn code_view(outcome: Result<(), RulesError>) -> Value {
+    match outcome {
+        Ok(()) => json!({ "ok": true }),
+        Err(RulesError::Refused { code, .. }) => json!({ "code": code.to_string() }),
+        Err(err) => json!({ "error": err.to_string() }),
+    }
+}
+
+#[test]
+fn test_may_publish_refuses_legacy_and_canonical_alike() {
+    for name in ["channel.follow", "follow.received"] {
+        assert!(matches!(
+            may_publish(Publisher::Workflow, name),
+            Err(RulesError::Refused {
+                code: RefusalCode::PlatformEvent,
+                ..
+            })
+        ));
+    }
+}
+
+#[test]
+fn test_may_declare_refuses_legacy_and_canonical_alike() {
+    for name in ["chat.command.sr", "command.sr.invoked"] {
+        assert!(matches!(
+            may_declare("acme", name, Provenance::User),
+            Err(RulesError::Refused {
+                code: RefusalCode::PlatformEvent | RefusalCode::Reserved,
+                ..
+            })
+        ));
+    }
+}
+
+#[test]
+fn test_slug_names_survive_unicode_and_digits() {
+    assert_eq!(canonical_name("chat.command.1up"), "command.1up.invoked");
+    assert_eq!(
+        canonical_name("chat.command.so-cool"),
+        "command.so-cool.invoked"
+    );
+    assert_eq!(canonical_name("chat.command.café"), "command.café.invoked");
+    assert_eq!(canonical_name("command.1up.invoked"), "command.1up.invoked");
+    assert_eq!(legacy_name("command.1up.invoked"), "chat.command.1up");
+}
+
+#[test]
+fn test_unknown_names_pass_through() {
+    for name in [
+        "acme.thing.happened",
+        "",
+        "chat.command.",
+        "chat.command.a.b",
+    ] {
+        assert_eq!(canonical_name(name), name);
+        assert_eq!(legacy_name(name), name);
+    }
 }

@@ -614,10 +614,22 @@ fn namespace_holds(prefix: &str, event_type: &str) -> bool {
     }
 }
 
+/// The spellings a name is judged under: as given, and canonical, so a legacy
+/// spelling is held to the canonical rules too.
+fn spellings(name: &str) -> Vec<String> {
+    let canonical = canonical_name(name);
+    if canonical == name {
+        vec![name.to_string()]
+    } else {
+        vec![name.to_string(), canonical]
+    }
+}
+
 /// Whether `publisher` may publish `event_type`; a refusal is
 /// [`RulesError::Refused`]. A namespace ending in `.` holds every name it
 /// starts, any other exactly its name, so `message.send` leaves
-/// `message.sent` open.
+/// `message.sent` open. A legacy spelling is refused wherever its canonical
+/// spelling is.
 pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesError> {
     if is_malformed_subject(event_type) {
         return Err(RulesError::Refused {
@@ -625,13 +637,15 @@ pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesEr
             namespace: None,
         });
     }
-    match NAMESPACES
-        .iter()
-        .find(|ns| namespace_holds(ns.prefix, event_type) && !ns.publishers.contains(&publisher))
-    {
-        Some(ns) => Err(refusal_of(ns)),
-        None => Ok(()),
+    for name in spellings(event_type) {
+        if let Some(ns) = NAMESPACES
+            .iter()
+            .find(|ns| namespace_holds(ns.prefix, &name) && !ns.publishers.contains(&publisher))
+        {
+            return Err(refusal_of(ns));
+        }
     }
+    Ok(())
 }
 
 /// Whether `trigger` lies in `<prefix><module_id>.`, the namespace a module
@@ -671,12 +685,14 @@ pub fn may_declare(
     trigger: &str,
     provenance: Provenance,
 ) -> Result<(), RulesError> {
-    match NAMESPACES.iter().find(|ns| {
-        trigger.starts_with(ns.prefix) && !may_declare_in(ns, module_id, trigger, provenance)
-    }) {
-        Some(ns) => Err(refusal_of(ns)),
-        None => Ok(()),
+    for name in spellings(trigger) {
+        if let Some(ns) = NAMESPACES.iter().find(|ns| {
+            name.starts_with(ns.prefix) && !may_declare_in(ns, module_id, &name, provenance)
+        }) {
+            return Err(refusal_of(ns));
+        }
     }
+    Ok(())
 }
 
 #[cfg(test)]
