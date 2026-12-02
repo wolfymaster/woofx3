@@ -2331,8 +2331,6 @@
       "subscription.renewed"
     ],
     "streamTally": [],
-    "wakesEngine": [
-      "stream.started"
-    ]
+    "wakesEngine": ["stream.started"]
   }
 }
