@@ -133,6 +133,17 @@ describe("toRequest", () => {
     });
   });
 
+  test("attributes a legacy and a canonical type identically and records the type as published", () => {
+    const data = { amount: 500, isAnonymous: false, message: "hi", userId: "1001", userName: "Viewer" };
+    const legacy = toRequest(twitch("channel.cheer"), envelope("channel.cheer", data));
+    const canonical = toRequest(twitch("bits.cheered"), envelope("bits.cheered", data));
+
+    expect(legacy).toMatchObject({ platformUserId: "1001", userName: "Viewer", amount: 500n });
+    expect({ ...canonical, eventType: "channel.cheer" }).toEqual(legacy as NonNullable<typeof legacy>);
+    expect(legacy?.eventType).toBe("channel.cheer");
+    expect(canonical?.eventType).toBe("bits.cheered");
+  });
+
   test("an anonymous cheer counts its bits but names nobody", () => {
     const req = toRequest(
       twitch(EventType.Cheer),

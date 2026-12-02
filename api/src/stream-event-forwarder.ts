@@ -1,5 +1,6 @@
 import { EngineEventType } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { canonicalName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type EventCatalog, SubjectSubscriptions } from "./event-catalog";
@@ -47,12 +48,15 @@ export class StreamEventForwarder {
   }
 
   private follow(enabled: readonly string[]): Promise<void> {
-    this.forwarded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES, ...DEFAULT_STREAM_EVENT_TYPES]);
+    this.forwarded = new Set(
+      [...enabled, ...ALWAYS_RECORDED_EVENT_TYPES, ...DEFAULT_STREAM_EVENT_TYPES].map(canonicalName)
+    );
     return this.subscriptions.sync(this.forwarded);
   }
 
   /** Exposed for tests. */
-  handle(subject: string, msg: Msg): void {
+  handle(busSubject: string, msg: Msg): void {
+    const subject = canonicalName(busSubject);
     if (!this.forwarded.has(subject)) {
       // Delivered just after its type was turned off.
       return;

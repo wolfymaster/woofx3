@@ -12,6 +12,7 @@ import type {
   ViewerTotals,
   ViewerTotalsQuery,
 } from "@woofx3/api";
+import { canonicalName } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import type { DbClient } from "../db-client";
@@ -24,16 +25,17 @@ const MAX_LEADERBOARD_LIMIT = 100;
 const DEFAULT_SESSION_EVENTS_LIMIT = 500;
 const MAX_SESSION_EVENTS_LIMIT = 1000;
 
-// The response kind of each type the session total policy holds for; a test
-// fails when the two drift. A type outside this map is a contract break, not
-// an event to skip.
+// Keyed by canonical name; a stored type in either spelling is read through
+// `canonicalName`. The keys are the types the session total policy holds for,
+// and a test fails when the two drift. A type outside this map is a contract
+// break, not an event to skip.
 export const SESSION_EVENT_KINDS: Readonly<Record<string, StreamSessionEventKind>> = {
-  "channel.cheer": "cheer",
-  "channel.follow": "follow",
-  "channel.subscribe": "sub",
-  "channel.resub": "sub",
-  "channel.subscriptionGift": "giftedSubs",
-  "channel.raid": "raid",
+  "bits.cheered": "cheer",
+  "follow.received": "follow",
+  "subscription.started": "sub",
+  "subscription.renewed": "sub",
+  "subscription.gifted": "giftedSubs",
+  "raid.received": "raid",
 };
 
 const LEADERBOARD_METRICS: Readonly<Record<LeaderboardMetric, user_event.LeaderboardMetric>> = {
@@ -123,7 +125,7 @@ function readSessionEventsQuery(query: StreamSessionEventsQuery | undefined): { 
 }
 
 function toSessionEvent(event: user_event.UserEvent): StreamSessionEvent {
-  const kind = SESSION_EVENT_KINDS[event.eventType];
+  const kind = SESSION_EVENT_KINDS[canonicalName(event.eventType)];
   if (kind === undefined) {
     throw new Error(`session event ${event.id} has type ${event.eventType}, which is not a counted kind`);
   }

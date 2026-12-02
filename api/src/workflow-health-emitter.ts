@@ -18,6 +18,7 @@ import {
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
+import { subscribeBus } from "./bus-subject";
 import type { WebhookClient } from "./webhook-client";
 
 // Mirror of the SubjectWorkflowHealth* constants in
@@ -86,10 +87,10 @@ export class WorkflowHealthEmitter {
   ) {}
 
   async start(): Promise<void> {
-    await this.nats.subscribe(SUBJECT_WORKFLOW_HEALTH_CHANGED, (msg: Msg) => {
+    await subscribeBus(this.nats, SUBJECT_WORKFLOW_HEALTH_CHANGED, (msg: Msg) => {
       this.handleChanged(msg);
     });
-    await this.nats.subscribe(SUBJECT_WORKFLOW_HEALTH_SNAPSHOT, (msg: Msg) => {
+    await subscribeBus(this.nats, SUBJECT_WORKFLOW_HEALTH_SNAPSHOT, (msg: Msg) => {
       this.handleSnapshot(msg);
     });
     await this.nats.onReconnect(() => {

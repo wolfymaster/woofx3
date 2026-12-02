@@ -588,14 +588,6 @@ export const NAMESPACES: readonly Namespace[] = [
     ownNamespace: null,
   },
   {
-    prefix: "message.send",
-    kind: "command",
-    origin: "engine",
-    publishers: ["engine"],
-    declaredBy: "systemModule",
-    ownNamespace: null,
-  },
-  {
     prefix: "ui.notify.",
     kind: "command",
     origin: "engine",

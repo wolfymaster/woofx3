@@ -9,7 +9,7 @@ import type {
   ViewerTotals,
   ViewerTotalsQuery,
 } from "@woofx3/api";
-import { sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
+import { canonicalName, sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import { analyticsRoutes, SESSION_EVENT_KINDS } from "../src/routes/analytics";
@@ -353,6 +353,6 @@ describe("getStreamSessionEvents", () => {
 
 describe("SESSION_EVENT_KINDS", () => {
   test("names exactly the types the session total policy holds for", () => {
-    expect(Object.keys(SESSION_EVENT_KINDS).sort()).toEqual([...staticTypes(sessionTotal)].sort());
+    expect(Object.keys(SESSION_EVENT_KINDS).sort()).toEqual(staticTypes(sessionTotal).map(canonicalName).sort());
   });
 });

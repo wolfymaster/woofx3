@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { StreamEventFrame } from "@woofx3/api";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { busName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { EventCatalog, LoggedEvent } from "../src/event-catalog";
@@ -44,7 +45,7 @@ function fakeCatalog(subjects: string[], moduleId = "woofx3_twitch") {
   return { catalog: catalog as unknown as EventCatalog, change };
 }
 
-const AD_BREAKS = ["channel.ad_break.upcoming", "channel.ad_break.begin", "channel.ad_break.end"];
+const AD_BREAKS = ["ad_break.scheduled", "ad_break.started", "ad_break.ended"];
 
 async function flush() {
   await Promise.resolve();
@@ -70,14 +71,14 @@ function event(type: string, id = "evt-1") {
 describe("StreamEventBroadcaster", () => {
   test("a subscriber that names no types gets the legacy set, ad breaks included", async () => {
     const { nats, handlers, deliver } = fakeBus();
-    const { catalog } = fakeCatalog(["channel.follow", "goal.reached", ...AD_BREAKS]);
+    const { catalog } = fakeCatalog(["follow.received", "goal.reached", ...AD_BREAKS]);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
     expect(handlers.size).toBe(0);
 
     const { frames, subscriber } = collector();
     await broadcaster.subscribe(subscriber, undefined, {}, null);
-    expect([...handlers.keys()].sort()).toEqual([...DEFAULT_STREAM_EVENT_TYPES].sort());
+    expect([...handlers.keys()].sort()).toEqual(DEFAULT_STREAM_EVENT_TYPES.map((type) => busName(type)).sort());
 
     deliver("channel.ad_break.upcoming", {
       id: "evt-1",
@@ -103,7 +104,7 @@ describe("StreamEventBroadcaster", () => {
 
   test("pushes each subscriber exactly the offered types it asked for", async () => {
     const { nats, handlers, deliver } = fakeBus();
-    const { catalog } = fakeCatalog(["channel.follow", "goal.reached", ...AD_BREAKS]);
+    const { catalog } = fakeCatalog(["follow.received", "goal.reached", ...AD_BREAKS]);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
 
@@ -111,7 +112,7 @@ describe("StreamEventBroadcaster", () => {
     const adBreaks = collector();
     await broadcaster.subscribe(widget.subscriber, ["goal.reached", "user.message", "not.installed"], {}, null);
     await broadcaster.subscribe(adBreaks.subscriber, AD_BREAKS, {}, null);
-    expect([...handlers.keys()].sort()).toEqual(["goal.reached", ...AD_BREAKS].sort());
+    expect([...handlers.keys()].sort()).toEqual(["goal.reached", ...AD_BREAKS].map((type) => busName(type)).sort());
 
     deliver("goal.reached", event("goal.reached", "evt-1"));
     deliver("channel.ad_break.begin", event("channel.ad_break.begin", "evt-2"));
@@ -121,9 +122,28 @@ describe("StreamEventBroadcaster", () => {
     expect(adBreaks.frames.map((frame) => frame.id)).toEqual(["evt-2"]);
   });
 
+  test("a client may ask by either spelling, and the frame keeps the type as published", async () => {
+    const { nats, handlers, deliver } = fakeBus();
+    const { catalog } = fakeCatalog(["follow.received"]);
+    const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
+    await broadcaster.start();
+
+    const legacy = collector();
+    const canonical = collector();
+    await broadcaster.subscribe(legacy.subscriber, ["channel.follow"], {}, null);
+    await broadcaster.subscribe(canonical.subscriber, ["follow.received"], {}, null);
+    expect([...handlers.keys()]).toEqual(["channel.follow"]);
+
+    deliver("channel.follow", event("channel.follow"));
+    await flush();
+
+    expect(legacy.frames.map((frame) => frame.type)).toEqual(["channel.follow"]);
+    expect(canonical.frames.map((frame) => frame.type)).toEqual(["channel.follow"]);
+  });
+
   test("a second call from one session replaces its first", async () => {
     const { nats, handlers, deliver } = fakeBus();
-    const { catalog } = fakeCatalog(["channel.follow", "goal.reached"]);
+    const { catalog } = fakeCatalog(["follow.received", "goal.reached"]);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
     const session = {};
@@ -143,7 +163,7 @@ describe("StreamEventBroadcaster", () => {
 
   test("a disconnected subscriber's types are unbound, and a replaced stub breaking changes nothing", async () => {
     const { nats, handlers } = fakeBus();
-    const { catalog } = fakeCatalog(["channel.follow", "goal.reached"]);
+    const { catalog } = fakeCatalog(["follow.received", "goal.reached"]);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
     const breakers: (() => void)[] = [];
@@ -210,7 +230,7 @@ describe("StreamEventBroadcaster", () => {
   });
   test("unsubscribe ends one session's registration and frees its subjects", async () => {
     const { nats, handlers, deliver } = fakeBus();
-    const { catalog } = fakeCatalog(["channel.follow"]);
+    const { catalog } = fakeCatalog(["follow.received"]);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
     const revoked = collector();
@@ -229,7 +249,7 @@ describe("StreamEventBroadcaster", () => {
   });
   test("dropClient ends every registration of that client, and only that client", async () => {
     const { nats, deliver } = fakeBus();
-    const { catalog } = fakeCatalog(["channel.follow"]);
+    const { catalog } = fakeCatalog(["follow.received"]);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
     const first = collector();

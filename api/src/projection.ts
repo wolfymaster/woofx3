@@ -1,6 +1,7 @@
 import type { CallbackEvent } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
+import { subscribeBus } from "./bus-subject";
 import type { WebhookClient } from "./webhook-client";
 
 /**
@@ -76,7 +77,7 @@ export async function subscribeProjections(deps: ProjectionDeps, projections: Pr
   const { nats, webhookClient, logger } = deps;
 
   for (const projection of projections) {
-    await nats.subscribe(projection.subject, async (msg) => {
+    await subscribeBus(nats, projection.subject, async (msg) => {
       try {
         const ce = msg.json() as Record<string, unknown>;
         if (projection.interested !== undefined && !projection.interested(ce)) {

@@ -976,14 +976,6 @@ const NAMESPACES: &[Namespace] = &[
         own_namespace: None,
     },
     Namespace {
-        prefix: "message.send",
-        kind: Kind::Command,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::SystemModule,
-        own_namespace: None,
-    },
-    Namespace {
         prefix: "ui.notify.",
         kind: Kind::Command,
         origin: Origin::Engine,

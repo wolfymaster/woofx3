@@ -31,6 +31,7 @@ import {
   integrationEnabledSettingKey,
 } from "@woofx3/common/integrations/integration-settings";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { busName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import { TwitchOAuthClient } from "@woofx3/twitch/oauth";
 import { RpcTarget } from "capnweb";
@@ -38,11 +39,11 @@ import type { ClientRevocation } from "../client-sessions";
 import { DEFAULT_COMPANION_REQUEST_TIMEOUT_MS } from "../config";
 import type { DbClient } from "../db-client";
 import type { EngineEventStream } from "../engine-event-stream";
+import type { LogAccessTokens } from "../engine-logs/LogAccessTokens";
+import type { LogStore } from "../engine-logs/LogStore";
 import type { EventLogSelectionSource } from "../event-log-selection";
 import { releaseStub } from "../held-stub";
 import { EngineInstallId } from "../install-id";
-import type { LogAccessTokens } from "../engine-logs/LogAccessTokens";
-import type { LogStore } from "../engine-logs/LogStore";
 import type { MarketplaceClient } from "../marketplace-client";
 import type { PairingRegistry } from "../pairing";
 import { PlatformGatewayClient } from "../platform-gateway-client";
@@ -424,9 +425,10 @@ export class ApiRouteHost extends RpcTarget {
     // supplies a triggerId is waiting on the run the event causes, and the
     // engine echoes both onto the lifecycle events it emits. Omitted entirely
     // for the events nobody is waiting on, which is most of them.
+    const busType = busName(eventType);
     const event = Event<Record<string, unknown>>(
       {
-        type: eventType,
+        type: busType,
         source,
         ...(platform ? { platform } : {}),
         ...(correlation?.triggerId ? { triggerId: correlation.triggerId } : {}),
@@ -435,7 +437,10 @@ export class ApiRouteHost extends RpcTarget {
       },
       data
     );
-    await this.publishBytes(subject || eventType, encode(event), { eventType, eventId: event.id });
+    await this.publishBytes(subject ? busName(subject) : busType, encode(event), {
+      eventType: busType,
+      eventId: event.id,
+    });
   }
 
   /**
@@ -452,16 +457,17 @@ export class ApiRouteHost extends RpcTarget {
     correlation?: { triggerId?: string; triggeredBy?: string },
     timeoutMs = ENGINE_REQUEST_TIMEOUT_MS
   ): Promise<T> {
+    const busType = busName(eventType);
     const event = Event<Record<string, unknown>>(
       {
-        type: eventType,
+        type: busType,
         source: "api",
         ...(correlation?.triggerId ? { triggerId: correlation.triggerId } : {}),
         ...(correlation?.triggeredBy ? { triggeredBy: correlation.triggeredBy } : {}),
       },
       data
     );
-    return this.requestBytes<T>(eventType, encode(event), timeoutMs);
+    return this.requestBytes<T>(busType, encode(event), timeoutMs);
   }
 
   /** Send a plain JSON body as a NATS request and decode the JSON reply. */
