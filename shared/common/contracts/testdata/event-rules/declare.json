@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 7,
+  "rulesVersion": 8,
   "declare": [
     {
       "name": "user module store declares platform.gateway.send",
@@ -1908,6 +1908,83 @@
         "code": "malformed",
         "namespace": null
       }
+    }
+  ],
+  "alertTaxonomy": [
+    {
+      "name": "alert.follow is on by default",
+      "entry": "alert.follow",
+      "default": true
+    },
+    {
+      "name": "alert.chatter is on by default",
+      "entry": "alert.chatter",
+      "default": true
+    },
+    {
+      "name": "alert.sharedRaid is on by default",
+      "entry": "alert.sharedRaid",
+      "default": true
+    },
+    {
+      "name": "alert.counter is on by default",
+      "entry": "alert.counter",
+      "default": true
+    },
+    {
+      "name": "alert.follow.first is on by default",
+      "entry": "alert.follow.first",
+      "default": true
+    },
+    {
+      "name": "alert is not on by default",
+      "entry": "alert",
+      "default": false
+    },
+    {
+      "name": "alerts.follow is not on by default",
+      "entry": "alerts.follow",
+      "default": false
+    },
+    {
+      "name": "system.counter is not on by default",
+      "entry": "system.counter",
+      "default": false
+    },
+    {
+      "name": "platform.system is not on by default",
+      "entry": "platform.system",
+      "default": false
+    },
+    {
+      "name": "an empty entry is not on by default",
+      "entry": "",
+      "default": false
+    },
+    {
+      "name": "alert.chat is not on by default",
+      "entry": "alert.chat",
+      "default": false
+    },
+    {
+      "name": "alert.chat.first is not on by default",
+      "entry": "alert.chat.first",
+      "default": false
+    },
+    {
+      "name": "alert.shared is not on by default",
+      "entry": "alert.shared",
+      "default": false
+    },
+    {
+      "name": "alert.shared.raid is not on by default",
+      "entry": "alert.shared.raid",
+      "default": false
+    },
+    {
+      "name": "Alert.follow is not on by default",
+      "entry": "Alert.follow",
+      "default": false
     }
   ]
 }

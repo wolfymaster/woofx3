@@ -582,8 +582,10 @@ const validEventRules = `{
     "alwaysLogged": "metric",
     "browserDefault": "tallied",
     "wakesEngine": {"eq": ["lifecycle", "stream.start"]},
+    "logWithheld": {"any": ["highVolume", {"eq": ["audience", "otherChannel"]}]},
     "proxySubscription": {"any": ["metric", "wakesEngine"]}
   },
+  "alertTaxonomy": {"root": "alert", "notDefault": ["alert.chat"]},
   "retentionDefaults": {"log": "P7D", "compacted": "forever"},
   "freshness": {"defaultMaxAge": "PT1M", "appliesTo": {"eq": ["origin", "platform"]}},
   "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]}
@@ -636,6 +638,9 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"unknown axis value in a policy", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["kind", "rumour"]}]}`, `"rumour" is not a value of axis kind`},
 		{"unknown platform", `"tallyPlatform": "twitch"`, `"tallyPlatform": "myspace"`, "not a platform"},
 		{"metricUnless that is no payload path", `"unit": "bits", "tallyPlatform"`, `"unit": "bits", "metricUnless": "is gift", "tallyPlatform"`, "dotted payload path"},
+		{"alert root with a dot", `"root": "alert"`, `"root": "alert.x"`, "one non-empty segment"},
+		{"alert entry outside the root", `"alert.chat"`, `"other.chat"`, "not an entry under"},
+		{"duplicate alert entry", `["alert.chat"]`, `["alert.chat", "alert.chat"]`, "duplicate entry"},
 		{"policy cycle", `"wakesEngine": {"eq": ["lifecycle", "stream.start"]}`, `"wakesEngine": "proxySubscription"`, "cycle"},
 		{"self cycle", `"browserDefault": "tallied"`, `"browserDefault": "browserDefault"`, "cycle"},
 		{"non-grammar new name", `"badge.awarded"`, `"badge.award"`, "naming grammar"},

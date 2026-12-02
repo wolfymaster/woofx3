@@ -57,6 +57,7 @@ type rulesData struct {
 	Retention  []retentionClass
 	FreshMs    int64
 	Freshness  rulesPolicy
+	Alert      ruleAlertTaxonomy
 	Policies   []rulesPolicy
 }
 
@@ -127,6 +128,7 @@ func policyDocs() map[string]string {
 		"browserDefault":    "is pushed to a stream event subscriber that names no types",
 		"wakesEngine":       "wakes a sleeping engine",
 		"proxySubscription": "is one a platform proxy subscribes to on a sleeping engine's behalf",
+		"logWithheld":       "is never offered to the streamer for the event log: it fires at chat rate or happened in another channel",
 	}
 }
 
@@ -134,7 +136,7 @@ func (r eventRules) data(pkg string, d dialect, pick func(*rulesPolicy) *lowered
 	data := rulesData{
 		Source: eventRulesSource, Package: pkg, Version: r.RulesVersion, Enums: r.enums(),
 		Kinds: r.Kinds, Namespaces: r.Namespaces,
-		Retention: r.retention, FreshMs: r.freshnessMaxMs,
+		Retention: r.retention, FreshMs: r.freshnessMaxMs, Alert: r.AlertTaxonomy,
 	}
 	*pick(&data.Freshness) = lowerPredicate(r.freshnessPolicy, d)
 	docs := policyDocs()

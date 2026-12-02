@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 7;
+export const RULES_VERSION = 8;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -76,6 +76,8 @@ export interface KindEntry {
   readonly amount: AmountPath | null;
   /** The payload path of a boolean that, when true, keeps the event out of the metrics. */
   readonly metricUnless: string | null;
+  /** True for an event that fires at chat rate. */
+  readonly highVolume: boolean;
   readonly retention: RetentionClass;
 }
 
@@ -129,6 +131,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: true,
     retention: "log",
   },
   {
@@ -143,6 +146,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "userId", login: "userName", anonymousWhen: "isAnonymous" },
     amount: { path: "amount" },
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -157,6 +161,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "userId", login: "userName", anonymousWhen: null },
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -171,6 +176,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -185,6 +191,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "fromBroadcasterUserId", login: "fromBroadcasterUserName", anonymousWhen: null },
     amount: { path: "viewers" },
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -199,6 +206,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "userId", login: "userName", anonymousWhen: null },
     amount: { path: "rewardCost" },
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -213,6 +221,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -227,6 +236,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -241,6 +251,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "userId", login: "userName", anonymousWhen: null },
     amount: null,
     metricUnless: "isGift",
+    highVolume: false,
     retention: "log",
   },
   {
@@ -255,6 +266,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "gifterId", login: "gifterName", anonymousWhen: "isAnonymous" },
     amount: { path: "amount" },
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -269,6 +281,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -283,6 +296,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -297,6 +311,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -311,6 +326,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -325,6 +341,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "chatterId", login: "chatterName", anonymousWhen: "chatterIsAnonymous" },
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -339,6 +356,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -353,6 +371,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -367,6 +386,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -381,6 +401,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -395,6 +416,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -409,6 +431,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -423,6 +446,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -437,6 +461,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -451,6 +476,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -465,6 +491,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -479,6 +506,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -493,6 +521,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -507,6 +536,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -521,6 +551,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -535,6 +566,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: null,
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
   {
@@ -549,6 +581,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: { id: "viewer", login: "chatterLogin", anonymousWhen: null },
     amount: null,
     metricUnless: null,
+    highVolume: false,
     retention: "log",
   },
 ];
@@ -915,6 +948,12 @@ export const RETENTION_MAX_AGE_MS: Readonly<Record<RetentionClass, number | null
   log: 604800000,
 };
 
+/** The first segment of a taxonomy entry that makes an event an alert. */
+export const ALERT_TAXONOMY_ROOT = "alert";
+
+/** Alert entries, with everything under them, that are offered but not on by default. */
+export const ALERT_TAXONOMY_NOT_DEFAULT: readonly string[] = ["alert.chat", "alert.shared"];
+
 /** How old an event isFresh accepts when the caller names no limit. */
 export const FRESHNESS_DEFAULT_MAX_AGE_MS = 60000;
 
@@ -954,6 +993,17 @@ export function browserDefault(f: Facts): boolean {
   const p3 = p1 && p2;
   const p4 = e.tallyPlatform !== null;
   return p3 || p4;
+}
+
+/** Whether the event is never offered to the streamer for the event log: it fires at chat rate or happened in another channel. False for a type the catalog does not hold. */
+export function logWithheld(f: Facts): boolean {
+  const e = f.entry;
+  if (e === null) {
+    return false;
+  }
+  const p1 = e.highVolume;
+  const p2 = e.audience === "otherChannel";
+  return p1 || p2;
 }
 
 /** Whether the event counts toward a metric: viewer activity totals add it up. False for a type the catalog does not hold. */

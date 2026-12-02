@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 7,
+  "rulesVersion": 8,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -266,7 +266,14 @@
     }
   ],
   "kinds": [
-    { "type": "chat.message.posted", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    {
+      "type": "chat.message.posted",
+      "domain": "chat",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "none",
+      "highVolume": true
+    },
     {
       "type": "bits.cheered",
       "domain": "monetization",
@@ -545,6 +552,14 @@
     "wakesEngine": {
       "eq": ["lifecycle", "stream.start"]
     },
+    "logWithheld": {
+      "any": [
+        "highVolume",
+        {
+          "eq": ["audience", "otherChannel"]
+        }
+      ]
+    },
     "proxySubscription": {
       "all": [
         {
@@ -555,6 +570,10 @@
         }
       ]
     }
+  },
+  "alertTaxonomy": {
+    "root": "alert",
+    "notDefault": ["alert.chat", "alert.shared"]
   },
   "retentionDefaults": {
     "log": "P7D",

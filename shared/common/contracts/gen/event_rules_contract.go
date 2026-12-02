@@ -46,7 +46,7 @@ func declaredByKinds() []string {
 // API without the others.
 func requiredPolicies() []string {
 	return []string{
-		"alwaysLogged", "browserDefault", "metric", "proxySubscription", "sessionTotal",
+		"alwaysLogged", "browserDefault", "logWithheld", "metric", "proxySubscription", "sessionTotal",
 		"streamTally", "wakesEngine",
 	}
 }
@@ -62,6 +62,7 @@ type eventRules struct {
 	Policies          map[string]json.RawMessage `json:"policies"`
 	RetentionDefaults map[string]string          `json:"retentionDefaults"`
 	Freshness         ruleFreshness              `json:"freshness"`
+	AlertTaxonomy     ruleAlertTaxonomy          `json:"alertTaxonomy"`
 	Grammar           ruleGrammar                `json:"grammar"`
 
 	// Filled by validation.
@@ -118,6 +119,8 @@ type ruleKind struct {
 	// the event out of the metrics: the exempt fact.
 	MetricUnless string `json:"metricUnless"`
 	Retention    string `json:"retention"`
+	// HighVolume marks an event that fires at chat rate: the highVolume fact.
+	HighVolume bool `json:"highVolume"`
 
 	// Origin is the origin of the namespace the type falls under, filled by
 	// validation; the rules file never states it.
@@ -134,6 +137,17 @@ type ruleActor struct {
 
 type ruleAmount struct {
 	Path string `json:"path"`
+}
+
+// ruleAlertTaxonomy says which taxonomy entries of a module trigger make an
+// event an alert and which of those are on by default. A module's taxonomy is
+// manifest data, so unlike the policies this is a predicate over a string.
+type ruleAlertTaxonomy struct {
+	// Root is the first segment of every alert entry.
+	Root string `json:"root"`
+	// NotDefault are alert entries, with everything under them, that are
+	// offered but not on by default.
+	NotDefault []string `json:"notDefault"`
 }
 
 type ruleFreshness struct {
@@ -207,7 +221,28 @@ func (r *eventRules) validate() error {
 	if err := r.validatePolicies(); err != nil {
 		return err
 	}
+	if err := r.validateAlertTaxonomy(); err != nil {
+		return err
+	}
 	return r.validateFreshness()
+}
+
+func (r *eventRules) validateAlertTaxonomy() error {
+	t := r.AlertTaxonomy
+	if t.Root == "" || strings.Contains(t.Root, ".") {
+		return fmt.Errorf("alertTaxonomy.root: must be one non-empty segment, got %q", t.Root)
+	}
+	seen := map[string]bool{}
+	for i, entry := range t.NotDefault {
+		if !strings.HasPrefix(entry, t.Root+".") || strings.HasSuffix(entry, ".") {
+			return fmt.Errorf("alertTaxonomy.notDefault[%d]: %q is not an entry under %q", i, entry, t.Root)
+		}
+		if seen[entry] {
+			return fmt.Errorf("alertTaxonomy.notDefault[%d]: duplicate entry %q", i, entry)
+		}
+		seen[entry] = true
+	}
+	return nil
 }
 
 func validateAxis(key string, values []string) error {

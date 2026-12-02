@@ -3,7 +3,7 @@ import type { SharedLogger } from "@woofx3/common/logging";
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
-import { buildEventCatalog, EventCatalog, isDefaultTaxonomy } from "../src/event-catalog";
+import { buildEventCatalog, EventCatalog } from "../src/event-catalog";
 
 const logger = { info() {}, warn() {}, error() {}, debug() {} } as unknown as SharedLogger;
 
@@ -85,10 +85,16 @@ describe("buildEventCatalog", () => {
     expect(catalog.get("common.event")).toEqual({ subject: "common.event", moduleId: "a", onByDefault: false });
   });
 
-  test("leaves out every shared-chat event, including ones the Twitch event list does not name", () => {
-    const catalog = buildEventCatalog([trigger("shared.something_new"), trigger("sharing.started")]);
+  test("leaves out the shared-chat events the rules catalogue", () => {
+    const catalog = buildEventCatalog([trigger("shared.chat.announcement.posted"), trigger("sharing.started")]);
 
     expect([...catalog.keys()]).toEqual(["sharing.started"]);
+  });
+
+  test("offers a module event the rules do not catalogue, even one named like a shared-chat event", () => {
+    const catalog = buildEventCatalog([trigger("shared.something_new"), trigger("goal.reached")]);
+
+    expect([...catalog.keys()]).toEqual(["goal.reached", "shared.something_new"]);
   });
 
   test("an event is on by default when any of its triggers has an alert taxonomy other than chat or shared", () => {
@@ -107,20 +113,6 @@ describe("buildEventCatalog", () => {
 
     const onByDefault = [...catalog.values()].filter((event) => event.onByDefault).map((event) => event.subject);
     expect(onByDefault).toEqual(["alert.chatter", "bits.cheered", "follow.received", "two.declarations"]);
-  });
-});
-
-describe("isDefaultTaxonomy", () => {
-  test("takes alert entries except alert.chat and alert.shared and what is under them", () => {
-    expect(isDefaultTaxonomy("alert.follow")).toBe(true);
-    expect(isDefaultTaxonomy("alert.chatter")).toBe(true);
-    expect(isDefaultTaxonomy("alert.sharedRaid")).toBe(true);
-    expect(isDefaultTaxonomy("alert")).toBe(false);
-    expect(isDefaultTaxonomy("alerts.follow")).toBe(false);
-    expect(isDefaultTaxonomy("alert.chat")).toBe(false);
-    expect(isDefaultTaxonomy("alert.chat.first")).toBe(false);
-    expect(isDefaultTaxonomy("alert.shared")).toBe(false);
-    expect(isDefaultTaxonomy("alert.shared.raid")).toBe(false);
   });
 });
 
