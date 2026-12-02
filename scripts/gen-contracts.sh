@@ -30,7 +30,7 @@ readonly GENERATOR=shared/common/contracts/gen
 # One line per contract: its name, the contract file, then its outputs in the
 # order the generator takes them.
 readonly CONTRACTS=(
-  "platform-gateway shared/common/contracts/platform-gateway.json shared/common/golang/platformgateway/catalog_gen.go shared/clients/typescript/api/platform-gateway.gen.ts"
+  "platform-gateway shared/common/contracts/platform-gateway.json shared/common/golang/platformgateway/catalog_gen.go shared/clients/typescript/api/platform-gateway.gen.ts shared/common/rust/eventrules/src/platform_gateway_gen.rs"
   "companion-gateway shared/common/contracts/companion-gateway.json shared/common/typescript/cloudevents/Companion/module-request.gen.ts barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs"
   "event-rules shared/common/contracts/event-rules.json shared/common/golang/eventrules/rules_gen.go shared/common/contracts/eventrules/rules.gen.ts shared/common/rust/eventrules/src/rules_gen.rs"
 )

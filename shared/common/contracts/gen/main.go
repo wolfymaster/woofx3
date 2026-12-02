@@ -5,7 +5,7 @@
 //
 // Usage (scripts/gen-contracts.sh runs every contract):
 //
-//	gen platform-gateway <contract.json> <go-output> <ts-output>
+//	gen platform-gateway <contract.json> <go-output> <ts-output> <rust-output>
 //	gen companion-gateway <contract.json> <ts-output> <rust-output>
 //	gen event-rules <event-rules.json> <go-output> <ts-output> <rust-output>
 //
@@ -30,7 +30,7 @@ type generator struct {
 func generators() map[string]generator {
 	return map[string]generator{
 		"platform-gateway": {
-			usage: "platform-gateway <contract.json> <go-output> <ts-output>",
+			usage: "platform-gateway <contract.json> <go-output> <ts-output> <rust-output>",
 			run:   runPlatformGateway,
 		},
 		"companion-gateway": {
@@ -80,10 +80,10 @@ func contractNames(known map[string]generator) []string {
 }
 
 func runPlatformGateway(args []string) error {
-	if len(args) != 3 {
+	if len(args) != 4 {
 		return fmt.Errorf("usage: gen %s", generators()["platform-gateway"].usage)
 	}
-	contractPath, goPath, tsPath := args[0], args[1], args[2]
+	contractPath, goPath, tsPath, rustPath := args[0], args[1], args[2], args[3]
 	raw, err := os.ReadFile(contractPath)
 	if err != nil {
 		return fmt.Errorf("reading contract: %w", err)
@@ -100,11 +100,18 @@ func runPlatformGateway(args []string) error {
 	if err != nil {
 		return err
 	}
+	rustSource, err := emitPlatformRust(contract)
+	if err != nil {
+		return err
+	}
 	if err := os.WriteFile(goPath, goSource, 0o644); err != nil {
 		return fmt.Errorf("writing %s: %w", goPath, err)
 	}
 	if err := os.WriteFile(tsPath, tsSource, 0o644); err != nil {
 		return fmt.Errorf("writing %s: %w", tsPath, err)
+	}
+	if err := os.WriteFile(rustPath, rustSource, 0o644); err != nil {
+		return fmt.Errorf("writing %s: %w", rustPath, err)
 	}
 	return nil
 }

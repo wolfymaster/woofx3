@@ -33,6 +33,12 @@ use serde_json::{Map, Value};
 
 include!("rules_gen.rs");
 
+/// The platform gateway's subjects and reply types, generated from
+/// `shared/common/contracts/platform-gateway.json`.
+pub mod platform_gateway {
+    include!("platform_gateway_gen.rs");
+}
+
 /// JavaScript's `Number.MAX_SAFE_INTEGER`. An amount above it is refused so
 /// all three runtimes read the same amounts.
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
