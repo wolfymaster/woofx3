@@ -167,6 +167,13 @@ its own version and pass its own edge checks
 release is published, against the release before it, and can be started by hand
 for any two tags.
 
+The same workflow checks the other direction for the oldest release an engine
+may be upgraded from (v0.78.0, skipping every release in between). That
+release migrates an empty database, rows that carry its own event names are
+added to every store the stored-name migration rewrites, and the image being
+checked upgrades the database straight to its own schema. It must report ready
+with no pending migrations and hold every row under the current names.
+
 What it cannot see is a change the previous release's edge checks do not
 exercise: a renamed column in a table they never read passes. The rule is the
 author's to keep; the check catches what breaks startup, readiness and the
