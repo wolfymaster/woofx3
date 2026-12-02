@@ -129,15 +129,14 @@ select_for_path() {
     # The generator's golden test reads the committed outputs; the shared
     # fixtures are read by the platformgateway and eventrules modules, api,
     # shared/common/typescript, the eventrules crate and barkloader; and the
-    # reserved-subjects contract by the Go cloudevents package, api and
-    # barkloader.
+    # event rules decide the workflow engine's publish check.
     shared/common/contracts/*)
       select_target "contracts:shared/common/contracts"
       select_target "go:shared/common/contracts/gen"
       select_target "go:shared/common/golang/platformgateway"
       select_target "go:shared/common/golang/eventrules"
       select_target "rust:shared/common/rust/eventrules"
-      select_target "go:shared/common/golang/cloudevents"
+      select_target "go:workflow"
       select_target "ts:shared/common/typescript"
       select_target "ts:api"
       select_target "rust:barkloader"
