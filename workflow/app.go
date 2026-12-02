@@ -264,18 +264,24 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	// Subscribed with a reply handler: a caller that sends a request, rather
 	// than publishing, is told whether the run started and with which id. A
 	// plain publish has no reply subject, so the answer is simply dropped.
-	if _, err := natsClient.SubscribeWithReply(string(cloudevents.SubjectWorkflowExecute), a.handleWorkflowExecuteEvent); err != nil {
-		a.logger.Error("Failed to subscribe to workflow execute events", "error", err)
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowExecute) {
+		if _, err := natsClient.SubscribeWithReply(subject, a.handleWorkflowExecuteEvent); err != nil {
+			a.logger.Error("Failed to subscribe to workflow execute events", "subject", subject, "error", err)
+		}
 	}
 
-	if _, err := natsClient.SubscribeWithReply(string(cloudevents.SubjectWorkflowCancel), a.handleWorkflowCancelRequest); err != nil {
-		a.logger.Error("Failed to subscribe to workflow cancel requests", "error", err)
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowCancel) {
+		if _, err := natsClient.SubscribeWithReply(subject, a.handleWorkflowCancelRequest); err != nil {
+			a.logger.Error("Failed to subscribe to workflow cancel requests", "subject", subject, "error", err)
+		}
 	}
 
-	if _, err := natsClient.Subscribe(string(cloudevents.SubjectWorkflowReplay), func(msg natsclient.Msg) {
-		a.handleWorkflowReplayEvent(msg)
-	}); err != nil {
-		a.logger.Error("Failed to subscribe to workflow replay events", "error", err)
+	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowReplay) {
+		if _, err := natsClient.Subscribe(subject, func(msg natsclient.Msg) {
+			a.handleWorkflowReplayEvent(msg)
+		}); err != nil {
+			a.logger.Error("Failed to subscribe to workflow replay events", "subject", subject, "error", err)
+		}
 	}
 
 	// "Run this command's workflow", from whoever matched the command.
@@ -286,10 +292,12 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	}
 
 	// "Run these actions now", from a caller that has actions and no workflow.
-	if _, err := natsClient.Subscribe(string(cloudevents.SubjectActionExecute), func(msg natsclient.Msg) {
-		a.handleActionExecuteEvent(msg)
-	}); err != nil {
-		a.logger.Error("Failed to subscribe to action execute events", "error", err)
+	for _, subject := range servedSubjects(cloudevents.SubjectActionExecute) {
+		if _, err := natsClient.Subscribe(subject, func(msg natsclient.Msg) {
+			a.handleActionExecuteEvent(msg)
+		}); err != nil {
+			a.logger.Error("Failed to subscribe to action execute events", "subject", subject, "error", err)
+		}
 	}
 
 	appServices, err := buildAppServices()
