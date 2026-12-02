@@ -261,3 +261,64 @@ func TestWorkflow_DataReadsFromExtensions(t *testing.T) {
 		t.Error("IsUpdated() = false; want true")
 	}
 }
+
+// outboxWorkflowEnvelope reproduces the db outbox publisher's marshal path:
+// the SDK encodes the event, then specversion is overwritten with the 1.0.0
+// every bus contract names.
+func outboxWorkflowEnvelope(t *testing.T, operation string) []byte {
+	t.Helper()
+	evt := ce.NewEvent()
+	evt.SetID("e1")
+	evt.SetSource("db-proxy")
+	evt.SetType("db.workflow." + operation)
+	evt.SetTime(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC))
+	evt.SetExtension("entityid", "wf-1")
+	evt.SetExtension("operation", operation)
+	if err := evt.SetData(ce.ApplicationJSON, map[string]any{"id": "wf-1"}); err != nil {
+		t.Fatalf("SetData: %v", err)
+	}
+	encoded, err := json.Marshal(evt)
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	var envelope map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &envelope); err != nil {
+		t.Fatalf("Unmarshal: %v", err)
+	}
+	envelope["specversion"] = json.RawMessage(`"1.0.0"`)
+	wire, err := json.Marshal(envelope)
+	if err != nil {
+		t.Fatalf("Marshal envelope: %v", err)
+	}
+	return wire
+}
+
+func TestWorkflow_DecodeOutboxSpecVersion100(t *testing.T) {
+	for _, operation := range []string{OperationCreated, OperationUpdated, OperationDeleted} {
+		t.Run(operation, func(t *testing.T) {
+			var parsed WorkflowChangeEvent
+			if err := parsed.Decode(outboxWorkflowEnvelope(t, operation)); err != nil {
+				t.Fatalf("Decode: %v", err)
+			}
+			data, err := parsed.Data()
+			if err != nil {
+				t.Fatalf("Data: %v", err)
+			}
+			if data.Operation != operation || data.WorkflowID != "wf-1" {
+				t.Fatalf("Data = %+v, want operation %q workflow wf-1", data, operation)
+			}
+		})
+	}
+}
+
+func TestMessageBus_DecodeSpecVersion100(t *testing.T) {
+	wire := []byte(`{"specversion":"1.0.0","id":"r1","source":"x","type":"t","data":{"subjects":["a"]}}`)
+	var req MessageBusRequest
+	if err := req.Decode(wire); err != nil {
+		t.Fatalf("request Decode: %v", err)
+	}
+	var resp MessageBusResponse
+	if err := resp.Decode(wire); err != nil {
+		t.Fatalf("response Decode: %v", err)
+	}
+}

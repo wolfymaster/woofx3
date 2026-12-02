@@ -39,7 +39,7 @@ func (r *MessageBusRequest) Encode() ([]byte, error) {
 
 // Decode decodes JSON data into the messagebus request event
 func (r *MessageBusRequest) Decode(data []byte) error {
-	return Decode(data, r)
+	return DecodeEvent(data, &r.Event)
 }
 
 // Data extracts SubjectPatternRequest from the messagebus request event
@@ -58,7 +58,7 @@ func (r *MessageBusResponse) Encode() ([]byte, error) {
 
 // Decode decodes JSON data into the messagebus response event
 func (r *MessageBusResponse) Decode(data []byte) error {
-	return Decode(data, r)
+	return DecodeEvent(data, &r.Event)
 }
 
 // Data extracts SubjectPatternResponse from the messagebus response event
