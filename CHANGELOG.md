@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.86.1](https://github.com/wolfymaster/woofx3/compare/v0.86.0...v0.86.1) (2026-12-02)
+
+### Bug Fixes
+
+* **cloudevents:** accept specversion 1.0.0 when decoding bus events ([074e70b](https://github.com/wolfymaster/woofx3/commit/074e70b9dc1aaa422bbde113b4f55290206b1390))
+
 ## [0.86.0](https://github.com/wolfymaster/woofx3/compare/v0.85.0...v0.86.0) (2026-12-02)
 
 ### Features
