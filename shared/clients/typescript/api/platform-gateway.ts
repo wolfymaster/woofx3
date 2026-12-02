@@ -6,6 +6,7 @@
  * docs/services/platform-gateway.md.
  */
 import type {
+  ApiReplyCode,
   EgressActionId,
   EgressPayloads,
   GatewayReply,
@@ -13,6 +14,7 @@ import type {
   PlatformOptions,
   PlatformOutcome,
   PlatformResults,
+  RequestedBy,
   Target,
 } from "./platform-gateway.gen";
 
@@ -79,3 +81,33 @@ export type PlatformGatewayFailureCode = "unavailable" | "timeout" | "invalid" |
 export type PlatformGatewayResult =
   | { ok: true; reply: GatewayReply }
   | { ok: false; code: PlatformGatewayFailureCode; error: string };
+
+/**
+ * A request on `PLATFORM_GATEWAY_SUBJECTS.apiExecute`: one platform API
+ * command. `platform` is read as sent, so a platform the gateway does not
+ * know is answered `unsupported_platform` rather than refused at parse time.
+ * `command` and `args` are the platform's own (`PLATFORM_API_COMMANDS`).
+ * `requestedBy` is logged, never authenticated.
+ */
+export interface ApiExecuteRequest {
+  platform: string;
+  command: string;
+  args?: Record<string, unknown>;
+  requestedBy?: RequestedBy;
+}
+
+/**
+ * What an api.execute reply carries as its CloudEvent data. `result` is the
+ * command's own result: a Helix answer that is not 2xx is still a result
+ * (`{ ok: false, status, body }` inside it), distinct from a refusal here.
+ * `platform` is absent from a refusal only when the request named none.
+ */
+export type ApiExecuteReply =
+  | { ok: true; platform: PlatformId; command: string; result: unknown }
+  | { ok: false; platform?: string; error: string; code?: ApiReplyCode };
+
+/** A request on `PLATFORM_GATEWAY_SUBJECTS.tokenGet`. The reply is `{ token }` or `{ error }`, not a CloudEvent. */
+export interface TokenGetRequest {
+  platform: string;
+  force: boolean;
+}
