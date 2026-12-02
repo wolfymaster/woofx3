@@ -8,6 +8,7 @@ import { TWITCHAPI_SUBJECT } from "@woofx3/common/cloudevents/Twitch/commands";
 import type { ChatConfig } from "../config/chat";
 import { type Clock, errorMessage, type Logger, type Timers } from "../host/deps";
 import type { ScopedBus, SubjectGrants } from "../host/scoped-bus";
+import { subjectSpellings, subscribeSpellings } from "../host/subject-spellings";
 import { CommandStore, type CommandStoreCounters, storedCommandDefinition } from "./command-store";
 import { type ChatReplier, type CommandDefinition, type CommandMatch, CommandTable } from "./commands";
 import type { DispatcherDb, PermissionDecision } from "./db-client";
@@ -19,7 +20,7 @@ import { type ChatLine, readChatLine } from "./trust";
 /** The CloudEvent `source` of the `chat.command.<slug>` events the dispatcher announces. */
 export const DISPATCHER_EVENT_SOURCE = "connectors";
 
-/** The chat line subject every platform adapter publishes on; the platform is the event's `platform` attribute. */
+/** The chat line subject every platform adapter publishes on (the dispatcher also reads its canonical spelling); the platform is the event's `platform` attribute. */
 export const CHAT_LINE_SUBJECT = TwitchEventType.ChatMessage;
 
 /** Command lifecycle events, each only a signal to reload the table. */
@@ -30,7 +31,7 @@ export const COMMAND_EVENT_SUBJECTS = [CommandEventType.Created, CommandEventTyp
  * Whoever starts it adds these to that scope.
  */
 export const CHAT_DISPATCHER_GRANTS: SubjectGrants = {
-  subscribes: [CHAT_LINE_SUBJECT, ...COMMAND_EVENT_SUBJECTS],
+  subscribes: [CHAT_LINE_SUBJECT, ...COMMAND_EVENT_SUBJECTS].flatMap(subjectSpellings),
   publishes: ["chat.command.*", ActionEventType.Execute, CommandEventType.ExecuteWorkflow],
   requests: [PLATFORM_GATEWAY_SUBJECTS.send, TWITCHAPI_SUBJECT],
 };
@@ -143,9 +144,9 @@ export class ChatDispatcher {
     await this.store.start();
     try {
       for (const subject of COMMAND_EVENT_SUBJECTS) {
-        await this.deps.bus.subscribe(subject, () => this.store.requestReload());
+        await subscribeSpellings(this.deps.bus, subject, () => this.store.requestReload());
       }
-      await this.deps.bus.subscribe(CHAT_LINE_SUBJECT, async (msg) => {
+      await subscribeSpellings(this.deps.bus, CHAT_LINE_SUBJECT, async (msg) => {
         await this.handleLine(msg.data);
       });
     } catch (error) {
