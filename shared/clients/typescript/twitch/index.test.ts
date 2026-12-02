@@ -48,8 +48,8 @@ mock.module("@twurple/api", () => ({
 
 const eventSubConstructCount = { n: 0 };
 let lastEventSubOpts: unknown;
-mock.module("@twurple/eventsub-ws", () => ({
-  EventSubWsListener: class {
+mock.module("./notification", () => ({
+  NotificationEnvelopeListener: class {
     constructor(opts: unknown) {
       eventSubConstructCount.n += 1;
       lastEventSubOpts = opts;
