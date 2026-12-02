@@ -184,10 +184,11 @@ export class UserEventRecorder {
  *
  * `platform` is the CloudEvent's `platform` extension, which every platform
  * integration stamps. A module's own events (a goal reached, a Ko-fi tip
- * relayed by its webhook handler) often carry none, and the log requires one,
- * so they are recorded under the id of the module that registered the
- * trigger: the event is the module's, and the module id is what the UI groups
- * events by.
+ * relayed by its webhook handler) carry none, and the log requires one, so
+ * they are recorded under the id of the module that registered the trigger:
+ * the event is the module's, and the module id is what the UI groups events
+ * by. No publisher stamps a platform on module events, so this fallback is
+ * the one place that assigns it.
  */
 export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUserEventRequest | null {
   const subject = canonicalName(logged.subject);

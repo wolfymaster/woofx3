@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 3,
+  "rulesVersion": 4,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -584,30 +584,6 @@
         }
       ]
     },
-    "alertable": {
-      "all": [
-        {
-          "in": ["origin", ["platform", "module"]]
-        },
-        {
-          "eq": ["audience", "self"]
-        },
-        {
-          "eq": ["kind", "fact"]
-        },
-        {
-          "in": ["domain", ["activity", "monetization"]]
-        }
-      ]
-    },
-    "alertDefaultOn": {
-      "all": [
-        "alertable",
-        {
-          "in": ["unit", ["bits", "subs", "viewers", "none"]]
-        }
-      ]
-    },
     "alwaysLogged": {
       "all": [
         {
@@ -627,16 +603,6 @@
               ]
             }
           ]
-        }
-      ]
-    },
-    "logOffered": {
-      "all": [
-        {
-          "in": ["origin", ["platform", "module"]]
-        },
-        {
-          "in": ["kind", ["fact", "lifecycle"]]
         }
       ]
     },

@@ -26,10 +26,10 @@ const DEFAULT_SESSION_EVENTS_LIMIT = 500;
 const MAX_SESSION_EVENTS_LIMIT = 1000;
 
 // Keyed by canonical name; a stored type in either spelling is read through
-// `canonicalName`. Must match the types UserEventRepository.SessionEvents
-// selects in db/database/repository/user_event_repository.go. A type outside
-// this map there is a contract break, not an event to skip.
-const SESSION_EVENT_KINDS: Readonly<Record<string, StreamSessionEventKind>> = {
+// `canonicalName`. The keys are the types the session total policy holds for,
+// and a test fails when the two drift. A type outside this map is a contract
+// break, not an event to skip.
+export const SESSION_EVENT_KINDS: Readonly<Record<string, StreamSessionEventKind>> = {
   "bits.cheered": "cheer",
   "follow.received": "follow",
   "subscription.started": "sub",

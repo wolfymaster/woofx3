@@ -45,8 +45,8 @@ func declaredByKinds() []string {
 // API without the others.
 func requiredPolicies() []string {
 	return []string{
-		"alertDefaultOn", "alertable", "alwaysLogged", "browserDefault", "logOffered",
-		"metric", "proxySubscription", "sessionTotal", "streamTally", "wakesEngine",
+		"alwaysLogged", "browserDefault", "metric", "proxySubscription", "sessionTotal",
+		"streamTally", "wakesEngine",
 	}
 }
 

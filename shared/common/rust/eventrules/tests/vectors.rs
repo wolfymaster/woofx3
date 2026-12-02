@@ -8,10 +8,9 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
-    alert_default_on, alertable, always_logged, browser_default, classify, emits_actor,
-    from_legacy, is_fresh, is_pattern, kind_from_trigger, log_offered, may_declare, may_publish,
-    metric, proxy_subscription, proxy_subscriptions, retention, session_total, static_types,
-    stream_tally, wakes_engine,
+    always_logged, browser_default, classify, emits_actor, from_legacy, is_fresh, is_pattern,
+    kind_from_trigger, may_declare, may_publish, metric, proxy_subscription, proxy_subscriptions,
+    retention, session_total, static_types, stream_tally, wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -146,12 +145,9 @@ fn test_vectors_legacy() {
 #[test]
 fn test_vectors_policies() {
     let vectors = read_vectors("policies.json");
-    let policies: [NamedPolicy; 10] = [
-        ("alertDefaultOn", alert_default_on),
-        ("alertable", alertable),
+    let policies: [NamedPolicy; 7] = [
         ("alwaysLogged", always_logged),
         ("browserDefault", browser_default),
-        ("logOffered", log_offered),
         ("metric", metric),
         ("proxySubscription", proxy_subscription),
         ("sessionTotal", session_total),

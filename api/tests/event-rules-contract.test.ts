@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  alertable,
-  alertDefaultOn,
   alwaysLogged,
   BUS_NAMES,
   type BusNames,
@@ -21,7 +19,6 @@ import {
   type KindEntry,
   kindFromTrigger,
   legacyName,
-  logOffered,
   mayDeclare,
   mayPublish,
   metric,
@@ -123,11 +120,8 @@ describe("classify vectors", () => {
 });
 
 const POLICIES: Readonly<Record<string, (f: Facts) => boolean>> = {
-  alertDefaultOn,
-  alertable,
   alwaysLogged,
   browserDefault,
-  logOffered,
   metric,
   proxySubscription,
   sessionTotal,

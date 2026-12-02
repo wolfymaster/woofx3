@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 3,
+  "rulesVersion": 4,
   "declare": [
     {
       "name": "user module store declares platform.gateway.send",

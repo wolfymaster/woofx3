@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 3,
+  "rulesVersion": 4,
   "cases": [
     {
       "name": "no origin, a platform and a non-api source is a platform event",
