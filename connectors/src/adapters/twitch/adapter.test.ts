@@ -169,7 +169,7 @@ describe("TwitchAdapter manifest", () => {
 
   test("hears relinks, asks the api for tokens and shoutouts, and serves twitchapi and the gateway's api.execute", () => {
     expect(manifest.subscribes).toEqual([INTEGRATION_TOKEN_UPDATED_SUBJECT]);
-    expect(manifest.requests).toEqual(["engine.twitch.token", "engine.shoutout.enqueue"]);
+    expect(manifest.requests).toEqual(["platform.gateway.token.get", "engine.shoutout.enqueue"]);
     expect(manifest.serves.map((served) => [served.subject, served.budgetMs])).toEqual([
       ["twitchapi", TWITCHAPI_SERVED_BUDGET_MS],
       [PLATFORM_GATEWAY_SUBJECTS.apiExecute, TWITCHAPI_SERVED_BUDGET_MS],

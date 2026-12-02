@@ -7,7 +7,7 @@ import {
 import { EventType as TwitchEventType } from "@woofx3/common/cloudevents/Twitch/events";
 import { INTEGRATION_TOKEN_UPDATED_SUBJECT } from "@woofx3/common/integrations/integration-settings";
 import type { Meter } from "@woofx3/common/logging";
-import { TWITCH_TOKEN_SUBJECT } from "@woofx3/twitch/dashboard-auth-provider";
+import { TOKEN_GET_SUBJECT } from "@woofx3/twitch/dashboard-auth-provider";
 import type { TwitchConfig } from "../../config/twitch";
 import type {
   Adapter,
@@ -90,7 +90,7 @@ export class TwitchAdapter implements Adapter {
       id: "twitch",
       publishes: TWITCH_EVENT_SUBJECTS,
       subscribes: [INTEGRATION_TOKEN_UPDATED_SUBJECT],
-      requests: [TWITCH_TOKEN_SUBJECT, SHOUTOUT_ENQUEUE_SUBJECT],
+      requests: [TOKEN_GET_SUBJECT, SHOUTOUT_ENQUEUE_SUBJECT],
       serves: [
         {
           subject: TWITCHAPI_SUBJECT,
