@@ -300,3 +300,44 @@ func TestDropEventNameJournalRemovesAnEarlierJournalAndPassesWithout(t *testing.
 		}
 	}
 }
+
+// A database written by v0.78.0 holds the chain up to 0082 and legacy-named
+// rows. The whole current chain brings it up to date in one run and leaves
+// canonical rows, and the engine reads no legacy spelling afterwards.
+func TestUpgradeFromV078RunsTheWholeChainAndLeavesCanonicalRows(t *testing.T) {
+	for _, d := range dialects() {
+		t.Run(d.name, func(t *testing.T) {
+			db := d.open(t)
+			seed(t, db, d)
+
+			if err := gormigrate.New(db, gormigrate.DefaultOptions, d.chain()).Migrate(); err != nil {
+				t.Fatalf("upgrade: %v", err)
+			}
+
+			after := snapshot(t, db, d)
+			for _, pair := range renamed {
+				if !strings.Contains(after, pair.canonical) {
+					t.Errorf("%s was not rewritten to %s", pair.old, pair.canonical)
+				}
+			}
+			if db.Migrator().HasTable("event_name_migrations") {
+				t.Errorf("event_name_migrations survived the upgrade")
+			}
+			for _, pair := range renamed {
+				if strings.ContainsAny(pair.old, "*>") {
+					continue
+				}
+				left := column(t, db, `SELECT event FROM `+d.dialect.Triggers+` WHERE event = '`+pair.old+`'`)
+				if len(left) != 0 {
+					t.Errorf("trigger %q was not rewritten", pair.old)
+				}
+			}
+			if err := gormigrate.New(db, gormigrate.DefaultOptions, d.chain()).Migrate(); err != nil {
+				t.Fatalf("a second upgrade run: %v", err)
+			}
+			if snapshot(t, db, d) != after {
+				t.Errorf("a second upgrade run changed the database")
+			}
+		})
+	}
+}
