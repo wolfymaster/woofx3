@@ -3,6 +3,7 @@ package workers
 import (
 	"context"
 	"encoding/json"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"io"
 	"log/slog"
 	"testing"
@@ -249,5 +250,13 @@ func TestStampEnvelopeNamesSurviveEncoding(t *testing.T) {
 	}
 	if err := contract.Validate(); err != nil {
 		t.Fatalf("stamped envelope breaks the contract: %v\n%s", err, wire)
+	}
+	var rules eventrules.Envelope
+	if err := json.Unmarshal(wire, &rules); err != nil {
+		t.Fatal(err)
+	}
+	stamp, err := eventrules.FromLegacy(rules)
+	if err != nil || stamp.Origin != eventrules.EnvelopeOriginEngine || stamp.Simulated {
+		t.Fatalf("FromLegacy = %+v, %v; want an unsimulated engine event", stamp, err)
 	}
 }
