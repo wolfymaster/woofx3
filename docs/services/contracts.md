@@ -155,13 +155,11 @@ not a data shape is an error.
   to canonical names alone. `busNames` says which spelling the bus carries in the
   release the code is generated for: `legacy` until the flip, then `canonical`.
 
-The TypeScript and Go runtimes generate `canonicalName`, `legacyName`,
+The TypeScript, Go and Rust runtimes generate `canonicalName`, `legacyName`,
 `canonicalPattern` and `busName` (`CanonicalName` and so on in Go, where
 `BusName` takes the `BusNames` era as an argument) from `renames`. The catalog is keyed by the
 spelling the bus carries, so a lookup by either spelling finds one entry, and
 `mayPublish` and `mayDeclare` judge a legacy spelling by its canonical one too.
-The Rust runtime reads the same data in later work; until then it classifies
-the legacy spellings the bus carries.
 
 ### Envelope extension names
 
