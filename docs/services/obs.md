@@ -10,7 +10,7 @@ platform module (`woofx3_obs`, published from woofx3-modules), whose functions
 call `ctx.obs`, the same way the Twitch platform module calls `ctx.twitch`.
 
 ```
-workflow step ─▶ woofx3_obs function ─▶ ctx.obs ──request──▶ engine.obs.command ──▶ connectors (obs) ──obs-websocket v5──▶ OBS
+workflow step ─▶ woofx3_obs function ─▶ ctx.obs ──request──▶ engine.obs.execute ──▶ connectors (obs) ──obs-websocket v5──▶ OBS
                                                ◀──{ ok, error? }──────────────────────┘
 ```
 
@@ -32,11 +32,11 @@ and typed in `shared/clients/typescript/module-sdk/src/function-ctx.d.ts`.
 
 | Function | Sends | Returns | Permission |
 |---|---|---|---|
-| `switchScene({ sceneName })` | `switch_scene` on `engine.obs.command` | `{ ok: true }` | `obs.control` |
-| `setSourceVisibility({ sourceName, sceneName?, visibility?, visible? })` | `set_source_visibility` on `engine.obs.command` | `{ ok: true }` | `obs.control` |
-| `setInputMute({ inputName, muted? })` | `set_input_mute` on `engine.obs.command` | `{ ok: true }` | `obs.control` |
-| `showBrowserSource({ sourceName, url, sceneName?, width?, height? })` | `show_browser_source` on `engine.obs.command` | `{ ok: true }` | `obs.control` |
-| `listScenes()`, `listSources()`, `listInputs()` | `{ list }` on `engine.obs.options` | the option list below | none |
+| `switchScene({ sceneName })` | `switch_scene` on `engine.obs.execute` | `{ ok: true }` | `obs.control` |
+| `setSourceVisibility({ sourceName, sceneName?, visibility?, visible? })` | `set_source_visibility` on `engine.obs.execute` | `{ ok: true }` | `obs.control` |
+| `setInputMute({ inputName, muted? })` | `set_input_mute` on `engine.obs.execute` | `{ ok: true }` | `obs.control` |
+| `showBrowserSource({ sourceName, url, sceneName?, width?, height? })` | `show_browser_source` on `engine.obs.execute` | `{ ok: true }` | `obs.control` |
+| `listScenes()`, `listSources()`, `listInputs()` | `{ list }` on `engine.obs_options.get` | the option list below | none |
 
 Changing OBS changes what viewers see and hear, so it needs the manifest
 permission `obs.control`, which the module install page shows. Listing names
@@ -103,7 +103,7 @@ relay configuration itself and tells the adapter. An engine
 running on the streamer's PC (`WOOFX3_HOSTING=local`) always dials OBS directly, so
 it ignores relay changes.
 
-Saving a module setting publishes `db.module.setting.updated.system` with the
+Saving a module setting publishes `db.module_setting.updated` with the
 module id and the key, never the value. The companion gateway watches for one for `woofx3_obs`, and
 the adapter reconnects at once with the new details, closing the open session or
 skipping a pending retry's wait.
@@ -143,10 +143,10 @@ Names are OBS's own: a call names a scene, source or audio input exactly as it
 appears in OBS, case included. Renaming a scene in OBS breaks the steps that
 name it, and they fail saying which scene is missing.
 
-## `engine.obs.command`
+## `engine.obs.execute`
 
 A NATS request/reply subject. The request is a CloudEvent of type
-`engine.obs.command` whose `data` is one command
+`engine.obs.execute` whose `data` is one command
 (`ObsControlCommand` in `shared/common/typescript/cloudevents/Obs/commands.ts`):
 
 | `command` | Fields | OBS requests |
@@ -180,15 +180,15 @@ subject) as an eventbus trigger event or in a form's request, which would
 otherwise let module code get a message published here without the
 `obs.control` permission (see [Engine integrity](./engine-integrity.md)).
 
-## Name pickers (`engine.obs.options`)
+## Name pickers (`engine.obs_options.get`)
 
 The workflow builder offers OBS's own names for the OBS module's action fields.
 Each field declares a field source that runs one of the module's own functions
 (see
 [Dynamic-source select fields](../barkloader/modules.md#dynamic-source-select-fields-source-kind)),
 and that function returns `ctx.obs.listScenes()`, `listSources()` or
-`listInputs()`. The adapter answers on `engine.obs.options`, a subject
-apart from `engine.obs.command` that can only read OBS, so listing never needs
+`listInputs()`. The adapter answers on `engine.obs_options.get`, a subject
+apart from `engine.obs.execute` that can only read OBS, so listing never needs
 the permission that changing OBS does. Uploaded modules cannot name `engine.`
 subjects in a field source at all (see
 [Engine integrity](./engine-integrity.md)); `ctx.obs` is the only way in.
@@ -212,11 +212,11 @@ suggestions rather than a strict select: a name can still be typed while OBS is
 closed, or built from a `${...}` variable, and a typed name OBS does not have is
 flagged rather than refused.
 
-## Connection status (`engine.obs.status`)
+## Connection status (`engine.obs_status.get`)
 
 The api's `getObsStatus()` asks the adapter how
 its connection is doing, for the OBS module's page. The adapter answers
-`engine.obs.status` from its own state, without touching OBS, so the reply is
+`engine.obs_status.get` from its own state, without touching OBS, so the reply is
 immediate whether OBS is up or not:
 
 ```json

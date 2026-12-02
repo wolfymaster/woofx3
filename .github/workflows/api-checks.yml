@@ -28,9 +28,11 @@ on:
       - "shared/common/typescript/**"
       - "shared/common/contracts/**"
       - "shared/contracts/**"
-      # Imported and read by api/tests; must match select_for_path in scripts/check.sh.
+      # Imported and read by api/tests (the docs check reads every page); must match select_for_path in scripts/check.sh.
       - ".github/scripts/capability-since.mts"
-      - "docs/services/engine-capabilities.md"
+      - ".github/scripts/renamed-events.mts"
+      - "docs/**"
+      - "README.md"
       - ".bun-version"
       - "package.json"
       - "bun.lock"
@@ -43,9 +45,11 @@ on:
       - "shared/common/typescript/**"
       - "shared/common/contracts/**"
       - "shared/contracts/**"
-      # Imported and read by api/tests; must match select_for_path in scripts/check.sh.
+      # Imported and read by api/tests (the docs check reads every page); must match select_for_path in scripts/check.sh.
       - ".github/scripts/capability-since.mts"
-      - "docs/services/engine-capabilities.md"
+      - ".github/scripts/renamed-events.mts"
+      - "docs/**"
+      - "README.md"
       - ".bun-version"
       - "package.json"
       - "bun.lock"

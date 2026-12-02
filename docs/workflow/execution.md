@@ -8,7 +8,7 @@ This page describes how workflows are executed at runtime.
 Event arrives on NATS
     |
     v
-EventPatternRegistry match (channel.*, stream.*, user.*)
+EventPatternRegistry match (follow.*, stream.*, chat.*)
     |
     v
 CloudEvents validation (id, type, source required)
@@ -177,13 +177,13 @@ A sleeping engine has to wake and finish booting well inside the window, or the 
 
 ## Manual Runs and Sample Trigger Data
 
-`workflow.execute` runs one named workflow on request. Without sample data the
+`workflow.run.start` runs one named workflow on request. Without sample data the
 run starts from the request event itself, so `${trigger.data}` is the request's
 `{ workflowId, inputs, startedBy }` and trigger conditions are not consulted.
 
 With `triggerData` in the request's data, the engine instead builds the event a
 real trigger would deliver: its type is the workflow's own trigger event (for
-example `channel.raid`), its data is the sample, its `platform` is the request's
+example `raid.received`), its data is the sample, its `platform` is the request's
 `platform`, and its correlation attributes (`triggerId`, `triggeredBy`) are the
 request's. `${trigger.data...}` then resolves exactly as it would for a real
 event, and the recorded run stores this event, so a replay repeats the sample.
@@ -201,8 +201,8 @@ The subject is subscribed with a reply handler. A caller that publishes gets no
 answer, as before; one that sends a request is told the outcome:
 
 ```json
-{ "outcome": "started", "executionId": "9b1c...", "eventType": "channel.raid" }
-{ "outcome": "conditions_not_met", "eventType": "channel.raid",
+{ "outcome": "started", "executionId": "9b1c...", "eventType": "raid.received" }
+{ "outcome": "conditions_not_met", "eventType": "raid.received",
   "unmet": [{ "field": "${trigger.data.viewers}", "operator": "gte", "value": 10 }] }
 { "outcome": "refused", "error": "workflow not found: wf-1" }
 ```
@@ -229,7 +229,7 @@ never told about a dry run.
     module function <id>`. The same goes for `alert`, `chat.reply` and
     `publish_event`. `print` and the `log` task run normally.
 - **Waits** complete at once, recording what they would have waited for
-  (`would wait for a channel.follow event for up to 2m0s`, or `would wait 10s`
+  (`would wait for a follow.received event for up to 2m0s`, or `would wait 10s`
   for a delay). Their exports read `satisfied: true`, `timedOut: false`, with
   no events and an empty `data` whose fields resolve to empty.
 - **Sub-workflows** started by a dry run are dry runs too.
@@ -253,7 +253,7 @@ has nothing to read, and fails to resolve. The error names the step.
 
 ## Cancelling a Run
 
-`workflow.cancel` is a request/reply subject carrying
+`workflow.run.cancel` is a request/reply subject carrying
 `{ "executionId": "...", "reason": "..." }`. Each run has its own context, and
 cancelling it:
 
@@ -392,8 +392,8 @@ trigger event plus the run's workflow:
 | A module function step that returns [`ctx.result`](../barkloader/sandbox.md#ctxresult) events | barkloader, on each announced event; the engine passes the chain with the invoke |
 | A sub-workflow step | the engine, on the sub-workflow's trigger event |
 | The run's own `workflow.run.*` lifecycle events | the engine |
-| A [`chat.reply`](./tasks.md#chatreply) or [`chat.pin`](./tasks.md#chatpin) step's posted line, echoed on the chat feed | the engine passes the chain to the platform gateway; the platform adapter stamps the `user.message` echo of the line |
-| A [`chat.announce`](./tasks.md#chatannounce) step's announcement | the engine passes the chain to the platform gateway, but Twitch echoes an announcement as a chat notification, not a `user.message`, so it comes back with no chain and the loop guard cannot follow it |
+| A [`chat.reply`](./tasks.md#chatreply) or [`chat.pin`](./tasks.md#chatpin) step's posted line, echoed on the chat feed | the engine passes the chain to the platform gateway; the platform adapter stamps the `chat.message.posted` echo of the line |
+| A [`chat.announce`](./tasks.md#chatannounce) step's announcement | the engine passes the chain to the platform gateway, but Twitch echoes an announcement as a chat notification, not a `chat.message.posted`, so it comes back with no chain and the loop guard cannot follow it |
 
 An event nothing in a workflow caused — a platform event, a dashboard request, a
 background task such as the timer expiry check — has no chain, and starts one.
@@ -481,7 +481,7 @@ the lifecycle event for the save: whichever runs second read the database second
 
 **Published events.** See [CloudEvents](../services/cloudevents.md#workflow-health).
 
-- `workflow.health.snapshot`, once, when the first complete load finishes (the start-up
+- `workflow.health.reported`, once, when the first complete load finishes (the start-up
   load, or the first successful reconcile pass if that load failed). It lists every
   workflow in error and is authoritative: a client replaces its whole view with it, and
   any workflow not listed is ok. Nothing is published per workflow before it, so a start

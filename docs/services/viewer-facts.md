@@ -210,8 +210,8 @@ triggering event.
   not counted.
 - **Not counted:** events with CloudEvents source `api` (dashboard simulations)
   and dry runs, since neither is something a viewer did.
-- **Definition changes** reach the projector through the `db.viewer.fact.>` and
-  `db.module.trigger.>` lifecycle events, and through a re-list every 5
+- **Definition changes** reach the projector through the `db.viewer_fact.*` and
+  `db.module_trigger.*` lifecycle events, and through a re-list every 5
   minutes as a safety net.
 
 ### Session windows
@@ -464,7 +464,7 @@ Extension names are lowercase, as CloudEvents requires, so a consumer reading
 the envelope must use `sessionid`, not the `sessionId` TypeScript publishers
 write; the same value is also in the data as `sessionId`.
 These are distinct from the segment lifecycle events,
-`db.viewer.segment.upserted.system` and `db.viewer.segment.deleted.system`.
+`db.viewer_segment.upserted` and `db.viewer_segment.deleted`.
 
 ```json
 {
@@ -578,7 +578,7 @@ included, is missing. That is the case for:
 - an anonymous event (its `anonymousWhen` field is true), or an event without
   a platform;
 - a workflow whose `event` is a wildcard pattern (`viewer.segment.*`,
-  `channel.*`): no registered trigger has that exact pattern;
+  `subscription.*`): no registered trigger has that exact pattern;
 - a workflow no event triggers.
 
 A `not_exists` condition therefore holds for every event of a trigger that
@@ -697,7 +697,7 @@ and a workflow on chat messages that runs when the count is 1:
   "trigger": {
     "$ref": "woofx3_twitch:trigger:user_message",
     "type": "event",
-    "event": "user.message",
+    "event": "chat.message.posted",
     "conditions": [
       { "field": "${viewer.user.messages}", "operator": "eq", "value": 1 }
     ]
@@ -852,7 +852,7 @@ each stream:
   "trigger": {
     "$ref": "woofx3_twitch:trigger:channelpoints_redeem",
     "type": "event",
-    "event": "channelpoints.redeem",
+    "event": "reward.redeemed",
     "conditions": [
       { "field": "${trigger.data.rewardId}", "operator": "eq", "value": "<reward id>" },
       { "field": "${viewer.user.hydrate_redeems}", "operator": "lte", "value": 3 }

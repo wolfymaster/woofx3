@@ -148,9 +148,8 @@ not a data shape is an error.
   `gift_upgraded`), with the participles and imperatives listed in `grammar`.
   The generator refuses a non-conforming name, a duplicate old name, two old
   names with one new name, and a new name that is another row's old name.
-  `families` rename names with a slug segment (`chat.command.{slug}` to
-  `command.{slug}.invoked`), and `outbox` describes the database outbox subjects
-  (`db.<entity>.<op>.system` to `db.<entity_snake>.<op>`). `retiredPrefixes` name
+  `families` rename names with a slug segment (a family such as `command.{slug}.invoked`), and `outbox` describes the database outbox subjects
+  (`db.<entity_snake>.<op>`). `retiredPrefixes` name
   the legacy prefixes whose every name is renamed, so a pattern under one expands
   to canonical names alone. `busNames` says which spelling the bus carries in the
   release the code is generated for: `legacy` until the flip, then `canonical`.
@@ -180,8 +179,8 @@ predicate over the axes reproduces today's behaviour, and each stays in
   on by default is read from the taxonomy its trigger declares, and module events
   have no kind entry to derive it from.
 - `isExcludedSubject`, kept in step with `EventLogSettings.offered`: which events
-  the streamer is offered for the log. `user.message` has the same axes as
-  `channel.announcement`, so only a new field or axis value could single it out.
+  the streamer is offered for the log. `chat.message.posted` has the same axes as
+  `chat.announcement.posted`, so only a new field or axis value could single it out.
 
 ### Conformance vectors
 
@@ -218,7 +217,7 @@ copy that drifted.
 ### Example
 
 ```go
-facts, err := eventrules.Classify(eventrules.StaticCatalog(), eventrules.Envelope{Type: "channel.cheer", Source: "twitch", Platform: "twitch"})
+facts, err := eventrules.Classify(eventrules.StaticCatalog(), eventrules.Envelope{Type: "bits.cheered", Source: "twitch", Platform: "twitch"})
 if err == nil && eventrules.Metric(facts) { /* count it */ }
 ```
 
@@ -242,15 +241,15 @@ the example in `api/tests/event-rules-contract.test.ts`.
 | Platform gateway | `woofx3` | `shared/common/contracts/platform-gateway.json`, a JSON contract with its own generator that predates these rules | [Platform gateway contract](/services/platform-gateway) |
 | Companion gateway | `woofx3` | `shared/common/contracts/companion-gateway.json`, the same generator | [Companion gateway](/services/companion-gateway) |
 | Event rules (kinds, policies, namespaces) | `woofx3` | `shared/common/contracts/event-rules.json`, the same generator | [Event rules](#event-rules) |
-| Scene manager messages (`engine.scene.command`) | `woofx3` | `shared/contracts/scene/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Barkloader messages (`barkloader.module.field_options`) | `woofx3` | `shared/contracts/barkloader/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Streaming platform events (`user.message`, `channel.*`, `channelpoints.redeem`, `stream.online`, `stream.offline`) and chat command invocations (`chat.command.<slug>`) | `woofx3` | `shared/contracts/stream/openapi.yaml` | [Streaming platform events](/services/cloudevents#streaming-platform-events) |
+| Scene manager messages (`engine.scene.apply`) | `woofx3` | `shared/contracts/scene/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
+| Barkloader messages (`barkloader.field_options.get`) | `woofx3` | `shared/contracts/barkloader/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
+| Streaming platform events (`chat.message.posted`, `follow.*`, `reward.redeemed`, `stream.started`, `stream.ended`) and chat command invocations (`command.<slug>.invoked`) | `woofx3` | `shared/contracts/stream/openapi.yaml` | [Streaming platform events](/services/cloudevents#streaming-platform-events) |
 | Heartbeat messages (`com.woofx3.heartbeat`) | `woofx3` | `shared/contracts/heartbeat/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Session messages (`session.started`, `session.ended`) | `woofx3` | `shared/contracts/session/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Stream status messages (`stream.status.observed`, `stream.status.requested`) | `woofx3` | `shared/contracts/streamstatus/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
+| Stream status messages (`stream.status.observed`, `connectors.stream_status.refresh`) | `woofx3` | `shared/contracts/streamstatus/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Module storage events (`module.storage.changed`) | `woofx3` | `shared/contracts/module/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Outbox events (`database.record.changed`, `userpage.form.submitted`, `viewer.segment.entered`, `viewer.segment.left`) | `woofx3` | `shared/contracts/outbox/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Workflow messages (`workflow.execute`, `workflow.run.*`, `workflow.health.*` and the rest) | `woofx3` | `shared/contracts/workflow/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
+| Workflow messages (`workflow.run.start`, `workflow.run.*`, `workflow.health.*` and the rest) | `woofx3` | `shared/contracts/workflow/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Maintenance API | `woofx3-maintenance` | route definitions, `openapi/maintenance.json` | the repository's `CLAUDE.md` |
 | Operators' billing API | `woofx3-maintenance` | route definitions, `openapi/billing.json` | the repository's `CLAUDE.md` |
 | Ops API | `woofx3-ui` | `convex/lib/ops/contract.ts`, `openapi/ops.json` | the UI's `docs/patterns/ops-api.md` |

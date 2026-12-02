@@ -133,7 +133,7 @@ scene event, and plays the alert widget's next alert.
 Where an alert's time goes is recorded at both ends, so a slow alert can be traced
 without adding logging:
 
-- **Dispatch.** The scene manager logs `ui.notify.alert: dispatched` once per alert it
+- **Dispatch.** The scene manager logs `engine.alert.enqueue: dispatched` once per alert it
   delivers, with `layoutMs` (reading the layout and checking it against the widget catalog),
   `framesMs` (framing its widgets), `scenesMs` (finding each running scene's alert widgets),
   `recordMs` (recording and pushing each scene's delivery) and `totalMs`, timed from when
@@ -168,16 +168,16 @@ without adding logging:
 
 An operator can act on the alerts queued in open overlays through the api's
 `skipCurrentAlert`, `clearAlertQueue` and `replayAlert`. The api forwards each as a NATS
-request (`widget.queue.skip`, `widget.queue.clear`, `widget.queue.replay`) and the scene
+request (`engine.widget_queue.skip`, `engine.widget_queue.clear`, `engine.widget_queue.replay`) and the scene
 manager answers it, because the queues are the ones it streams to
 (`sceneManager/src/events/alert-controls.ts`). Every answer carries `ok`, and `reason`
 when `ok` is false.
 
 | Request | Reply | Effect |
 |---------|-------|--------|
-| `widget.queue.skip` `{}` | `{ ok, skipped, reason? }` | Ends the alert each alert widget on an open overlay is playing; the next one starts. |
-| `widget.queue.clear` `{}` | `{ ok, cleared, reason? }` | Drops every alert waiting behind the playing one; the playing one keeps playing. |
-| `widget.queue.replay` `{ id }` | `{ ok, replayEnvelopeId?, reason? }` | Plays the alert-log row `id` again. |
+| `engine.widget_queue.skip` `{}` | `{ ok, skipped, reason? }` | Ends the alert each alert widget on an open overlay is playing; the next one starts. |
+| `engine.widget_queue.clear` `{}` | `{ ok, cleared, reason? }` | Drops every alert waiting behind the playing one; the playing one keeps playing. |
+| `engine.widget_queue.replay` `{ id }` | `{ ok, replayEnvelopeId?, reason? }` | Plays the alert-log row `id` again. |
 
 `skipped` and `cleared` count distinct alerts: one alert playing on two alert widgets
 counts once. With no overlay open, every request answers
@@ -225,7 +225,7 @@ before deliveries carried `rowId` reports against the envelope id alone, and the
 proxy moves that envelope's newest row.
 
 Replay reads the row, gives its stored envelope a fresh id, records that as a new row,
-and dispatches it with that row's id exactly as `ui.notify.alert` would, so a layout or target that no
+and dispatches it with that row's id exactly as `engine.alert.enqueue` would, so a layout or target that no
 longer matches anything is refused with the same reason. The original row is marked
 `replayed` only once the replay was queued on at least one scene. A repeat replay of the
 same row while one is in flight, or within 30 s of one that succeeded, gets that replay's

@@ -39,7 +39,7 @@ The manifest uses **camelCase** JSON keys. All top-level sections are optional *
       "name": "Twitch Subscription",
       "description": "Fires when a viewer subscribes",
       "type": "eventbus",
-      "event": "channel.subscribe",
+      "event": "subscription.started",
       "schema": [{ "id": "tier", "label": "Tier", "type": "select" }],
       "emits": {
         "fields": [
@@ -133,7 +133,7 @@ Every resource a module contributes — triggers, actions, functions, commands, 
 
 | Manifest entry | Canonical id |
 |---|---|
-| `triggers[0]` with `id: "channel.subscribe"` | `twitch_platform:trigger:channel.subscribe` |
+| `triggers[0]` with `id: "subscription.started"` | `twitch_platform:trigger:subscription.started` |
 | `triggers[1]` with `id: "channel_cheer"` | `twitch_platform:trigger:channel_cheer` |
 | `actions[0]` with `id: "play_alert"` | `twitch_platform:action:play_alert` |
 | `functions[0]` with `id: "play_alert"` | `twitch_platform:function:play_alert` |
@@ -209,7 +209,7 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `name` | string | yes | Display name. Used only for presentation; never used as an identifier. |
 | `description` | string | no | Human-readable summary. |
 | `type` | string | yes | Trigger transport: `eventbus`, `webhook`, `command`, `schedule`. Determines how install wires the trigger up. See [Webhook triggers](#webhook-triggers) for `webhook`. |
-| `event` | string | yes (for `eventbus`) | The NATS subject this trigger fires on (e.g. `channel.subscribe`). Stored on the trigger row as `event`. The trigger's `id` is the manifest-local identifier and is **not** the same as `event` — earlier versions conflated them. Must not start with `webhook.`, which is reserved. An uploaded module also may not use a subject the engine treats as a command, because a webhook handler can publish its module's eventbus trigger events verbatim: `db.`, `engine.`, `twitchapi`, `ui.notify.`, `ui.alert.`, `platform.gateway.`, `widget.queue.`, `workflow.execute`, `workflow.replay`, `workflow.cancel`, `workflow.command.execute` and `action.execute` (prefix match). Nor may it claim an event the engine asserts: `command.`, `chat.command.`, `session.`, `setting.`, `database.`, `userpage.`, `viewer.`, `workflow.`, `barkloader.`, `HEARTBEAT`, `MESSAGEBUS_INIT`, or `module.` outside `module.<its id>.`. Platform events such as `channel.*`, `user.message` and `stream.online` stay open to the platform module that brings them. Such a trigger is a listen declaration: the module receives the event, but its functions and webhook handlers may not produce it. A handler that returns `channel.cheer`, or any other event the engine declares, has the whole result refused and nothing published; the module's own events (its other eventbus triggers and `module.<its id>.`) still publish. Engines built before this rule accept a forged engine event from a module, and marketplace review is the only defence on them. The full list is the namespaces of `shared/common/contracts/event-rules.json` (see [Engine integrity](../services/engine-integrity.md#reserved-subjects)). Rejected on a `webhook` trigger. |
+| `event` | string | yes (for `eventbus`) | The NATS subject this trigger fires on (e.g. `subscription.started`). Stored on the trigger row as `event`. The trigger's `id` is the manifest-local identifier and is **not** the same as `event` — earlier versions conflated them. Must not start with `webhook.`, which is reserved. An uploaded module also may not use a subject the engine treats as a command, because a webhook handler can publish its module's eventbus trigger events verbatim: `db.`, `engine.`, `twitchapi`, `ui.notify.`, `ui.alert.`, `platform.gateway.`, `widget.queue.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute` and `workflow.action.execute` (prefix match). Nor may it claim an event the engine asserts: `command.`, `session.`, `setting.`, `database.`, `userpage.`, `viewer.`, `workflow.`, `barkloader.`, `service.heartbeat.reported`, `MESSAGEBUS_INIT`, or `module.` outside `module.<its id>.`. Platform events such as `bits.*`, `chat.message.posted` and `stream.started` stay open to the platform module that brings them. Such a trigger is a listen declaration: the module receives the event, but its functions and webhook handlers may not produce it. A handler that returns `bits.cheered`, or any other event the engine declares, has the whole result refused and nothing published; the module's own events (its other eventbus triggers and `module.<its id>.`) still publish. Engines built before this rule accept a forged engine event from a module, and marketplace review is the only defence on them. The full list is the namespaces of `shared/common/contracts/event-rules.json` (see [Engine integrity](../services/engine-integrity.md#reserved-subjects)). Rejected on a `webhook` trigger. |
 | `handler` | string | yes (for `webhook`) | Manifest-local id of the function that handles inbound HTTP requests for a `webhook` trigger. Rejected on every other type. |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification (e.g. `["platform.twitch.chat", "function.chat"]`). Sent to RegisterTrigger as `taxonomy`. See [Taxonomy](#taxonomy). **Legacy:** superseded by `category`. |
 | `category` | string | no | **Legacy.** UX / registry grouping (e.g. `platform.twitch`). Still accepted; folded into a single-element `taxonomy` at parse time when `taxonomy` is unset, otherwise falls back to `type`. New manifests should use `taxonomy` instead. |
@@ -249,7 +249,7 @@ and names the function that handles requests to it:
 
 ### Taxonomy
 
-Triggers, actions, workflows, and modules all support an open, multi-valued `taxonomy: string[]` field for UI classification. Each entry is a dotted hierarchical path — read left-to-right as most-general → most-specific (e.g. `platform.twitch.chat` reads as platform → twitch → chat) — mirroring the same dotted-path convention already used for CloudEvents subjects (`shared/common/golang/cloudevents/subjects.go`, e.g. `db.workflow.created.*`). Multiple array entries express **independent classification axes** on the same resource, rather than trying to encode everything into one path:
+Triggers, actions, workflows, and modules all support an open, multi-valued `taxonomy: string[]` field for UI classification. Each entry is a dotted hierarchical path — read left-to-right as most-general → most-specific (e.g. `platform.twitch.chat` reads as platform → twitch → chat) — mirroring the same dotted-path convention already used for CloudEvents subjects (`shared/common/golang/cloudevents/subjects.go`, e.g. `db.workflow.created`). Multiple array entries express **independent classification axes** on the same resource, rather than trying to encode everything into one path:
 
 ```json
 {
@@ -445,11 +445,11 @@ The field's `type` decides whether a value outside the options can be saved. `se
 
 The request is sent verbatim, so for an uploaded module barkloader accepts an `internal` `source` (or a button's `action`) only on these subjects, and refuses the install otherwise (see [Engine integrity](../services/engine-integrity.md)):
 
-- `barkloader.module.field_options`, for the module's own functions: `payload.moduleId` must be the manifest's `id`, and `payload.functionId` a function it declares. The responder runs that function with its module's permissions, so naming another module is refused.
+- `barkloader.field_options.get`, for the module's own functions: `payload.moduleId` must be the manifest's `id`, and `payload.functionId` a function it declares. The responder runs that function with its module's permissions, so naming another module is refused.
 - `platform.gateway.api.execute`, for the reads in `TWITCHAPI_FORM_READS` (`barkloader/lib_module/src/manifest_validate.rs`), today only `listChannelPointRewards`: `payload.platform` must be `twitch` and `payload.command` one of the allowed reads.
 - `twitchapi`, for the same reads, kept for modules built against an older engine until it is removed. The subject answers any method of the Twitch client, writes included. A module may not declare either as a trigger event: `twitchapi` and `platform.gateway.` are reserved.
 
-The bundled system module's forms may also read engine subjects. Engine-held names a platform module offers, such as OBS's scenes, come from one of its own functions calling a host extension (`ctx.obs.listScenes`), through `barkloader.module.field_options`.
+The bundled system module's forms may also read engine subjects. Engine-held names a platform module offers, such as OBS's scenes, come from one of its own functions calling a host extension (`ctx.obs.listScenes`), through `barkloader.field_options.get`.
 
 A select may carry `options` beside an `internal` source. The options are pinned: the form lists them first, then what the source returns, and a fetched option whose value a pinned one already names is dropped (`mergePinnedOptions` in `shared/clients/typescript/api/ui-schema.ts`). A platform picker can pin `origin` and `all` this way and leave the connected platforms to the source. Barkloader checks option values are distinct; without a `source` the `defaultValue` must be one of the options, and with a `source` it must be a string, since it may name a value only the source knows.
 
@@ -461,11 +461,11 @@ An engine that predates `visibleWhen` refuses a manifest that uses it, because m
 
 An `internal` source or action is supported on top-level fields only. The api and the UI do not resolve one inside a `list` field's `itemFields`, so barkloader refuses it there, for every module.
 
-A worked example lives at `modules/platform/twitch/manifest.json` in the **woofx3-modules** repository (the `channelpoints.redeem` trigger) and `connectors/src/adapters/twitch/lib/twitch.ts` `listChannelPointRewards()`.
+A worked example lives at `modules/platform/twitch/manifest.json` in the **woofx3-modules** repository (the `reward.redeemed` trigger) and `connectors/src/adapters/twitch/lib/twitch.ts` `listChannelPointRewards()`.
 
 #### Helping users map fields to event payloads
 
-The Twitch cheer trigger is the canonical worked example. The module author already knows that "Minimum bits" maps to the `bits` property of the `channel.cheer` event payload (encoded via `eventPath`). The end user needs the same knowledge to author conditions or to pick which payload field to read elsewhere. The new manifest fields surface that knowledge directly in the form:
+The Twitch cheer trigger is the canonical worked example. The module author already knows that "Minimum bits" maps to the `bits` property of the `bits.cheered` event payload (encoded via `eventPath`). The end user needs the same knowledge to author conditions or to pick which payload field to read elsewhere. The new manifest fields surface that knowledge directly in the form:
 
 ```json
 {
@@ -475,7 +475,7 @@ The Twitch cheer trigger is the canonical worked example. The module author alre
   "eventPath": "bits",
   "operator": "gte",
   "description": "Only fire when the cheer meets or exceeds this amount.",
-  "hint": "Compares against the 'bits' field on the Twitch channel.cheer event payload.",
+  "hint": "Compares against the 'bits' field on the Twitch bits.cheered event payload.",
   "examplePayload": "{\n  \"bits\": 1000,\n  \"isAnonymous\": false,\n  \"userName\": \"viewer42\",\n  \"userId\": \"123456\",\n  \"message\": \"Cheer1000 woof\"\n}"
 }
 ```
@@ -532,7 +532,7 @@ Deliberately a flat list of path strings rather than full JSON Schema: it matche
   "id": "channel_cheer",
   "name": "Cheer",
   "type": "eventbus",
-  "event": "channel.cheer",
+  "event": "bits.cheered",
   "emits": {
     "fields": [
       { "path": "bits", "type": "number", "description": "Bits cheered.", "example": 1000 },
@@ -555,7 +555,7 @@ A field in `emits` can say **who** the event is about. Per-viewer facts take the
   "id": "channel_cheer",
   "name": "Cheer",
   "type": "eventbus",
-  "event": "channel.cheer",
+  "event": "bits.cheered",
   "emits": {
     "fields": [
       {
@@ -632,7 +632,7 @@ A trigger's `emits` can say how one event reads in an alert feed. Without it the
   "id": "channel_points_redeem",
   "name": "Channel point redemption",
   "type": "eventbus",
-  "event": "channel.channel_points_custom_reward_redemption.add",
+  "event": "reward.redeemed",
   "emits": {
     "summary": "{userName} redeemed {rewardTitle}",
     "details": ["“{userInput}”"],
@@ -670,7 +670,7 @@ A trigger's `sentence` is how the UI describes one configured instance of it in 
   "id": "channel_subscribe",
   "name": "Subscribe",
   "type": "eventbus",
-  "event": "channel.subscribe",
+  "event": "subscription.started",
   "sentence": "Someone subs at {tier}",
   "schema": [
     {
@@ -830,7 +830,7 @@ the streamer, who may change who can use it, and reinstalling the module keeps
 their choice.
 
 A command declaring neither `actions` nor `workflow` runs nothing itself; it
-still matches and still publishes `chat.command.<slug>` for workflows listening
+still matches and still publishes `command.<slug>.invoked` for workflows listening
 to it.
 
 A command is registered once. Reinstalling or upgrading the module keeps an
@@ -865,7 +865,7 @@ that response's `message`.
 #### `ctx.event` for a chat-command-triggered function
 
 A chat command reaches a module function through one of two paths — a workflow
-subscribed to the `chat.command.*` CloudEvent (via the built-in "Chat Command"
+subscribed to the `command.*.invoked` CloudEvent (via the built-in "Chat Command"
 trigger), or a `function` step in the command's own `actions`. Both converge on the
 same shape, so a function doesn't need to know which path invoked it:
 
@@ -1941,7 +1941,7 @@ workflow to one instance.
 | `timer.paused` | Pause stops a timer that was counting down. |
 | `timer.ended` | A running timer reaches zero. Every change that leaves a timer running arms the module's `timer_end` [deadline](#deadlines-deadlines) for its `endsAt`, and the firing stops the timer and announces it. The `timer_reconcile` task (on load, then once a minute) ends any timer that ran out while the engine was down or whose deadline was not armed. Starting a timer from its ended workflow makes it repeat. |
 | `queue.added` | An entry joins a queue, including by `queue.move`. |
-| `queue.next` | The entry at the front of a queue is taken. |
+| `queue.advanced` | The entry at the front of a queue is taken. |
 | `schedule.fired` | A running schedule comes due. Starting a schedule arms the module's `schedule_due` [deadline](#deadlines-deadlines) one interval out, and each firing announces the run and arms the next one on the same grid, so a slow workflow never makes it drift. The `schedule_reconcile` task (on load, then once a minute) arms what a restart dropped and applies an edited interval. A run more than an interval late, such as one that came due while the engine was off, is skipped rather than announced, and so is a run while the stream is offline unless the schedule's `runWhileOffline` setting is on. Workflows on this trigger are how a schedule does anything: any action can run on its interval. |
 | `goal.reached` | A change carries a counter from below one of its goals to at or above it. Climbing further past that goal announces nothing more, and one change crossing several goals announces each. Reaching a goal again after dropping below it announces again only when the counter's `announceEveryTime` setting is on; `first` on the event says which crossing this was, and `goalName` carries the goal's name, or `""` when it has none. A counter with no goals announces none. |
 
@@ -1953,8 +1953,8 @@ Lifecycle events fire on the db-proxy outbox using the standard `db.{entityType}
 
 | Subject (wildcard) | Fired when | CloudEvent `type` |
 |---------------------|------------|--------------------|
-| `db.module.resource.instance.created.*` | Module function calls `ctx.resources.create()` | `module.resource.instance.created` |
-| `db.module.resource.instance.deleted.*` | Module function calls `ctx.resources.delete()`, or FK cascade from module uninstall | `module.resource.instance.deleted` |
+| `db.module_resource_instance.created` | Module function calls `ctx.resources.create()` | `module.resource.instance.created` |
+| `db.module_resource_instance.deleted` | Module function calls `ctx.resources.delete()`, or FK cascade from module uninstall | `module.resource.instance.deleted` |
 
 The api/ service forwards both to the registered Convex webhook as `ModuleResourceInstanceCreatedEvent` / `ModuleResourceInstanceDeletedEvent` (see `shared/clients/typescript/api/webhooks.ts`).
 

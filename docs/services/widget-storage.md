@@ -84,7 +84,7 @@ them.
 
 Because the reading carries settings, editing an instance changes it without
 its storage changing. sceneManager listens for
-`db.module.resource.instance.updated.*` and pushes the instance again to every
+`db.module_resource_instance.updated` and pushes the instance again to every
 connected scene reading it at `resource:`. `state:` is not pushed then, since
 its value did not change.
 

@@ -85,7 +85,7 @@ button still check it. The command must exist, be enabled and have steps, or
 the step fails. The cooldown does not apply, as for a run from the dashboard.
 
 The run starts with an empty `chatter`, `text` and `variables`, so a command
-whose steps need an argument sees them blank. `chat.command.<name>` is
+whose steps need an argument sees them blank. `command.<name>.invoked` is
 announced after the steps start, so workflows listening for the command run
 too; if only that announcement fails, the step fails saying the steps already
 ran.
@@ -126,7 +126,7 @@ return `ctx.success(message)` and a `chat.reply` step posts it.
 
 | Value | Target |
 |-------|--------|
-| empty or `origin` | The platform the trigger event came from (its `platform` attribute). When the event carries a `messageId`, as `user.message` does, the line is posted as a reply to it. A trigger from no platform, such as a timer or the dashboard, sends to `all`. A trigger from a platform the gateway does not know fails the step. |
+| empty or `origin` | The platform the trigger event came from (its `platform` attribute). When the event carries a `messageId`, as `chat.message.posted` does, the line is posted as a reply to it. A trigger from no platform, such as a timer or the dashboard, sends to `all`. A trigger from a platform the gateway does not know fails the step. |
 | `all` | Every platform that is linked and enabled. |
 | a platform id | That platform alone. An id the gateway does not know fails the step. |
 
@@ -161,7 +161,7 @@ Each request carries:
   new key, so it posts again.
 - **Requested by** `{ kind: "workflow", ref: <workflowId> }`.
 - **Workflow chain** the run's chain plus this workflow. The platform's echo
-  of the posted line carries it back on `user.message`, so a workflow
+  of the posted line carries it back on `chat.message.posted`, so a workflow
   answering chat lines that answers its own is stopped by the
   [loop guard](./execution.md#loops) after eight runs.
 
@@ -305,7 +305,7 @@ Returns the function's result as a map.
 
 #### `alert`
 
-Plays an on-stream alert. The step publishes an envelope onto NATS `ui.notify.alert`; the scene manager validates the layout and delivers it to every alert widget named `target` on a running scene. An alert widget plays one alert at a time, so alerts to the same name queue behind each other. See [Alerts](../services/widget-events.md#alerts) for how a scene plays one.
+Plays an on-stream alert. The step publishes an envelope onto NATS `engine.alert.enqueue`; the scene manager validates the layout and delivers it to every alert widget named `target` on a running scene. An alert widget plays one alert at a time, so alerts to the same name queue behind each other. See [Alerts](../services/widget-events.md#alerts) for how a scene plays one.
 
 ```json
 {
@@ -360,7 +360,7 @@ Returns:
 
 #### `scene.widget.visibility`
 
-Shows or hides one widget on a scene, on every overlay showing that scene. The step asks the scene manager over `engine.scene.command` and waits for its answer, so a step naming a scene or widget that no longer exists fails with that reason instead of reporting success.
+Shows or hides one widget on a scene, on every overlay showing that scene. The step asks the scene manager over `engine.scene.apply` and waits for its answer, so a step naming a scene or widget that no longer exists fails with that reason instead of reporting success.
 
 ```json
 {
@@ -455,10 +455,12 @@ The event type is the subject the event goes out on, so a workflow could otherwi
 
 Reserved names are the namespaces of `shared/common/contracts/event-rules.json` a workflow is not a publisher in (see [Event rules](../services/contracts.md#event-rules)). A prefix ending in `.` holds that whole namespace; any other holds exactly that name.
 
-- **Commands** (also refused as events declared by an uploaded module): `webhook.`, `db.`, `engine.`, `twitchapi`, `ui.notify.`, `ui.alert.`, `platform.gateway.`, `widget.queue.`, `workflow.execute`, `workflow.replay`, `workflow.cancel`, `workflow.command.execute`, `action.execute`.
-- **Engine events**: `HEARTBEAT`, `MESSAGEBUS_INIT`, `barkloader.`, `channel.`, `channelpoints.`, `chat.command.`, `command.`, `database.`, `module.`, `session.`, `setting.`, `stream.offline`, `stream.online`, `user.message`, `userpage.`, `viewer.`, `workflow.health.`, `workflow.run.`.
+- **Commands** (also refused as events declared by an uploaded module): `webhook.`, `db.`, `engine.`, `twitchapi`, `platform.gateway.`, `platform.capabilities.`, `platform.field_options.`, `connectors.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute`, `workflow.action.`.
+- **Engine events**: `MESSAGEBUS_INIT`, `barkloader.`, `chat.`, `follow.`, `bits.`, `subscription.`, `raid.`, `hype_train.`, `reward.`, `charity.`, `watch_streak.`, `ad_break.`, `shared.`, `command.`, `database.`, `module.`, `session.`, `setting.`, `service.`, `bus.`, `stream.started`, `stream.ended`, `stream.status.`, `userpage.`, `viewer.`, `workflow.health.`, `workflow.run.`.
 
-Pick an event name of the workflow's own, such as `badge.awarded`. To test a workflow against a platform event (`channel.*`, `stream.online`, ...), fire it with the api's `simulateTwitchEvent` rather than publishing it.
+While the engine still accepts the names it published before the rename, those spellings are reserved too (see [Renamed events](../services/renamed-events.md)).
+
+Pick an event name of the workflow's own, such as `badge.awarded`. To test a workflow against a platform event (`follow.received`, `stream.started`, ...), fire it with the api's `simulateTwitchEvent` rather than publishing it.
 
 A workflow refused when it is saved or loaded is not registered, and a refused update unregisters the version it would have replaced: the db holds the refused definition, so the engine does not keep running the old one.
 
@@ -555,7 +557,7 @@ Waits for one matching event:
   "type": "wait",
   "wait": {
     "type": "event",
-    "event": "channel.follow",
+    "event": "follow.received",
     "conditions": [
       { "field": "${event.data.userName}", "operator": "ne", "value": "" }
     ],
@@ -577,7 +579,7 @@ Collects multiple events and checks a threshold:
   "type": "wait",
   "wait": {
     "type": "aggregation",
-    "event": "channel.cheer",
+    "event": "bits.cheered",
     "aggregation": {
       "strategy": "sum",
       "field": "data.amount",
@@ -609,7 +611,7 @@ Pauses for a fixed time, then continues. "On raid, wait 10 seconds, then shout o
 
 ### Timeouts
 
-An event or aggregation wait without a `timeout` waits for its event however long that takes; a run started by `stream.online` can wait for `stream.offline`.
+An event or aggregation wait without a `timeout` waits for its event however long that takes; a run started by `stream.started` can wait for `stream.ended`.
 
 With a `timeout`, the wait ends when it passes even if no event ever arrives: the engine arms a timer when the run pauses and cancels it when the wait is satisfied. What happens next follows `onTimeout`: `"fail"` (the default) fails the task and the run; `"continue"` marks the task successful with `timedOut: true` and runs the next task. If an event and the timeout land at the same moment, exactly one of them settles the wait.
 
