@@ -244,7 +244,7 @@ describe("toRequest", () => {
   test("an envelope with an origin the rules do not know is refused", () => {
     const bad = envelope(EventType.Follow, { userId: "1001" }, { origin: "viewer" });
 
-    expect(() => toRequest(twitch(EventType.Follow), bad)).toThrow();
+    expect(() => toRequest(twitch(EventType.Follow), bad)).toThrow("is not an envelope origin");
   });
 
   test("skips simulations exactly where the source check did, on every unstamped legacy vector with a platform", () => {

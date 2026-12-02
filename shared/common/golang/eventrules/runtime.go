@@ -197,7 +197,7 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 		return f, nil
 	}
 	f.Entry = &e
-	f.Actor = actorOf(e.Actor, env.Data)
+	f.Actor = ActorAt(e.Actor, env.Data)
 	if e.Amount != nil {
 		f.Amount = quantity(valueAt(env.Data, e.Amount.Path))
 	}
@@ -207,10 +207,6 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 // ActorAt is the actor paths names in data, or nil when it names none: the
 // id is missing or empty, or anonymousWhen is true.
 func ActorAt(paths *ActorPaths, data map[string]any) *Actor {
-	return actorOf(paths, data)
-}
-
-func actorOf(paths *ActorPaths, data map[string]any) *Actor {
 	if paths == nil {
 		return nil
 	}
