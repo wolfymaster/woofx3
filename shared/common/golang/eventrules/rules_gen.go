@@ -12,7 +12,7 @@ import (
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 4
+const RulesVersion = 5
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -257,7 +257,7 @@ type Facts struct {
 func staticEntries() []KindEntry {
 	return []KindEntry{
 		{
-			Type:      "user.message",
+			Type:      "chat.message.posted",
 			Domain:    DomainChat,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -266,7 +266,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:          "channel.cheer",
+			Type:          "bits.cheered",
 			Domain:        DomainMonetization,
 			Kind:          KindFact,
 			Audience:      AudienceSelf,
@@ -278,7 +278,7 @@ func staticEntries() []KindEntry {
 			Retention:     RetentionClassLog,
 		},
 		{
-			Type:          "channel.follow",
+			Type:          "follow.received",
 			Domain:        DomainActivity,
 			Kind:          KindFact,
 			Audience:      AudienceSelf,
@@ -289,7 +289,7 @@ func staticEntries() []KindEntry {
 			Retention:     RetentionClassLog,
 		},
 		{
-			Type:      "channel.hypetrain",
+			Type:      "hype_train.started",
 			Domain:    DomainMonetization,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -298,7 +298,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:          "channel.raid",
+			Type:          "raid.received",
 			Domain:        DomainActivity,
 			Kind:          KindFact,
 			Audience:      AudienceSelf,
@@ -310,7 +310,7 @@ func staticEntries() []KindEntry {
 			Retention:     RetentionClassLog,
 		},
 		{
-			Type:      "channelpoints.redeem",
+			Type:      "reward.redeemed",
 			Domain:    DomainActivity,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -321,7 +321,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "stream.online",
+			Type:      "stream.started",
 			Domain:    DomainStream,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -331,7 +331,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "stream.offline",
+			Type:      "stream.ended",
 			Domain:    DomainStream,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -341,7 +341,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:          "channel.subscribe",
+			Type:          "subscription.started",
 			Domain:        DomainMonetization,
 			Kind:          KindFact,
 			Audience:      AudienceSelf,
@@ -353,7 +353,7 @@ func staticEntries() []KindEntry {
 			Retention:     RetentionClassLog,
 		},
 		{
-			Type:          "channel.subscriptionGift",
+			Type:          "subscription.gifted",
 			Domain:        DomainMonetization,
 			Kind:          KindFact,
 			Audience:      AudienceSelf,
@@ -365,7 +365,7 @@ func staticEntries() []KindEntry {
 			Retention:     RetentionClassLog,
 		},
 		{
-			Type:      "channel.resub",
+			Type:      "subscription.renewed",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -375,7 +375,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.giftPaidUpgrade",
+			Type:      "subscription.gift_upgraded",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -385,7 +385,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.primePaidUpgrade",
+			Type:      "subscription.prime_upgraded",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -395,7 +395,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.unraid",
+			Type:      "raid.cancelled",
 			Domain:    DomainActivity,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -404,7 +404,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.payItForward",
+			Type:      "subscription.gift_forwarded",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -414,7 +414,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.announcement",
+			Type:      "chat.announcement.posted",
 			Domain:    DomainChat,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -423,7 +423,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.charityDonation",
+			Type:      "charity.donation.received",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -432,7 +432,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.bitsBadgeTier",
+			Type:      "bits.badge_tier.reached",
 			Domain:    DomainChat,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -441,7 +441,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.watchStreak",
+			Type:      "watch_streak.shared",
 			Domain:    DomainChat,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
@@ -450,7 +450,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedSubscribe",
+			Type:      "shared.subscription.started",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -459,7 +459,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedSubscriptionGift",
+			Type:      "shared.subscription.gifted",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -468,7 +468,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedRaid",
+			Type:      "shared.raid.received",
 			Domain:    DomainActivity,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -477,7 +477,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedResub",
+			Type:      "shared.subscription.renewed",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -486,7 +486,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedGiftPaidUpgrade",
+			Type:      "shared.subscription.gift_upgraded",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -495,7 +495,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedPrimePaidUpgrade",
+			Type:      "shared.subscription.prime_upgraded",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -504,7 +504,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedPayItForward",
+			Type:      "shared.subscription.gift_forwarded",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -513,7 +513,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.sharedAnnouncement",
+			Type:      "shared.chat.announcement.posted",
 			Domain:    DomainChat,
 			Kind:      KindFact,
 			Audience:  AudienceOtherChannel,
@@ -522,7 +522,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.ad_break.upcoming",
+			Type:      "ad_break.scheduled",
 			Domain:    DomainStream,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -531,7 +531,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.ad_break.begin",
+			Type:      "ad_break.started",
 			Domain:    DomainStream,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -540,7 +540,7 @@ func staticEntries() []KindEntry {
 			Retention: RetentionClassLog,
 		},
 		{
-			Type:      "channel.ad_break.end",
+			Type:      "ad_break.ended",
 			Domain:    DomainStream,
 			Kind:      KindLifecycle,
 			Audience:  AudienceSelf,
@@ -1102,7 +1102,7 @@ const (
 
 // CurrentBusNames is the spelling the bus carries in the release these rules
 // were generated for.
-const CurrentBusNames BusNames = "legacy"
+const CurrentBusNames BusNames = "canonical"
 
 const (
 	renameParam  = "{slug}"
