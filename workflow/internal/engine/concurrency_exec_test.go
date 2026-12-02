@@ -31,7 +31,7 @@ func runExecution(e *Engine[execSvcs], order []*types.TaskDefinition) *types.Wor
 		Tasks:      make(map[string]*types.TaskExecution),
 		StartedAt:  time.Now(),
 	}
-	event := &types.Event{ID: "e1", Type: "channel.follow", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	event := &types.Event{ID: "e1", Type: "follow.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	e.executeTasksFromIndex(execution, order, 0, make(map[string]map[string]any), event)
 	return execution
 }

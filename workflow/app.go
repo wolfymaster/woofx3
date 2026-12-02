@@ -12,7 +12,6 @@ import (
 	dbv1 "github.com/wolfymaster/woofx3/clients/db"
 	natsclient "github.com/wolfymaster/woofx3/clients/nats"
 	"github.com/wolfymaster/woofx3/common/cloudevents"
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/common/messages"
 	"github.com/wolfymaster/woofx3/common/runtime"
 	"github.com/wolfymaster/woofx3/common/runtime/service"
@@ -186,7 +185,7 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	// Dynamic per-workflow trigger subscriptions: the registry drives
 	// subscribe/unsubscribe as workflows enter and leave the engine.
 	subscriber := newNatsSubscriber(natsClient)
-	eventReg := triggers.NewEventTriggerRegistrar(subscriber, a.handleTriggerEvent, a.logger, eventrules.CurrentBusNames)
+	eventReg := triggers.NewEventTriggerRegistrar(subscriber, a.handleTriggerEvent, a.logger)
 	a.scheduleReg = triggers.NewScheduleTriggerRegistrar(func(workflowID string) {
 		now := time.Now()
 		evt := &types.Event{
@@ -264,24 +263,18 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	// Subscribed with a reply handler: a caller that sends a request, rather
 	// than publishing, is told whether the run started and with which id. A
 	// plain publish has no reply subject, so the answer is simply dropped.
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowRunStart) {
-		if _, err := natsClient.SubscribeWithReply(subject, a.handleWorkflowExecuteEvent); err != nil {
-			a.logger.Error("Failed to subscribe to workflow execute events", "subject", subject, "error", err)
-		}
+	if _, err := natsClient.SubscribeWithReply(string(cloudevents.SubjectWorkflowRunStart), a.handleWorkflowExecuteEvent); err != nil {
+		a.logger.Error("Failed to subscribe to workflow execute events", "subject", cloudevents.SubjectWorkflowRunStart, "error", err)
 	}
 
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowRunCancel) {
-		if _, err := natsClient.SubscribeWithReply(subject, a.handleWorkflowCancelRequest); err != nil {
-			a.logger.Error("Failed to subscribe to workflow cancel requests", "subject", subject, "error", err)
-		}
+	if _, err := natsClient.SubscribeWithReply(string(cloudevents.SubjectWorkflowRunCancel), a.handleWorkflowCancelRequest); err != nil {
+		a.logger.Error("Failed to subscribe to workflow cancel requests", "subject", cloudevents.SubjectWorkflowRunCancel, "error", err)
 	}
 
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowRunReplay) {
-		if _, err := natsClient.Subscribe(subject, func(msg natsclient.Msg) {
-			a.handleWorkflowReplayEvent(msg)
-		}); err != nil {
-			a.logger.Error("Failed to subscribe to workflow replay events", "subject", subject, "error", err)
-		}
+	if _, err := natsClient.Subscribe(string(cloudevents.SubjectWorkflowRunReplay), func(msg natsclient.Msg) {
+		a.handleWorkflowReplayEvent(msg)
+	}); err != nil {
+		a.logger.Error("Failed to subscribe to workflow replay events", "subject", cloudevents.SubjectWorkflowRunReplay, "error", err)
 	}
 
 	// "Run this command's workflow", from whoever matched the command.
@@ -292,12 +285,10 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	}
 
 	// "Run these actions now", from a caller that has actions and no workflow.
-	for _, subject := range servedSubjects(cloudevents.SubjectWorkflowActionExecute) {
-		if _, err := natsClient.Subscribe(subject, func(msg natsclient.Msg) {
-			a.handleActionExecuteEvent(msg)
-		}); err != nil {
-			a.logger.Error("Failed to subscribe to action execute events", "subject", subject, "error", err)
-		}
+	if _, err := natsClient.Subscribe(string(cloudevents.SubjectWorkflowActionExecute), func(msg natsclient.Msg) {
+		a.handleActionExecuteEvent(msg)
+	}); err != nil {
+		a.logger.Error("Failed to subscribe to action execute events", "subject", cloudevents.SubjectWorkflowActionExecute, "error", err)
 	}
 
 	appServices, err := buildAppServices()
@@ -452,7 +443,7 @@ func (a *WorkflowApp) handleWorkflowEvent(msg natsclient.Msg) {
 	}
 }
 
-// executeRequestOptions are the optional fields of a workflow.execute event's
+// executeRequestOptions are the optional fields of a workflow.run.start event's
 // data, beyond the workflow it names.
 type executeRequestOptions struct {
 	// TriggerData is the sample payload the run resolves `${trigger.data...}`
@@ -463,7 +454,7 @@ type executeRequestOptions struct {
 	DryRun         bool           `json:"dryRun"`
 }
 
-// executeReply answers a workflow.execute request.
+// executeReply answers a workflow.run.start request.
 //
 // Outcome is "started", "conditions_not_met" or "refused". The api decodes it
 // in api/src/routes/workflows-execution.ts, so a field renamed here must be
@@ -571,7 +562,7 @@ type cancelRequest struct {
 	Reason      string `json:"reason"`
 }
 
-// cancelReply answers a workflow.cancel request.
+// cancelReply answers a workflow.run.cancel request.
 //
 // Outcome is "cancelled", "already_finished", "not_found" or "refused"; Status
 // is the run's status after the request. Decoded in

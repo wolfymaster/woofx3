@@ -601,7 +601,7 @@ func NewAlertAction() tasks.ActionFunc[AppServices] {
 	}
 }
 
-// buildAlertEnvelope constructs the ui.notify.alert payload. Pure for
+// buildAlertEnvelope constructs the engine.alert.enqueue payload. Pure for
 // testing — given the same args it always produces the same JSON bytes
 // (modulo Go's map iteration order, which json.Marshal sorts).
 //

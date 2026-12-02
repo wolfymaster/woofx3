@@ -110,7 +110,7 @@ func (f *aggregateFixture) seedTwoSessions(t *testing.T) {
 		// An anonymous gift counts for the channel and for nobody.
 		{eventType: models.UserEventTypeSubscriptionGift, amount: 5, at: in, stamp: f.first},
 		// A redemption is not one of the totals.
-		{eventType: "channelpoints.redeem", user: "1001", amount: 1000, at: in, stamp: f.first},
+		{eventType: "reward.redeemed", user: "1001", amount: 1000, at: in, stamp: f.first},
 		// Unstamped, but inside the first session's time: it belongs there.
 		{eventType: models.UserEventTypeCheer, user: "1001", amount: 10, at: in},
 		// A millisecond before the split, stamped with the successor.
@@ -440,7 +440,7 @@ func TestTotalsIgnoreEventTypesTheyDoNotName(t *testing.T) {
 		f := newAggregateFixture(t, db)
 		f.seedTwoSessions(t)
 		in := f.started.Add(time.Hour)
-		f.record(t, fact{eventType: "kofi.donation", user: "1001", name: "Alice", amount: 500, at: in})
+		f.record(t, fact{eventType: "kofi.donation.received", user: "1001", name: "Alice", amount: 500, at: in})
 		f.record(t, fact{eventType: "goal.reached", amount: 3, at: in})
 		ctx := context.Background()
 

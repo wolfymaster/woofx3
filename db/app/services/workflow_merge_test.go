@@ -19,7 +19,7 @@ import (
 const reply = `{"id":"step_1","type":"action","action":"chat.reply","parameters":{}}`
 
 func cheerTrigger(extra string) string {
-	return `{"type":"event","event":"channel.cheer"` + extra + `}`
+	return `{"type":"event","event":"bits.cheered"` + extra + `}`
 }
 
 func ownWorkflow(t *testing.T, svc client.WorkflowService, name, trigger, steps string, enabled bool) *client.Workflow {
@@ -75,7 +75,7 @@ func TestTriggerIdentity(t *testing.T) {
 		{"order is not identity", cheerTrigger(`,"order":1`), cheerTrigger(`,"order":9`), true},
 		{"condition order is not identity", cheerTrigger(`,"conditions":[` + a + `,` + b + `]`), cheerTrigger(`,"conditions":[` + b + `,` + a + `]`), true},
 		{"a different value differs", cheerTrigger(`,"conditions":[` + a + `]`), cheerTrigger(""), false},
-		{"another event differs", cheerTrigger(""), `{"type":"event","event":"channel.follow"}`, false},
+		{"another event differs", cheerTrigger(""), `{"type":"event","event":"follow.received"}`, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -94,7 +94,7 @@ func TestTriggerIdentity(t *testing.T) {
 	}
 	for _, unmergeable := range []string{
 		`{`,
-		`{"type":"command","event":"chat.command.x"}`,
+		`{"type":"command","event":"command.x.invoked"}`,
 		`{"type":"schedule","event":"x"}`,
 		`{"type":"event","event":"x","debounce":5}`,
 	} {
@@ -249,7 +249,7 @@ func TestUpdateWorkflow_KeepsApart(t *testing.T) {
 			setup: func(t *testing.T, svc client.WorkflowService, _ *gorm.DB, other *client.Workflow) {
 				createWorkflow(t, svc, &client.CreateWorkflowRequest{
 					Name:        "caller",
-					TriggerJson: `{"type":"event","event":"channel.follow"}`,
+					TriggerJson: `{"type":"event","event":"follow.received"}`,
 					StepsJson:   `[{"id":"call","type":"workflow","workflow":{"workflowId":"` + other.Id + `"}}]`,
 				})
 			},
@@ -278,7 +278,7 @@ func TestUpdateWorkflow_KeepsApart(t *testing.T) {
 func TestUpdateWorkflow_NeverMergesPausedOrModuleWorkflows(t *testing.T) {
 	svc, db := newWorkflowTestService(t)
 	ownWorkflow(t, svc, "paused", cheerTrigger(""), `[`+reply+`]`, false)
-	createWorkflow(t, svc, moduleWorkflowRequest("board", "cheers", "channel.cheer"))
+	createWorkflow(t, svc, moduleWorkflowRequest("board", "cheers", "bits.cheered"))
 	mine := ownWorkflow(t, svc, "mine", cheerTrigger(""), `[`+reply+`]`, true)
 
 	if got := workflowCount(t, db); got != 3 {
@@ -412,7 +412,7 @@ func TestWithOwnWorkflowOrder(t *testing.T) {
 		{"a module on other conditions doesn't move it", cheerTrigger(`,"order":7`), []*models.WorkflowDefinition{
 			module(cheerTrigger(withCondition + `,"order":2`)),
 		}, intPtr(7)},
-		{"a trigger that can't merge is left alone", `{"type":"command","event":"chat.command.hi"}`, nil, nil},
+		{"a trigger that can't merge is left alone", `{"type":"command","event":"command.hi.invoked"}`, nil, nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

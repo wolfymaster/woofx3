@@ -65,7 +65,6 @@ func (r *WorkflowRegistry) Register(def *types.WorkflowDefinition) error {
 		return err
 	}
 
-	def = canonicalSpellings(def)
 	r.mu.Lock()
 	prev, existed := r.workflows[def.ID]
 	r.workflows[def.ID] = def
@@ -135,7 +134,7 @@ func (r *WorkflowRegistry) Get(id string) (*types.WorkflowDefinition, error) {
 // GetByEvent returns workflows whose trigger event matches the given
 // concrete event subject. The trigger's `event` field may be an exact
 // subject or a NATS-style pattern (`*` for one token, `>` for the
-// remaining tail) — both are handled uniformly by triggers.MatchesEvent, in either spelling.
+// remaining tail) — both are handled uniformly by eventrules.Matches.
 func (r *WorkflowRegistry) GetByEvent(event string) []*types.WorkflowDefinition {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -145,7 +144,7 @@ func (r *WorkflowRegistry) GetByEvent(event string) []*types.WorkflowDefinition 
 		if wf.Trigger == nil || wf.Trigger.Type != types.TriggerTypeEvent {
 			continue
 		}
-		if triggers.MatchesEvent(wf.Trigger.Event, event) {
+		if eventrules.Matches(wf.Trigger.Event, event) {
 			matched = append(matched, wf)
 		}
 	}
@@ -186,38 +185,4 @@ func (r *WorkflowRegistry) Remove(id string) error {
 		}
 	}
 	return nil
-}
-
-// canonicalSpellings returns the definition with its trigger event and event
-// waits in the canonical spelling, so a row saved before the rename is held
-// and matched like a new one. The argument is left as the caller passed it. A
-// pattern that covers several canonical names is kept as written: it has no
-// single spelling to hold.
-func canonicalSpellings(def *types.WorkflowDefinition) *types.WorkflowDefinition {
-	held := *def
-	if def.Trigger != nil {
-		trigger := *def.Trigger
-		trigger.Event = canonicalEvent(trigger.Event)
-		held.Trigger = &trigger
-	}
-	held.Tasks = make([]types.TaskDefinition, len(def.Tasks))
-	copy(held.Tasks, def.Tasks)
-	for i := range held.Tasks {
-		if wait := held.Tasks[i].Wait; wait != nil {
-			copied := *wait
-			copied.Event = canonicalEvent(wait.Event)
-			held.Tasks[i].Wait = &copied
-		}
-	}
-	return &held
-}
-
-func canonicalEvent(event string) string {
-	if !eventrules.IsPattern(event) {
-		return eventrules.CanonicalName(event)
-	}
-	if covered := eventrules.CanonicalPattern(event); len(covered) == 1 {
-		return covered[0]
-	}
-	return event
 }

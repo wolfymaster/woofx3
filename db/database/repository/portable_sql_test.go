@@ -46,7 +46,7 @@ func installModule(t *testing.T, db *gorm.DB) *models.Module {
 // under a fixed manifest id. Their JSON columns hold valid JSON, which the
 // Postgres jsonb columns demand and SQLite does not check.
 func moduleTrigger(module *models.Module, id uuid.UUID, name string) *models.Trigger {
-	return &models.Trigger{ID: id, Name: name, Event: "channel.cheer", ConfigSchema: "[]", Emits: "{}", Taxonomy: "[]", CreatedByType: "MODULE", CreatedByRef: module.ModuleID, ManifestID: "cheer"}
+	return &models.Trigger{ID: id, Name: name, Event: "bits.cheered", ConfigSchema: "[]", Emits: "{}", Taxonomy: "[]", CreatedByType: "MODULE", CreatedByRef: module.ModuleID, ManifestID: "cheer"}
 }
 
 func moduleAction(module *models.Module, id uuid.UUID, name string) *models.Action {

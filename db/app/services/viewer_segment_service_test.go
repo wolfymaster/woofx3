@@ -564,7 +564,7 @@ func TestUpsertSegmentDefinitionRefusesWhatCannotBeEvaluated(t *testing.T) {
 // drops the trigger for a moment.
 func TestASegmentReadingAnInactiveFactIsFrozen(t *testing.T) {
 	forEachFactDialect(t, func(t *testing.T, svc *viewerFactService, db *gorm.DB) {
-		registerTrigger(t, db, "raids", "raid", "channel.raid", `{"fields": [{"path": "raiderId", "type": "string", "identity": "viewer"}]}`)
+		registerTrigger(t, db, "raids", "raid", "raid.received", `{"fields": [{"path": "raiderId", "type": "string", "identity": "viewer"}]}`)
 		messages := upsertFact(t, svc, messagesFact(""))
 		raids := upsertFact(t, svc, &client.UpsertFactDefinitionRequest{
 			Id: "user:fact:raids", Name: "Raids",
@@ -699,7 +699,7 @@ func TestATriggerDroppedAndRestoredRefillsItsSegmentsSilently(t *testing.T) {
 		// module service would run after them is run by hand.
 		raidEmits := `{"fields": [{"path": "raiderId", "type": "string", "identity": "viewer"}]}`
 		raid := &client.RegisterTriggersRequest{ModuleId: "raids", Triggers: []*client.TriggerInput{{
-			Name: "Raid", Description: "Raid", Event: "channel.raid", ConfigSchema: "[]", ManifestId: "raid", Transport: "eventbus",
+			Name: "Raid", Description: "Raid", Event: "raid.received", ConfigSchema: "[]", ManifestId: "raid", Transport: "eventbus",
 			Emits: raidEmits,
 		}}}
 		postgres := db.Dialector.Name() == "postgres"
@@ -710,7 +710,7 @@ func TestATriggerDroppedAndRestoredRefillsItsSegmentsSilently(t *testing.T) {
 				}
 				return
 			}
-			registerTrigger(t, db, "raids", "raid", "channel.raid", raidEmits)
+			registerTrigger(t, db, "raids", "raid", "raid.received", raidEmits)
 			if err := modules.triggersChanged(); err != nil {
 				t.Fatalf("reconcile: %v", err)
 			}
@@ -890,7 +890,7 @@ func TestAFactCannotCountSegmentEdges(t *testing.T) {
 
 func TestGetViewerFactsLeavesOutFactsThatAreNotActive(t *testing.T) {
 	forEachFactDialect(t, func(t *testing.T, svc *viewerFactService, db *gorm.DB) {
-		registerTrigger(t, db, "raids", "raid", "channel.raid", `{"fields": [{"path": "raiderId", "type": "string", "identity": "viewer"}]}`)
+		registerTrigger(t, db, "raids", "raid", "raid.received", `{"fields": [{"path": "raiderId", "type": "string", "identity": "viewer"}]}`)
 		messages := upsertFact(t, svc, messagesFact(""))
 		raids := upsertFact(t, svc, &client.UpsertFactDefinitionRequest{
 			Id: "user:fact:raids", Name: "Raids",
@@ -924,7 +924,7 @@ func TestReadsSegmentEdgesFollowsNatsWildcards(t *testing.T) {
 		"chat.message.>":         false,
 		"*.segment":              false,
 		"*.*.*.*":                false,
-		"user.message":           false,
+		"chat.message.posted":           false,
 		"viewerx.segment.left":   false,
 	}
 	for pattern, want := range cases {

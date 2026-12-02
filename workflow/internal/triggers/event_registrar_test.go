@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -41,7 +40,7 @@ func (s *fakeSub) Unsubscribe() error {
 
 func TestEventRegistrar_SubscribesOncePerSubject(t *testing.T) {
 	fs := newFakeSubscriber()
-	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
+	r := NewEventTriggerRegistrar(fs, nil, nil)
 
 	trig := &types.TriggerConfig{Type: "event", Event: "message.user.twitch"}
 
@@ -59,7 +58,7 @@ func TestEventRegistrar_SubscribesOncePerSubject(t *testing.T) {
 
 func TestEventRegistrar_UnsubscribesOnlyWhenRefCountHitsZero(t *testing.T) {
 	fs := newFakeSubscriber()
-	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
+	r := NewEventTriggerRegistrar(fs, nil, nil)
 
 	trig := &types.TriggerConfig{Type: "event", Event: "cheer.channel.twitch"}
 
@@ -83,7 +82,7 @@ func TestEventRegistrar_UnsubscribesOnlyWhenRefCountHitsZero(t *testing.T) {
 
 func TestEventRegistrar_IdempotentRegisterSameWorkflow(t *testing.T) {
 	fs := newFakeSubscriber()
-	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
+	r := NewEventTriggerRegistrar(fs, nil, nil)
 
 	trig := &types.TriggerConfig{Type: "event", Event: "follow.channel.twitch"}
 
@@ -98,7 +97,7 @@ func TestEventRegistrar_IdempotentRegisterSameWorkflow(t *testing.T) {
 
 func TestEventRegistrar_IgnoresNonEventTriggers(t *testing.T) {
 	fs := newFakeSubscriber()
-	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
+	r := NewEventTriggerRegistrar(fs, nil, nil)
 
 	trig := &types.TriggerConfig{Type: "schedule", Event: ""}
 
@@ -114,7 +113,7 @@ func TestEventRegistrar_IgnoresNonEventTriggers(t *testing.T) {
 func TestEventRegistrar_SubscribeErrorLeavesStateUnchanged(t *testing.T) {
 	fs := newFakeSubscriber()
 	fs.subscribeErr = errors.New("nats down")
-	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
+	r := NewEventTriggerRegistrar(fs, nil, nil)
 
 	trig := &types.TriggerConfig{Type: "event", Event: "message.user.twitch"}
 
@@ -136,7 +135,7 @@ func TestEventRegistrar_SubscribeErrorLeavesStateUnchanged(t *testing.T) {
 
 func TestEventRegistrar_UpdateReleasesOldSubjectAndSubscribesNew(t *testing.T) {
 	fs := newFakeSubscriber()
-	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
+	r := NewEventTriggerRegistrar(fs, nil, nil)
 
 	subjectA := "message.user.twitch"
 	subjectB := "cheer.channel.twitch"

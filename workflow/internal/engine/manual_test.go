@@ -51,7 +51,7 @@ func raidWorkflow(conditions ...types.ConditionConfig) *types.WorkflowDefinition
 		Name: "raid shoutout",
 		Trigger: &types.TriggerConfig{
 			Type:       "event",
-			Event:      "channel.raid",
+			Event:      "raid.received",
 			Conditions: conditions,
 		},
 		Tasks: []types.TaskDefinition{{
@@ -70,7 +70,7 @@ func raidWorkflow(conditions ...types.ConditionConfig) *types.WorkflowDefinition
 func manualRequest() *types.Event {
 	return &types.Event{
 		ID:          "req-1",
-		Type:        "workflow.execute",
+		Type:        "workflow.run.start",
 		Source:      "api",
 		Time:        time.Now(),
 		TriggerID:   "corr-1",
@@ -204,7 +204,7 @@ func TestManualRunWithoutSampleDataKeepsTheRequestEvent(t *testing.T) {
 	}
 
 	_, event := h.captured()
-	if event.Type != "workflow.execute" || event.Data["workflowId"] != "wf-raid" {
+	if event.Type != "workflow.run.start" || event.Data["workflowId"] != "wf-raid" {
 		t.Errorf("trigger = %s %v, want the request event unchanged", event.Type, event.Data)
 	}
 }

@@ -46,7 +46,7 @@ func (f *groupFixture) workflowWith(wf *models.WorkflowDefinition) string {
 		wf.Steps = "[]"
 	}
 	if wf.Trigger == "" {
-		wf.Trigger = `{"type":"event","event":"channel.follow"}`
+		wf.Trigger = `{"type":"event","event":"follow.received"}`
 	}
 	if wf.Taxonomy == "" {
 		wf.Taxonomy = "[]"
@@ -340,7 +340,7 @@ func TestWorkflowGroupRefusals(t *testing.T) {
 		f := newGroupFixture(t, db)
 		ctx := context.Background()
 		x := f.workflow("x", false)
-		command := f.workflowWith(&models.WorkflowDefinition{Name: "!hello", Trigger: `{"type":"command","event":"chat.command.hello"}`})
+		command := f.workflowWith(&models.WorkflowDefinition{Name: "!hello", Trigger: `{"type":"command","event":"command.hello.invoked"}`})
 		a := f.group("A")
 		missing := uuid.NewString()
 

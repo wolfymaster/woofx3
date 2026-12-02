@@ -17,7 +17,7 @@ func aggregationWait(t *testing.T, agg *types.AggregationConfig) (*WaitTask, *ty
 		Type: "wait",
 		Wait: &types.WaitConfig{
 			Type:        "aggregation",
-			Event:       "channel.cheer",
+			Event:       "bits.cheered",
 			Aggregation: agg,
 		},
 	}, nil)
@@ -28,7 +28,7 @@ func aggregationWait(t *testing.T, agg *types.AggregationConfig) (*WaitTask, *ty
 }
 
 func cheer(data map[string]any) *types.Event {
-	return &types.Event{ID: "e1", Type: "channel.cheer", Source: "test", Time: time.Now(), Data: data}
+	return &types.Event{ID: "e1", Type: "bits.cheered", Source: "test", Time: time.Now(), Data: data}
 }
 
 func processCheer(t *testing.T, task *WaitTask, state *types.WaitState, data map[string]any) (bool, error) {
@@ -194,7 +194,7 @@ func TestAnEventOfAnotherTypeIsNotAggregated(t *testing.T) {
 		Threshold: 10,
 	})
 
-	other := &types.Event{ID: "e2", Type: "channel.follow", Source: "test", Time: time.Now()}
+	other := &types.Event{ID: "e2", Type: "follow.received", Source: "test", Time: time.Now()}
 	satisfied, err := task.ProcessEvent(other, state, expression.NewResolver())
 	if err != nil {
 		t.Fatalf("ProcessEvent: %v", err)

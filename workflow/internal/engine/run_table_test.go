@@ -295,10 +295,10 @@ func fireEvent(t *testing.T, e *Engine[execSvcs], eventType string, n int) {
 }
 
 func TestSettledRunsAreEvictedAfterTheirRetention(t *testing.T) {
-	e, clock, watch := newRetentionEngine(t, "channel.follow")
+	e, clock, watch := newRetentionEngine(t, "follow.received")
 	const runs = 20
 	for i := 0; i < runs; i++ {
-		fireEvent(t, e, "channel.follow", i)
+		fireEvent(t, e, "follow.received", i)
 	}
 	waitUntil(t, func() bool { return watch.count() == runs })
 
@@ -316,7 +316,7 @@ func TestSettledRunsAreEvictedAfterTheirRetention(t *testing.T) {
 }
 
 func TestStartSweepsSettledRunsUntilItsContextEnds(t *testing.T) {
-	e, clock, watch := newRetentionEngine(t, "channel.follow")
+	e, clock, watch := newRetentionEngine(t, "follow.received")
 	retention := DefaultRetentionConfig()
 	retention.SweepInterval = 5 * time.Millisecond
 	if err := e.SetRetention(retention); err != nil {
@@ -324,7 +324,7 @@ func TestStartSweepsSettledRunsUntilItsContextEnds(t *testing.T) {
 	}
 	const runs = 5
 	for i := 0; i < runs; i++ {
-		fireEvent(t, e, "channel.follow", i)
+		fireEvent(t, e, "follow.received", i)
 	}
 	waitUntil(t, func() bool { return watch.count() == runs })
 	clock.Advance(retention.RetentionTTL)
@@ -368,7 +368,7 @@ func TestAParentResumesFromAChildThatSettledBeforeTheSweep(t *testing.T) {
 	if err := e.RegisterWorkflow(&types.WorkflowDefinition{
 		ID:      "wf-parent",
 		Name:    "parent",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.raid"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
 		Tasks: []types.TaskDefinition{
 			{ID: "call", Type: "workflow", Workflow: &types.WorkflowConfig{WorkflowID: "wf-child", WaitUntilCompletion: true}},
 			{ID: "after", Type: "action", Action: "mark", DependsOn: []string{"call"}},
@@ -386,7 +386,7 @@ func TestAParentResumesFromAChildThatSettledBeforeTheSweep(t *testing.T) {
 		}
 	}
 
-	fireEvent(t, e, "channel.raid", 1)
+	fireEvent(t, e, "raid.received", 1)
 	waitUntil(t, func() bool {
 		e.subWorkflowWaitersMu.RLock()
 		defer e.subWorkflowWaitersMu.RUnlock()
@@ -419,7 +419,7 @@ func TestAParentResumesFromAChildThatSettledBeforeTheSweep(t *testing.T) {
 }
 
 func TestRunTableInvariantUnderConcurrentEvents(t *testing.T) {
-	eventTypes := []string{"channel.follow", "channel.subscribe", "channel.cheer"}
+	eventTypes := []string{"follow.received", "subscription.started", "bits.cheered"}
 	e, clock, watch := newRetentionEngine(t, eventTypes...)
 	const perType = 40
 

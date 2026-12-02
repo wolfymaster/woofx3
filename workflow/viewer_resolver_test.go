@@ -49,13 +49,13 @@ func TestTriggerIdentityCatalogLookup(t *testing.T) {
 		result   identityLookup
 	}{
 		{"string identity", []*dbv1.Trigger{moduleTrigger("twitch", "chat", chatTrigger, chatEmits)}, chatTrigger, "chatterId", identityFound},
-		{"no trigger with the pattern", []*dbv1.Trigger{moduleTrigger("twitch", "chat", chatTrigger, chatEmits)}, "channel.cheer", "", identityNone},
+		{"no trigger with the pattern", []*dbv1.Trigger{moduleTrigger("twitch", "chat", chatTrigger, chatEmits)}, "bits.cheered", "", identityNone},
 		{"array identity", []*dbv1.Trigger{moduleTrigger("twitch", "presence", "chat.presence", presence)}, "chat.presence", "", identityNone},
-		{"several identities", []*dbv1.Trigger{moduleTrigger("twitch", "raid", "channel.raid", several)}, "channel.raid", "", identityNone},
-		{"no identity", []*dbv1.Trigger{moduleTrigger("twitch", "tip", "channel.tip", plain)}, "channel.tip", "", identityNone},
-		{"no emits", []*dbv1.Trigger{moduleTrigger("twitch", "tip", "channel.tip", "")}, "channel.tip", "", identityNone},
-		{"wildcard pattern by its own pattern", []*dbv1.Trigger{moduleTrigger("twitch", "cheer", "channel.*", cheer)}, "channel.*", "userId", identityFound},
-		{"wildcard pattern does not answer for a subject it matches", []*dbv1.Trigger{moduleTrigger("twitch", "cheer", "channel.*", cheer)}, "channel.cheer", "", identityNone},
+		{"several identities", []*dbv1.Trigger{moduleTrigger("twitch", "raid", "raid.received", several)}, "raid.received", "", identityNone},
+		{"no identity", []*dbv1.Trigger{moduleTrigger("twitch", "tip", "tip.received", plain)}, "tip.received", "", identityNone},
+		{"no emits", []*dbv1.Trigger{moduleTrigger("twitch", "tip", "tip.received", "")}, "tip.received", "", identityNone},
+		{"wildcard pattern by its own pattern", []*dbv1.Trigger{moduleTrigger("twitch", "cheer", "bits.*", cheer)}, "bits.*", "userId", identityFound},
+		{"wildcard pattern does not answer for a subject it matches", []*dbv1.Trigger{moduleTrigger("twitch", "cheer", "bits.*", cheer)}, "bits.cheered", "", identityNone},
 		{"another pattern matching the same events is not consulted", []*dbv1.Trigger{
 			moduleTrigger("twitch", "chat", chatTrigger, chatEmits),
 			moduleTrigger("other", "cheer", "message.user.*", cheer),
@@ -221,9 +221,9 @@ func TestViewerFactReaderNamesNoViewer(t *testing.T) {
 	conflicting := `{"fields":[{"path":"userId","type":"string","identity":"viewer"}]}`
 	catalog := catalogOf(t,
 		moduleTrigger("twitch", "chat", chatTrigger, chatEmits),
-		moduleTrigger("twitch", "cheer", "channel.cheer", cheer),
-		moduleTrigger("twitch", "raid", "channel.raid", chatEmits),
-		moduleTrigger("other", "raid", "channel.raid", conflicting))
+		moduleTrigger("twitch", "cheer", "bits.cheered", cheer),
+		moduleTrigger("twitch", "raid", "raid.received", chatEmits),
+		moduleTrigger("other", "raid", "raid.received", conflicting))
 
 	for _, tc := range []struct {
 		name    string
@@ -232,9 +232,9 @@ func TestViewerFactReaderNamesNoViewer(t *testing.T) {
 	}{
 		{"no platform", chatTrigger, &types.Event{ID: "e", Type: chatTrigger, Data: map[string]any{"chatterId": "u1"}}},
 		{"no trigger", "", chatEvent("e", map[string]any{"chatterId": "u1"})},
-		{"unknown trigger", "channel.follow", &types.Event{ID: "e", Type: "channel.follow", Platform: "twitch", Data: map[string]any{"userId": "u1"}}},
-		{"conflicting triggers", "channel.raid", &types.Event{ID: "e", Type: "channel.raid", Platform: "twitch", Data: map[string]any{"chatterId": "u1", "userId": "u1"}}},
-		{"anonymous", "channel.cheer", &types.Event{ID: "e", Type: "channel.cheer", Platform: "twitch", Data: map[string]any{"userId": "ananonymouscheerer", "isAnonymous": true}}},
+		{"unknown trigger", "follow.received", &types.Event{ID: "e", Type: "follow.received", Platform: "twitch", Data: map[string]any{"userId": "u1"}}},
+		{"conflicting triggers", "raid.received", &types.Event{ID: "e", Type: "raid.received", Platform: "twitch", Data: map[string]any{"chatterId": "u1", "userId": "u1"}}},
+		{"anonymous", "bits.cheered", &types.Event{ID: "e", Type: "bits.cheered", Platform: "twitch", Data: map[string]any{"userId": "ananonymouscheerer", "isAnonymous": true}}},
 		{"identity absent", chatTrigger, chatEvent("e", map[string]any{"message": "hi"})},
 		{"identity empty", chatTrigger, chatEvent("e", map[string]any{"chatterId": ""})},
 		{"identity not a string", chatTrigger, chatEvent("e", map[string]any{"chatterId": 42})},
@@ -252,8 +252,8 @@ func TestViewerFactReaderNamesNoViewer(t *testing.T) {
 	}
 
 	db := &fakeViewerReads{}
-	named, err := newViewerFactReader(db, catalog, &factLogger{}).Viewer(context.Background(), "channel.cheer",
-		&types.Event{ID: "e", Type: "channel.cheer", Platform: "twitch", Data: map[string]any{"userId": "u7", "isAnonymous": false}})
+	named, err := newViewerFactReader(db, catalog, &factLogger{}).Viewer(context.Background(), "bits.cheered",
+		&types.Event{ID: "e", Type: "bits.cheered", Platform: "twitch", Data: map[string]any{"userId": "u7", "isAnonymous": false}})
 	if err != nil || named["id"] != "u7" {
 		t.Fatalf("a cheer that is not anonymous named %v (%v)", named["id"], err)
 	}
@@ -262,11 +262,11 @@ func TestViewerFactReaderNamesNoViewer(t *testing.T) {
 func TestViewerFactReaderLogsATriggerConflictOnce(t *testing.T) {
 	logger := &factLogger{}
 	reader := newViewerFactReader(&fakeViewerReads{}, catalogOf(t,
-		moduleTrigger("twitch", "raid", "channel.raid", chatEmits),
-		moduleTrigger("other", "raid", "channel.raid", `{"fields":[{"path":"userId","type":"string","identity":"viewer"}]}`)), logger)
-	event := &types.Event{ID: "e", Type: "channel.raid", Platform: "twitch", Data: map[string]any{"chatterId": "u1"}}
+		moduleTrigger("twitch", "raid", "raid.received", chatEmits),
+		moduleTrigger("other", "raid", "raid.received", `{"fields":[{"path":"userId","type":"string","identity":"viewer"}]}`)), logger)
+	event := &types.Event{ID: "e", Type: "raid.received", Platform: "twitch", Data: map[string]any{"chatterId": "u1"}}
 	for i := 0; i < 3; i++ {
-		_, _ = reader.Viewer(context.Background(), "channel.raid", event)
+		_, _ = reader.Viewer(context.Background(), "raid.received", event)
 	}
 	if n := logger.count(warnsOf, "Triggers disagree on which field names the viewer; ${viewer.*} is missing for their events"); n != 1 {
 		t.Fatalf("logged the conflict %d times, want 1", n)

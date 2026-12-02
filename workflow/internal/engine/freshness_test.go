@@ -80,7 +80,7 @@ func TestHandleEventDropsEventsOlderThanTheWindow(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			eventType := "channel.cheer"
+			eventType := "bits.cheered"
 			if tc.eventType != "" {
 				eventType = tc.eventType
 			}
@@ -122,8 +122,8 @@ func TestClockSkewIsReportedOncePerSource(t *testing.T) {
 // A stale event is dropped whichever spelling of its name arrives, and a
 // trigger stored in the other spelling still sees a fresh one.
 func TestHandleEventJudgesFreshnessInEitherSpelling(t *testing.T) {
-	for _, stored := range []string{"channel.cheer", "bits.cheered"} {
-		for _, arrives := range []string{"channel.cheer", "bits.cheered"} {
+	for _, stored := range []string{"bits.cheered", "bits.cheered"} {
+		for _, arrives := range []string{"bits.cheered", "bits.cheered"} {
 			for _, age := range []struct {
 				name     string
 				d        time.Duration

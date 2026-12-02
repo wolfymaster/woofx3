@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -112,7 +111,7 @@ func waitTypeName(cfg *types.WaitConfig) string {
 // HasTimeout reports whether an event wait names a timeout. Without one the
 // wait lasts until its event arrives, however long that takes: definitions
 // saved before timeouts were enforced rely on that, e.g. a run started by
-// stream.online that waits for stream.offline.
+// stream.started that waits for stream.ended.
 func HasTimeout(cfg *types.WaitConfig) bool {
 	return cfg != nil && cfg.Timeout != nil && cfg.Timeout.Duration != 0
 }
@@ -200,7 +199,7 @@ func (t *WaitTask) InitWaitState(taskDef *types.TaskDefinition, execution *types
 }
 
 func (t *WaitTask) ProcessEvent(event *types.Event, waitState *types.WaitState, resolver *expression.Resolver) (bool, error) {
-	if eventrules.CanonicalName(event.Type) != eventrules.CanonicalName(waitState.Event) {
+	if event.Type != waitState.Event {
 		return false, nil
 	}
 

@@ -2,24 +2,18 @@ package facts
 
 import "testing"
 
-// A fact source stored in either spelling of an event name counts the event
-// in either spelling.
-func TestIndexSourcesForEverySpellingPairing(t *testing.T) {
+func TestIndexSourcesForEveryPatternShape(t *testing.T) {
 	cases := []struct {
 		stored string
 		events []string
 		want   bool
 	}{
-		{"channel.follow", []string{"channel.follow", "follow.received"}, true},
-		{"follow.received", []string{"channel.follow", "follow.received"}, true},
-		{"channel.*", []string{"channel.follow", "follow.received", "bits.cheered"}, true},
-		{"channel.>", []string{"channel.follow", "follow.received"}, true},
-		{"follow.>", []string{"follow.received", "channel.follow"}, true},
-		{"chat.command.*", []string{"chat.command.hello", "command.hello.invoked"}, true},
-		{"command.*.invoked", []string{"chat.command.hello", "command.hello.invoked"}, true},
-		{"channel.follow", []string{"bits.cheered", "channel.cheer"}, false},
-		{"follow.received", []string{"bits.cheered", "channel.cheer"}, false},
-		{"channel.*", []string{"acme.thing"}, false},
+		{"follow.received", []string{"follow.received"}, true},
+		{"*.received", []string{"follow.received"}, true},
+		{"command.*.invoked", []string{"command.hello.invoked"}, true},
+		{"follow.>", []string{"follow.received"}, true},
+		{"follow.received", []string{"bits.cheered"}, false},
+		{"*.received", []string{"acme.thing"}, false},
 	}
 	for _, c := range cases {
 		idx, err := buildIndex([]FactDefinition{
@@ -38,9 +32,9 @@ func TestIndexSourcesForEverySpellingPairing(t *testing.T) {
 	}
 }
 
-func TestIndexKeepsOneSourceListAcrossSpellings(t *testing.T) {
+func TestIndexKeepsOneSourceListPerPattern(t *testing.T) {
 	idx, err := buildIndex([]FactDefinition{
-		definition("a", AggregateCount, FactSource{Trigger: "t", EventPattern: "channel.follow", IdentityPath: "userId"}),
+		definition("a", AggregateCount, FactSource{Trigger: "t", EventPattern: "follow.received", IdentityPath: "userId"}),
 		definition("b", AggregateCount, FactSource{Trigger: "t", EventPattern: "follow.received", IdentityPath: "userId"}),
 	})
 	if err != nil {

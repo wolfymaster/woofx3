@@ -105,7 +105,7 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 
 		args := eventTypeArgs()
 		args["session"] = session.ID
-		args["types"] = namesFor(sessionTotalTypes()...)
+		args["types"] = sessionTotalTypes()
 		exempt, err := r.exemptRows("e.", args)
 		if err != nil {
 			return err
