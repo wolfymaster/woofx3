@@ -34,6 +34,8 @@ const (
 	SubjectPlatformGatewaySend         Subject = "platform.gateway.send"
 	SubjectPlatformGatewayCapabilities Subject = "platform.gateway.capabilities"
 	SubjectPlatformGatewayFieldOptions Subject = "platform.gateway.field_options"
+	SubjectPlatformGatewayAPIExecute   Subject = "platform.gateway.api.execute"
+	SubjectPlatformGatewayTokenGet     Subject = "platform.gateway.token.get"
 
 	// Chat command events — subject pattern `chat.command.<slug>` emitted by
 	// the connectors chat dispatcher when a chat command matches. The wildcard is documentation;
