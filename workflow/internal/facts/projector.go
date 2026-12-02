@@ -10,15 +10,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
-
-// apiSource is the CloudEvents source the api republishes dashboard
-// simulations under. A simulated event is not something a viewer did, so it
-// never counts toward a fact. Must match API_SOURCE in
-// api/src/user-event-recorder.ts.
-const apiSource = "api"
 
 // Projector turns events into fact deltas and sends them to the db. Safe for
 // concurrent use: definitions are swapped in whole and events only read them.
@@ -105,7 +100,21 @@ func (p *Projector) request(event *types.Event) (*ApplyFactDeltasRequest, bool, 
 	}
 	// A dry run must not change anything, and an event without a platform
 	// cannot name the viewer a fact belongs to.
-	if event.Source == apiSource || event.DryRun || event.Platform == "" {
+	if event.DryRun || event.Platform == "" {
+		return nil, false, nil
+	}
+	// A simulated event is not something a viewer did, so it never counts
+	// toward a fact.
+	stamp, stampErr := eventrules.FromLegacy(eventrules.Envelope{
+		Source:    event.Source,
+		Platform:  event.Platform,
+		Origin:    event.Origin,
+		Simulated: event.Simulated,
+	})
+	if stampErr != nil {
+		return nil, false, fmt.Errorf("event %s: %w", event.ID, stampErr)
+	}
+	if stamp.Simulated {
 		return nil, false, nil
 	}
 	idx := p.index.Load()

@@ -17,9 +17,26 @@ describe("twitchConfig", () => {
         failureTtlMs: TWITCH_DEFAULTS.membershipFailureTtlMs,
         maxEntries: TWITCH_DEFAULTS.membershipMaxEntries,
       },
+      transport: TWITCH_DEFAULTS.transport,
       sendQueueCap: TWITCH_DEFAULTS.sendQueueCap,
       selfSent: { capacity: TWITCH_DEFAULTS.selfSentCapacity, ttlMs: TWITCH_DEFAULTS.selfSentTtlMs },
     });
+  });
+
+  const transports: Array<[name: string, env: Record<string, unknown>, expected: string | "rejected"]> = [
+    ["direct", { woofx3TwitchTransport: "direct" }, "direct"],
+    ["unset", {}, "direct"],
+    ["proxy, which does not exist yet", { woofx3TwitchTransport: "proxy" }, "rejected"],
+    ["an unknown id", { woofx3TwitchTransport: "bogus" }, "rejected"],
+    ["a blank value", { woofx3TwitchTransport: "" }, "rejected"],
+  ];
+
+  test.each(transports)("transport: %s", (_name, env, expected) => {
+    if (expected === "rejected") {
+      expect(() => shaped(env)).toThrow(/direct/);
+      return;
+    }
+    expect(shaped(env).transport).toBe(expected as TwitchConfig["transport"]);
   });
 
   test("takes a send queue cap, zero included", () => {

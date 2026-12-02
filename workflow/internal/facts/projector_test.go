@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -539,7 +540,13 @@ func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 	p, _ := newProjector(t, definition("f", AggregateCount, chatSource(where(t, `{"path":"message","op":"eq","value":"hi"}`))))
 	filteredOut := chatEvent(map[string]any{"chatterId": "u1", "message": "bye"})
 	simulated := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
-	simulated.Source = apiSource
+	simulated.Source = "api"
+	stampedSimulation := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
+	stampedSimulation.Origin = "dashboard"
+	stampedSimulation.Simulated = true
+	stampedPlatformEvent := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
+	stampedPlatformEvent.Source = "api"
+	stampedPlatformEvent.Origin = "platform"
 	dryRun := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
 	dryRun.DryRun = true
 	other := chatEvent(map[string]any{"chatterId": "u1"})
@@ -553,6 +560,8 @@ func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 		{"a matching event", chatEvent(map[string]any{"chatterId": "u1", "message": "hi"}), true},
 		{"an event the where filter rejects", filteredOut, true},
 		{"a dashboard simulation", simulated, false},
+		{"a stamped simulation", stampedSimulation, false},
+		{"a stamped platform event, whatever its source", stampedPlatformEvent, true},
 		{"a dry run", dryRun, false},
 		{"an event of another type", other, false},
 	} {
@@ -560,5 +569,15 @@ func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 		if err != nil || listened != tc.want {
 			t.Errorf("%s: listened = %v, err = %v, want %v", tc.name, listened, err, tc.want)
 		}
+	}
+}
+
+func TestProjectRefusesAnOriginTheRulesDoNotKnow(t *testing.T) {
+	p, _ := newProjector(t, definition("f", AggregateCount, chatSource(where(t, `{"path":"message","op":"eq","value":"hi"}`))))
+	event := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
+	event.Origin = "viewer"
+
+	if _, err := p.Request(event); !errors.Is(err, eventrules.ErrMalformedEnvelope) {
+		t.Fatalf("Request: got %v, want ErrMalformedEnvelope", err)
 	}
 }

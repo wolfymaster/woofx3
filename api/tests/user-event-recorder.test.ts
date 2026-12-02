@@ -1,4 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { EventLogSettings } from "@woofx3/api";
 import { MODERATION_SUBJECTS } from "@woofx3/api/moderation-config";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
@@ -223,6 +225,44 @@ describe("toRequest", () => {
     expect(req).toBeNull();
   });
 
+  test("a stamped simulation is not a fact, whatever its source", () => {
+    const data = { amount: 500, isAnonymous: false, userId: "1001" };
+    const simulated = envelope(EventType.Cheer, data, { source: "connectors", origin: "dashboard", simulated: true });
+    const stamped = envelope(EventType.Cheer, data, { source: "api", origin: "platform" });
+
+    expect(toRequest(twitch(EventType.Cheer), simulated)).toBeNull();
+    expect(toRequest(twitch(EventType.Cheer), stamped)).not.toBeNull();
+  });
+
+  test("an api event that names no platform is recorded, under the module that declares it", () => {
+    const logged: LoggedEvent = { subject: "session.started", moduleId: "woofx3", onByDefault: false };
+    const req = toRequest(logged, envelope("session.started", {}, { source: "api", platform: undefined }));
+
+    expect(req?.platform).toBe("woofx3");
+  });
+
+  test("an envelope with an origin the rules do not know is refused", () => {
+    const bad = envelope(EventType.Follow, { userId: "1001" }, { origin: "viewer" });
+
+    expect(() => toRequest(twitch(EventType.Follow), bad)).toThrow("is not an envelope origin");
+  });
+
+  test("skips simulations exactly where the source check did, on every unstamped legacy vector with a platform", () => {
+    const vectors = JSON.parse(
+      readFileSync(join(import.meta.dir, "../../shared/common/contracts/testdata/event-rules/legacy.json"), "utf8")
+    ) as { cases: { name: string; envelope: Record<string, unknown> }[] };
+    const unstamped = vectors.cases.filter((c) => c.envelope.origin === undefined && c.envelope.platform !== undefined);
+    expect(unstamped.length).toBeGreaterThan(0);
+    for (const c of unstamped) {
+      const ce = envelope(String(c.envelope.type), {}, { ...c.envelope });
+      const skippedBefore = c.envelope.source === "api";
+      expect({ name: c.name, skipped: toRequest(twitch(String(c.envelope.type)), ce) === null }).toEqual({
+        name: c.name,
+        skipped: skippedBefore,
+      });
+    }
+  });
+
   test("an event with no id or no source is not recorded", () => {
     const data = { userId: "1001", userName: "Viewer" };
 
@@ -235,7 +275,7 @@ describe("toRequest", () => {
       subject: "kofi.donation",
       moduleId: "woofx3_kofi",
       onByDefault: true,
-      identity: { path: "from.id", displayName: "from.name", anonymousWhen: "isPrivate" },
+      identity: { id: "from.id", login: "from.name", anonymousWhen: "isPrivate" },
     };
     const data = { from: { id: "k-1", name: "Supporter" }, isPrivate: false, amount: 5 };
     const req = toRequest(logged, envelope("kofi.donation", data, { platform: undefined, source: "kofi" }));
@@ -258,7 +298,7 @@ describe("toRequest", () => {
       subject: "kofi.donation",
       moduleId: "woofx3_kofi",
       onByDefault: true,
-      identity: { path: "from.id", anonymousWhen: "isPrivate" },
+      identity: { id: "from.id", login: null, anonymousWhen: "isPrivate" },
     };
     const req = toRequest(logged, envelope("kofi.donation", { from: { id: "k-1" }, isPrivate: true }));
 
@@ -282,7 +322,7 @@ describe("toRequest", () => {
       subject: "kofi.donation",
       moduleId: "woofx3_kofi",
       onByDefault: true,
-      identity: { path: "id", displayName: "name" },
+      identity: { id: "id", login: "name", anonymousWhen: null },
     };
 
     const longName = toRequest(logged, envelope("kofi.donation", { id: "k-1", name: "n".repeat(101) }));

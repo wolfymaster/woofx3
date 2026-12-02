@@ -54,6 +54,13 @@ export type TriggerConfig =
        * workflow/internal/types/types.go.
        */
       order?: number;
+      /**
+       * Overrides the default freshness window for this trigger: an ISO 8601
+       * duration such as "PT5M", or "never" to accept events of any age. Unset
+       * keeps the default. Must match TriggerConfig.MaxEventAge in
+       * workflow/internal/types/types.go.
+       */
+      maxEventAge?: string;
     }
   | { type: "schedule"; schedule: string; conditions?: ConditionConfig[] }
   | { type: typeof TRIGGER_TYPE_COMMAND; event: string; conditions?: ConditionConfig[] };

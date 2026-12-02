@@ -1094,6 +1094,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         workflowChain:
           description: Set on a line a workflow said, which the platform handed back.
           $ref: "../common/cloudevents.yaml#/components/schemas/WorkflowChain"
@@ -1130,6 +1141,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         triggerId:
           description: Correlates the event with whoever asked for it; absent unless a caller waits on the outcome.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
@@ -1205,6 +1227,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelCheer"
     ChannelFollowEvent:
@@ -1233,6 +1266,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelFollow"
     ChannelHypeTrainEvent:
@@ -1261,6 +1305,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelHypeTrain"
     ChannelRaidEvent:
@@ -1289,6 +1344,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelRaid"
     ChannelPointsRedeemEvent:
@@ -1317,6 +1383,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelPointsRedeem"
     StreamOnlineEvent:
@@ -1345,6 +1422,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/StreamOnline"
     StreamOfflineEvent:
@@ -1373,6 +1461,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/StreamOffline"
     ChannelSubscribeEvent:
@@ -1401,6 +1500,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelSubscribe"
     ChannelSubscriptionGiftEvent:
@@ -1429,6 +1539,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelSubscriptionGift"
     ChannelResubEvent:
@@ -1457,6 +1578,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelResub"
     ChannelGiftPaidUpgradeEvent:
@@ -1485,6 +1617,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelGiftPaidUpgrade"
     ChannelPrimePaidUpgradeEvent:
@@ -1513,6 +1656,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelPrimePaidUpgrade"
     ChannelUnraidEvent:
@@ -1541,6 +1695,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelUnraid"
     ChannelPayItForwardEvent:
@@ -1569,6 +1734,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelPayItForward"
     ChannelAnnouncementEvent:
@@ -1597,6 +1773,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelAnnouncement"
     ChannelCharityDonationEvent:
@@ -1625,6 +1812,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelCharityDonation"
     ChannelBitsBadgeTierEvent:
@@ -1653,6 +1851,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelBitsBadgeTier"
     ChannelWatchStreakEvent:
@@ -1681,6 +1890,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelWatchStreak"
     ChannelSharedSubscribeEvent:
@@ -1709,6 +1929,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelSharedSubscribe"
     ChannelSharedSubscriptionGiftEvent:
@@ -1737,6 +1968,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelSharedSubscriptionGift"
     ChannelSharedRaidEvent:
@@ -1765,6 +2007,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelSharedRaid"
     ChannelSharedResubEvent:
@@ -1793,6 +2046,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelResub"
     ChannelSharedGiftPaidUpgradeEvent:
@@ -1821,6 +2085,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelGiftPaidUpgrade"
     ChannelSharedPrimePaidUpgradeEvent:
@@ -1849,6 +2124,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelPrimePaidUpgrade"
     ChannelSharedPayItForwardEvent:
@@ -1877,6 +2163,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelPayItForward"
     ChannelSharedAnnouncementEvent:
@@ -1905,6 +2202,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelAnnouncement"
     ChannelAdBreakUpcomingEvent:
@@ -1933,6 +2241,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelAdBreakUpcoming"
     ChannelAdBreakBeginEvent:
@@ -1961,6 +2280,17 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelAdBreakBegin"
     ChannelAdBreakEndEvent:
@@ -1989,5 +2319,16 @@ components:
         sessionId:
           description: The stream session the event happened during; absent before the publisher knows one.
           $ref: "../common/cloudevents.yaml#/components/schemas/EntityId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ChannelAdBreakEnd"

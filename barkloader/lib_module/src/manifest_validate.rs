@@ -41,10 +41,10 @@ use super::module_manifest::{
     ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE, THEME_FIELD_TYPE, URL_SETTING_TYPE,
     WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE, WIDGET_BEHAVIOR_LABEL_MAX, WIDGET_SURFACES,
 };
-use super::reserved_subjects::declared_event_reservation;
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
+use woofx3_eventrules::{Provenance, RulesError, may_declare};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -161,6 +161,37 @@ pub const SYSTEM_MODULE_ID: &str = "woofx3";
 pub enum InstallProvenance {
     User,
     System,
+}
+
+impl From<InstallProvenance> for Provenance {
+    fn from(provenance: InstallProvenance) -> Self {
+        match provenance {
+            InstallProvenance::User => Provenance::User,
+            InstallProvenance::System => Provenance::System,
+        }
+    }
+}
+
+/// The namespace that keeps a module of `provenance` with id `module_id`
+/// from declaring `event` as a bus-fired trigger, or `None` when it may.
+///
+/// A webhook handler may publish any event type its module declares, so
+/// declaring a reserved one would let an upload command the engine or forge
+/// a fact the engine asserts (see docs/services/engine-integrity.md). The
+/// event rules' `may_declare` decides; every namespace matches as a prefix.
+pub(crate) fn declared_event_reservation(
+    event: &str,
+    module_id: &str,
+    provenance: InstallProvenance,
+) -> Option<String> {
+    match may_declare(module_id, event, provenance.into()) {
+        Ok(()) => None,
+        Err(RulesError::Refused {
+            namespace: Some(namespace),
+            ..
+        }) => Some(namespace.to_string()),
+        Err(refusal) => Some(refusal.to_string()),
+    }
 }
 
 /// Canonical ids of the actions only a system module may put in a workflow or

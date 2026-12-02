@@ -117,6 +117,7 @@ func WithServices[TServices any](services TServices, action tasks.ActionFunc[TSe
 			ExecutionID:  incoming.ExecutionID,
 			TaskID:       incoming.TaskID,
 			TriggerEvent: incoming.TriggerEvent,
+			MaxEventAge:  incoming.MaxEventAge,
 			Logger:       incoming.Logger,
 			Context:      incoming.Context,
 		}

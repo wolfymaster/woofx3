@@ -311,6 +311,20 @@ export class WebhookClient {
   }
 
   /**
+   * Ships `event` to the events targets only, to `targetClientId` alone when
+   * given. For events that feed the fleet record: dashboards reached by a
+   * callback URL or the event stream neither need them nor know their type.
+   */
+  shipToEventsTargets(event: CallbackEvent, targetClientId?: string): void {
+    const envelope = makeCallbackEnvelope(event);
+    for (const instance of this.instances) {
+      if (instance.eventsUrl && (targetClientId === undefined || instance.clientId === targetClientId)) {
+        this.shipper.ship({ url: instance.eventsUrl, token: instance.eventsToken }, envelope);
+      }
+    }
+  }
+
+  /**
    * Send a request to one client and return its answer: the parsed JSON
    * response body of its callback URL, or the body it answers with on its
    * event stream when it has no callback URL. Unlike `send`, a request is not

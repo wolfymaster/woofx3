@@ -291,3 +291,14 @@ describe("group routes", () => {
     expect(listUserGroupsForUser.mock.calls[0][0]).toMatchObject({ username: "TrustedMod" });
   });
 });
+
+describe("executeCommand envelope", () => {
+  it("announces the command as a simulated dashboard event", async () => {
+    const { api, nats } = makeApi({ getCommand: mock(async (_req: any) => commandRow()) });
+
+    await api.executeCommand("song", "streamer");
+
+    const announced = nats.events.find((e) => e.subject.startsWith("chat.command."));
+    expect(announced?.event).toMatchObject({ origin: "dashboard", simulated: true, triggeredBy: "dashboard" });
+  });
+});

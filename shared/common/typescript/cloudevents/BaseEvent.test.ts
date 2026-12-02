@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { propagation, ROOT_CONTEXT, trace } from "@opentelemetry/api";
 import { TraceHarness } from "@woofx3/common/logging/TraceHarness";
-import Event from "./BaseEvent";
+import Event, { dataschemaFor, EventOrigin, schemaVersion } from "./BaseEvent";
 import { clearCurrentSessionId, setCurrentSessionId } from "./session";
 
 // A session is set throughout so the missing-session warning, which is tested
@@ -84,5 +84,50 @@ describe("Event trace context", () => {
     const encoded = JSON.parse(JSON.stringify(Event({ type: "t", source: "s" }, {})));
     expect("traceparent" in encoded).toBe(false);
     expect("tracestate" in encoded).toBe(false);
+  });
+});
+
+describe("Event envelope extensions", () => {
+  const stamped = [
+    { name: "an engine event", opts: {}, origin: "engine" },
+    { name: "a platform event", opts: { origin: EventOrigin.Platform }, origin: "platform" },
+    { name: "a module event", opts: { origin: EventOrigin.Module }, origin: "module" },
+    { name: "a dashboard event", opts: { origin: EventOrigin.Dashboard }, origin: "dashboard" },
+  ] as const;
+
+  test.each(stamped)("stamps origin and an occurredAt equal to time for $name", ({ opts, origin }) => {
+    const event = Event({ type: "channel.follow", source: "twitch", ...opts }, {});
+
+    expect(event.origin).toBe(origin);
+    expect(event.occurredAt).toEqual(event.time);
+  });
+
+  test("an explicit time carries into the default occurredAt", () => {
+    const time = new Date("2026-01-01T00:00:00.000Z");
+
+    expect(Event({ type: "t", source: "s", time }, {}).occurredAt).toEqual(time);
+  });
+
+  test("an explicit occurredAt and platformEventId are kept", () => {
+    const occurredAt = new Date("2026-01-01T00:00:00.000Z");
+    const event = Event({ type: "t", source: "s", occurredAt, platformEventId: "msg-1" }, {});
+
+    expect(event.occurredAt).toEqual(occurredAt);
+    expect(event.platformEventId).toBe("msg-1");
+  });
+
+  test("simulated is absent unless set", () => {
+    expect(JSON.parse(JSON.stringify(Event({ type: "t", source: "s" }, {}))).simulated).toBeUndefined();
+    expect(Event({ type: "t", source: "s", simulated: true }, {}).simulated).toBe(true);
+  });
+
+  test("dataschema names the type at version 1 and round-trips through schemaVersion", () => {
+    const event = Event({ type: "channel.follow", source: "twitch" }, {});
+
+    expect(event.dataschema).toBe("urn:woofx3:event:channel.follow@1");
+    expect(schemaVersion(event.dataschema)).toBe(1);
+    expect(schemaVersion(dataschemaFor("channel.follow", 3))).toBe(3);
+    expect(schemaVersion(undefined)).toBe(1);
+    expect(schemaVersion("urn:woofx3:event:channel.follow")).toBe(1);
   });
 });

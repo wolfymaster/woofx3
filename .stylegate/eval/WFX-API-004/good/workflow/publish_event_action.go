@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/wolfymaster/woofx3/common/cloudevents"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 )
 
 // PublishEventAction is the publish_event step: it publishes the step's
@@ -28,8 +28,8 @@ func (a *PublishEventAction) Execute(ctx context.Context, in ActionInput) error 
 	if eventType == "" {
 		return fmt.Errorf("publish_event: event type is empty")
 	}
-	if entry, reserved := cloudevents.ReservedSubjectMatch(eventType); reserved {
-		return fmt.Errorf("publish_event: %q is reserved for the engine (%q)", eventType, entry)
+	if err := eventrules.MayPublish(eventrules.PublisherWorkflow, eventType); err != nil {
+		return fmt.Errorf("publish_event: %q: %w", eventType, err)
 	}
 	if err := a.bus.Publish(ctx, eventType, in.Payload); err != nil {
 		return fmt.Errorf("publish %s: %w", eventType, err)

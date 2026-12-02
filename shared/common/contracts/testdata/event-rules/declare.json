@@ -1,0 +1,3048 @@
+{
+  "rulesVersion": 2,
+  "declare": [
+    {
+      "name": "user module store declares platform.gateway.send",
+      "moduleId": "store",
+      "trigger": "platform.gateway.send",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "user module store declares platform.gateway.capabilities",
+      "moduleId": "store",
+      "trigger": "platform.gateway.capabilities",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "user module store declares platform.gateway.field_options",
+      "moduleId": "store",
+      "trigger": "platform.gateway.field_options",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "user module store declares platform.gatewayx",
+      "moduleId": "store",
+      "trigger": "platform.gatewayx",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares platform.other",
+      "moduleId": "store",
+      "trigger": "platform.other",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.store.order",
+      "moduleId": "store",
+      "trigger": "module.store.order",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.store.order.created",
+      "moduleId": "store",
+      "trigger": "module.store.order.created",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.store.",
+      "moduleId": "store",
+      "trigger": "module.store.",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module store declares module.store",
+      "moduleId": "store",
+      "trigger": "module.store",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module store declares module.storefront.order",
+      "moduleId": "store",
+      "trigger": "module.storefront.order",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module store declares module.other.order",
+      "moduleId": "store",
+      "trigger": "module.other.order",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module store declares store.order",
+      "moduleId": "store",
+      "trigger": "store.order",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module a.b declares module.a.b.x",
+      "moduleId": "a.b",
+      "trigger": "module.a.b.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module change declares module.change.add",
+      "moduleId": "change",
+      "trigger": "module.change.add",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module storage declares module.storage.x.changed",
+      "moduleId": "storage",
+      "trigger": "module.storage.x.changed",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module store declares module.other_mod.order",
+      "moduleId": "store",
+      "trigger": "module.other_mod.order",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module  declares module.x.y",
+      "moduleId": "",
+      "trigger": "module.x.y",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module store declares command.created",
+      "moduleId": "store",
+      "trigger": "command.created",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "command."
+      }
+    },
+    {
+      "name": "user module store declares command.deleted",
+      "moduleId": "store",
+      "trigger": "command.deleted",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "command."
+      }
+    },
+    {
+      "name": "user module store declares chat.command.sr",
+      "moduleId": "store",
+      "trigger": "chat.command.sr",
+      "provenance": "user",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "chat.command."
+      }
+    },
+    {
+      "name": "user module store declares session.started",
+      "moduleId": "store",
+      "trigger": "session.started",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "session."
+      }
+    },
+    {
+      "name": "user module store declares setting.integration.token.updated",
+      "moduleId": "store",
+      "trigger": "setting.integration.token.updated",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "setting."
+      }
+    },
+    {
+      "name": "user module store declares barkloader.module.field_options",
+      "moduleId": "store",
+      "trigger": "barkloader.module.field_options",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "barkloader."
+      }
+    },
+    {
+      "name": "user module store declares workflow.run.completed",
+      "moduleId": "store",
+      "trigger": "workflow.run.completed",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "user module store declares workflow.health.ping",
+      "moduleId": "store",
+      "trigger": "workflow.health.ping",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "user module store declares workflow.anything",
+      "moduleId": "store",
+      "trigger": "workflow.anything",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "user module store declares viewer.segment.entered",
+      "moduleId": "store",
+      "trigger": "viewer.segment.entered",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "viewer."
+      }
+    },
+    {
+      "name": "user module store declares engine.obs.command",
+      "moduleId": "store",
+      "trigger": "engine.obs.command",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "user module store declares engine.obs.options",
+      "moduleId": "store",
+      "trigger": "engine.obs.options",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "user module store declares message.send",
+      "moduleId": "store",
+      "trigger": "message.send",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "message.send"
+      }
+    },
+    {
+      "name": "user module store declares message.send.later",
+      "moduleId": "store",
+      "trigger": "message.send.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "message.send"
+      }
+    },
+    {
+      "name": "user module store declares workflow.execute",
+      "moduleId": "store",
+      "trigger": "workflow.execute",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.execute"
+      }
+    },
+    {
+      "name": "user module store declares webhook.sneaky",
+      "moduleId": "store",
+      "trigger": "webhook.sneaky",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "user module store declares twitchapix",
+      "moduleId": "store",
+      "trigger": "twitchapix",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "twitchapi"
+      }
+    },
+    {
+      "name": "user module store declares HEARTBEAT",
+      "moduleId": "store",
+      "trigger": "HEARTBEAT",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "HEARTBEAT"
+      }
+    },
+    {
+      "name": "user module store declares channel.follow",
+      "moduleId": "store",
+      "trigger": "channel.follow",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares channelpoints.redeem",
+      "moduleId": "store",
+      "trigger": "channelpoints.redeem",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares user.message",
+      "moduleId": "store",
+      "trigger": "user.message",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.online",
+      "moduleId": "store",
+      "trigger": "stream.online",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.offline",
+      "moduleId": "store",
+      "trigger": "stream.offline",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares store.order.created",
+      "moduleId": "store",
+      "trigger": "store.order.created",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares widget.event",
+      "moduleId": "store",
+      "trigger": "widget.event",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares moderation.action.taken",
+      "moduleId": "store",
+      "trigger": "moderation.action.taken",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares some.service.command",
+      "moduleId": "store",
+      "trigger": "some.service.command",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.onlinex",
+      "moduleId": "store",
+      "trigger": "stream.onlinex",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares viewer.segment.entered",
+      "moduleId": "system",
+      "trigger": "viewer.segment.entered",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares db.workflow.created",
+      "moduleId": "system",
+      "trigger": "db.workflow.created",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares chat.command.sr",
+      "moduleId": "system",
+      "trigger": "chat.command.sr",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares workflow.run.completed",
+      "moduleId": "system",
+      "trigger": "workflow.run.completed",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares module.change.add",
+      "moduleId": "system",
+      "trigger": "module.change.add",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares engine.obs.command",
+      "moduleId": "system",
+      "trigger": "engine.obs.command",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares webhook.system.ping",
+      "moduleId": "system",
+      "trigger": "webhook.system.ping",
+      "provenance": "system",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "user module store declares webhook.x",
+      "moduleId": "store",
+      "trigger": "webhook.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "system module system declares webhook.x",
+      "moduleId": "system",
+      "trigger": "webhook.x",
+      "provenance": "system",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "user module store declares db.x",
+      "moduleId": "store",
+      "trigger": "db.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "system module system declares db.x",
+      "moduleId": "system",
+      "trigger": "db.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares engine.x",
+      "moduleId": "store",
+      "trigger": "engine.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "system module system declares engine.x",
+      "moduleId": "system",
+      "trigger": "engine.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares twitchapi",
+      "moduleId": "store",
+      "trigger": "twitchapi",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "twitchapi"
+      }
+    },
+    {
+      "name": "system module system declares twitchapi",
+      "moduleId": "system",
+      "trigger": "twitchapi",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares twitchapix",
+      "moduleId": "system",
+      "trigger": "twitchapix",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares twitchapi.later",
+      "moduleId": "store",
+      "trigger": "twitchapi.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "twitchapi"
+      }
+    },
+    {
+      "name": "system module system declares twitchapi.later",
+      "moduleId": "system",
+      "trigger": "twitchapi.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares message.send",
+      "moduleId": "system",
+      "trigger": "message.send",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares message.sendx",
+      "moduleId": "store",
+      "trigger": "message.sendx",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "message.send"
+      }
+    },
+    {
+      "name": "system module system declares message.sendx",
+      "moduleId": "system",
+      "trigger": "message.sendx",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares message.send.later",
+      "moduleId": "system",
+      "trigger": "message.send.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares ui.notify.x",
+      "moduleId": "store",
+      "trigger": "ui.notify.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "ui.notify."
+      }
+    },
+    {
+      "name": "system module system declares ui.notify.x",
+      "moduleId": "system",
+      "trigger": "ui.notify.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares ui.alert.x",
+      "moduleId": "store",
+      "trigger": "ui.alert.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "ui.alert."
+      }
+    },
+    {
+      "name": "system module system declares ui.alert.x",
+      "moduleId": "system",
+      "trigger": "ui.alert.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares platform.gateway.x",
+      "moduleId": "store",
+      "trigger": "platform.gateway.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "system module system declares platform.gateway.x",
+      "moduleId": "system",
+      "trigger": "platform.gateway.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares widget.queue.x",
+      "moduleId": "store",
+      "trigger": "widget.queue.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "system module system declares widget.queue.x",
+      "moduleId": "system",
+      "trigger": "widget.queue.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares workflow.execute",
+      "moduleId": "system",
+      "trigger": "workflow.execute",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.executex",
+      "moduleId": "store",
+      "trigger": "workflow.executex",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.execute"
+      }
+    },
+    {
+      "name": "system module system declares workflow.executex",
+      "moduleId": "system",
+      "trigger": "workflow.executex",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.execute.later",
+      "moduleId": "store",
+      "trigger": "workflow.execute.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.execute"
+      }
+    },
+    {
+      "name": "system module system declares workflow.execute.later",
+      "moduleId": "system",
+      "trigger": "workflow.execute.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.replay",
+      "moduleId": "store",
+      "trigger": "workflow.replay",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.replay"
+      }
+    },
+    {
+      "name": "system module system declares workflow.replay",
+      "moduleId": "system",
+      "trigger": "workflow.replay",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.replayx",
+      "moduleId": "store",
+      "trigger": "workflow.replayx",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.replay"
+      }
+    },
+    {
+      "name": "system module system declares workflow.replayx",
+      "moduleId": "system",
+      "trigger": "workflow.replayx",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.replay.later",
+      "moduleId": "store",
+      "trigger": "workflow.replay.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.replay"
+      }
+    },
+    {
+      "name": "system module system declares workflow.replay.later",
+      "moduleId": "system",
+      "trigger": "workflow.replay.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.cancel",
+      "moduleId": "store",
+      "trigger": "workflow.cancel",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.cancel"
+      }
+    },
+    {
+      "name": "system module system declares workflow.cancel",
+      "moduleId": "system",
+      "trigger": "workflow.cancel",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.cancelx",
+      "moduleId": "store",
+      "trigger": "workflow.cancelx",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.cancel"
+      }
+    },
+    {
+      "name": "system module system declares workflow.cancelx",
+      "moduleId": "system",
+      "trigger": "workflow.cancelx",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.cancel.later",
+      "moduleId": "store",
+      "trigger": "workflow.cancel.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.cancel"
+      }
+    },
+    {
+      "name": "system module system declares workflow.cancel.later",
+      "moduleId": "system",
+      "trigger": "workflow.cancel.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.command.execute",
+      "moduleId": "store",
+      "trigger": "workflow.command.execute",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.command.execute"
+      }
+    },
+    {
+      "name": "system module system declares workflow.command.execute",
+      "moduleId": "system",
+      "trigger": "workflow.command.execute",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.command.executex",
+      "moduleId": "store",
+      "trigger": "workflow.command.executex",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.command.execute"
+      }
+    },
+    {
+      "name": "system module system declares workflow.command.executex",
+      "moduleId": "system",
+      "trigger": "workflow.command.executex",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.command.execute.later",
+      "moduleId": "store",
+      "trigger": "workflow.command.execute.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.command.execute"
+      }
+    },
+    {
+      "name": "system module system declares workflow.command.execute.later",
+      "moduleId": "system",
+      "trigger": "workflow.command.execute.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares action.execute",
+      "moduleId": "store",
+      "trigger": "action.execute",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "action.execute"
+      }
+    },
+    {
+      "name": "system module system declares action.execute",
+      "moduleId": "system",
+      "trigger": "action.execute",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares action.executex",
+      "moduleId": "store",
+      "trigger": "action.executex",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "action.execute"
+      }
+    },
+    {
+      "name": "system module system declares action.executex",
+      "moduleId": "system",
+      "trigger": "action.executex",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares action.execute.later",
+      "moduleId": "store",
+      "trigger": "action.execute.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "action.execute"
+      }
+    },
+    {
+      "name": "system module system declares action.execute.later",
+      "moduleId": "system",
+      "trigger": "action.execute.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares HEARTBEAT",
+      "moduleId": "system",
+      "trigger": "HEARTBEAT",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares HEARTBEATx",
+      "moduleId": "store",
+      "trigger": "HEARTBEATx",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "HEARTBEAT"
+      }
+    },
+    {
+      "name": "system module system declares HEARTBEATx",
+      "moduleId": "system",
+      "trigger": "HEARTBEATx",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares HEARTBEAT.later",
+      "moduleId": "store",
+      "trigger": "HEARTBEAT.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "HEARTBEAT"
+      }
+    },
+    {
+      "name": "system module system declares HEARTBEAT.later",
+      "moduleId": "system",
+      "trigger": "HEARTBEAT.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares MESSAGEBUS_INIT",
+      "moduleId": "store",
+      "trigger": "MESSAGEBUS_INIT",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "MESSAGEBUS_INIT"
+      }
+    },
+    {
+      "name": "system module system declares MESSAGEBUS_INIT",
+      "moduleId": "system",
+      "trigger": "MESSAGEBUS_INIT",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares MESSAGEBUS_INITx",
+      "moduleId": "store",
+      "trigger": "MESSAGEBUS_INITx",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "MESSAGEBUS_INIT"
+      }
+    },
+    {
+      "name": "system module system declares MESSAGEBUS_INITx",
+      "moduleId": "system",
+      "trigger": "MESSAGEBUS_INITx",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares MESSAGEBUS_INIT.later",
+      "moduleId": "store",
+      "trigger": "MESSAGEBUS_INIT.later",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "MESSAGEBUS_INIT"
+      }
+    },
+    {
+      "name": "system module system declares MESSAGEBUS_INIT.later",
+      "moduleId": "system",
+      "trigger": "MESSAGEBUS_INIT.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares barkloader.x",
+      "moduleId": "store",
+      "trigger": "barkloader.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "barkloader."
+      }
+    },
+    {
+      "name": "system module system declares barkloader.x",
+      "moduleId": "system",
+      "trigger": "barkloader.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares channel.x",
+      "moduleId": "store",
+      "trigger": "channel.x",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares channel.x",
+      "moduleId": "system",
+      "trigger": "channel.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares channelpoints.x",
+      "moduleId": "store",
+      "trigger": "channelpoints.x",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares channelpoints.x",
+      "moduleId": "system",
+      "trigger": "channelpoints.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares chat.command.x",
+      "moduleId": "store",
+      "trigger": "chat.command.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "chat.command."
+      }
+    },
+    {
+      "name": "system module system declares chat.command.x",
+      "moduleId": "system",
+      "trigger": "chat.command.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares command.x",
+      "moduleId": "store",
+      "trigger": "command.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "command."
+      }
+    },
+    {
+      "name": "system module system declares command.x",
+      "moduleId": "system",
+      "trigger": "command.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares database.x",
+      "moduleId": "store",
+      "trigger": "database.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "database."
+      }
+    },
+    {
+      "name": "system module system declares database.x",
+      "moduleId": "system",
+      "trigger": "database.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.x",
+      "moduleId": "store",
+      "trigger": "module.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.x",
+      "moduleId": "system",
+      "trigger": "module.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares session.x",
+      "moduleId": "store",
+      "trigger": "session.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "session."
+      }
+    },
+    {
+      "name": "system module system declares session.x",
+      "moduleId": "system",
+      "trigger": "session.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares setting.x",
+      "moduleId": "store",
+      "trigger": "setting.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "setting."
+      }
+    },
+    {
+      "name": "system module system declares setting.x",
+      "moduleId": "system",
+      "trigger": "setting.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares stream.offline",
+      "moduleId": "system",
+      "trigger": "stream.offline",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.offlinex",
+      "moduleId": "store",
+      "trigger": "stream.offlinex",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares stream.offlinex",
+      "moduleId": "system",
+      "trigger": "stream.offlinex",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.offline.later",
+      "moduleId": "store",
+      "trigger": "stream.offline.later",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares stream.offline.later",
+      "moduleId": "system",
+      "trigger": "stream.offline.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares stream.online",
+      "moduleId": "system",
+      "trigger": "stream.online",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares stream.onlinex",
+      "moduleId": "system",
+      "trigger": "stream.onlinex",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.online.later",
+      "moduleId": "store",
+      "trigger": "stream.online.later",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares stream.online.later",
+      "moduleId": "system",
+      "trigger": "stream.online.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares stream.status.x",
+      "moduleId": "store",
+      "trigger": "stream.status.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "stream.status."
+      }
+    },
+    {
+      "name": "system module system declares stream.status.x",
+      "moduleId": "system",
+      "trigger": "stream.status.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares user.message",
+      "moduleId": "system",
+      "trigger": "user.message",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares user.messagex",
+      "moduleId": "store",
+      "trigger": "user.messagex",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares user.messagex",
+      "moduleId": "system",
+      "trigger": "user.messagex",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares user.message.later",
+      "moduleId": "store",
+      "trigger": "user.message.later",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares user.message.later",
+      "moduleId": "system",
+      "trigger": "user.message.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares userpage.x",
+      "moduleId": "store",
+      "trigger": "userpage.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "userpage."
+      }
+    },
+    {
+      "name": "system module system declares userpage.x",
+      "moduleId": "system",
+      "trigger": "userpage.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares viewer.x",
+      "moduleId": "store",
+      "trigger": "viewer.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "viewer."
+      }
+    },
+    {
+      "name": "system module system declares viewer.x",
+      "moduleId": "system",
+      "trigger": "viewer.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares widget.event",
+      "moduleId": "system",
+      "trigger": "widget.event",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares widget.eventx",
+      "moduleId": "store",
+      "trigger": "widget.eventx",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares widget.eventx",
+      "moduleId": "system",
+      "trigger": "widget.eventx",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares widget.event.later",
+      "moduleId": "store",
+      "trigger": "widget.event.later",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module system declares widget.event.later",
+      "moduleId": "system",
+      "trigger": "widget.event.later",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.health.x",
+      "moduleId": "store",
+      "trigger": "workflow.health.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "system module system declares workflow.health.x",
+      "moduleId": "system",
+      "trigger": "workflow.health.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.run.x",
+      "moduleId": "store",
+      "trigger": "workflow.run.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "system module system declares workflow.run.x",
+      "moduleId": "system",
+      "trigger": "workflow.run.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares workflow.x",
+      "moduleId": "store",
+      "trigger": "workflow.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "system module system declares workflow.x",
+      "moduleId": "system",
+      "trigger": "workflow.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares ui.notify.alert",
+      "moduleId": "store",
+      "trigger": "ui.notify.alert",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "ui.notify."
+      }
+    },
+    {
+      "name": "system module system declares ui.notify.alert",
+      "moduleId": "system",
+      "trigger": "ui.notify.alert",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares widget.queue.state",
+      "moduleId": "store",
+      "trigger": "widget.queue.state",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "system module system declares widget.queue.state",
+      "moduleId": "system",
+      "trigger": "widget.queue.state",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares db.scene.updated.x",
+      "moduleId": "store",
+      "trigger": "db.scene.updated.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "system module system declares db.scene.updated.x",
+      "moduleId": "system",
+      "trigger": "db.scene.updated.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares db.ack.x",
+      "moduleId": "store",
+      "trigger": "db.ack.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "system module system declares db.ack.x",
+      "moduleId": "system",
+      "trigger": "db.ack.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares setting.integration.enabled.updated",
+      "moduleId": "store",
+      "trigger": "setting.integration.enabled.updated",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "setting."
+      }
+    },
+    {
+      "name": "system module system declares setting.integration.enabled.updated",
+      "moduleId": "system",
+      "trigger": "setting.integration.enabled.updated",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares webhook.woofx3_throne.throne_webhook",
+      "moduleId": "store",
+      "trigger": "webhook.woofx3_throne.throne_webhook",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "system module system declares webhook.woofx3_throne.throne_webhook",
+      "moduleId": "system",
+      "trigger": "webhook.woofx3_throne.throne_webhook",
+      "provenance": "system",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "user module store declares engine.companion.dashboard_credential",
+      "moduleId": "store",
+      "trigger": "engine.companion.dashboard_credential",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "system module system declares engine.companion.dashboard_credential",
+      "moduleId": "system",
+      "trigger": "engine.companion.dashboard_credential",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares engine.companion.relay_config.set",
+      "moduleId": "store",
+      "trigger": "engine.companion.relay_config.set",
+      "provenance": "user",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "system module system declares engine.companion.relay_config.set",
+      "moduleId": "system",
+      "trigger": "engine.companion.relay_config.set",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.action.x",
+      "moduleId": "store",
+      "trigger": "module.action.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.action.x",
+      "moduleId": "system",
+      "trigger": "module.action.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.asset.x",
+      "moduleId": "store",
+      "trigger": "module.asset.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.asset.x",
+      "moduleId": "system",
+      "trigger": "module.asset.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.change.x",
+      "moduleId": "store",
+      "trigger": "module.change.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.change.x",
+      "moduleId": "system",
+      "trigger": "module.change.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.function.x",
+      "moduleId": "store",
+      "trigger": "module.function.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.function.x",
+      "moduleId": "system",
+      "trigger": "module.function.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.resource.x",
+      "moduleId": "store",
+      "trigger": "module.resource.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.resource.x",
+      "moduleId": "system",
+      "trigger": "module.resource.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.storage.x",
+      "moduleId": "store",
+      "trigger": "module.storage.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.storage.x",
+      "moduleId": "system",
+      "trigger": "module.storage.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.trigger.x",
+      "moduleId": "store",
+      "trigger": "module.trigger.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.trigger.x",
+      "moduleId": "system",
+      "trigger": "module.trigger.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module store declares module.widget.x",
+      "moduleId": "store",
+      "trigger": "module.widget.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module system declares module.widget.x",
+      "moduleId": "system",
+      "trigger": "module.widget.x",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "user module action declares module.action.x",
+      "moduleId": "action",
+      "trigger": "module.action.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module asset declares module.asset.x",
+      "moduleId": "asset",
+      "trigger": "module.asset.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module change declares module.change.x",
+      "moduleId": "change",
+      "trigger": "module.change.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module function declares module.function.x",
+      "moduleId": "function",
+      "trigger": "module.function.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module resource declares module.resource.x",
+      "moduleId": "resource",
+      "trigger": "module.resource.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module storage declares module.storage.x",
+      "moduleId": "storage",
+      "trigger": "module.storage.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module trigger declares module.trigger.x",
+      "moduleId": "trigger",
+      "trigger": "module.trigger.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "user module widget declares module.widget.x",
+      "moduleId": "widget",
+      "trigger": "module.widget.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    }
+  ],
+  "publish": [
+    {
+      "name": "workflow publishes 'db.workflow.created.x'",
+      "publisher": "workflow",
+      "type": "db.workflow.created.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.queue.clear'",
+      "publisher": "workflow",
+      "type": "widget.queue.clear",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "workflow publishes 'engine.obs.command'",
+      "publisher": "workflow",
+      "type": "engine.obs.command",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.cancel'",
+      "publisher": "workflow",
+      "type": "workflow.cancel",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.cancel"
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.run.cancelled'",
+      "publisher": "workflow",
+      "type": "workflow.run.cancelled",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow.run."
+      }
+    },
+    {
+      "name": "workflow publishes 'message.send'",
+      "publisher": "workflow",
+      "type": "message.send",
+      "verdict": {
+        "code": "command",
+        "namespace": "message.send"
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.online'",
+      "publisher": "workflow",
+      "type": "stream.online",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "stream.online"
+      }
+    },
+    {
+      "name": "workflow publishes 'channel.cheer'",
+      "publisher": "workflow",
+      "type": "channel.cheer",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "channel."
+      }
+    },
+    {
+      "name": "workflow publishes 'session.ended'",
+      "publisher": "workflow",
+      "type": "session.ended",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "session."
+      }
+    },
+    {
+      "name": "workflow publishes 'platform.gateway.send'",
+      "publisher": "workflow",
+      "type": "platform.gateway.send",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "workflow publishes 'platform.gateway.field_options'",
+      "publisher": "workflow",
+      "type": "platform.gateway.field_options",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "workflow publishes 'command.created'",
+      "publisher": "workflow",
+      "type": "command.created",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "command."
+      }
+    },
+    {
+      "name": "workflow publishes 'ui.notify.alert'",
+      "publisher": "workflow",
+      "type": "ui.notify.alert",
+      "verdict": {
+        "code": "command",
+        "namespace": "ui.notify."
+      }
+    },
+    {
+      "name": "workflow publishes 'db.scene.updated.x'",
+      "publisher": "workflow",
+      "type": "db.scene.updated.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "workflow publishes 'db.ack.x'",
+      "publisher": "workflow",
+      "type": "db.ack.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "workflow publishes 'setting.integration.token.updated'",
+      "publisher": "workflow",
+      "type": "setting.integration.token.updated",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "setting."
+      }
+    },
+    {
+      "name": "workflow publishes 'setting.integration.enabled.updated'",
+      "publisher": "workflow",
+      "type": "setting.integration.enabled.updated",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "setting."
+      }
+    },
+    {
+      "name": "workflow publishes 'barkloader.module.field_options'",
+      "publisher": "workflow",
+      "type": "barkloader.module.field_options",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "barkloader."
+      }
+    },
+    {
+      "name": "workflow publishes 'webhook.woofx3_throne.throne_webhook'",
+      "publisher": "workflow",
+      "type": "webhook.woofx3_throne.throne_webhook",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "workflow publishes 'engine.companion.dashboard_credential'",
+      "publisher": "workflow",
+      "type": "engine.companion.dashboard_credential",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "workflow publishes 'engine.companion.relay_config.set'",
+      "publisher": "workflow",
+      "type": "engine.companion.relay_config.set",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.queue.skip'",
+      "publisher": "workflow",
+      "type": "widget.queue.skip",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.queue.replay'",
+      "publisher": "workflow",
+      "type": "widget.queue.replay",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.queue.state'",
+      "publisher": "workflow",
+      "type": "widget.queue.state",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.health.ping'",
+      "publisher": "workflow",
+      "type": "workflow.health.ping",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow.health."
+      }
+    },
+    {
+      "name": "workflow publishes 'chat.command.sr'",
+      "publisher": "workflow",
+      "type": "chat.command.sr",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "chat.command."
+      }
+    },
+    {
+      "name": "workflow publishes 'user.message'",
+      "publisher": "workflow",
+      "type": "user.message",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "user.message"
+      }
+    },
+    {
+      "name": "workflow publishes 'channelpoints.redeem'",
+      "publisher": "workflow",
+      "type": "channelpoints.redeem",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "channelpoints."
+      }
+    },
+    {
+      "name": "workflow publishes 'dbx.thing'",
+      "publisher": "workflow",
+      "type": "dbx.thing",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'badge.awarded'",
+      "publisher": "workflow",
+      "type": "badge.awarded",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.started.notification'",
+      "publisher": "workflow",
+      "type": "stream.started.notification",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.custom'",
+      "publisher": "workflow",
+      "type": "widget.custom",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'custom.event'",
+      "publisher": "workflow",
+      "type": "custom.event",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'message.sent'",
+      "publisher": "workflow",
+      "type": "message.sent",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'message.send.later'",
+      "publisher": "workflow",
+      "type": "message.send.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'platform.gatewayx'",
+      "publisher": "workflow",
+      "type": "platform.gatewayx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'platform.gateway'",
+      "publisher": "workflow",
+      "type": "platform.gateway",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'platform.other'",
+      "publisher": "workflow",
+      "type": "platform.other",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.custom'",
+      "publisher": "workflow",
+      "type": "workflow.custom",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'moderation.action.taken'",
+      "publisher": "workflow",
+      "type": "moderation.action.taken",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes '${trigger.data.kind}'",
+      "publisher": "workflow",
+      "type": "${trigger.data.kind}",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes ''",
+      "publisher": "workflow",
+      "type": "",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes a subject with a wildcard",
+      "publisher": "workflow",
+      "type": "custom.*",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
+      "name": "workflow publishes a subject with a wildcard",
+      "publisher": "workflow",
+      "type": "custom.>",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
+      "name": "workflow publishes a subject with a whitespace",
+      "publisher": "workflow",
+      "type": "custom. event",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
+      "name": "workflow publishes a subject with a whitespace",
+      "publisher": "workflow",
+      "type": "custom. event",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
+      "name": "workflow publishes a subject with a control character",
+      "publisher": "workflow",
+      "type": "custom.\u0007event",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
+      "name": "workflow publishes a subject with a byte order mark",
+      "publisher": "workflow",
+      "type": "custom.﻿event",
+      "verdict": {
+        "code": "malformed",
+        "namespace": null
+      }
+    },
+    {
+      "name": "engine publishes 'channel.cheer'",
+      "publisher": "engine",
+      "type": "channel.cheer",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "engine publishes 'workflow.cancel'",
+      "publisher": "engine",
+      "type": "workflow.cancel",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "engine publishes 'db.workflow.created'",
+      "publisher": "engine",
+      "type": "db.workflow.created",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'webhook.x'",
+      "publisher": "workflow",
+      "type": "webhook.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "workflow publishes 'db.x'",
+      "publisher": "workflow",
+      "type": "db.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "db."
+      }
+    },
+    {
+      "name": "workflow publishes 'engine.x'",
+      "publisher": "workflow",
+      "type": "engine.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "engine."
+      }
+    },
+    {
+      "name": "workflow publishes 'twitchapi'",
+      "publisher": "workflow",
+      "type": "twitchapi",
+      "verdict": {
+        "code": "command",
+        "namespace": "twitchapi"
+      }
+    },
+    {
+      "name": "workflow publishes 'twitchapix'",
+      "publisher": "workflow",
+      "type": "twitchapix",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'twitchapi.later'",
+      "publisher": "workflow",
+      "type": "twitchapi.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'message.sendx'",
+      "publisher": "workflow",
+      "type": "message.sendx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'ui.notify.x'",
+      "publisher": "workflow",
+      "type": "ui.notify.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "ui.notify."
+      }
+    },
+    {
+      "name": "workflow publishes 'ui.alert.x'",
+      "publisher": "workflow",
+      "type": "ui.alert.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "ui.alert."
+      }
+    },
+    {
+      "name": "workflow publishes 'platform.gateway.x'",
+      "publisher": "workflow",
+      "type": "platform.gateway.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "platform.gateway."
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.queue.x'",
+      "publisher": "workflow",
+      "type": "widget.queue.x",
+      "verdict": {
+        "code": "command",
+        "namespace": "widget.queue."
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.execute'",
+      "publisher": "workflow",
+      "type": "workflow.execute",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.execute"
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.executex'",
+      "publisher": "workflow",
+      "type": "workflow.executex",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.execute.later'",
+      "publisher": "workflow",
+      "type": "workflow.execute.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.replay'",
+      "publisher": "workflow",
+      "type": "workflow.replay",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.replay"
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.replayx'",
+      "publisher": "workflow",
+      "type": "workflow.replayx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.replay.later'",
+      "publisher": "workflow",
+      "type": "workflow.replay.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.cancelx'",
+      "publisher": "workflow",
+      "type": "workflow.cancelx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.cancel.later'",
+      "publisher": "workflow",
+      "type": "workflow.cancel.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.command.execute'",
+      "publisher": "workflow",
+      "type": "workflow.command.execute",
+      "verdict": {
+        "code": "command",
+        "namespace": "workflow.command.execute"
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.command.executex'",
+      "publisher": "workflow",
+      "type": "workflow.command.executex",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.command.execute.later'",
+      "publisher": "workflow",
+      "type": "workflow.command.execute.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'action.execute'",
+      "publisher": "workflow",
+      "type": "action.execute",
+      "verdict": {
+        "code": "command",
+        "namespace": "action.execute"
+      }
+    },
+    {
+      "name": "workflow publishes 'action.executex'",
+      "publisher": "workflow",
+      "type": "action.executex",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'action.execute.later'",
+      "publisher": "workflow",
+      "type": "action.execute.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'HEARTBEAT'",
+      "publisher": "workflow",
+      "type": "HEARTBEAT",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "HEARTBEAT"
+      }
+    },
+    {
+      "name": "workflow publishes 'HEARTBEATx'",
+      "publisher": "workflow",
+      "type": "HEARTBEATx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'HEARTBEAT.later'",
+      "publisher": "workflow",
+      "type": "HEARTBEAT.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'MESSAGEBUS_INIT'",
+      "publisher": "workflow",
+      "type": "MESSAGEBUS_INIT",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "MESSAGEBUS_INIT"
+      }
+    },
+    {
+      "name": "workflow publishes 'MESSAGEBUS_INITx'",
+      "publisher": "workflow",
+      "type": "MESSAGEBUS_INITx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'MESSAGEBUS_INIT.later'",
+      "publisher": "workflow",
+      "type": "MESSAGEBUS_INIT.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'barkloader.x'",
+      "publisher": "workflow",
+      "type": "barkloader.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "barkloader."
+      }
+    },
+    {
+      "name": "workflow publishes 'channel.x'",
+      "publisher": "workflow",
+      "type": "channel.x",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "channel."
+      }
+    },
+    {
+      "name": "workflow publishes 'channelpoints.x'",
+      "publisher": "workflow",
+      "type": "channelpoints.x",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "channelpoints."
+      }
+    },
+    {
+      "name": "workflow publishes 'chat.command.x'",
+      "publisher": "workflow",
+      "type": "chat.command.x",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "chat.command."
+      }
+    },
+    {
+      "name": "workflow publishes 'command.x'",
+      "publisher": "workflow",
+      "type": "command.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "command."
+      }
+    },
+    {
+      "name": "workflow publishes 'database.x'",
+      "publisher": "workflow",
+      "type": "database.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "database."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.x'",
+      "publisher": "workflow",
+      "type": "module.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'session.x'",
+      "publisher": "workflow",
+      "type": "session.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "session."
+      }
+    },
+    {
+      "name": "workflow publishes 'setting.x'",
+      "publisher": "workflow",
+      "type": "setting.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "setting."
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.offline'",
+      "publisher": "workflow",
+      "type": "stream.offline",
+      "verdict": {
+        "code": "platformEvent",
+        "namespace": "stream.offline"
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.offlinex'",
+      "publisher": "workflow",
+      "type": "stream.offlinex",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.offline.later'",
+      "publisher": "workflow",
+      "type": "stream.offline.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.onlinex'",
+      "publisher": "workflow",
+      "type": "stream.onlinex",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.online.later'",
+      "publisher": "workflow",
+      "type": "stream.online.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'stream.status.x'",
+      "publisher": "workflow",
+      "type": "stream.status.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "stream.status."
+      }
+    },
+    {
+      "name": "workflow publishes 'user.messagex'",
+      "publisher": "workflow",
+      "type": "user.messagex",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'user.message.later'",
+      "publisher": "workflow",
+      "type": "user.message.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'userpage.x'",
+      "publisher": "workflow",
+      "type": "userpage.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "userpage."
+      }
+    },
+    {
+      "name": "workflow publishes 'viewer.x'",
+      "publisher": "workflow",
+      "type": "viewer.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "viewer."
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.event'",
+      "publisher": "workflow",
+      "type": "widget.event",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "widget.event"
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.eventx'",
+      "publisher": "workflow",
+      "type": "widget.eventx",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'widget.event.later'",
+      "publisher": "workflow",
+      "type": "widget.event.later",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.health.x'",
+      "publisher": "workflow",
+      "type": "workflow.health.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow.health."
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.run.x'",
+      "publisher": "workflow",
+      "type": "workflow.run.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow.run."
+      }
+    },
+    {
+      "name": "workflow publishes 'workflow.x'",
+      "publisher": "workflow",
+      "type": "workflow.x",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "workflow publishes 'module.action.x'",
+      "publisher": "workflow",
+      "type": "module.action.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.asset.x'",
+      "publisher": "workflow",
+      "type": "module.asset.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.change.x'",
+      "publisher": "workflow",
+      "type": "module.change.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.function.x'",
+      "publisher": "workflow",
+      "type": "module.function.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.resource.x'",
+      "publisher": "workflow",
+      "type": "module.resource.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.storage.x'",
+      "publisher": "workflow",
+      "type": "module.storage.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.trigger.x'",
+      "publisher": "workflow",
+      "type": "module.trigger.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "workflow publishes 'module.widget.x'",
+      "publisher": "workflow",
+      "type": "module.widget.x",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    }
+  ],
+  "patterns": [
+    {
+      "subject": "channel.*",
+      "pattern": true
+    },
+    {
+      "subject": "db.ack.>",
+      "pattern": true
+    },
+    {
+      "subject": ">",
+      "pattern": true
+    },
+    {
+      "subject": "*.cheer",
+      "pattern": true
+    },
+    {
+      "subject": "channel.cheer",
+      "pattern": false
+    },
+    {
+      "subject": "channel.ch*er",
+      "pattern": false
+    },
+    {
+      "subject": "",
+      "pattern": false
+    },
+    {
+      "subject": "a.b.c",
+      "pattern": false
+    }
+  ],
+  "emits": [
+    {
+      "name": "blank emits marks no viewer",
+      "emits": "",
+      "want": {
+        "marked": false,
+        "actor": null
+      }
+    },
+    {
+      "name": "a field with another identity marks no viewer",
+      "emits": "{\"fields\": [{\"path\": \"amount\", \"type\": \"number\"}, {\"path\": \"streamer.id\", \"type\": \"string\", \"identity\": \"broadcaster\"}]}",
+      "want": {
+        "marked": false,
+        "actor": null
+      }
+    },
+    {
+      "name": "one string viewer field names the actor",
+      "emits": "{\"fields\": [{\"path\": \"user.id\", \"type\": \"string\", \"identity\": \"viewer\", \"displayName\": \"user.name\", \"anonymousWhen\": \"isAnonymous\"}, {\"path\": \"amount\", \"type\": \"number\"}]}",
+      "want": {
+        "marked": true,
+        "actor": {
+          "id": "user.id",
+          "login": "user.name",
+          "anonymousWhen": "isAnonymous"
+        }
+      }
+    },
+    {
+      "name": "one string viewer field with no name or anonymity",
+      "emits": "{\"fields\": [{\"path\": \"supporterId\", \"type\": \"string\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": {
+          "id": "supporterId",
+          "login": null,
+          "anonymousWhen": null
+        }
+      }
+    },
+    {
+      "name": "an array of viewers names no single actor",
+      "emits": "{\"fields\": [{\"path\": \"winners\", \"type\": \"array\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": null
+      }
+    },
+    {
+      "name": "two viewer fields are marked but name no single actor",
+      "emits": "{\"fields\": [{\"path\": \"from.id\", \"type\": \"string\", \"identity\": \"viewer\"}, {\"path\": \"to.id\", \"type\": \"string\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": null
+      }
+    },
+    {
+      "name": "a viewer field with no path is skipped",
+      "emits": "{\"fields\": [{\"type\": \"string\", \"identity\": \"viewer\"}, {\"path\": \"user.id\", \"type\": \"string\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": {
+          "id": "user.id",
+          "login": null,
+          "anonymousWhen": null
+        }
+      }
+    },
+    {
+      "name": "emits that is not JSON",
+      "emits": "{fields:",
+      "error": "malformedEmits"
+    },
+    {
+      "name": "emits with no fields list",
+      "emits": "{\"summary\": \"x\"}",
+      "error": "malformedEmits"
+    }
+  ]
+}

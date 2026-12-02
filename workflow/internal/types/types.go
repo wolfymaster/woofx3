@@ -71,6 +71,10 @@ type TriggerConfig struct {
 	// event trigger is ordered; a command trigger's workflow is started by
 	// Engine.RunCommand, which ignores Order.
 	Order *int `json:"order,omitempty" yaml:"order,omitempty"`
+	// MaxEventAge overrides the default freshness window for this trigger:
+	// an ISO 8601 duration, or "never" to accept events of any age. Empty
+	// means the default. See ParseMaxEventAge.
+	MaxEventAge string `json:"maxEventAge,omitempty" yaml:"maxEventAge,omitempty"`
 }
 
 type ConditionConfig struct {
@@ -182,12 +186,22 @@ type Event struct {
 	Type   string    `json:"type"`
 	Source string    `json:"source"`
 	Time   time.Time `json:"time"`
+	// OccurredAt is the CloudEvents extension attribute for when the event
+	// happened at its source; Time is when it was published. Nil on an event
+	// from a publisher that does not stamp it, which reads as Time.
+	OccurredAt *time.Time `json:"occurredAt,omitempty"`
 	// Platform is the CloudEvents extension attribute naming where the
 	// event came from ("twitch", ...). Event types are platform-agnostic,
 	// so this is how a workflow subscribed to `channel.follow` narrows to
 	// one platform. Empty for events with no originating platform (module
 	// lifecycle, db outbox, scheduler).
 	Platform string `json:"platform,omitempty"`
+	// Origin and Simulated are the CloudEvents extension attributes saying who
+	// produced the event and whether it was a simulation. Empty and false on
+	// an event from an engine that does not stamp them; read them through
+	// eventrules.FromLegacy, which infers them for such an event.
+	Origin    string `json:"origin,omitempty"`
+	Simulated bool   `json:"simulated,omitempty"`
 	// SessionID is the CloudEvents extension attribute naming the stream
 	// session the event happened during. Stamped by the publisher, so a
 	// workflow can scope to one broadcast without asking a resolver.

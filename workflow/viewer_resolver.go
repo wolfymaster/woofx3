@@ -2,9 +2,7 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 	"sync"
@@ -12,6 +10,7 @@ import (
 	"time"
 
 	dbv1 "github.com/wolfymaster/woofx3/clients/db"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
@@ -29,11 +28,6 @@ const (
 	// rather than refusing the first events; after it, loading continues in
 	// the background.
 	triggerCatalogStartTimeout = 2 * time.Second
-
-	// emitsIdentityViewer is the identity annotation on an emits field that
-	// names a viewer. Must match emitsIdentityViewer in
-	// db/app/services/viewer_fact_service.go.
-	emitsIdentityViewer = "viewer"
 )
 
 // Keys of `${viewer.*}` that are not facts. A fact whose owner is one of
@@ -91,19 +85,6 @@ func newTriggerIdentityCatalog() *triggerIdentityCatalog {
 	return &triggerIdentityCatalog{}
 }
 
-// emitsShape is the part of a trigger's emits the catalog reads: the identity
-// annotations barkloader keeps on each field (ManifestDataShapeField in
-// barkloader/lib_module/src/module_manifest.rs).
-type emitsShape struct {
-	Fields []struct {
-		Path          string `json:"path"`
-		Type          string `json:"type"`
-		Identity      string `json:"identity"`
-		AnonymousWhen string `json:"anonymousWhen"`
-		DisplayName   string `json:"displayName"`
-	} `json:"fields"`
-}
-
 // replace swaps the catalog for one built from triggers, and returns the
 // error of each trigger whose emits it could not read. Such a trigger is left
 // out, as if it marked no identity. triggers must hold active triggers only;
@@ -125,36 +106,22 @@ func (c *triggerIdentityCatalog) replace(triggers []*dbv1.Trigger) map[string]er
 	return failed
 }
 
-// identityOf reads the identity annotations of a trigger's emits. marked is
-// false when the trigger marks no identity field.
+// identityOf reads where a trigger's events name their viewer, as the event
+// rules read its emits. marked is false when the trigger marks no identity
+// field; a marked trigger that names no single viewer has an empty path.
 func identityOf(trigger *dbv1.Trigger) (entry triggerIdentity, marked bool, err error) {
-	if trigger.GetEvent() == "" || strings.TrimSpace(trigger.GetEmits()) == "" {
+	if trigger.GetEvent() == "" {
 		return triggerIdentity{}, false, nil
 	}
-	var shape emitsShape
-	if err := json.Unmarshal([]byte(trigger.GetEmits()), &shape); err != nil {
-		return triggerIdentity{}, false, fmt.Errorf("emits is not a data shape: %w", err)
+	paths, marked, err := eventrules.EmitsActor(trigger.GetEmits())
+	if err != nil || !marked {
+		return triggerIdentity{}, false, err
 	}
 	entry = triggerIdentity{trigger: canonicalTriggerID(trigger), pattern: trigger.GetEvent()}
-	identities := 0
-	for _, field := range shape.Fields {
-		if field.Identity != emitsIdentityViewer {
-			continue
-		}
-		identities++
-		if field.Type == "string" {
-			entry.path = field.Path
-			entry.anonymousWhen = field.AnonymousWhen
-			entry.displayName = field.DisplayName
-		}
-	}
-	if identities == 0 {
-		return triggerIdentity{}, false, nil
-	}
-	if identities > 1 {
-		entry.path = ""
-		entry.anonymousWhen = ""
-		entry.displayName = ""
+	if paths != nil {
+		entry.path = paths.ID
+		entry.anonymousWhen = paths.AnonymousWhen
+		entry.displayName = paths.Login
 	}
 	return entry, true, nil
 }

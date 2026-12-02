@@ -1,9 +1,8 @@
-import TwitchEvents from "./Twitch";
+import TwitchEvents, { type PlatformStamp } from "./Twitch";
 import TwitchApiEvents from "./Twitch/commands";
 import ChatCommandEvents from "./Chat/commands";
 import CommandEvents from "./Command";
 import ActionEvents from "./Action";
-import AlertEvents from "./Alert";
 import ObsEvents from "./Obs";
 
 export interface EventFactoryOpts {
@@ -17,8 +16,8 @@ export default class EventFactory {
     this.source = opts?.source ?? "unkown";
   }
 
-  Twitch() {
-    return new TwitchEvents(this.source);
+  Twitch(stamp?: PlatformStamp) {
+    return new TwitchEvents(this.source, stamp);
   }
 
   Action() {
@@ -35,10 +34,6 @@ export default class EventFactory {
 
   Command() {
     return new CommandEvents(this.source);
-  }
-
-  Alert() {
-    return new AlertEvents(this.source);
   }
 
   Obs() {

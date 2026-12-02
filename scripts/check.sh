@@ -33,9 +33,13 @@ readonly GO_MODULES=(
   shared/clients/golang/barkloader shared/clients/golang/db shared/clients/golang/nats
   shared/clients/golang/servicediscovery shared/common/golang/cloudevents shared/common/golang/conditions
   shared/common/golang/config shared/common/golang/logging shared/common/golang/platformgateway
+  shared/common/golang/eventrules
   shared/common/golang/runtime shared/common/golang/messages shared/common/contracts/gen
 )
-readonly RUST_ROOTS=(barkloader shared/common/rust/cloudevents shared/common/rust/logging shared/common/rust/runtime)
+readonly RUST_ROOTS=(
+  barkloader shared/common/rust/cloudevents shared/common/rust/eventrules shared/common/rust/logging
+  shared/common/rust/runtime
+)
 readonly TS_SERVICES=(api connectors sceneManager)
 # Shared packages with their own type check and tests, as the CI jobs of the
 # services that use them run them.
@@ -113,21 +117,26 @@ select_for_path() {
       shared/common/golang/platformgateway/catalog_gen.go/ | \
       shared/clients/typescript/api/platform-gateway.gen.ts/ | \
       shared/common/typescript/cloudevents/Companion/module-request.gen.ts/ | \
-      barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs/)
+      barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs/ | \
+      shared/common/golang/eventrules/rules_gen.go/ | \
+      shared/common/contracts/eventrules/rules.gen.ts/ | \
+      shared/common/rust/eventrules/src/rules_gen.rs/)
       select_target "contracts:shared/common/contracts"
       ;;
   esac
   case "$path" in
     contracts/ | scripts/gen-contracts.sh/) return ;;
     # The generator's golden test reads the committed outputs; the shared
-    # fixtures are read by the platformgateway module, api,
-    # shared/common/typescript and barkloader; and the reserved-subjects
-    # contract by the Go cloudevents package, api and barkloader.
+    # fixtures are read by the platformgateway and eventrules modules, api,
+    # shared/common/typescript, the eventrules crate and barkloader; and the
+    # event rules decide the workflow engine's publish check.
     shared/common/contracts/*)
       select_target "contracts:shared/common/contracts"
       select_target "go:shared/common/contracts/gen"
       select_target "go:shared/common/golang/platformgateway"
-      select_target "go:shared/common/golang/cloudevents"
+      select_target "go:shared/common/golang/eventrules"
+      select_target "rust:shared/common/rust/eventrules"
+      select_target "go:workflow"
       select_target "ts:shared/common/typescript"
       select_target "ts:api"
       select_target "rust:barkloader"
@@ -138,6 +147,7 @@ select_for_path() {
       return
       ;;
     shared/common/rust/cloudevents/*) select_target "rust:shared/common/rust/cloudevents" ;;
+    shared/common/rust/eventrules/*) select_target "rust:shared/common/rust/eventrules" ;;
     shared/common/rust/logging/*) select_target "rust:shared/common/rust/logging" ;;
     shared/common/rust/runtime/*) select_target "rust:shared/common/rust/runtime" ;;
   esac

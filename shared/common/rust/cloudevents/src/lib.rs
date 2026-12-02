@@ -17,5 +17,5 @@ pub mod session;
 // Generated from shared/contracts/*/openapi.yaml by scripts/gen-schemas.sh: the messages Rust consumes.
 pub mod messages_gen;
 
-pub use base_event::{BaseEvent, SPEC_VERSION};
+pub use base_event::{BaseEvent, EventOrigin, SPEC_VERSION};
 pub use time::{format_iso8601, now_iso8601};

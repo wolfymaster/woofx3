@@ -10,10 +10,10 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-	"unicode"
 
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/common/cloudevents"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/eventmatch"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
@@ -73,8 +73,8 @@ type Engine[TServices any] struct {
 	retentionMu sync.Mutex
 	retention   RetentionConfig
 	started     bool
-	// now is the engine's clock for run retention, injected so tests can age
-	// settled runs without waiting.
+	// now is the engine's clock for run retention and event freshness,
+	// injected so tests can age settled runs and events without waiting.
 	now                  func() time.Time
 	waitingExecutions    map[string][]*WaitingExecution // eventType -> waiting executions
 	armedWaits           map[*WaitingExecution]struct{} // unsettled waits; see armWaitLocked
@@ -100,6 +100,14 @@ type Engine[TServices any] struct {
 	// stopDrainTimeout and stopSettleTimeout bound the two waits in Stop.
 	stopDrainTimeout  time.Duration
 	stopSettleTimeout time.Duration
+	// catalog is what freshness judges an event's kind by.
+	catalog eventrules.Catalog
+	// clockSkewThreshold is how far ahead of the engine's clock an event may
+	// be stamped before its source is reported; skewWarned holds the sources
+	// already reported, under skewMu.
+	clockSkewThreshold time.Duration
+	skewMu             sync.Mutex
+	skewWarned         map[string]struct{}
 	// turnTimeout bounds an ordered run's turn. Zero means
 	// DefaultOrderedTurnTimeout.
 	turnTimeout time.Duration
@@ -168,6 +176,9 @@ func New[TServices any](logger tasks.Logger) *Engine[TServices] {
 		runs:               newRunTable(),
 		retention:          DefaultRetentionConfig(),
 		now:                time.Now,
+		catalog:            eventrules.StaticCatalog(),
+		clockSkewThreshold: DefaultClockSkewThreshold,
+		skewWarned:         make(map[string]struct{}),
 		waitingExecutions:  make(map[string][]*WaitingExecution),
 		armedWaits:         make(map[*WaitingExecution]struct{}),
 		subWorkflowWaiters: make(map[string][]*SubWorkflowWaiter),
@@ -231,17 +242,19 @@ func validatePublishSteps(def *types.WorkflowDefinition) error {
 // let any workflow — a creator's or one a module installed — command the
 // engine or forge the events it acts on (docs/services/engine-integrity.md).
 func validatePublishedEventType(eventType string) error {
-	if strings.ContainsAny(eventType, "*>") || strings.ContainsFunc(eventType, isSpaceOrControl) {
+	err := eventrules.MayPublish(eventrules.PublisherWorkflow, eventType)
+	var refusal *eventrules.Refusal
+	if err == nil || !errors.As(err, &refusal) {
+		return err
+	}
+	switch refusal.Code {
+	case eventrules.RefusalMalformed:
 		return fmt.Errorf("eventType %q cannot be published: wildcards, whitespace and control characters are not allowed in a subject", eventType)
+	case eventrules.RefusalPlatformEvent:
+		return fmt.Errorf("eventType %q is reserved for the engine (%q); to test a workflow against a platform event, fire it with the api's simulateTwitchEvent", eventType, refusal.Namespace)
+	default:
+		return fmt.Errorf("eventType %q is reserved for the engine (%q); choose a name outside it", eventType, refusal.Namespace)
 	}
-	match, reserved := cloudevents.ReservedSubjectMatch(eventType)
-	if !reserved {
-		return nil
-	}
-	if cloudevents.IsPlatformEventReservation(match) {
-		return fmt.Errorf("eventType %q is reserved for the engine (%q); to test a workflow against a platform event, fire it with the api's simulateTwitchEvent", eventType, match)
-	}
-	return fmt.Errorf("eventType %q is reserved for the engine (%q); choose a name outside it", eventType, match)
 }
 
 func (e *Engine[TServices]) UnregisterWorkflow(id string) error {
@@ -285,6 +298,11 @@ func (e *Engine[TServices]) validateDefinition(def *types.WorkflowDefinition) er
 	}
 	if err := refuseInvalidFunctionCalls(def); err != nil {
 		return err
+	}
+	if def.Trigger != nil {
+		if _, err := types.ParseMaxEventAge(def.Trigger.MaxEventAge); err != nil {
+			return fmt.Errorf("trigger: %w", err)
+		}
 	}
 	for i := range def.Tasks {
 		task := &def.Tasks[i]
@@ -395,13 +413,6 @@ func (e *Engine[TServices]) SetAssetURLResolver(resolver AssetURLResolver) {
 }
 
 const publishEventAction = "publish_event"
-
-// isSpaceOrControl matches what JavaScript's /\s/ and Unicode control
-// characters match, so the api's save-time check (reserved-subjects.ts) and
-// this one refuse the same names.
-func isSpaceOrControl(r rune) bool {
-	return unicode.IsSpace(r) || unicode.IsControl(r) || r == '\uFEFF'
-}
 
 func (e *Engine[TServices]) registerPublishAction() {
 	e.actionRegistry.RegisterWithSpec(publishEventAction, func(ctx tasks.ActionContext[TServices], params map[string]any) (map[string]any, error) {
@@ -523,6 +534,9 @@ func (e *Engine[TServices]) HandleEventWith(event *types.Event, opts HandleOptio
 				"event_type", event.Type,
 				"event_id", event.ID,
 				"reason", err.Error())
+			continue
+		}
+		if e.isStale(wf, event) {
 			continue
 		}
 		if wf.Trigger.Order != nil {
@@ -2224,6 +2238,7 @@ func (e *Engine[TServices]) executeTask(ctx context.Context, taskDef *types.Task
 		ExecutionID:  execution.ID,
 		TaskID:       taskDef.ID,
 		TriggerEvent: event,
+		MaxEventAge:  e.triggerMaxEventAge(execution.WorkflowID),
 		Variables:    execution.Variables,
 		TaskExports:  taskExports,
 		Logger:       e.logger,

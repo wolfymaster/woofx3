@@ -1,4 +1,4 @@
-import Event, { type BaseEvent } from "../BaseEvent";
+import Event, { type BaseEvent, type EventOrigin } from "../BaseEvent";
 import { commandNameToSubjectSegment } from "../slug";
 import type { SchemaChatCommand } from "../messages.gen";
 import { validateChatCommandEvent } from "../messages.validate.gen";
@@ -16,6 +16,8 @@ export type ChatCommandEvent = BaseEvent<ChatCommandEventData>;
 export interface ChatCommandAttributes {
   platform?: ChatCommandEventData["platform"] & string;
   triggeredBy?: string;
+  origin?: EventOrigin;
+  simulated?: boolean;
 }
 
 /**

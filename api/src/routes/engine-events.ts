@@ -5,6 +5,7 @@ import type {
   EventsTarget,
 } from "@woofx3/api";
 import { EngineEventType } from "@woofx3/api/webhooks";
+import { capabilitiesReportedEvent } from "../capability-report";
 import { callbackUrlRefusal } from "../webhook-client";
 import { routeModule } from "./context";
 
@@ -64,6 +65,10 @@ export const engineEventsRoutes = routeModule({
       throw new Error(`setEventsTarget: db-proxy answered ${set.status?.code}: ${set.status?.message ?? ""}`);
     }
     await this.webhookClient.refreshCallbackUrls();
+    if (parsed) {
+      // The target is usually set after startup, when the startup report had nowhere to go.
+      this.webhookClient.shipToEventsTargets(capabilitiesReportedEvent(this.version, this.hosting), context.clientId);
+    }
     this.logger.info(parsed ? "Events target set" : "Events target cleared", {
       clientId: context.clientId,
       url: parsed?.url,

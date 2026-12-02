@@ -2659,6 +2659,7 @@ dependencies = [
  "url",
  "woofx3",
  "woofx3-cloudevents",
+ "woofx3-eventrules",
  "woofx3-twirp",
 ]
 
@@ -5664,6 +5665,15 @@ dependencies = [
  "serde_json",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "woofx3-eventrules"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.12",
 ]
 
 [[package]]

@@ -1,35 +1,23 @@
 import type { StreamEventFrame, StreamEventSubscriber } from "@woofx3/api";
-import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { browserDefault, staticTypes } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type EventCatalog, SubjectSubscriptions } from "./event-catalog";
 import { holdStub, onStubBroken, releaseStub } from "./held-stub";
 
 /**
- * What a subscriber that names no types receives: the events clients relied
- * on before a subscriber could choose. Pushed whether or not a trigger offers
- * them, as they always were.
+ * What a subscriber that names no types receives: the event rules'
+ * browserDefault types, pushed whether or not a trigger offers them.
  */
-export const LEGACY_STREAM_EVENT_TYPES: readonly string[] = [
-  EventType.Follow,
-  EventType.Cheer,
-  EventType.Subscribe,
-  EventType.SubscriptionGift,
-  EventType.Raid,
-  EventType.StreamOnline,
-  EventType.StreamOffline,
-  EventType.AdBreakUpcoming,
-  EventType.AdBreakBegin,
-  EventType.AdBreakEnd,
-];
+export const DEFAULT_STREAM_EVENT_TYPES: readonly string[] = staticTypes(browserDefault);
 
 /** capnweb stubs carry this; the contract types the argument as a plain object. */
 interface Registration {
   subscriber: StreamEventSubscriber;
   /** The engine client the session belongs to; null for an in-process caller. */
   clientId: string | null;
-  /** The types asked for, or null for `LEGACY_STREAM_EVENT_TYPES`. */
+  /** The types asked for, or null for `DEFAULT_STREAM_EVENT_TYPES`. */
   requested: ReadonlySet<string> | null;
 }
 
@@ -75,7 +63,7 @@ export class StreamEventBroadcaster {
   /**
    * Register a client callback for the life of its session, pushing `types`
    * (those the catalog offers; others are ignored) or, without `types`, the
-   * `LEGACY_STREAM_EVENT_TYPES`. A second call with the same `session`
+   * `DEFAULT_STREAM_EVENT_TYPES`. A second call with the same `session`
    * replaces the first: a client re-registers when what it wants changes, and
    * the callback it passes is a new stub each time.
    *
@@ -159,14 +147,14 @@ export class StreamEventBroadcaster {
 
   private pushed(registration: Registration): Iterable<string> {
     if (registration.requested === null) {
-      return LEGACY_STREAM_EVENT_TYPES;
+      return DEFAULT_STREAM_EVENT_TYPES;
     }
     return [...registration.requested].filter((type) => this.catalog.events.has(type));
   }
 
   private wants(registration: Registration, subject: string): boolean {
     if (registration.requested === null) {
-      return LEGACY_STREAM_EVENT_TYPES.includes(subject);
+      return DEFAULT_STREAM_EVENT_TYPES.includes(subject);
     }
     return registration.requested.has(subject) && this.catalog.events.has(subject);
   }

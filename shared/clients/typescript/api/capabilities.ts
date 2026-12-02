@@ -82,6 +82,19 @@ export const ENGINE_CAPABILITIES = {
    * downloads its bundle with the license key and the engine's install id.
    */
   marketplaceBundleLicenseKeys: "marketplace.bundleLicenseKeys",
+  /**
+   * Stamped events: every event the engine publishes carries the `origin`,
+   * `occurredAt` and `dataschema` envelope extensions, and `simulated` and
+   * `platformEventId` where they apply. See docs/services/cloudevents.md.
+   */
+  eventsEnvelope: "events.envelope",
+  /**
+   * The workflow trigger's `maxEventAge` (`TriggerConfig.maxEventAge` in
+   * ./workflow-definition.ts): an engine that has it starts no run and raises
+   * no alert for an event older than the window, and takes the field on save.
+   * One without it accepts the field and ignores it.
+   */
+  eventsMaxEventAge: "events.maxEventAge",
 } as const;
 
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[keyof typeof ENGINE_CAPABILITIES];
@@ -106,9 +119,13 @@ export interface EngineCapabilities {
  * Ids declared here that this build does not advertise, so clients can name
  * them before or after the engine supports them: a shared contract that lands
  * before the engine implements it, or an older protocol the engine no longer
- * serves. None today.
+ * serves. `events.envelope` is declared before it is advertised: this build
+ * stamps the envelope, but its Twitch events carry publish time as `occurredAt`
+ * until the adapter supplies the platform's own time.
  */
-export const UNADVERTISED_ENGINE_CAPABILITIES: ReadonlySet<EngineCapability> = new Set<EngineCapability>([]);
+export const UNADVERTISED_ENGINE_CAPABILITIES: ReadonlySet<EngineCapability> = new Set<EngineCapability>([
+  ENGINE_CAPABILITIES.eventsEnvelope,
+]);
 
 /**
  * Ids that describe how an engine is run rather than what its build can do,

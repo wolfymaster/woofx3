@@ -399,6 +399,36 @@ func (s *ChatCommandEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.TriggerId.Set {
 			e.FieldStart("triggerId")
 			s.TriggerId.Encode(e)
@@ -428,7 +458,7 @@ func (s *ChatCommandEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfChatCommandEvent = [14]string{
+var jsonFieldsNameOfChatCommandEvent = [19]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
@@ -438,11 +468,16 @@ var jsonFieldsNameOfChatCommandEvent = [14]string{
 	6:  "tracestate",
 	7:  "platform",
 	8:  "sessionId",
-	9:  "triggerId",
-	10: "triggeredBy",
-	11: "workflowChain",
-	12: "dryRun",
-	13: "data",
+	9:  "origin",
+	10: "simulated",
+	11: "occurredAt",
+	12: "platformEventId",
+	13: "dataschema",
+	14: "triggerId",
+	15: "triggeredBy",
+	16: "workflowChain",
+	17: "dryRun",
+	18: "data",
 }
 
 // Decode decodes ChatCommandEvent from json.
@@ -450,7 +485,7 @@ func (s *ChatCommandEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ChatCommandEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -546,6 +581,56 @@ func (s *ChatCommandEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sessionId\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "triggerId":
 			if err := func() error {
 				s.TriggerId.Reset()
@@ -587,7 +672,7 @@ func (s *ChatCommandEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"dryRun\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 5
+			requiredBitSet[2] |= 1 << 2
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -605,9 +690,10 @@ func (s *ChatCommandEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00011110,
-		0b00100000,
+		0b00000000,
+		0b00000100,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -1474,6 +1560,46 @@ func (s *EntityId) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes EventDataSchema as json.
+func (s EventDataSchema) Encode(e *jx.Encoder) {
+	unwrapped := string(s)
+
+	e.Str(unwrapped)
+}
+
+// Decode decodes EventDataSchema from json.
+func (s *EventDataSchema) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode EventDataSchema to nil")
+	}
+	var unwrapped string
+	if err := func() error {
+		v, err := d.Str()
+		unwrapped = string(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = EventDataSchema(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s EventDataSchema) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *EventDataSchema) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes EventId as json.
 func (s EventId) Encode(e *jx.Encoder) {
 	unwrapped := string(s)
@@ -1510,6 +1636,94 @@ func (s EventId) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *EventId) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes EventOrigin as json.
+func (s EventOrigin) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes EventOrigin from json.
+func (s *EventOrigin) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode EventOrigin to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch EventOrigin(v) {
+	case EventOriginPlatform:
+		*s = EventOriginPlatform
+	case EventOriginModule:
+		*s = EventOriginModule
+	case EventOriginEngine:
+		*s = EventOriginEngine
+	case EventOriginDashboard:
+		*s = EventOriginDashboard
+	case EventOriginWorkflow:
+		*s = EventOriginWorkflow
+	case EventOriginSchedule:
+		*s = EventOriginSchedule
+	default:
+		*s = EventOrigin(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s EventOrigin) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *EventOrigin) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes EventSimulated as json.
+func (s EventSimulated) Encode(e *jx.Encoder) {
+	unwrapped := bool(s)
+
+	e.Bool(unwrapped)
+}
+
+// Decode decodes EventSimulated from json.
+func (s *EventSimulated) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode EventSimulated to nil")
+	}
+	var unwrapped bool
+	if err := func() error {
+		v, err := d.Bool()
+		unwrapped = bool(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = EventSimulated(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s EventSimulated) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *EventSimulated) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2002,6 +2216,36 @@ func (s *HeartbeatEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -2019,16 +2263,21 @@ func (s *HeartbeatEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfHeartbeatEvent = [9]string{
-	0: "specversion",
-	1: "id",
-	2: "type",
-	3: "source",
-	4: "subject",
-	5: "time",
-	6: "traceparent",
-	7: "tracestate",
-	8: "data",
+var jsonFieldsNameOfHeartbeatEvent = [14]string{
+	0:  "specversion",
+	1:  "id",
+	2:  "type",
+	3:  "source",
+	4:  "subject",
+	5:  "time",
+	6:  "origin",
+	7:  "simulated",
+	8:  "occurredAt",
+	9:  "platformEventId",
+	10: "dataschema",
+	11: "traceparent",
+	12: "tracestate",
+	13: "data",
 }
 
 // Decode decodes HeartbeatEvent from json.
@@ -2100,6 +2349,56 @@ func (s *HeartbeatEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "traceparent":
 			if err := func() error {
 				s.Traceparent.Reset()
@@ -2121,7 +2420,7 @@ func (s *HeartbeatEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tracestate\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 0
+			requiredBitSet[1] |= 1 << 5
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -2141,7 +2440,7 @@ func (s *HeartbeatEvent) Decode(d *jx.Decoder) error {
 	var failures []validate.FieldError
 	for i, mask := range [2]uint8{
 		0b00111111,
-		0b00000001,
+		0b00100000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -2466,6 +2765,105 @@ func (s *OptEntityId) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes EventDataSchema as json.
+func (o OptEventDataSchema) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes EventDataSchema from json.
+func (o *OptEventDataSchema) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptEventDataSchema to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptEventDataSchema) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptEventDataSchema) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes EventOrigin as json.
+func (o OptEventOrigin) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	e.Str(string(o.Value))
+}
+
+// Decode decodes EventOrigin from json.
+func (o *OptEventOrigin) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptEventOrigin to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptEventOrigin) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptEventOrigin) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes EventSimulated as json.
+func (o OptEventSimulated) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes EventSimulated from json.
+func (o *OptEventSimulated) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptEventSimulated to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptEventSimulated) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptEventSimulated) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes EventSpecVersion as json.
 func (o OptEventSpecVersion) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -2495,6 +2893,39 @@ func (s OptEventSpecVersion) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptEventSpecVersion) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes EventTime as json.
+func (o OptEventTime) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes EventTime from json.
+func (o *OptEventTime) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptEventTime to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptEventTime) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptEventTime) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2562,6 +2993,39 @@ func (s OptPlatform) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OptPlatform) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes PlatformEventId as json.
+func (o OptPlatformEventId) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	o.Value.Encode(e)
+}
+
+// Decode decodes PlatformEventId from json.
+func (o *OptPlatformEventId) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptPlatformEventId to nil")
+	}
+	o.Set = true
+	if err := o.Value.Decode(d); err != nil {
+		return err
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptPlatformEventId) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptPlatformEventId) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2944,6 +3408,46 @@ func (s Platform) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *Platform) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes PlatformEventId as json.
+func (s PlatformEventId) Encode(e *jx.Encoder) {
+	unwrapped := string(s)
+
+	e.Str(unwrapped)
+}
+
+// Decode decodes PlatformEventId from json.
+func (s *PlatformEventId) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode PlatformEventId to nil")
+	}
+	var unwrapped string
+	if err := func() error {
+		v, err := d.Str()
+		unwrapped = string(v)
+		if err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		return errors.Wrap(err, "alias")
+	}
+	*s = PlatformEventId(unwrapped)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s PlatformEventId) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *PlatformEventId) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -3770,6 +4274,36 @@ func (s *SceneCommandRequest) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -3787,15 +4321,20 @@ func (s *SceneCommandRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfSceneCommandRequest = [8]string{
-	0: "specversion",
-	1: "id",
-	2: "type",
-	3: "source",
-	4: "time",
-	5: "traceparent",
-	6: "tracestate",
-	7: "data",
+var jsonFieldsNameOfSceneCommandRequest = [13]string{
+	0:  "specversion",
+	1:  "id",
+	2:  "type",
+	3:  "source",
+	4:  "time",
+	5:  "origin",
+	6:  "simulated",
+	7:  "occurredAt",
+	8:  "platformEventId",
+	9:  "dataschema",
+	10: "traceparent",
+	11: "tracestate",
+	12: "data",
 }
 
 // Decode decodes SceneCommandRequest from json.
@@ -3803,7 +4342,7 @@ func (s *SceneCommandRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode SceneCommandRequest to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -3857,6 +4396,56 @@ func (s *SceneCommandRequest) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "traceparent":
 			if err := func() error {
 				s.Traceparent.Reset()
@@ -3878,7 +4467,7 @@ func (s *SceneCommandRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tracestate\"")
 			}
 		case "data":
-			requiredBitSet[0] |= 1 << 7
+			requiredBitSet[1] |= 1 << 4
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -3896,8 +4485,9 @@ func (s *SceneCommandRequest) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b10011111,
+	for i, mask := range [2]uint8{
+		0b00011111,
+		0b00010000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -6770,6 +7360,36 @@ func (s *WorkflowCommandExecuteRequest) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -6817,20 +7437,25 @@ func (s *WorkflowCommandExecuteRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowCommandExecuteRequest = [13]string{
+var jsonFieldsNameOfWorkflowCommandExecuteRequest = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
 	3:  "source",
 	4:  "time",
-	5:  "traceparent",
-	6:  "tracestate",
-	7:  "platform",
-	8:  "sessionId",
-	9:  "triggerId",
-	10: "triggeredBy",
-	11: "workflowChain",
-	12: "data",
+	5:  "origin",
+	6:  "simulated",
+	7:  "occurredAt",
+	8:  "platformEventId",
+	9:  "dataschema",
+	10: "traceparent",
+	11: "tracestate",
+	12: "platform",
+	13: "sessionId",
+	14: "triggerId",
+	15: "triggeredBy",
+	16: "workflowChain",
+	17: "data",
 }
 
 // Decode decodes WorkflowCommandExecuteRequest from json.
@@ -6838,7 +7463,7 @@ func (s *WorkflowCommandExecuteRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowCommandExecuteRequest to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -6891,6 +7516,56 @@ func (s *WorkflowCommandExecuteRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -6963,7 +7638,7 @@ func (s *WorkflowCommandExecuteRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"workflowChain\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -6981,9 +7656,10 @@ func (s *WorkflowCommandExecuteRequest) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00011111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -7508,6 +8184,36 @@ func (s *WorkflowExecuteRequest) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -7555,20 +8261,25 @@ func (s *WorkflowExecuteRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowExecuteRequest = [13]string{
+var jsonFieldsNameOfWorkflowExecuteRequest = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
 	3:  "source",
 	4:  "time",
-	5:  "traceparent",
-	6:  "tracestate",
-	7:  "platform",
-	8:  "sessionId",
-	9:  "triggerId",
-	10: "triggeredBy",
-	11: "workflowChain",
-	12: "data",
+	5:  "origin",
+	6:  "simulated",
+	7:  "occurredAt",
+	8:  "platformEventId",
+	9:  "dataschema",
+	10: "traceparent",
+	11: "tracestate",
+	12: "platform",
+	13: "sessionId",
+	14: "triggerId",
+	15: "triggeredBy",
+	16: "workflowChain",
+	17: "data",
 }
 
 // Decode decodes WorkflowExecuteRequest from json.
@@ -7576,7 +8287,7 @@ func (s *WorkflowExecuteRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowExecuteRequest to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -7629,6 +8340,56 @@ func (s *WorkflowExecuteRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -7701,7 +8462,7 @@ func (s *WorkflowExecuteRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"workflowChain\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -7719,9 +8480,10 @@ func (s *WorkflowExecuteRequest) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00011111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -7972,6 +8734,36 @@ func (s *WorkflowHealthChangedEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -7989,14 +8781,19 @@ func (s *WorkflowHealthChangedEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowHealthChangedEvent = [7]string{
-	0: "id",
-	1: "type",
-	2: "source",
-	3: "time",
-	4: "traceparent",
-	5: "tracestate",
-	6: "data",
+var jsonFieldsNameOfWorkflowHealthChangedEvent = [12]string{
+	0:  "id",
+	1:  "type",
+	2:  "source",
+	3:  "time",
+	4:  "origin",
+	5:  "simulated",
+	6:  "occurredAt",
+	7:  "platformEventId",
+	8:  "dataschema",
+	9:  "traceparent",
+	10: "tracestate",
+	11: "data",
 }
 
 // Decode decodes WorkflowHealthChangedEvent from json.
@@ -8004,7 +8801,7 @@ func (s *WorkflowHealthChangedEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowHealthChangedEvent to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -8048,6 +8845,56 @@ func (s *WorkflowHealthChangedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "traceparent":
 			if err := func() error {
 				s.Traceparent.Reset()
@@ -8069,7 +8916,7 @@ func (s *WorkflowHealthChangedEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tracestate\"")
 			}
 		case "data":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -8087,8 +8934,9 @@ func (s *WorkflowHealthChangedEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b01001111,
+	for i, mask := range [2]uint8{
+		0b00001111,
+		0b00001000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -8495,6 +9343,36 @@ func (s *WorkflowHealthSnapshotEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -8512,14 +9390,19 @@ func (s *WorkflowHealthSnapshotEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowHealthSnapshotEvent = [7]string{
-	0: "id",
-	1: "type",
-	2: "source",
-	3: "time",
-	4: "traceparent",
-	5: "tracestate",
-	6: "data",
+var jsonFieldsNameOfWorkflowHealthSnapshotEvent = [12]string{
+	0:  "id",
+	1:  "type",
+	2:  "source",
+	3:  "time",
+	4:  "origin",
+	5:  "simulated",
+	6:  "occurredAt",
+	7:  "platformEventId",
+	8:  "dataschema",
+	9:  "traceparent",
+	10: "tracestate",
+	11: "data",
 }
 
 // Decode decodes WorkflowHealthSnapshotEvent from json.
@@ -8527,7 +9410,7 @@ func (s *WorkflowHealthSnapshotEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowHealthSnapshotEvent to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -8571,6 +9454,56 @@ func (s *WorkflowHealthSnapshotEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "traceparent":
 			if err := func() error {
 				s.Traceparent.Reset()
@@ -8592,7 +9525,7 @@ func (s *WorkflowHealthSnapshotEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"tracestate\"")
 			}
 		case "data":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[1] |= 1 << 3
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -8610,8 +9543,9 @@ func (s *WorkflowHealthSnapshotEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b01001111,
+	for i, mask := range [2]uint8{
+		0b00001111,
+		0b00001000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -8975,6 +9909,36 @@ func (s *WorkflowReplayRequest) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -9022,20 +9986,25 @@ func (s *WorkflowReplayRequest) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowReplayRequest = [13]string{
+var jsonFieldsNameOfWorkflowReplayRequest = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
 	3:  "source",
 	4:  "time",
-	5:  "traceparent",
-	6:  "tracestate",
-	7:  "platform",
-	8:  "sessionId",
-	9:  "triggerId",
-	10: "triggeredBy",
-	11: "workflowChain",
-	12: "data",
+	5:  "origin",
+	6:  "simulated",
+	7:  "occurredAt",
+	8:  "platformEventId",
+	9:  "dataschema",
+	10: "traceparent",
+	11: "tracestate",
+	12: "platform",
+	13: "sessionId",
+	14: "triggerId",
+	15: "triggeredBy",
+	16: "workflowChain",
+	17: "data",
 }
 
 // Decode decodes WorkflowReplayRequest from json.
@@ -9043,7 +10012,7 @@ func (s *WorkflowReplayRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowReplayRequest to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -9096,6 +10065,56 @@ func (s *WorkflowReplayRequest) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -9168,7 +10187,7 @@ func (s *WorkflowReplayRequest) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"workflowChain\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -9186,9 +10205,10 @@ func (s *WorkflowReplayRequest) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00011111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9298,6 +10318,36 @@ func (s *WorkflowRunCancelledEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -9351,20 +10401,25 @@ func (s *WorkflowRunCancelledEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowRunCancelledEvent = [13]string{
+var jsonFieldsNameOfWorkflowRunCancelledEvent = [18]string{
 	0:  "id",
 	1:  "type",
 	2:  "source",
 	3:  "time",
-	4:  "traceparent",
-	5:  "tracestate",
-	6:  "platform",
-	7:  "sessionId",
-	8:  "triggerId",
-	9:  "triggeredBy",
-	10: "workflowChain",
-	11: "dryRun",
-	12: "data",
+	4:  "origin",
+	5:  "simulated",
+	6:  "occurredAt",
+	7:  "platformEventId",
+	8:  "dataschema",
+	9:  "traceparent",
+	10: "tracestate",
+	11: "platform",
+	12: "sessionId",
+	13: "triggerId",
+	14: "triggeredBy",
+	15: "workflowChain",
+	16: "dryRun",
+	17: "data",
 }
 
 // Decode decodes WorkflowRunCancelledEvent from json.
@@ -9372,7 +10427,7 @@ func (s *WorkflowRunCancelledEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowRunCancelledEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -9415,6 +10470,56 @@ func (s *WorkflowRunCancelledEvent) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -9497,7 +10602,7 @@ func (s *WorkflowRunCancelledEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"dryRun\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -9515,9 +10620,10 @@ func (s *WorkflowRunCancelledEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00001111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -9791,6 +10897,36 @@ func (s *WorkflowRunCompletedEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -9844,20 +10980,25 @@ func (s *WorkflowRunCompletedEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowRunCompletedEvent = [13]string{
+var jsonFieldsNameOfWorkflowRunCompletedEvent = [18]string{
 	0:  "id",
 	1:  "type",
 	2:  "source",
 	3:  "time",
-	4:  "traceparent",
-	5:  "tracestate",
-	6:  "platform",
-	7:  "sessionId",
-	8:  "triggerId",
-	9:  "triggeredBy",
-	10: "workflowChain",
-	11: "dryRun",
-	12: "data",
+	4:  "origin",
+	5:  "simulated",
+	6:  "occurredAt",
+	7:  "platformEventId",
+	8:  "dataschema",
+	9:  "traceparent",
+	10: "tracestate",
+	11: "platform",
+	12: "sessionId",
+	13: "triggerId",
+	14: "triggeredBy",
+	15: "workflowChain",
+	16: "dryRun",
+	17: "data",
 }
 
 // Decode decodes WorkflowRunCompletedEvent from json.
@@ -9865,7 +11006,7 @@ func (s *WorkflowRunCompletedEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowRunCompletedEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -9908,6 +11049,56 @@ func (s *WorkflowRunCompletedEvent) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -9990,7 +11181,7 @@ func (s *WorkflowRunCompletedEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"dryRun\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -10008,9 +11199,10 @@ func (s *WorkflowRunCompletedEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00001111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -10158,6 +11350,36 @@ func (s *WorkflowRunFailedEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -10211,20 +11433,25 @@ func (s *WorkflowRunFailedEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowRunFailedEvent = [13]string{
+var jsonFieldsNameOfWorkflowRunFailedEvent = [18]string{
 	0:  "id",
 	1:  "type",
 	2:  "source",
 	3:  "time",
-	4:  "traceparent",
-	5:  "tracestate",
-	6:  "platform",
-	7:  "sessionId",
-	8:  "triggerId",
-	9:  "triggeredBy",
-	10: "workflowChain",
-	11: "dryRun",
-	12: "data",
+	4:  "origin",
+	5:  "simulated",
+	6:  "occurredAt",
+	7:  "platformEventId",
+	8:  "dataschema",
+	9:  "traceparent",
+	10: "tracestate",
+	11: "platform",
+	12: "sessionId",
+	13: "triggerId",
+	14: "triggeredBy",
+	15: "workflowChain",
+	16: "dryRun",
+	17: "data",
 }
 
 // Decode decodes WorkflowRunFailedEvent from json.
@@ -10232,7 +11459,7 @@ func (s *WorkflowRunFailedEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowRunFailedEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -10275,6 +11502,56 @@ func (s *WorkflowRunFailedEvent) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -10357,7 +11634,7 @@ func (s *WorkflowRunFailedEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"dryRun\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -10375,9 +11652,10 @@ func (s *WorkflowRunFailedEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00001111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -10525,6 +11803,36 @@ func (s *WorkflowRunStartedEvent) encodeFields(e *jx.Encoder) {
 		s.Time.Encode(e)
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		if s.Traceparent.Set {
 			e.FieldStart("traceparent")
 			s.Traceparent.Encode(e)
@@ -10578,20 +11886,25 @@ func (s *WorkflowRunStartedEvent) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfWorkflowRunStartedEvent = [13]string{
+var jsonFieldsNameOfWorkflowRunStartedEvent = [18]string{
 	0:  "id",
 	1:  "type",
 	2:  "source",
 	3:  "time",
-	4:  "traceparent",
-	5:  "tracestate",
-	6:  "platform",
-	7:  "sessionId",
-	8:  "triggerId",
-	9:  "triggeredBy",
-	10: "workflowChain",
-	11: "dryRun",
-	12: "data",
+	4:  "origin",
+	5:  "simulated",
+	6:  "occurredAt",
+	7:  "platformEventId",
+	8:  "dataschema",
+	9:  "traceparent",
+	10: "tracestate",
+	11: "platform",
+	12: "sessionId",
+	13: "triggerId",
+	14: "triggeredBy",
+	15: "workflowChain",
+	16: "dryRun",
+	17: "data",
 }
 
 // Decode decodes WorkflowRunStartedEvent from json.
@@ -10599,7 +11912,7 @@ func (s *WorkflowRunStartedEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode WorkflowRunStartedEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -10642,6 +11955,56 @@ func (s *WorkflowRunStartedEvent) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"time\"")
+			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
 			}
 		case "traceparent":
 			if err := func() error {
@@ -10724,7 +12087,7 @@ func (s *WorkflowRunStartedEvent) Decode(d *jx.Decoder) error {
 				return errors.Wrap(err, "decode field \"dryRun\"")
 			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -10742,9 +12105,10 @@ func (s *WorkflowRunStartedEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b00001111,
-		0b00010000,
+		0b00000000,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

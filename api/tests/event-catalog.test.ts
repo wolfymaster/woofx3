@@ -68,9 +68,9 @@ describe("buildEventCatalog", () => {
     ]);
 
     expect(catalog.get("channel.cheer")?.identity).toEqual({
-      path: "userId",
+      id: "userId",
       anonymousWhen: "isAnonymous",
-      displayName: "userName",
+      login: "userName",
     });
     expect(catalog.get("chatters.seen")?.identity).toBeUndefined();
     expect(catalog.get("two.viewers")?.identity).toBeUndefined();

@@ -13,7 +13,8 @@ use async_nats::Client;
 use tracing::{debug, warn};
 use uuid::Uuid;
 use woofx3_cloudevents::messages_gen::{
-    EventSpecVersion, HeartbeatData, HeartbeatEvent, HeartbeatEventSubject, HeartbeatEventType,
+    EventOrigin, EventSpecVersion, EventTime, HeartbeatData, HeartbeatEvent, HeartbeatEventSubject,
+    HeartbeatEventType,
 };
 use woofx3_runtime::heartbeat::Readiness;
 
@@ -41,11 +42,20 @@ pub fn spawn(
     })
 }
 
+/// The `dataschema` of the heartbeat message at its first version.
+const DATASCHEMA: &str = "urn:woofx3:event:com.woofx3.heartbeat@1";
+
 /// The heartbeat message for `app_name`, built from the generated contract
 /// types so a value outside the contract cannot be constructed.
 fn heartbeat_event(app_name: &str, ready: bool, time: &str) -> Result<HeartbeatEvent, String> {
     let application = app_name.parse().map_err(|e| format!("application: {e}"))?;
+    let time: EventTime = time.parse().map_err(|e| format!("time: {e}"))?;
     Ok(HeartbeatEvent {
+        origin: Some(EventOrigin::Engine),
+        occurred_at: Some(time.clone()),
+        dataschema: Some(DATASCHEMA.parse().map_err(|e| format!("dataschema: {e}"))?),
+        platform_event_id: None,
+        simulated: None,
         specversion: EventSpecVersion::X100,
         id: Uuid::new_v4()
             .to_string()
@@ -54,7 +64,7 @@ fn heartbeat_event(app_name: &str, ready: bool, time: &str) -> Result<HeartbeatE
         type_: HeartbeatEventType::ComWoofx3Heartbeat,
         source: app_name.parse().map_err(|e| format!("source: {e}"))?,
         subject: HeartbeatEventSubject::Heartbeat,
-        time: time.parse().map_err(|e| format!("time: {e}"))?,
+        time,
         traceparent: None,
         tracestate: None,
         data: HeartbeatData { application, ready },
@@ -120,6 +130,9 @@ mod tests {
         assert_eq!(value["source"], "barkloader");
         assert_eq!(value["data"]["application"], "barkloader");
         assert_eq!(value["data"]["ready"], false);
+        assert_eq!(value["origin"], "engine");
+        assert_eq!(value["occurredAt"], value["time"]);
+        assert_eq!(value["dataschema"], DATASCHEMA);
     }
 
     #[test]

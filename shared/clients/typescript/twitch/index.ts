@@ -1,8 +1,9 @@
 import { ApiClient, type HelixUser } from "@twurple/api";
 import type { AccessTokenWithUserId, AuthProvider } from "@twurple/auth";
 import { RefreshingAuthProvider } from "@twurple/auth";
-import { EventSubWsListener } from "@twurple/eventsub-ws";
+import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import { DashboardAuthProvider, type DashboardToken, type RequestDashboardToken } from "./dashboard-auth-provider";
+import { NotificationEnvelopeListener } from "./notification";
 import { publicClientIdOf, selectStrategy } from "./token-strategy";
 
 export type { ApiClient } from "@twurple/api";
@@ -146,7 +147,7 @@ export default class TwitchClient {
     }
 
     const apiClient = this.ApiClient();
-    this.eventListener = new EventSubWsListener({ apiClient });
+    this.eventListener = new NotificationEnvelopeListener({ apiClient }, this.args.logger);
     return this.eventListener;
   }
 

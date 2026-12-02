@@ -5,9 +5,8 @@ use crate::db_proxy::{
     BackgroundTaskJson, ModuleRecord, fetch_module_by_name, list_background_tasks, list_modules,
 };
 use crate::local_endpoint::LocalProtocol;
-use crate::manifest_validate::{InstallProvenance, SYSTEM_MODULE_ID};
+use crate::manifest_validate::{InstallProvenance, SYSTEM_MODULE_ID, declared_event_reservation};
 use crate::module_manifest::{ManifestBackgroundTask, ManifestDeadline, ModuleManifest};
-use crate::reserved_subjects::declared_event_reservation;
 use async_trait::async_trait;
 use lib_repository::Repository;
 use lib_sandbox::models::function::Function;
@@ -17,6 +16,7 @@ use lib_sandbox::protected_settings::{
 use lib_sandbox::{ModuleMetadata, ModuleRegistry, ModuleState, RegisteredModule};
 use std::collections::{HashMap, HashSet};
 use tracing::{error, info, warn};
+use woofx3_eventrules::{Publisher, may_publish};
 
 /// Everything a module declares for the scheduler: cron background tasks
 /// and the deadlines its functions may schedule.
@@ -427,12 +427,17 @@ fn function_actions(module: &ModuleRecord) -> HashMap<String, String> {
 /// manifest. A manifest that is missing or unreadable yields none, so the
 /// module's functions can publish nothing rather than anything.
 ///
-/// The stored manifest is held to the current reserved-subjects contract, not
-/// the one in force when it was installed: an event it declares that the
-/// contract now reserves is left out, so a module installed before a subject
-/// was reserved cannot publish it. Only the bundled system module, the one
+/// The stored manifest is held to the current event rules, not the ones in
+/// force when it was installed: an event it declares that the rules now
+/// reserve is left out, so a module installed before a subject was reserved
+/// cannot publish it. Only the bundled system module, the one
 /// manifest whose id is `SYSTEM_MODULE_ID` (uploads cannot claim it), is held
 /// to the system rules.
+///
+/// A trigger on an engine-declared event (`channel.cheer`) is a subscription,
+/// not a licence to produce it: the event rules refuse a module's functions
+/// publishing it, so it is left out here. A user module's own `module.<id>.`
+/// events stay publishable, and the system module is exempt, as it is above.
 fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
     let Some(manifest) = stored_manifest(module) else {
         return HashSet::new();
@@ -448,13 +453,25 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
         .filter(|trigger| trigger.trigger_type == "eventbus" && !trigger.event.is_empty())
         .filter(|trigger| {
             let reservation = declared_event_reservation(&trigger.event, &manifest.id, provenance);
-            if let Some(prefix) = reservation {
+            if let Some(prefix) = &reservation {
                 warn!(
                     "Module {} declares event {:?} under reserved subject {:?}; its functions may not publish it",
                     module.name, trigger.event, prefix
                 );
             }
             reservation.is_none()
+        })
+        .filter(|trigger| {
+            let may_publish = provenance == InstallProvenance::System
+                || trigger.event.starts_with(&format!("module.{}.", manifest.id))
+                || may_publish(Publisher::Workflow, &trigger.event).is_ok();
+            if !may_publish {
+                warn!(
+                    "Module {} listens to engine event {:?}; its functions may not publish it",
+                    module.name, trigger.event
+                );
+            }
+            may_publish
         })
         .map(|trigger| trigger.event)
         .collect()
@@ -670,7 +687,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_manifest_is_held_to_the_current_reserved_subjects() {
+    fn a_stored_manifest_is_held_to_the_current_event_rules() {
         let manifest = r#"{ "id": "mymod", "name": "mymod", "triggers": [
             { "id": "a", "name": "A", "type": "eventbus", "event": "command.created" },
             { "id": "b", "name": "B", "type": "eventbus", "event": "session.started" },
@@ -684,6 +701,26 @@ mod tests {
             ["module.mymod.x".to_string(), "counter.changed".to_string()]
                 .into_iter()
                 .collect()
+        );
+    }
+
+    #[test]
+    fn listening_to_an_engine_event_does_not_license_publishing_it() {
+        let manifest = r#"{ "id": "mymod", "name": "mymod", "triggers": [
+            { "id": "a", "name": "A", "type": "eventbus", "event": "channel.cheer" },
+            { "id": "b", "name": "B", "type": "eventbus", "event": "stream.online" },
+            { "id": "c", "name": "C", "type": "eventbus", "event": "module.mymod.x" },
+            { "id": "d", "name": "D", "type": "eventbus", "event": "mymod.order.created" }
+        ] }"#;
+        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        assert_eq!(
+            events,
+            [
+                "module.mymod.x".to_string(),
+                "mymod.order.created".to_string()
+            ]
+            .into_iter()
+            .collect()
         );
     }
 

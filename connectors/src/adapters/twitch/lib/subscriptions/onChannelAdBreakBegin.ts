@@ -3,6 +3,7 @@ import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { TimerHandle } from "../../../../host/deps";
 import type { Context } from "../../types";
 import { publishEvent } from "../publishEvent";
+import { notificationStamp } from "../platformStamp";
 
 /**
  * The fields of Twurple's begin event the announcer reads. Twurple passes
@@ -50,7 +51,7 @@ export class AdBreakAnnouncer {
     const endedAt = new Date(startedAtMs + durationSeconds * 1000).toISOString();
 
     void publishEvent(this.ctx, () =>
-      this.ctx.events.Twitch().adBreakBegin({
+      this.ctx.events.Twitch(notificationStamp()).adBreakBegin({
         durationSeconds,
         isAutomatic,
         startedAt,

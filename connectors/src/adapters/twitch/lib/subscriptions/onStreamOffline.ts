@@ -2,6 +2,7 @@ import type { EventSubStreamOfflineEvent, EventSubSubscription } from "@twurple/
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { Context } from "../../types";
 import { publishEvent } from "../publishEvent";
+import { notificationStamp } from "../platformStamp";
 
 // Mirrors `onStreamOnline.ts`. The raw `stream.offline` EventSub
 // notification only identifies the broadcaster — there's no payload
@@ -10,7 +11,7 @@ import { publishEvent } from "../publishEvent";
 export default function onStreamOffline(ctx: Context, listener: EventSubWsListener): EventSubSubscription {
   return listener.onStreamOffline(ctx.broadcaster.id, async (event: EventSubStreamOfflineEvent) => {
     await publishEvent(ctx, () =>
-      ctx.events.Twitch().streamOffline({
+      ctx.events.Twitch(notificationStamp()).streamOffline({
         broadcasterUserId: event.broadcasterId,
         broadcasterUserName: event.broadcasterName,
       })

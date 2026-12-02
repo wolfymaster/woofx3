@@ -1,0 +1,1126 @@
+{
+  "rulesVersion": 2,
+  "cases": [
+    {
+      "name": "cheer names its viewer and bits",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "fan",
+          "amount": 100,
+          "isAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": "fan"
+        },
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "anonymous cheer has bits but no viewer",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "fan",
+          "amount": 100,
+          "isAnonymous": true
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "follow names its viewer",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "fan"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": "fan"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "raid names the raiding broadcaster and viewers",
+      "envelope": {
+        "type": "channel.raid",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.raid",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "2002",
+          "login": "raider"
+        },
+        "amount": 42,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "redeem names its viewer and points",
+      "envelope": {
+        "type": "channelpoints.redeem",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "fan",
+          "rewardCost": 500
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channelpoints.redeem",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": "fan"
+        },
+        "amount": 500,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "subscribe names its viewer",
+      "envelope": {
+        "type": "channel.subscribe",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "fan",
+          "isGift": true
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.subscribe",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": "fan"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "gift names its gifter and count",
+      "envelope": {
+        "type": "channel.subscriptionGift",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "amount": 5,
+          "isAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.subscriptionGift",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "3003",
+          "login": "gifter"
+        },
+        "amount": 5,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "anonymous gift has a count but no gifter",
+      "envelope": {
+        "type": "channel.subscriptionGift",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "amount": 5,
+          "isAnonymous": true
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.subscriptionGift",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": 5,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "channel.resub names its chatter",
+      "envelope": {
+        "type": "channel.resub",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.resub",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "4004",
+          "login": "chatter"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "channel.giftPaidUpgrade names its chatter",
+      "envelope": {
+        "type": "channel.giftPaidUpgrade",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.giftPaidUpgrade",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "4004",
+          "login": "chatter"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "channel.primePaidUpgrade names its chatter",
+      "envelope": {
+        "type": "channel.primePaidUpgrade",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.primePaidUpgrade",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "4004",
+          "login": "chatter"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "channel.payItForward names its chatter",
+      "envelope": {
+        "type": "channel.payItForward",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.payItForward",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "4004",
+          "login": "chatter"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "anonymous resub has no viewer",
+      "envelope": {
+        "type": "channel.resub",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": true
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.resub",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "moderation action names the moderated viewer",
+      "envelope": {
+        "type": "moderation.action.taken",
+        "source": "api-moderation",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "moderation.action.taken",
+        "platform": null,
+        "simulated": false,
+        "actor": {
+          "id": "5005",
+          "login": "modded"
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a viewer without a login",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "an empty viewer id names nobody",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "",
+          "userName": "fan"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a numeric viewer id names nobody",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": 1001,
+          "userName": "fan"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "an empty login is no login",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": ""
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "anonymousWhen must be exactly true",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 1,
+          "isAnonymous": "true"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 1,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a negative amount is no amount",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": -5
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a fractional amount is no amount",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 1.5
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a string amount is no amount",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": "100"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "an amount past the safe integers is no amount",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 9007199254740992
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a zero amount is an amount",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 0
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 0,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "no data names nobody",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch"
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": null
+      }
+    },
+    {
+      "name": "null data names nobody",
+      "envelope": {
+        "type": "channel.follow",
+        "data": null
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": null,
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": null
+      }
+    },
+    {
+      "name": "a dashboard simulation is simulated",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 100
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": true,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a stamped dashboard simulation is simulated",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 100
+        },
+        "origin": "dashboard",
+        "simulated": true
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": true,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a stamped platform event is not simulated, whatever its source",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 100
+        },
+        "origin": "platform"
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "an unknown type is classified as unknown",
+      "envelope": {
+        "type": "badge.awarded",
+        "source": "workflow",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1"
+        }
+      },
+      "facts": {
+        "known": false,
+        "type": "badge.awarded",
+        "platform": null,
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "an api event with no platform is the engine's own, not a simulation",
+      "envelope": {
+        "type": "badge.awarded",
+        "source": "api"
+      },
+      "facts": {
+        "known": false,
+        "type": "badge.awarded",
+        "platform": null,
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": null
+      }
+    },
+    {
+      "name": "CloudEvent attributes beyond the envelope are ignored",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "e-1",
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "datacontenttype": "application/json",
+        "data": {
+          "userId": "1001"
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": null,
+        "timeMs": null
+      }
+    },
+    {
+      "name": "a nested payload path",
+      "envelope": {
+        "type": "module.store.order.placed",
+        "data": {
+          "buyer": {
+            "id": "u1",
+            "name": "buyer"
+          },
+          "total": {
+            "items": 3
+          }
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "module.store.order.placed",
+        "platform": null,
+        "simulated": false,
+        "actor": {
+          "id": "u1",
+          "login": "buyer"
+        },
+        "amount": 3,
+        "timeMs": null
+      },
+      "entries": [
+        {
+          "type": "module.store.order.placed",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "actor": {
+            "id": "buyer.id",
+            "login": "buyer.name"
+          },
+          "amount": {
+            "path": "total.items"
+          },
+          "retention": "log"
+        }
+      ]
+    },
+    {
+      "name": "a time with a fraction and an offset",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T04:04:05.678+01:00",
+        "data": {}
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045678
+      }
+    },
+    {
+      "name": "a nanosecond fraction is truncated to milliseconds",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05.123999999Z",
+        "data": {}
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045123
+      }
+    },
+    {
+      "name": "a negative offset",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-01T22:34:05-04:30",
+        "data": {}
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a leap day",
+      "envelope": {
+        "type": "channel.follow",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2024-02-29T00:00:00Z",
+        "data": {}
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.follow",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": null,
+        "amount": null,
+        "timeMs": 1709164800000
+      }
+    },
+    {
+      "name": "no type",
+      "envelope": {
+        "source": "twitch"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "an origin that is no envelope origin",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "origin": "viewer"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "an empty type",
+      "envelope": {
+        "type": ""
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a type that is not a string",
+      "envelope": {
+        "type": 5
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a source that is not a string",
+      "envelope": {
+        "type": "channel.follow",
+        "source": 5
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a platform that is not a string",
+      "envelope": {
+        "type": "channel.follow",
+        "platform": ["twitch"]
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a time that is not a timestamp",
+      "envelope": {
+        "type": "channel.follow",
+        "time": "yesterday"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a date with no time",
+      "envelope": {
+        "type": "channel.follow",
+        "time": "2026-01-02"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a time with no offset",
+      "envelope": {
+        "type": "channel.follow",
+        "time": "2026-01-02T03:04:05"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a day the month does not have",
+      "envelope": {
+        "type": "channel.follow",
+        "time": "2026-02-29T00:00:00Z"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "an hour past 23",
+      "envelope": {
+        "type": "channel.follow",
+        "time": "2026-01-02T24:00:00Z"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "a time that is not a string",
+      "envelope": {
+        "type": "channel.follow",
+        "time": 1767323045000
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "data that is a list",
+      "envelope": {
+        "type": "channel.follow",
+        "data": [1, 2]
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "data that is a string",
+      "envelope": {
+        "type": "channel.follow",
+        "data": "follow"
+      },
+      "error": "malformedEnvelope"
+    }
+  ],
+  "triggers": [
+    {
+      "trigger": "channel.cheer",
+      "type": "channel.cheer"
+    },
+    {
+      "trigger": "moderation.action.taken",
+      "type": "moderation.action.taken"
+    },
+    {
+      "trigger": "channel.*",
+      "error": "pattern"
+    },
+    {
+      "trigger": "db.ack.>",
+      "error": "pattern"
+    },
+    {
+      "trigger": "badge.awarded",
+      "error": "unknownType"
+    }
+  ],
+  "catalogs": [
+    {
+      "name": "a module entry joins the static catalog",
+      "entries": [
+        {
+          "type": "module.tips.tip.received",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "retention": "log"
+        }
+      ],
+      "error": null
+    },
+    {
+      "name": "an entry for a static type is a duplicate",
+      "entries": [
+        {
+          "type": "channel.cheer",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "bits",
+          "actor": {
+            "id": "userId",
+            "login": "userName",
+            "anonymousWhen": "isAnonymous"
+          },
+          "amount": {
+            "path": "amount"
+          },
+          "tallyPlatform": "twitch",
+          "origin": "platform",
+          "retention": "log"
+        }
+      ],
+      "error": "duplicateEntry"
+    },
+    {
+      "name": "two entries for one type are a duplicate",
+      "entries": [
+        {
+          "type": "module.tips.tip.received",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "retention": "log"
+        },
+        {
+          "type": "module.tips.tip.received",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "retention": "log"
+        }
+      ],
+      "error": "duplicateEntry"
+    },
+    {
+      "name": "an entry for a pattern is invalid",
+      "entries": [
+        {
+          "type": "module.tips.*",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "retention": "log"
+        }
+      ],
+      "error": "invalidEntry"
+    },
+    {
+      "name": "an entry with an empty type is invalid",
+      "entries": [
+        {
+          "type": "",
+          "domain": "monetization",
+          "kind": "fact",
+          "audience": "self",
+          "unit": "count",
+          "origin": "module",
+          "retention": "log"
+        }
+      ],
+      "error": "invalidEntry"
+    }
+  ]
+}

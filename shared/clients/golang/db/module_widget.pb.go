@@ -36,7 +36,7 @@ const (
 // frontend assets (HTML/JS/CSS bundle). Convex serves these to OBS browser
 // sources via the widget-asset endpoint.
 //
-// `alert_types` are the wire-format AlertContext.type strings the widget
+// `alert_types` are the wire-format alert type strings the widget
 // renders (e.g. ["follow"], ["raid"], ["follow","cheer","raid"]).
 // Engine-internal validation operates on canonical event ids; the wire
 // format is projected from those at registration time.
