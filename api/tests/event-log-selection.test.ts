@@ -61,18 +61,18 @@ function fakeSettings(initial: Record<string, string> = {}) {
 describe("computeEventLogSettings", () => {
   test("enabled is the defaults plus shown, minus hidden, within offered", () => {
     const settings = computeEventLogSettings(
-      catalogOf(["channel.follow", "channel.cheer"], ["wheel.landed", "stream.online"]),
+      catalogOf(["follow.received", "bits.cheered"], ["wheel.landed", "stream.started"]),
       {
         shown: ["wheel.landed", "not.installed"],
-        hidden: ["channel.cheer", "also.not.installed"],
+        hidden: ["bits.cheered", "also.not.installed"],
       }
     );
 
     expect(settings).toEqual({
-      selection: { shown: ["wheel.landed", "not.installed"], hidden: ["channel.cheer", "also.not.installed"] },
-      defaults: ["channel.cheer", "channel.follow"],
-      offered: ["channel.cheer", "channel.follow", "stream.online", "wheel.landed"],
-      enabled: ["channel.follow", "wheel.landed"],
+      selection: { shown: ["wheel.landed", "not.installed"], hidden: ["bits.cheered", "also.not.installed"] },
+      defaults: ["bits.cheered", "follow.received"],
+      offered: ["bits.cheered", "follow.received", "stream.started", "wheel.landed"],
+      enabled: ["follow.received", "wheel.landed"],
     });
   });
 
@@ -113,12 +113,12 @@ describe("readEventLogSelection", () => {
 
 describe("EventLogSelectionSource", () => {
   test("applies the defaults until a selection is stored, and reads a stored one on start", async () => {
-    const { catalog } = fakeCatalog(catalogOf(["channel.follow"], ["wheel.landed"]));
+    const { catalog } = fakeCatalog(catalogOf(["follow.received"], ["wheel.landed"]));
     const { db } = fakeSettings({
-      [EVENT_LOG_SELECTION_SETTING]: JSON.stringify({ shown: ["wheel.landed"], hidden: ["channel.follow"] }),
+      [EVENT_LOG_SELECTION_SETTING]: JSON.stringify({ shown: ["wheel.landed"], hidden: ["follow.received"] }),
     });
     const source = new EventLogSelectionSource(catalog, db, logger);
-    expect(source.settings.enabled).toEqual(["channel.follow"]);
+    expect(source.settings.enabled).toEqual(["follow.received"]);
 
     await source.start();
 
@@ -126,7 +126,7 @@ describe("EventLogSelectionSource", () => {
   });
 
   test("stores a new selection and tells listeners before it resolves", async () => {
-    const { catalog } = fakeCatalog(catalogOf(["channel.follow"], ["wheel.landed"]));
+    const { catalog } = fakeCatalog(catalogOf(["follow.received"], ["wheel.landed"]));
     const { db, store } = fakeSettings();
     const source = new EventLogSelectionSource(catalog, db, logger);
     await source.start();
@@ -137,8 +137,8 @@ describe("EventLogSelectionSource", () => {
 
     const settings = await source.setSelection({ shown: ["wheel.landed", "not.installed"], hidden: [] });
 
-    expect(settings.enabled).toEqual(["channel.follow", "wheel.landed"]);
-    expect(heard).toEqual([["channel.follow", "wheel.landed"]]);
+    expect(settings.enabled).toEqual(["follow.received", "wheel.landed"]);
+    expect(heard).toEqual([["follow.received", "wheel.landed"]]);
     expect(JSON.parse(store.get(EVENT_LOG_SELECTION_SETTING) ?? "")).toEqual({
       shown: ["wheel.landed", "not.installed"],
       hidden: [],
@@ -146,42 +146,42 @@ describe("EventLogSelectionSource", () => {
   });
 
   test("a type of an uninstalled module takes effect again once the module is back", async () => {
-    const { catalog, change } = fakeCatalog(catalogOf(["channel.follow"]));
+    const { catalog, change } = fakeCatalog(catalogOf(["follow.received"]));
     const { db } = fakeSettings();
     const source = new EventLogSelectionSource(catalog, db, logger);
     await source.start();
 
     await source.setSelection({ shown: ["wheel.landed"], hidden: [] });
-    expect(source.settings.enabled).toEqual(["channel.follow"]);
+    expect(source.settings.enabled).toEqual(["follow.received"]);
 
-    await change(catalogOf(["channel.follow"], ["wheel.landed"]));
-    expect(source.settings.enabled).toEqual(["channel.follow", "wheel.landed"]);
+    await change(catalogOf(["follow.received"], ["wheel.landed"]));
+    expect(source.settings.enabled).toEqual(["follow.received", "wheel.landed"]);
   });
 
   test("a malformed selection is refused and the previous one stays", async () => {
-    const { catalog } = fakeCatalog(catalogOf(["channel.follow"]));
+    const { catalog } = fakeCatalog(catalogOf(["follow.received"]));
     const { db, store } = fakeSettings();
     const source = new EventLogSelectionSource(catalog, db, logger);
     await source.start();
 
-    await expect(source.setSelection({ shown: "channel.follow" })).rejects.toThrow();
+    await expect(source.setSelection({ shown: "follow.received" })).rejects.toThrow();
     expect(store.size).toBe(0);
-    expect(source.settings.enabled).toEqual(["channel.follow"]);
+    expect(source.settings.enabled).toEqual(["follow.received"]);
   });
 
   test("an unreadable stored selection falls back to the defaults", async () => {
-    const { catalog } = fakeCatalog(catalogOf(["channel.follow"]));
+    const { catalog } = fakeCatalog(catalogOf(["follow.received"]));
     const { db } = fakeSettings({ [EVENT_LOG_SELECTION_SETTING]: "{not json" });
     const source = new EventLogSelectionSource(catalog, db, logger);
 
     await source.start();
 
     expect(source.settings.selection).toEqual({ shown: [], hidden: [] });
-    expect(source.settings.enabled).toEqual(["channel.follow"]);
+    expect(source.settings.enabled).toEqual(["follow.received"]);
   });
 
   test("retries a failed read, and a save made meanwhile is not undone by it", async () => {
-    const { catalog } = fakeCatalog(catalogOf(["channel.follow"], ["wheel.landed"]));
+    const { catalog } = fakeCatalog(catalogOf(["follow.received"], ["wheel.landed"]));
     const settings = fakeSettings({
       [EVENT_LOG_SELECTION_SETTING]: JSON.stringify({ shown: ["wheel.landed"], hidden: [] }),
     });
@@ -189,14 +189,14 @@ describe("EventLogSelectionSource", () => {
     const source = new EventLogSelectionSource(catalog, settings.db, logger, { minBackoffMs: 5 });
 
     await source.start();
-    expect(source.settings.enabled).toEqual(["channel.follow"]);
+    expect(source.settings.enabled).toEqual(["follow.received"]);
     await Bun.sleep(20);
-    expect(source.settings.enabled).toEqual(["channel.follow", "wheel.landed"]);
+    expect(source.settings.enabled).toEqual(["follow.received", "wheel.landed"]);
 
     settings.failNextReads(1);
     const again = new EventLogSelectionSource(catalog, settings.db, logger, { minBackoffMs: 5 });
     await again.start();
-    await again.setSelection({ shown: [], hidden: ["channel.follow"] });
+    await again.setSelection({ shown: [], hidden: ["follow.received"] });
     await Bun.sleep(20);
     expect(again.settings.enabled).toEqual([]);
     again.stop();

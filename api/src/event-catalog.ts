@@ -1,13 +1,17 @@
 import { EVENTBUS_TRANSPORT } from "@woofx3/api/webhooks";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { type ActorPaths, emitsActor } from "@woofx3/contracts/eventrules";
+import { type ActorPaths, busName, canonicalName, emitsActor, legacyName } from "@woofx3/contracts/eventrules";
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { DbClient } from "./db-client";
 
-/** One subject the event log may record, and what its registered triggers say about it. */
+/**
+ * One event the event log may record, and what its registered triggers say
+ * about it. Events are identified by canonical name; the bus carries
+ * `busName(subject)`.
+ */
 export interface LoggedEvent {
   subject: string;
   /** The module that registered it, the `created_by_ref` of its trigger. */
@@ -27,6 +31,7 @@ export type EventCatalogListener = (events: ReadonlyMap<string, LoggedEvent>) =>
 const TRIGGER_CHANGE_SUBJECT = "db.module.trigger.>";
 
 const SHARED_CHAT_PREFIX = "channel.shared";
+const CHAT_MESSAGE = canonicalName(EventType.ChatMessage);
 
 /**
  * Subjects never offered, whatever their triggers say. Chat is the engine's
@@ -36,7 +41,8 @@ const SHARED_CHAT_PREFIX = "channel.shared";
  * shared/clients/typescript/api/stream-events.ts.
  */
 function isExcludedSubject(subject: string): boolean {
-  return subject === EventType.ChatMessage || subject.startsWith(SHARED_CHAT_PREFIX);
+  const canonical = canonicalName(subject);
+  return canonical === CHAT_MESSAGE || legacyName(canonical).startsWith(SHARED_CHAT_PREFIX);
 }
 
 /**
@@ -83,11 +89,12 @@ export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, Log
     if (WILDCARD.test(trigger.event) || isExcludedSubject(trigger.event)) {
       continue;
     }
-    const declared = bySubject.get(trigger.event);
+    const subject = canonicalName(trigger.event);
+    const declared = bySubject.get(subject);
     if (declared) {
       declared.push(trigger);
     } else {
-      bySubject.set(trigger.event, [trigger]);
+      bySubject.set(subject, [trigger]);
     }
   }
 
@@ -176,7 +183,7 @@ export class EventCatalog {
     this.backoffMs = this.minBackoffMs;
   }
 
-  /** The current set, keyed by subject. */
+  /** The current set, keyed by canonical name. */
   get events(): ReadonlyMap<string, LoggedEvent> {
     return this.current;
   }
@@ -304,8 +311,9 @@ function sameCatalog(a: ReadonlyMap<string, LoggedEvent>, b: ReadonlyMap<string,
 }
 
 /**
- * Keeps one bus subscription per subject of a changing set, each delivering
- * to `handler`. Subjects leaving the set are unsubscribed, so a module's
+ * Keeps one bus subscription per event of a changing set, each delivering
+ * to `handler` under the event's canonical name. Either spelling may be
+ * given; the subscription is on `busName`, so it follows the era's spelling. Subjects leaving the set are unsubscribed, so a module's
  * events stop being handled once its triggers are gone.
  */
 export class SubjectSubscriptions {
@@ -329,7 +337,7 @@ export class SubjectSubscriptions {
    * `subjects`. A subscribe that fails is logged and retried by the next sync.
    */
   sync(subjects: Iterable<string>): Promise<void> {
-    const wanted = new Set(subjects);
+    const wanted = new Set([...subjects].map(canonicalName));
     this.queue = this.queue.then(() => this.apply(wanted));
     return this.queue;
   }
@@ -346,7 +354,7 @@ export class SubjectSubscriptions {
         continue;
       }
       try {
-        const subscription = await this.nats.subscribe(subject, (msg: Msg) => {
+        const subscription = await this.nats.subscribe(busName(subject), (msg: Msg) => {
           this.handler(subject, msg);
         });
         this.bound.set(subject, subscription);
