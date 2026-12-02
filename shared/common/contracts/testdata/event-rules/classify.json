@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 4,
+  "rulesVersion": 5,
   "cases": [
     {
       "name": "cheer names its viewer and bits",
@@ -1009,7 +1009,7 @@
   "triggers": [
     {
       "trigger": "channel.cheer",
-      "type": "channel.cheer"
+      "type": "bits.cheered"
     },
     {
       "trigger": "moderation.action.taken",

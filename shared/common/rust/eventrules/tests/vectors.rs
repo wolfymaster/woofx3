@@ -305,8 +305,8 @@ fn test_vectors_bus_name_in_both_eras() {
             );
         }
     }
-    assert_eq!(BUS_NAMES, BusNames::Legacy);
-    assert_eq!(bus_name("follow.received", BUS_NAMES), "channel.follow");
+    assert_eq!(BUS_NAMES, BusNames::Canonical);
+    assert_eq!(bus_name("channel.follow", BUS_NAMES), "follow.received");
 }
 
 #[test]

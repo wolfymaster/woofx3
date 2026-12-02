@@ -17,9 +17,9 @@ function requests(setConfig = mock(async (_config: StoredRelayConfig | null) => 
 }
 
 describe("RelayConfigRequests", () => {
-  test("serves engine.companion.relay_config.set as raw JSON, inside the api's request timeout", () => {
+  test("serves engine.relay_config.set as raw JSON, inside the api's request timeout", () => {
     const spec = requests().served.spec();
-    expect(spec.subject).toBe("engine.companion.relay_config.set");
+    expect(spec.subject).toBe("engine.relay_config.set");
     expect(spec.replyMode).toBe("raw");
     expect(spec.budgetMs).toBe(RELAY_CONFIG_SET_DEFAULTS.budgetMs);
     expect(RELAY_CONFIG_SET_DEFAULTS.budgetMs).toBeLessThan(RELAY_API_REQUEST_TIMEOUT_MS);
@@ -57,7 +57,7 @@ describe("RelayConfigRequests", () => {
     );
     const budget = new AbortController();
     const reply = served.handle({ config: STORED }, budget.signal);
-    budget.abort(new Error("engine.companion.relay_config.set: the 4500ms budget ran out"));
+    budget.abort(new Error("engine.relay_config.set: the 4500ms budget ran out"));
     expect(await reply).toEqual({ status: "failed", error: "the budget ran out; the write may still land" });
     expect(logger.at("warn")).toHaveLength(1);
     failWrite(new Error("db-proxy SetSetting: unavailable"));

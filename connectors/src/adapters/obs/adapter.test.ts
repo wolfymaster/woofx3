@@ -80,10 +80,10 @@ describe("ObsAdapter manifest", () => {
     expect(
       manifest.serves.map((served) => [served.subject, served.budgetMs, served.availability ?? "whenRunning"])
     ).toEqual([
-      ["engine.obs.command", OBS_SERVED_BUDGETS_MS.command, "whenRunning"],
-      ["engine.obs.options", OBS_SERVED_BUDGETS_MS.options, "whenRunning"],
-      ["engine.obs.status", OBS_SERVED_BUDGETS_MS.status, "whenRunning"],
-      ["engine.obs.browser_source.refresh", OBS_SERVED_BUDGETS_MS.refresh, "always"],
+      ["engine.obs.execute", OBS_SERVED_BUDGETS_MS.command, "whenRunning"],
+      ["engine.obs_options.get", OBS_SERVED_BUDGETS_MS.options, "whenRunning"],
+      ["engine.obs_status.get", OBS_SERVED_BUDGETS_MS.status, "whenRunning"],
+      ["engine.browser_source.refresh", OBS_SERVED_BUDGETS_MS.refresh, "always"],
     ]);
   });
 
@@ -116,13 +116,13 @@ describe("ObsAdapter unavailable replies", () => {
   };
 
   const cases: Array<[subject: string, reason: "stopped" | "parked" | "starting", expected: unknown]> = [
-    ["engine.obs.command", "stopped", { ok: false, error: "OBS is turned off in this engine" }],
-    ["engine.obs.command", "parked", { ok: false, error: "OBS is turned off in this engine" }],
-    ["engine.obs.command", "starting", { ok: false, error: "OBS is starting" }],
-    ["engine.obs.options", "stopped", { error: "OBS is turned off in this engine" }],
-    ["engine.obs.options", "starting", { error: "OBS is starting" }],
-    ["engine.obs.status", "stopped", { state: "stopped", failure: null, address: null }],
-    ["engine.obs.status", "starting", { state: "stopped", failure: null, address: null }],
+    ["engine.obs.execute", "stopped", { ok: false, error: "OBS is turned off in this engine" }],
+    ["engine.obs.execute", "parked", { ok: false, error: "OBS is turned off in this engine" }],
+    ["engine.obs.execute", "starting", { ok: false, error: "OBS is starting" }],
+    ["engine.obs_options.get", "stopped", { error: "OBS is turned off in this engine" }],
+    ["engine.obs_options.get", "starting", { error: "OBS is starting" }],
+    ["engine.obs_status.get", "stopped", { state: "stopped", failure: null, address: null }],
+    ["engine.obs_status.get", "starting", { state: "stopped", failure: null, address: null }],
   ];
   for (const [subject, reason, expected] of cases) {
     test(`${subject} while ${reason}`, () => {
@@ -131,7 +131,7 @@ describe("ObsAdapter unavailable replies", () => {
   }
 
   test("the refresh request, which only the host's own failure reaches, asks to be retried", () => {
-    expect(reply("engine.obs.browser_source.refresh", "stopped")).toEqual({
+    expect(reply("engine.browser_source.refresh", "stopped")).toEqual({
       status: "unavailable",
       error: "the OBS adapter could not take the request in time",
     });
@@ -141,9 +141,9 @@ describe("ObsAdapter unavailable replies", () => {
 describe("ObsAdapter handlers reached while no run exists", () => {
   const { manifest } = newAdapter();
   const cases: Array<[subject: string, expected: unknown]> = [
-    ["engine.obs.command", { ok: false, error: "OBS is turned off in this engine" }],
-    ["engine.obs.options", { error: "OBS is turned off in this engine" }],
-    ["engine.obs.status", { state: "stopped", failure: null, address: null }],
+    ["engine.obs.execute", { ok: false, error: "OBS is turned off in this engine" }],
+    ["engine.obs_options.get", { error: "OBS is turned off in this engine" }],
+    ["engine.obs_status.get", { state: "stopped", failure: null, address: null }],
   ];
   for (const [subject, expected] of cases) {
     test(`${subject} answers as stopped instead of throwing`, async () => {
@@ -259,9 +259,9 @@ describe("ObsAdapter in the host", () => {
     await host.settled();
 
     expect(host.snapshot().adapters.find((a) => a.id === "obs")?.status.state).toBe("connected");
-    const [reply] = await ask("engine.obs.command", command("Raid"));
+    const [reply] = await ask("engine.obs.execute", command("Raid"));
     expect(parsed(reply)).toEqual({ ok: false, error: OBS_NOT_CONNECTED });
-    const [options] = await ask("engine.obs.options", bytes(JSON.stringify({ data: { list: "scenes" } })));
+    const [options] = await ask("engine.obs_options.get", bytes(JSON.stringify({ data: { list: "scenes" } })));
     expect(parsed(options)).toEqual({ error: OBS_NOT_CONNECTED });
   });
 
@@ -271,14 +271,14 @@ describe("ObsAdapter in the host", () => {
     await host.start();
     await host.settled();
 
-    const [runningStatus] = await ask("engine.obs.status", bytes("{}"));
+    const [runningStatus] = await ask("engine.obs_status.get", bytes("{}"));
     expect(["connecting", "retrying"]).toContain(parsed(runningStatus).state);
     expect(["connecting", "retrying"]).toContain(adapter.detail().state as string);
 
     await setEnabled(false);
-    const [stoppedStatus] = await ask("engine.obs.status", bytes("{}"));
+    const [stoppedStatus] = await ask("engine.obs_status.get", bytes("{}"));
     expect(parsed(stoppedStatus)).toEqual({ state: "stopped", failure: null, address: null });
-    const [stoppedCommand] = await ask("engine.obs.command", command("Raid"));
+    const [stoppedCommand] = await ask("engine.obs.execute", command("Raid"));
     expect(parsed(stoppedCommand)).toEqual({ ok: false, error: "OBS is turned off in this engine" });
     expect(adapter.detail()).toEqual({ state: "stopped", route: null, address: null });
   });
@@ -297,7 +297,7 @@ describe("ObsAdapter in the host", () => {
 
     expect(bus.active(MODULE_SETTING_UPDATED_SUBJECT)).toBe(1);
     expect(bus.active(COMPANION_RELAY_CONFIG_SET_SUBJECT)).toBe(1);
-    expect(bus.active("engine.obs.command")).toBe(1);
+    expect(bus.active("engine.obs.execute")).toBe(1);
   });
 
   test("a command reaches OBS once it is connected", async () => {
@@ -313,7 +313,7 @@ describe("ObsAdapter in the host", () => {
     await host.settled();
     await until(() => adapter.detail().state === "connected");
 
-    const [reply] = await ask("engine.obs.command", command("Raid"));
+    const [reply] = await ask("engine.obs.execute", command("Raid"));
     expect(parsed(reply)).toEqual({ ok: true });
     expect(fake.requests).toContain("SetCurrentProgramScene");
   });
@@ -336,9 +336,9 @@ describe("When the OBS adapter runs", () => {
     await host.settled();
 
     expect(obsState()).toBe("stopped");
-    const [reply] = await ask("engine.obs.command", command("Raid"));
+    const [reply] = await ask("engine.obs.execute", command("Raid"));
     expect(parsed(reply)).toEqual({ ok: false, error: "OBS is turned off in this engine" });
-    const [status] = await ask("engine.obs.status", bytes("{}"));
+    const [status] = await ask("engine.obs_status.get", bytes("{}"));
     expect(parsed(status)).toEqual({ state: "stopped", failure: null, address: null });
     await settle();
     expect(fake.upgrades).toHaveLength(0);
@@ -493,7 +493,7 @@ describe("overlay refresh through the host", () => {
     await host.settled();
     await setEnabled(false);
 
-    expect((await ask("engine.obs.browser_source.refresh", refreshRequest("boot-1"))).map(parsed)).toEqual([
+    expect((await ask("engine.browser_source.refresh", refreshRequest("boot-1"))).map(parsed)).toEqual([
       { status: "accepted", bootId: "boot-1" },
     ]);
     await settle();
@@ -507,13 +507,13 @@ describe("overlay refresh through the host", () => {
     const { fake, host, ask, bus } = withObs();
     // sceneManager's requester repeats until a reply accepts; before the host
     // runs, nothing answers.
-    const unanswered = bus.deliver("engine.obs.browser_source.refresh", refreshRequest("boot-1"), "inbox");
+    const unanswered = bus.deliver("engine.browser_source.refresh", refreshRequest("boot-1"), "inbox");
     await flush();
     expect(unanswered).toEqual([]);
 
     await host.start();
     await host.settled();
-    expect((await ask("engine.obs.browser_source.refresh", refreshRequest("boot-1"))).map(parsed)).toEqual([
+    expect((await ask("engine.browser_source.refresh", refreshRequest("boot-1"))).map(parsed)).toEqual([
       { status: "accepted", bootId: "boot-1" },
     ]);
     await until(() => refreshes(fake) === 1);
@@ -525,7 +525,7 @@ describe("overlay refresh through the host", () => {
     await host.settled();
     // Stopped straight away, before OBS could be reached for the request.
     await setEnabled(false);
-    await ask("engine.obs.browser_source.refresh", refreshRequest("boot-1"));
+    await ask("engine.browser_source.refresh", refreshRequest("boot-1"));
     await setEnabled(true);
     await setEnabled(false);
     await setEnabled(true);
@@ -533,7 +533,7 @@ describe("overlay refresh through the host", () => {
 
     await setEnabled(false);
     await setEnabled(true);
-    await ask("engine.obs.browser_source.refresh", refreshRequest("boot-1"));
+    await ask("engine.browser_source.refresh", refreshRequest("boot-1"));
     await until(() => fake.upgrades.length >= 3);
     await settle();
     expect(refreshes(fake)).toBe(1);
@@ -546,7 +546,7 @@ describe("overlay refresh through the host", () => {
     await until(() => adapter.detail().state === "connected");
 
     for (let attempt = 0; attempt < 3; attempt += 1) {
-      expect((await ask("engine.obs.browser_source.refresh", refreshRequest("boot-1"))).map(parsed)).toEqual([
+      expect((await ask("engine.browser_source.refresh", refreshRequest("boot-1"))).map(parsed)).toEqual([
         { status: "accepted", bootId: "boot-1" },
       ]);
     }
@@ -560,9 +560,9 @@ describe("overlay refresh through the host", () => {
     await host.start();
     await host.settled();
 
-    const [notJson] = await ask("engine.obs.browser_source.refresh", bytes("nope"));
+    const [notJson] = await ask("engine.browser_source.refresh", bytes("nope"));
     expect(parsed(notJson)).toEqual({ status: "invalid", error: "the request is not JSON" });
-    const [noBootId] = await ask("engine.obs.browser_source.refresh", bytes(JSON.stringify({ overlayPort: 9101 })));
+    const [noBootId] = await ask("engine.browser_source.refresh", bytes(JSON.stringify({ overlayPort: 9101 })));
     expect(parsed(noBootId).status).toBe("invalid");
     await settle();
     expect(refreshes(fake)).toBe(0);

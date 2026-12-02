@@ -3,8 +3,8 @@
 //! it answered.
 //!
 //! A module chooses what to ask for; the engine chooses where the request goes.
-//! Each function is a request/reply on a fixed subject, `engine.obs.command`
-//! for a change and `engine.obs.options` for a listing, made on the sandbox's
+//! Each function is a request/reply on a fixed subject, `engine.obs.execute`
+//! for a change and `engine.obs_options.get` for a listing, made on the sandbox's
 //! blocking thread, so module code learns that OBS applied the change, or why
 //! it did not (OBS not running, a scene renamed since the step was saved), and
 //! can fail its step with that reason. The connectors OBS adapter owns every OBS rule
@@ -27,10 +27,10 @@ use woofx3_cloudevents::BaseEvent;
 /// Must match `EventType.ObsCommand` and `ObsControlCommand` in
 /// shared/common/typescript/cloudevents/Obs/commands.ts, which the scene
 /// manager answers.
-const COMMAND_SUBJECT: &str = "engine.obs.command";
+const COMMAND_SUBJECT: &str = "engine.obs.execute";
 
 /// Must match `EventType.ObsOptions` in shared/common/typescript/cloudevents/Obs/commands.ts.
-const OPTIONS_SUBJECT: &str = "engine.obs.options";
+const OPTIONS_SUBJECT: &str = "engine.obs_options.get";
 
 const NAMESPACE: &str = "obs";
 
@@ -67,9 +67,9 @@ pub const INVALID_ARGUMENTS: &str = "invalid_arguments";
 /// What a function asks the connectors host for.
 #[derive(Clone, Copy)]
 enum Operation {
-    /// A change to OBS, carried as the `data` of an `engine.obs.command`.
+    /// A change to OBS, carried as the `data` of an `engine.obs.execute`.
     Command(fn(&str, &Map<String, Value>) -> Result<Value, HostError>),
-    /// A list of OBS names, carried as `{ list }` on `engine.obs.options`.
+    /// A list of OBS names, carried as `{ list }` on `engine.obs_options.get`.
     List(&'static str),
 }
 
@@ -596,9 +596,9 @@ mod tests {
         let sent = nats.sent();
         assert_eq!(sent.len(), 1);
         let (subject, envelope, timeout) = &sent[0];
-        assert_eq!(subject, "engine.obs.command");
+        assert_eq!(subject, "engine.obs.execute");
         assert_eq!(*timeout, REQUEST_TIMEOUT);
-        assert_eq!(envelope["type"], "engine.obs.command");
+        assert_eq!(envelope["type"], "engine.obs.execute");
         assert_eq!(envelope["source"], "barkloader");
         assert_eq!(
             envelope["data"],
@@ -949,7 +949,7 @@ mod tests {
             let result = call(&ext, name, &granted(&[]), Value::Null).unwrap();
             assert_eq!(result, options, "{name}");
             let (subject, envelope, _) = nats.sent().pop().unwrap();
-            assert_eq!(subject, "engine.obs.options");
+            assert_eq!(subject, "engine.obs_options.get");
             assert_eq!(envelope["data"], json!({ "list": list }));
         }
     }

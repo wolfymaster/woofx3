@@ -44,7 +44,7 @@ use super::module_manifest::{
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
-use woofx3_eventrules::{Provenance, RulesError, may_declare};
+use woofx3_eventrules::{Provenance, RulesError, canonical_name, may_declare};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -563,7 +563,7 @@ async fn validate_theme_dependencies(
 /// permissions, so a form may name only its own module. It is the `type` the
 /// barkloader contract fixes for the request.
 fn field_options_subject() -> String {
-    ModuleFieldOptionsRequestType::BarkloaderModuleFieldOptions.to_string()
+    ModuleFieldOptionsRequestType::BarkloaderFieldOptionsGet.to_string()
 }
 
 /// The connectors Twitch adapter's request subject. It answers any method of its Twitch
@@ -672,7 +672,9 @@ impl FormRequests<'_> {
         };
         let field_options = field_options_subject();
         match event {
-            _ if event == field_options => self.check_field_options_request(descriptor, context),
+            _ if canonical_name(event) == field_options => {
+                self.check_field_options_request(descriptor, context)
+            }
             TWITCHAPI_SUBJECT => check_twitchapi_request(descriptor, context, event, None),
             GATEWAY_API_EXECUTE_SUBJECT => {
                 check_twitchapi_request(descriptor, context, event, Some(TWITCH_PLATFORM))

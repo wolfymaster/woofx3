@@ -86,7 +86,7 @@ export function serializeSteps(commandName: string, steps: TaskDefinition[]): st
     {
       id: "command",
       name: `!${commandName}`,
-      trigger: { type: TRIGGER_TYPE_COMMAND, event: `chat.command.${commandNameToSubjectSegment(commandName)}` },
+      trigger: { type: TRIGGER_TYPE_COMMAND, event: `command.${commandNameToSubjectSegment(commandName)}.invoked` },
       tasks: steps,
     },
     { allowCommandTrigger: true }
@@ -168,7 +168,7 @@ export const commandsRoutes = routeModule({
    * chat message is, so the command's actions and any workflow triggered by it
    * cannot tell the two apart.
    *
-   * Mirrors the connectors chat dispatcher's dispatch on a chat match: the `chat.command.<slug>`
+   * Mirrors the connectors chat dispatcher's dispatch on a chat match: the `command.<slug>.invoked`
    * event always, and the command's workflow, run by id, or the actions of a
    * command that has none, both reading that same event. Cooldown is not
    * applied -- it throttles chat, and a caller of this API is already
@@ -259,11 +259,11 @@ export const commandsRoutes = routeModule({
   },
 
   /**
-   * Create a chat command. Persists via dbproxy, publishes an internal
-   * `command.created` bus event so consumers (e.g. the connectors chat dispatcher) refresh
-   * their in-memory command list without restarting, and fires the
-   * external `command.created` webhook so a registered UI callback can
-   * observe the change without polling `listCommands()`.
+   * Create a chat command. Persists via dbproxy, which publishes the
+   * `db.command.created` outbox event so consumers (e.g. the connectors chat
+   * dispatcher) refresh their in-memory command list without restarting, and
+   * fires the external `command.created` webhook so a registered UI callback
+   * can observe the change without polling `listCommands()`.
    */
   async createCommand(input: CreateCommandInput): Promise<CommandSnapshot> {
     const argumentPattern = input.argumentPattern ?? "";
@@ -290,7 +290,6 @@ export const commandsRoutes = routeModule({
       argumentPattern,
     });
     const snapshot = commandToSnapshot(created);
-    await this.publishEventTuple(commandEvents.created({ command: snapshot }));
     void this.emitCommandWebhook({
       type: EngineEventType.COMMAND_CREATED,
       correlationKey: input.correlationKey,
@@ -328,7 +327,6 @@ export const commandsRoutes = routeModule({
       argumentPattern,
     });
     const snapshot = commandToSnapshot(updated);
-    await this.publishEventTuple(commandEvents.updated({ command: snapshot }));
     void this.emitCommandWebhook({
       type: EngineEventType.COMMAND_UPDATED,
       correlationKey: input.correlationKey,
@@ -424,7 +422,6 @@ export const commandsRoutes = routeModule({
 
     await this.db.deleteCommand({ id });
 
-    await this.publishEventTuple(commandEvents.deleted({ id, command: existing.command }));
     void this.emitCommandWebhook({
       type: EngineEventType.COMMAND_DELETED,
       correlationKey,

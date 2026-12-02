@@ -124,7 +124,7 @@ export function parseRelayCredentialResponse(body: unknown): ParseResult<RelayCr
  * registered one when that dashboard registered again under a new id, for a
  * bridge credential. The request and reply are bare JSON, not CloudEvents.
  */
-export const COMPANION_DASHBOARD_CREDENTIAL_SUBJECT = "engine.companion.dashboard_credential";
+export const COMPANION_DASHBOARD_CREDENTIAL_SUBJECT = "engine.companion_credential.get";
 
 export interface DashboardCredentialRequest {
   /** The client id stored with the relay configuration. */
@@ -145,7 +145,7 @@ export type DashboardCredentialReply =
  * the api forwards a dashboard's `setRelayConfig` here. A null `config`
  * clears it. The request and reply are bare JSON, not CloudEvents.
  */
-export const COMPANION_RELAY_CONFIG_SET_SUBJECT = "engine.companion.relay_config.set";
+export const COMPANION_RELAY_CONFIG_SET_SUBJECT = "engine.relay_config.set";
 
 // The timeouts around a dashboard's relay requests, in ascending order: each
 // side waits longer than the step it waits on, so it hears why that step

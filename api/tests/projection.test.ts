@@ -57,7 +57,7 @@ async function projectedEnvelopeIds(rows: Record<string, unknown>[]): Promise<st
     },
   ]);
   for (const row of rows) {
-    await deliver("db.workflow.deleted.*", row);
+    await deliver("db.workflow.deleted", row);
   }
   return ids;
 }

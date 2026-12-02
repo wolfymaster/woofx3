@@ -2,7 +2,7 @@
   "subjects": [
     {
       "name": "moduleRequest",
-      "subject": "engine.companion.module.request",
+      "subject": "engine.companion_module.request",
       "request": "moduleEndpointRequest",
       "reply": "moduleEndpointReply"
     }

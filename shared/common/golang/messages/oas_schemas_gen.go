@@ -266,9 +266,9 @@ func (s *ChatCommand) SetChannelId(val OptString) {
 	s.ChannelId = val
 }
 
-// The `chat.command.<slug>` CloudEvent for one invocation of a chat command. `specversion` is optional
-// because the workflow engine does not stamp it; the TypeScript publishers always do. `platform` is
-// absent when no platform's chat caused the run, such as a scheduled one.
+// The `command.<slug>.invoked` CloudEvent for one invocation of a chat command. `specversion` is
+// optional because the workflow engine does not stamp it; the TypeScript publishers always do.
+// `platform` is absent when no platform's chat caused the run, such as a scheduled one.
 // Ref: #/components/schemas/ChatCommandEvent
 type ChatCommandEvent struct {
 	Specversion OptEventSpecVersion `json:"specversion"`
@@ -1407,20 +1407,20 @@ func (s *HeartbeatEvent) SetData(val HeartbeatData) {
 type HeartbeatEventSubject string
 
 const (
-	HeartbeatEventSubjectHEARTBEAT HeartbeatEventSubject = "HEARTBEAT"
+	HeartbeatEventSubjectServiceHeartbeatReported HeartbeatEventSubject = "service.heartbeat.reported"
 )
 
 // AllValues returns all HeartbeatEventSubject values.
 func (HeartbeatEventSubject) AllValues() []HeartbeatEventSubject {
 	return []HeartbeatEventSubject{
-		HeartbeatEventSubjectHEARTBEAT,
+		HeartbeatEventSubjectServiceHeartbeatReported,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
 func (s HeartbeatEventSubject) MarshalText() ([]byte, error) {
 	switch s {
-	case HeartbeatEventSubjectHEARTBEAT:
+	case HeartbeatEventSubjectServiceHeartbeatReported:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -1430,8 +1430,8 @@ func (s HeartbeatEventSubject) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *HeartbeatEventSubject) UnmarshalText(data []byte) error {
 	switch HeartbeatEventSubject(data) {
-	case HeartbeatEventSubjectHEARTBEAT:
-		*s = HeartbeatEventSubjectHEARTBEAT
+	case HeartbeatEventSubjectServiceHeartbeatReported:
+		*s = HeartbeatEventSubjectServiceHeartbeatReported
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -1441,20 +1441,20 @@ func (s *HeartbeatEventSubject) UnmarshalText(data []byte) error {
 type HeartbeatEventType string
 
 const (
-	HeartbeatEventTypeComWoofx3Heartbeat HeartbeatEventType = "com.woofx3.heartbeat"
+	HeartbeatEventTypeServiceHeartbeatReported HeartbeatEventType = "service.heartbeat.reported"
 )
 
 // AllValues returns all HeartbeatEventType values.
 func (HeartbeatEventType) AllValues() []HeartbeatEventType {
 	return []HeartbeatEventType{
-		HeartbeatEventTypeComWoofx3Heartbeat,
+		HeartbeatEventTypeServiceHeartbeatReported,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
 func (s HeartbeatEventType) MarshalText() ([]byte, error) {
 	switch s {
-	case HeartbeatEventTypeComWoofx3Heartbeat:
+	case HeartbeatEventTypeServiceHeartbeatReported:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -1464,8 +1464,8 @@ func (s HeartbeatEventType) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *HeartbeatEventType) UnmarshalText(data []byte) error {
 	switch HeartbeatEventType(data) {
-	case HeartbeatEventTypeComWoofx3Heartbeat:
-		*s = HeartbeatEventTypeComWoofx3Heartbeat
+	case HeartbeatEventTypeServiceHeartbeatReported:
+		*s = HeartbeatEventTypeServiceHeartbeatReported
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -3027,20 +3027,20 @@ func (s *SceneCommandRequest) SetData(val SceneCommand) {
 type SceneCommandRequestType string
 
 const (
-	SceneCommandRequestTypeEngineSceneCommand SceneCommandRequestType = "engine.scene.command"
+	SceneCommandRequestTypeEngineSceneApply SceneCommandRequestType = "engine.scene.apply"
 )
 
 // AllValues returns all SceneCommandRequestType values.
 func (SceneCommandRequestType) AllValues() []SceneCommandRequestType {
 	return []SceneCommandRequestType{
-		SceneCommandRequestTypeEngineSceneCommand,
+		SceneCommandRequestTypeEngineSceneApply,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
 func (s SceneCommandRequestType) MarshalText() ([]byte, error) {
 	switch s {
-	case SceneCommandRequestTypeEngineSceneCommand:
+	case SceneCommandRequestTypeEngineSceneApply:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -3050,8 +3050,8 @@ func (s SceneCommandRequestType) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *SceneCommandRequestType) UnmarshalText(data []byte) error {
 	switch SceneCommandRequestType(data) {
-	case SceneCommandRequestTypeEngineSceneCommand:
-		*s = SceneCommandRequestTypeEngineSceneCommand
+	case SceneCommandRequestTypeEngineSceneApply:
+		*s = SceneCommandRequestTypeEngineSceneApply
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -4376,7 +4376,7 @@ func (s *WorkflowCancelRequest) SetReason(val OptString) {
 
 type WorkflowChain string
 
-// `event` is the invocation's `chat.command.<slug>` event as announced, which the run reads as its
+// `event` is the invocation's `command.<slug>.invoked` event as announced, which the run reads as its
 // trigger. Its own shape is that event's, not this contract's.
 // Ref: #/components/schemas/WorkflowCommandExecute
 type WorkflowCommandExecute struct {
@@ -4728,7 +4728,7 @@ func (s *WorkflowExecute) SetDryRun(val OptBool) {
 	s.DryRun = val
 }
 
-// The engine's answer to a workflow.execute request. Open, so the engine can add a field before the
+// The engine's answer to a workflow.run.start request. Open, so the engine can add a field before the
 // api knows it.
 // Ref: #/components/schemas/WorkflowExecuteReply
 type WorkflowExecuteReply struct {
@@ -5044,20 +5044,20 @@ func (s *WorkflowExecuteRequest) SetData(val WorkflowExecute) {
 type WorkflowExecuteRequestType string
 
 const (
-	WorkflowExecuteRequestTypeWorkflowExecute WorkflowExecuteRequestType = "workflow.execute"
+	WorkflowExecuteRequestTypeWorkflowRunStart WorkflowExecuteRequestType = "workflow.run.start"
 )
 
 // AllValues returns all WorkflowExecuteRequestType values.
 func (WorkflowExecuteRequestType) AllValues() []WorkflowExecuteRequestType {
 	return []WorkflowExecuteRequestType{
-		WorkflowExecuteRequestTypeWorkflowExecute,
+		WorkflowExecuteRequestTypeWorkflowRunStart,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
 func (s WorkflowExecuteRequestType) MarshalText() ([]byte, error) {
 	switch s {
-	case WorkflowExecuteRequestTypeWorkflowExecute:
+	case WorkflowExecuteRequestTypeWorkflowRunStart:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -5067,8 +5067,8 @@ func (s WorkflowExecuteRequestType) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *WorkflowExecuteRequestType) UnmarshalText(data []byte) error {
 	switch WorkflowExecuteRequestType(data) {
-	case WorkflowExecuteRequestTypeWorkflowExecute:
-		*s = WorkflowExecuteRequestTypeWorkflowExecute
+	case WorkflowExecuteRequestTypeWorkflowRunStart:
+		*s = WorkflowExecuteRequestTypeWorkflowRunStart
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -5576,20 +5576,20 @@ func (s *WorkflowHealthSnapshotEventSource) UnmarshalText(data []byte) error {
 type WorkflowHealthSnapshotEventType string
 
 const (
-	WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot WorkflowHealthSnapshotEventType = "workflow.health.snapshot"
+	WorkflowHealthSnapshotEventTypeWorkflowHealthReported WorkflowHealthSnapshotEventType = "workflow.health.reported"
 )
 
 // AllValues returns all WorkflowHealthSnapshotEventType values.
 func (WorkflowHealthSnapshotEventType) AllValues() []WorkflowHealthSnapshotEventType {
 	return []WorkflowHealthSnapshotEventType{
-		WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot,
+		WorkflowHealthSnapshotEventTypeWorkflowHealthReported,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
 func (s WorkflowHealthSnapshotEventType) MarshalText() ([]byte, error) {
 	switch s {
-	case WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot:
+	case WorkflowHealthSnapshotEventTypeWorkflowHealthReported:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -5599,8 +5599,8 @@ func (s WorkflowHealthSnapshotEventType) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *WorkflowHealthSnapshotEventType) UnmarshalText(data []byte) error {
 	switch WorkflowHealthSnapshotEventType(data) {
-	case WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot:
-		*s = WorkflowHealthSnapshotEventTypeWorkflowHealthSnapshot
+	case WorkflowHealthSnapshotEventTypeWorkflowHealthReported:
+		*s = WorkflowHealthSnapshotEventTypeWorkflowHealthReported
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)
@@ -5919,20 +5919,20 @@ func (s *WorkflowReplayRequest) SetData(val WorkflowReplay) {
 type WorkflowReplayRequestType string
 
 const (
-	WorkflowReplayRequestTypeWorkflowReplay WorkflowReplayRequestType = "workflow.replay"
+	WorkflowReplayRequestTypeWorkflowRunReplay WorkflowReplayRequestType = "workflow.run.replay"
 )
 
 // AllValues returns all WorkflowReplayRequestType values.
 func (WorkflowReplayRequestType) AllValues() []WorkflowReplayRequestType {
 	return []WorkflowReplayRequestType{
-		WorkflowReplayRequestTypeWorkflowReplay,
+		WorkflowReplayRequestTypeWorkflowRunReplay,
 	}
 }
 
 // MarshalText implements encoding.TextMarshaler.
 func (s WorkflowReplayRequestType) MarshalText() ([]byte, error) {
 	switch s {
-	case WorkflowReplayRequestTypeWorkflowReplay:
+	case WorkflowReplayRequestTypeWorkflowRunReplay:
 		return []byte(s), nil
 	default:
 		return nil, errors.Errorf("invalid value: %q", s)
@@ -5942,8 +5942,8 @@ func (s WorkflowReplayRequestType) MarshalText() ([]byte, error) {
 // UnmarshalText implements encoding.TextUnmarshaler.
 func (s *WorkflowReplayRequestType) UnmarshalText(data []byte) error {
 	switch WorkflowReplayRequestType(data) {
-	case WorkflowReplayRequestTypeWorkflowReplay:
-		*s = WorkflowReplayRequestTypeWorkflowReplay
+	case WorkflowReplayRequestTypeWorkflowRunReplay:
+		*s = WorkflowReplayRequestTypeWorkflowRunReplay
 		return nil
 	default:
 		return errors.Errorf("invalid value: %q", data)

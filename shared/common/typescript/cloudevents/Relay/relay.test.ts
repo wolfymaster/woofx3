@@ -29,8 +29,8 @@ const GRANT = {
 
 describe("companion relay subjects", () => {
   test("sit under the reserved engine. prefix", () => {
-    expect(COMPANION_DASHBOARD_CREDENTIAL_SUBJECT).toBe("engine.companion.dashboard_credential");
-    expect(COMPANION_RELAY_CONFIG_SET_SUBJECT).toBe("engine.companion.relay_config.set");
+    expect(COMPANION_DASHBOARD_CREDENTIAL_SUBJECT).toBe("engine.companion_credential.get");
+    expect(COMPANION_RELAY_CONFIG_SET_SUBJECT).toBe("engine.relay_config.set");
   });
 });
 

@@ -164,7 +164,7 @@ describe("TwitchAdapter manifest", () => {
 
   test("publishes every Twitch event subject and nothing else", () => {
     expect([...manifest.publishes].sort()).toEqual(Object.values(TwitchEventType).sort());
-    expect(TWITCH_EVENT_SUBJECTS).toContain("user.message");
+    expect(TWITCH_EVENT_SUBJECTS).toContain("chat.message.posted");
   });
 
   test("hears relinks, asks the api for tokens and shoutouts, and serves twitchapi and the gateway's api.execute", () => {

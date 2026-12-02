@@ -187,7 +187,10 @@ export class StreamSessionResolver {
 
   private async requestStreamStatus(): Promise<void> {
     try {
-      await this.publish(StreamStatusRequestedEventType.stream_status_requested, validateStreamStatusRequestedEvent);
+      await this.publish(
+        StreamStatusRequestedEventType.connectors_stream_status_refresh,
+        validateStreamStatusRequestedEvent
+      );
     } catch (err) {
       this.logger.warn("StreamSessionResolver: could not ask the platforms whether the stream is live", {
         error: err instanceof Error ? err.message : String(err),

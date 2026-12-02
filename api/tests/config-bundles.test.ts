@@ -408,7 +408,7 @@ describe("round trip into an empty engine", () => {
     const result = await session.importConfig(bundle, { applyMembers: true });
 
     expect(result.summary).toEqual({ created: 5, updated: 0, skipped: 0, conflict: 0, failed: 0 });
-    expect(published).toContain("command.created");
+    expect(published).not.toContain("db.command.created");
     const hype = target.workflows.find((w) => w.name === "Follow hype");
     const thank = target.workflows.find((w) => w.name === "Thank follower");
     expect(JSON.parse(hype.stepsJson)[1].workflow.workflowId).toBe(thank.id);

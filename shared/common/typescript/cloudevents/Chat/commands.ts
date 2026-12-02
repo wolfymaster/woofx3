@@ -1,7 +1,7 @@
 import Event, { type BaseEvent, type EventOrigin } from "../BaseEvent";
-import { commandNameToSubjectSegment } from "../slug";
 import type { SchemaChatCommand } from "../messages.gen";
 import { validateChatCommandEvent } from "../messages.validate.gen";
+import { commandNameToSubjectSegment } from "../slug";
 import { encode } from "../utils";
 
 /** The payload of one invocation, as the stream contract (shared/contracts/stream/openapi.yaml) defines it. */
@@ -9,7 +9,7 @@ export type ChatCommandEventData = SchemaChatCommand;
 
 type EventTuple = [string, Uint8Array];
 
-/** One invocation of a chat command, as announced on `chat.command.<slug>`. */
+/** One invocation of a chat command, as announced on `command.<slug>.invoked`. */
 export type ChatCommandEvent = BaseEvent<ChatCommandEventData>;
 
 /** Who the invocation came from, carried as CloudEvents extension attributes. */
@@ -22,7 +22,7 @@ export interface ChatCommandAttributes {
 
 /**
  * Build the (subject, encoded-payload) tuple for a chat-command CloudEvent.
- * Subject shape: `chat.command.<slug>` where slug is the normalized command
+ * Subject shape: `command.<slug>.invoked` where slug is the normalized command
  * name (see {@link commandNameToSubjectSegment}). Unlike the static-subject
  * factories in this package, the subject is derived per-call from the
  * command name — the workflow engine subscribes to concrete subjects via
@@ -33,7 +33,7 @@ export default class ChatCommandEvents {
   constructor(private source: string) {}
 
   /**
-   * The `chat.command.<slug>` event of one invocation. Built once per
+   * The `command.<slug>.invoked` event of one invocation. Built once per
    * invocation: the same object is announced (`encode`) and handed to the
    * command's own workflow run, so both read the same id, time, session and
    * `data.command` slug.
@@ -44,7 +44,7 @@ export default class ChatCommandEvents {
     attributes: ChatCommandAttributes = {}
   ): ChatCommandEvent {
     const slug = commandNameToSubjectSegment(commandName);
-    const type = `chat.command.${slug}`;
+    const type = `command.${slug}.invoked`;
     const event = Event<ChatCommandEventData>({ type, source: this.source, ...attributes }, { ...data, command: slug });
     // Checked where it is built, before the command's steps run, so an event that does not fit the
     // contract stops the invocation rather than failing after the steps ran.

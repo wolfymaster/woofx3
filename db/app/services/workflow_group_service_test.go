@@ -415,11 +415,11 @@ func TestWorkflowGroupAnnouncesOnlyChangedWorkflows(t *testing.T) {
 		if len(workflowEvents) != 1 || workflowEvents[0].EntityID != off {
 			t.Fatalf("workflow events = %v, want one for the workflow that went on", workflowEvents)
 		}
-		if workflowEvents[0].NATSSubject != "db.workflow.updated.system" {
+		if workflowEvents[0].NATSSubject != "db.workflow.updated" {
 			t.Errorf("subject = %q", workflowEvents[0].NATSSubject)
 		}
 		groupEvents := f.events("workflow_group")
-		if len(groupEvents) != 1 || groupEvents[0].NATSSubject != "db.workflow_group.updated.system" {
+		if len(groupEvents) != 1 || groupEvents[0].NATSSubject != "db.workflow_group.updated" {
 			t.Fatalf("group events = %v, want one db.workflow_group.updated", groupEvents)
 		}
 

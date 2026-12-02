@@ -12,7 +12,7 @@
 // A full queue, a duplicate or an empty queue is not an error: the result says
 // what happened, so a workflow can answer the viewer instead of failing. An entry
 // joining and an entry taken from the front are announced as `queue.added` and
-// `queue.next`, so workflows can act on them whatever made the change.
+// `queue.advanced`, so workflows can act on them whatever made the change.
 
 // Enough to ride out a burst of simultaneous updates; running out means
 // something is writing this key continuously, which is worth failing loudly.
@@ -56,7 +56,7 @@ function queueNext(ctx) {
     if (entries.length === 0) {
       return { entries, result: { entry: "", taken: false } };
     }
-    return { entries: entries.slice(1), result: { entry: entries[0], taken: true }, announce: "queue.next" };
+    return { entries: entries.slice(1), result: { entry: entries[0], taken: true }, announce: "queue.advanced" };
   });
 }
 

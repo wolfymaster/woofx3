@@ -43,7 +43,7 @@ func main() {
 	// siblings) as soon as they load, and those rows exist only once
 	// barkloader has installed the bundled modules. Waiting on its readiness
 	// turns a transient resolve failure on a cold start into a slower start.
-	natsMonitor := monitor.NewNATS("nats", natsSvc, "workflow", "HEARTBEAT", 15*time.Second, slogAdapter).
+	natsMonitor := monitor.NewNATS("nats", natsSvc, "workflow", monitor.HeartbeatSubject, 15*time.Second, slogAdapter).
 		WaitFor("barkloader")
 
 	// Create application shell; db clients are wired in RuntimeInit after config is loaded.

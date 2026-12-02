@@ -137,7 +137,7 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   }
 
   const seenAlerts = new SeenAlerts(SEEN_ALERTS_CAPACITY);
-  for (const subject of subjectSpellings("ui.notify.alert")) {
+  for (const subject of subjectSpellings("engine.alert.enqueue")) {
     await subscribeJson<AlertEnvelope>(nats, logger, subject, async (raw) => {
       const alertId = typeof raw.id === "string" ? raw.id : "";
       if (alertId && !seenAlerts.claim(alertId)) {
@@ -268,10 +268,10 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
 
   // A workflow step changing a scene (scene.widget.visibility): applied to
   // the published scene like an edit, and answered so the step knows.
-  for (const subject of subjectSpellings(SceneCommandRequestType.engine_scene_command)) {
+  for (const subject of subjectSpellings(SceneCommandRequestType.engine_scene_apply)) {
     await nats.subscribe(subject, (msg) => answerSceneCommand(sceneDocuments, msg, logger));
   }
-  logger.info(`Answering ${SceneCommandRequestType.engine_scene_command}`);
+  logger.info(`Answering ${SceneCommandRequestType.engine_scene_apply}`);
 
   // db-proxy announces every module setting write, naming the setting but
   // never its value. A module's widgets reading one of its list settings get
@@ -298,9 +298,11 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
     await closeDeliveriesToRemovedPlacements(sceneId, { host, deliveryStore, logger });
   });
 
-  await nats.subscribe("db.overlay_token.updated.*", () => {
-    resolver.invalidateAll();
-  });
+  for (const spelling of subjectSpellings("db.overlay_token.updated.*")) {
+    await nats.subscribe(spelling, () => {
+      resolver.invalidateAll();
+    });
+  }
   logger.info("Subscribed to db.overlay_token.updated.*");
 }
 
@@ -316,18 +318,20 @@ export async function subscribeJson<T>(
   subject: string,
   handle: (body: T, msg: Msg) => void | Promise<void>
 ): Promise<void> {
-  await nats.subscribe(subject, (msg) => {
-    let body: T;
-    try {
-      body = msg.json<T>();
-    } catch (err) {
-      logger.error(`${subject}: malformed JSON body; dropped`, {
-        subject: msg.subject,
-        error: err instanceof Error ? err.message : String(err),
-      });
-      return;
-    }
-    return handle(body, msg);
-  });
+  for (const spelling of subjectSpellings(subject)) {
+    await nats.subscribe(spelling, (msg) => {
+      let body: T;
+      try {
+        body = msg.json<T>();
+      } catch (err) {
+        logger.error(`${subject}: malformed JSON body; dropped`, {
+          subject: msg.subject,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return;
+      }
+      return handle(body, msg);
+    });
+  }
   logger.info(`Subscribed to ${subject}`);
 }

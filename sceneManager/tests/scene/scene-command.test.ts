@@ -83,7 +83,7 @@ function request(data: unknown) {
   return {
     specversion: "1.0.0",
     id: "evt-1",
-    type: SceneCommandRequestType.engine_scene_command,
+    type: SceneCommandRequestType.engine_scene_apply,
     source: "workflow",
     time: "2026-11-19T10:15:30Z",
     data,

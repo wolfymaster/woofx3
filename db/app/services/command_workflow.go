@@ -19,7 +19,7 @@ import (
 // trigger registrar subscribes it to anything: the commander starts the
 // workflow by id once the command has matched and passed its checks. That is
 // what keeps one chat message from running it twice, since every match also
-// announces itself on chat.command.<slug> for other workflows to react to.
+// announces itself on command.<slug>.invoked for other workflows to react to.
 // Must match types.TriggerTypeCommand in workflow/internal/types.
 const commandTriggerType = "command"
 
@@ -63,7 +63,7 @@ type commandWorkflowChange struct {
 }
 
 // commandSubjectSegment is a command name as the segment of its
-// chat.command.<slug> subject: no leading "!", lowercased. Must match
+// command.<slug>.invoked subject: no leading "!", lowercased. Must match
 // commandNameToSubjectSegment in shared/common/typescript/cloudevents/slug.ts.
 func commandSubjectSegment(name string) (string, error) {
 	stripped := strings.TrimPrefix(name, "!")
@@ -91,7 +91,7 @@ func commandWorkflowTrigger(name string) (string, error) {
 	}
 	raw, err := json.Marshal(map[string]string{
 		"type":  commandTriggerType,
-		"event": "chat.command." + segment,
+		"event": "command." + segment + ".invoked",
 	})
 	if err != nil {
 		return "", err

@@ -429,10 +429,10 @@ func TestCreatingOrRevisingASegmentFillsItSilently(t *testing.T) {
 		wantEdges(t, db)
 
 		var lifecycle []models.WorkerEvent
-		if err := db.Where("nats_subject = ?", "db.viewer.segment.upserted.system").Find(&lifecycle).Error; err != nil {
+		if err := db.Where("nats_subject = ?", "db.viewer_segment.upserted").Find(&lifecycle).Error; err != nil {
 			t.Fatalf("read outbox: %v", err)
 		}
-		if len(lifecycle) != 3 || lifecycle[0].EventType != "viewer.segment.upserted" {
+		if len(lifecycle) != 3 || lifecycle[0].EventType != "db.viewer_segment.upserted" {
 			t.Fatalf("lifecycle events = %d, want 3 viewer.segment.upserted", len(lifecycle))
 		}
 
@@ -443,7 +443,7 @@ func TestCreatingOrRevisingASegmentFillsItSilently(t *testing.T) {
 			t.Fatalf("delete again: %v, want not_found", err)
 		}
 		var deleted int64
-		db.Model(&models.WorkerEvent{}).Where("nats_subject = ?", "db.viewer.segment.deleted.system").Count(&deleted)
+		db.Model(&models.WorkerEvent{}).Where("nats_subject = ?", "db.viewer_segment.deleted").Count(&deleted)
 		if deleted != 1 {
 			t.Fatalf("deleted lifecycle events = %d, want 1", deleted)
 		}

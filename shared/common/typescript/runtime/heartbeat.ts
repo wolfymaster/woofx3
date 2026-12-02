@@ -1,23 +1,23 @@
 import {
   EventSpecVersion,
-  HeartbeatEventSubject,
-  HeartbeatEventType,
   type SchemaHeartbeatData as HeartbeatData,
   type SchemaHeartbeatEvent as HeartbeatEvent,
+  HeartbeatEventSubject,
+  HeartbeatEventType,
 } from "../cloudevents/messages.gen";
 import { validateHeartbeatEvent } from "../cloudevents/messages.validate.gen";
 
 /**
- * The heartbeat a service publishes on the `HEARTBEAT` subject. Throws when the result does not fit the contract,
+ * The heartbeat a service publishes on `service.heartbeat.reported`. Throws when the result does not fit the contract,
  * which can only be an empty application name: the caller is a timer that must not publish a message nobody counts.
  */
 export function buildHeartbeat(applicationName: string, ready: boolean, now: Date): HeartbeatEvent {
   const event: HeartbeatEvent = {
     specversion: EventSpecVersion.Value1_0_0,
     id: crypto.randomUUID(),
-    type: HeartbeatEventType.com_woofx3_heartbeat,
+    type: HeartbeatEventType.service_heartbeat_reported,
     source: applicationName,
-    subject: HeartbeatEventSubject.HEARTBEAT,
+    subject: HeartbeatEventSubject.service_heartbeat_reported,
     time: now.toISOString(),
     data: { application: applicationName, ready },
   };

@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
-import { SessionEndedEventType, SessionStartedEventType } from "@woofx3/common/cloudevents/messages.gen";
-import { StreamStatusObservedEventType, StreamStatusRequestedEventType } from "@woofx3/common/cloudevents/messages.gen";
+import {
+  SessionEndedEventType,
+  SessionStartedEventType,
+  StreamStatusObservedEventType,
+  StreamStatusRequestedEventType,
+} from "@woofx3/common/cloudevents/messages.gen";
 import { clearCurrentSessionId, getCurrentSessionId } from "@woofx3/common/cloudevents/session";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { Msg } from "@woofx3/nats/src/types";
@@ -117,7 +121,7 @@ describe("timestampToEpochMs", () => {
   });
 
   // The load-bearing case: protoscript fills an omitted message field with a
-  // zero Timestamp, and reading that as epoch 0 would make every stream.online
+  // zero Timestamp, and reading that as epoch 0 would make every stream.started
   // look like a return after fifty years and split the session every time.
   test("treats the zero timestamp protoscript uses for an absent field as absent", () => {
     expect(timestampToEpochMs(ABSENT_TIMESTAMP)).toBeUndefined();
@@ -345,7 +349,7 @@ describe("the end of a broadcast", () => {
   });
 });
 
-describe("stream.online", () => {
+describe("stream.started", () => {
   test("extends the open session within the grace window, opening a segment without ending anything", async () => {
     const { resolver, nats, db, handlers } = setup({
       ensureCurrentStreamSession: mock(async () => ({
@@ -526,7 +530,7 @@ describe("stream.online", () => {
   });
 });
 
-describe("stream.offline", () => {
+describe("stream.ended", () => {
   test("closes the segment and leaves the session open", async () => {
     const { resolver, nats, db, handlers } = setup();
     await resolver.start();
@@ -563,14 +567,14 @@ describe("StreamSessionResolver syncing with the platforms", () => {
     await resolver.start();
     expect(handlers.has(OBSERVED)).toBe(true);
     expect(published(nats).map((event) => event.type)).toContain(
-      StreamStatusRequestedEventType.stream_status_requested
+      StreamStatusRequestedEventType.connectors_stream_status_refresh
     );
   });
 
   test("still starts when asking fails", async () => {
     const { resolver, nats } = setup();
     nats.publish = mock(async (subject: string) => {
-      if (subject === StreamStatusRequestedEventType.stream_status_requested) {
+      if (subject === StreamStatusRequestedEventType.connectors_stream_status_refresh) {
         throw new Error("bus down");
       }
     });
@@ -587,7 +591,7 @@ describe("StreamSessionResolver syncing with the platforms", () => {
     expect(request.startedAt).toEqual(timestampFor(STARTED_AT));
   });
 
-  test("never publishes stream.online for a stream found already live", async () => {
+  test("never publishes stream.started for a stream found already live", async () => {
     const { resolver, nats, handlers } = setup();
     await resolver.start();
     await handlers.get(OBSERVED)?.(observedMsg({ live: true, startedAt: STARTED_AT }));

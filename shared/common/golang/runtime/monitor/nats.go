@@ -8,6 +8,7 @@ import (
 	"time"
 
 	natsclient "github.com/wolfymaster/woofx3/clients/nats"
+	"github.com/wolfymaster/woofx3/common/messages"
 	"github.com/wolfymaster/woofx3/common/runtime"
 	"github.com/wolfymaster/woofx3/common/runtime/service"
 )
@@ -68,10 +69,13 @@ type NATSMonitor struct {
 	logger              *natsLogger
 }
 
+// HeartbeatSubject is the subject every service publishes its heartbeat on.
+const HeartbeatSubject = string(messages.HeartbeatEventSubjectServiceHeartbeatReported)
+
 // NewNATS returns a health monitor that uses the given NATS service's client. serviceName is used for RequiredServices() so the runtime connects the service before Start().
 func NewNATS(serviceName string, svc *service.NATSService, appName, subject string, expirationTimeout time.Duration, logger runtime.Logger) *NATSMonitor {
 	if subject == "" {
-		subject = "HEARTBEAT"
+		subject = HeartbeatSubject
 	}
 	if expirationTimeout == 0 {
 		expirationTimeout = 15 * time.Second

@@ -43,7 +43,7 @@ pub fn spawn(
 }
 
 /// The `dataschema` of the heartbeat message at its first version.
-const DATASCHEMA: &str = "urn:woofx3:event:com.woofx3.heartbeat@1";
+const DATASCHEMA: &str = "urn:woofx3:event:service.heartbeat.reported@1";
 
 /// The heartbeat message for `app_name`, built from the generated contract
 /// types so a value outside the contract cannot be constructed.
@@ -61,9 +61,9 @@ fn heartbeat_event(app_name: &str, ready: bool, time: &str) -> Result<HeartbeatE
             .to_string()
             .parse()
             .map_err(|e| format!("id: {e}"))?,
-        type_: HeartbeatEventType::ComWoofx3Heartbeat,
+        type_: HeartbeatEventType::ServiceHeartbeatReported,
         source: app_name.parse().map_err(|e| format!("source: {e}"))?,
-        subject: HeartbeatEventSubject::Heartbeat,
+        subject: HeartbeatEventSubject::ServiceHeartbeatReported,
         time,
         traceparent: None,
         tracestate: None,
@@ -91,7 +91,10 @@ async fn publish_once(client: &Client, app_name: &str, readiness: &Readiness) {
     // the next tick republishes. Dependents treat missing heartbeats as
     // not-ready, which is the same conclusion a `ready: false` would give.
     match client
-        .publish(HeartbeatEventSubject::Heartbeat.to_string(), payload.into())
+        .publish(
+            HeartbeatEventSubject::ServiceHeartbeatReported.to_string(),
+            payload.into(),
+        )
         .await
     {
         Ok(()) => debug!(ready, "published heartbeat"),
@@ -125,8 +128,8 @@ mod tests {
     fn test_heartbeat_event_matches_the_contract() {
         let event = heartbeat_event("barkloader", false, "2026-01-01T00:00:00Z").unwrap();
         let value = serde_json::to_value(&event).unwrap();
-        assert_eq!(value["type"], "com.woofx3.heartbeat");
-        assert_eq!(value["subject"], "HEARTBEAT");
+        assert_eq!(value["type"], "service.heartbeat.reported");
+        assert_eq!(value["subject"], "service.heartbeat.reported");
         assert_eq!(value["source"], "barkloader");
         assert_eq!(value["data"]["application"], "barkloader");
         assert_eq!(value["data"]["ready"], false);

@@ -1,6 +1,6 @@
 {
   "schema": "SceneCommandRequest",
-  "description": "engine.scene.command requests. A request is closed: an unknown field, a missing or mistyped one, a null and an empty value are all refused.",
+  "description": "engine.scene.apply requests. A request is closed: an unknown field, a missing or mistyped one, a null and an empty value are all refused.",
   "cases": [
     {
       "name": "hide a placement",
@@ -8,7 +8,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -25,7 +25,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -42,7 +42,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30.123+02:00",
         "data": {
@@ -59,7 +59,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -75,7 +75,7 @@
       "valid": false,
       "value": {
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -91,7 +91,7 @@
       "valid": false,
       "value": {
         "specversion": "1.0",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -124,7 +124,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "time": "2026-11-19T10:15:30Z",
         "data": {
           "command": "set_placement_visibility",
@@ -140,7 +140,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "data": {
           "command": "set_placement_visibility",
@@ -156,7 +156,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z"
       }
@@ -167,7 +167,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -183,7 +183,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -199,7 +199,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -215,7 +215,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -231,7 +231,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -249,7 +249,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -267,7 +267,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -284,7 +284,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -301,7 +301,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -318,7 +318,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -335,7 +335,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -352,7 +352,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -369,7 +369,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -386,7 +386,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -403,7 +403,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -420,7 +420,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -437,7 +437,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -454,7 +454,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -505,7 +505,7 @@
       "value": {
         "specversion": "2.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -522,7 +522,7 @@
       "value": {
         "specversion": "1.0",
         "id": "",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -539,7 +539,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "",
         "time": "2026-11-19T10:15:30Z",
         "data": {
@@ -556,7 +556,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "yesterday",
         "data": {
@@ -573,7 +573,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30",
         "data": {
@@ -590,7 +590,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": null
@@ -602,7 +602,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": {}
@@ -614,7 +614,7 @@
       "value": {
         "specversion": "1.0",
         "id": "5b1d3c1e-7d0e-4c1b-9a53-0c6d2f3a9b11",
-        "type": "engine.scene.command",
+        "type": "engine.scene.apply",
         "source": "workflow",
         "time": "2026-11-19T10:15:30Z",
         "data": []

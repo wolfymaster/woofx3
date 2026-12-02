@@ -99,7 +99,7 @@ describe("onChannelChatMessage", () => {
     await say("viewer-1", "msg-1", "hello");
 
     expect(published).toHaveLength(1);
-    expect(published[0]?.subject).toBe("user.message");
+    expect(published[0]?.subject).toBe("chat.message.posted");
     expect(published[0]?.event).not.toHaveProperty("workflowChain");
     expect(published[0]?.event.data).toMatchObject({
       messageId: "msg-1",

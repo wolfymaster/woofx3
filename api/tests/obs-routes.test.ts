@@ -11,7 +11,7 @@ function call(nats: unknown) {
 }
 
 describe("getObsStatus", () => {
-  test("asks the scene manager on engine.obs.status and returns its answer", async () => {
+  test("asks the scene manager on engine.obs_status.get and returns its answer", async () => {
     const asked: string[] = [];
     const nats = {
       async request(subject: string) {
@@ -22,7 +22,7 @@ describe("getObsStatus", () => {
     };
 
     expect(await call(nats)).toEqual({ state: "retrying", failure: "authentication", address: "192.168.1.20:4455" });
-    expect(asked).toEqual(["engine.obs.status"]);
+    expect(asked).toEqual(["engine.obs_status.get"]);
   });
 
   test("reads a scene manager that does not answer as unanswered, not disconnected", async () => {

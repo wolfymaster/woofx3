@@ -43,9 +43,9 @@ func (UserEvent) TableName() string {
 	return "user_events"
 }
 
-// The CloudEvent types the aggregate reads count. They must match `EventType`
-// in shared/common/typescript/cloudevents/Twitch/events.ts, which is what the
-// recorder stores as event_type.
+// The legacy spellings of the CloudEvent types the aggregate reads count.
+// Rows recorded before the rename carry them, and reads match a row under
+// either spelling (see UserEventRepository).
 const (
 	UserEventTypeCheer            = "channel.cheer"
 	UserEventTypeFollow           = "channel.follow"

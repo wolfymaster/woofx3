@@ -8,9 +8,9 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -24,9 +24,9 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -40,9 +40,9 @@
       "value": {
         "specversion": "1.0.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T11:15:30+01:00",
         "data": {
           "application": "barkloader",
@@ -55,9 +55,9 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -70,9 +70,9 @@
       "valid": false,
       "value": {
         "specversion": "1.0",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -87,7 +87,7 @@
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -101,8 +101,8 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
-        "subject": "HEARTBEAT",
+        "type": "service.heartbeat.reported",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -116,7 +116,7 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -131,9 +131,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "data": {
           "application": "barkloader",
           "ready": true
@@ -146,9 +146,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -163,9 +163,9 @@
       "value": {
         "specversion": "1.0",
         "id": null,
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -179,9 +179,9 @@
       "value": {
         "specversion": "1.0",
         "id": "",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -195,9 +195,9 @@
       "value": {
         "specversion": "1.0",
         "id": 7,
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -211,9 +211,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -227,9 +227,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30",
         "data": {
           "application": "barkloader",
@@ -243,9 +243,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "yesterday",
         "data": {
           "application": "barkloader",
@@ -261,7 +261,7 @@
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
         "type": "twitchapi",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -275,9 +275,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -291,7 +291,7 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
         "subject": "OTHER",
         "time": "2026-11-19T10:15:30.123Z",
@@ -314,9 +314,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z"
       }
     },
@@ -326,9 +326,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": null
       }
@@ -339,9 +339,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {}
       }
@@ -352,9 +352,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": []
       }
@@ -365,9 +365,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -382,9 +382,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "ready": true
@@ -397,9 +397,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader"
@@ -412,9 +412,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": null,
@@ -428,9 +428,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "",
@@ -444,9 +444,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": 1,
@@ -460,9 +460,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
@@ -476,9 +476,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -492,9 +492,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",
@@ -508,9 +508,9 @@
       "value": {
         "specversion": "1.0",
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "com.woofx3.heartbeat",
+        "type": "service.heartbeat.reported",
         "source": "barkloader",
-        "subject": "HEARTBEAT",
+        "subject": "service.heartbeat.reported",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "application": "barkloader",

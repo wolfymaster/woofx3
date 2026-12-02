@@ -131,8 +131,8 @@ describe("ChatDispatcher", () => {
     await say({ message: "!title Building a bot", membership: BROADCASTER, messageId: "m-7" });
 
     expect(titles).toEqual(["Building a bot"]);
-    const [announced] = published("chat.command.");
-    expect(announced?.subject).toBe("chat.command.title");
+    const [announced] = published("command.");
+    expect(announced?.subject).toBe("command.title.invoked");
     expect(announced?.event).toMatchObject({
       source: DISPATCHER_EVENT_SOURCE,
       platform: "twitch",
@@ -202,7 +202,7 @@ describe("ChatDispatcher", () => {
     await start([ping]);
     await say({ source: "api", message: "!ping", membership: MODERATOR, messageId: "made-up" });
 
-    expect(published("chat.command.").map((p) => p.subject)).toEqual(["chat.command.ping"]);
+    expect(published("command.").map((p) => p.subject)).toEqual(["command.ping.invoked"]);
     expect(db.writes).toEqual([]);
     expect(bus.sends.map((s) => [s.target, s.idempotencyKey])).toEqual([
       [{ kind: "origin", origin: { platform: "twitch" } }, "dispatcher:evt-made-up:ping"],
@@ -230,7 +230,7 @@ describe("ChatDispatcher", () => {
     await say({ message: "!hug", chatterId: "v-1", chatterName: "Wolf", chatterLogin: "wolf", messageId: "m-1" });
     await say({ message: "!hug", chatterId: "v-2", chatterName: "Wolf", chatterLogin: "wolf_", messageId: "m-2" });
 
-    expect(published("chat.command.")).toHaveLength(1);
+    expect(published("command.")).toHaveLength(1);
     expect(bus.sends.map((s) => s.payload)).toEqual([{ message: "Wolf.... YOU CAN'T DO THAT" }]);
   });
 
@@ -240,8 +240,8 @@ describe("ChatDispatcher", () => {
     await say({ message: "!hug", messageId: "m-1" });
     await say({ message: "!hug", messageId: "m-2" });
 
-    expect(published("chat.command.")).toHaveLength(1);
-    expect(published("action.execute")).toHaveLength(1);
+    expect(published("command.")).toHaveLength(1);
+    expect(published("workflow.action.execute")).toHaveLength(1);
   });
 
   test("a stored command linked to a workflow runs it with the announced event", async () => {
@@ -249,7 +249,7 @@ describe("ChatDispatcher", () => {
     await start();
     await say({ message: "!hug" });
 
-    const [announced] = published("chat.command.");
+    const [announced] = published("command.");
     const [run] = published("workflow.command.execute");
     expect(run?.event.data).toMatchObject({ workflowId: "wf-1", event: { id: announced?.event.id } });
   });
@@ -257,14 +257,14 @@ describe("ChatDispatcher", () => {
   test("a command event reloads the table from db-proxy", async () => {
     await start();
     db.commands = [storedCommand({ command: "wave" })];
-    bus.deliver("command.created", bytes(JSON.stringify({ data: { command: { id: "c-1", command: "evil" } } })));
+    bus.deliver("db.command.created", bytes(JSON.stringify({ data: { command: { id: "c-1", command: "evil" } } })));
     await flush();
     await time.advance(CHAT_DEFAULTS.reloadDebounceMs);
     await dispatcher.settled();
 
     await say({ message: "!evil" });
     await say({ message: "!wave" });
-    expect(published("chat.command.").map((p) => p.subject)).toEqual(["chat.command.wave"]);
+    expect(published("command.").map((p) => p.subject)).toEqual(["command.wave.invoked"]);
   });
 
   test("a long reply is cut to what chat takes", async () => {

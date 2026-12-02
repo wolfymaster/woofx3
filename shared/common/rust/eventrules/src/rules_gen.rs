@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 4;
+pub const RULES_VERSION: u32 = 5;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -453,7 +453,7 @@ pub struct Facts {
 fn static_entries() -> Vec<KindEntry> {
     vec![
         KindEntry {
-            r#type: "user.message".to_string(),
+            r#type: "chat.message.posted".to_string(),
             domain: Domain::Chat,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -467,7 +467,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.cheer".to_string(),
+            r#type: "bits.cheered".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -487,7 +487,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.follow".to_string(),
+            r#type: "follow.received".to_string(),
             domain: Domain::Activity,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -505,7 +505,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.hypetrain".to_string(),
+            r#type: "hype_train.started".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -519,7 +519,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.raid".to_string(),
+            r#type: "raid.received".to_string(),
             domain: Domain::Activity,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -539,7 +539,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channelpoints.redeem".to_string(),
+            r#type: "reward.redeemed".to_string(),
             domain: Domain::Activity,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -559,7 +559,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "stream.online".to_string(),
+            r#type: "stream.started".to_string(),
             domain: Domain::Stream,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -573,7 +573,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "stream.offline".to_string(),
+            r#type: "stream.ended".to_string(),
             domain: Domain::Stream,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -587,7 +587,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.subscribe".to_string(),
+            r#type: "subscription.started".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -605,7 +605,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.subscriptionGift".to_string(),
+            r#type: "subscription.gifted".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -625,7 +625,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.resub".to_string(),
+            r#type: "subscription.renewed".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -643,7 +643,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.giftPaidUpgrade".to_string(),
+            r#type: "subscription.gift_upgraded".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -661,7 +661,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.primePaidUpgrade".to_string(),
+            r#type: "subscription.prime_upgraded".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -679,7 +679,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.unraid".to_string(),
+            r#type: "raid.cancelled".to_string(),
             domain: Domain::Activity,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -693,7 +693,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.payItForward".to_string(),
+            r#type: "subscription.gift_forwarded".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -711,7 +711,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.announcement".to_string(),
+            r#type: "chat.announcement.posted".to_string(),
             domain: Domain::Chat,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -725,7 +725,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.charityDonation".to_string(),
+            r#type: "charity.donation.received".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -739,7 +739,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.bitsBadgeTier".to_string(),
+            r#type: "bits.badge_tier.reached".to_string(),
             domain: Domain::Chat,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -753,7 +753,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.watchStreak".to_string(),
+            r#type: "watch_streak.shared".to_string(),
             domain: Domain::Chat,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
@@ -767,7 +767,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedSubscribe".to_string(),
+            r#type: "shared.subscription.started".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -781,7 +781,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedSubscriptionGift".to_string(),
+            r#type: "shared.subscription.gifted".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -795,7 +795,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedRaid".to_string(),
+            r#type: "shared.raid.received".to_string(),
             domain: Domain::Activity,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -809,7 +809,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedResub".to_string(),
+            r#type: "shared.subscription.renewed".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -823,7 +823,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedGiftPaidUpgrade".to_string(),
+            r#type: "shared.subscription.gift_upgraded".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -837,7 +837,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedPrimePaidUpgrade".to_string(),
+            r#type: "shared.subscription.prime_upgraded".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -851,7 +851,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedPayItForward".to_string(),
+            r#type: "shared.subscription.gift_forwarded".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -865,7 +865,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.sharedAnnouncement".to_string(),
+            r#type: "shared.chat.announcement.posted".to_string(),
             domain: Domain::Chat,
             kind: Kind::Fact,
             audience: Audience::OtherChannel,
@@ -879,7 +879,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.ad_break.upcoming".to_string(),
+            r#type: "ad_break.scheduled".to_string(),
             domain: Domain::Stream,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -893,7 +893,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.ad_break.begin".to_string(),
+            r#type: "ad_break.started".to_string(),
             domain: Domain::Stream,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -907,7 +907,7 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
-            r#type: "channel.ad_break.end".to_string(),
+            r#type: "ad_break.ended".to_string(),
             domain: Domain::Stream,
             kind: Kind::Lifecycle,
             audience: Audience::SelfAudience,
@@ -1548,7 +1548,7 @@ impl std::str::FromStr for BusNames {
 }
 
 /// The spelling the bus carries in the release these rules were generated for.
-pub const BUS_NAMES: BusNames = BusNames::Legacy;
+pub const BUS_NAMES: BusNames = BusNames::Canonical;
 
 const RENAME_PARAM: &str = "{slug}";
 
@@ -1801,6 +1801,35 @@ pub fn canonical_name(name: &str) -> String {
     name.to_string()
 }
 
+/// Maps a legacy outbox pattern to its canonical subject: `db.<entity>.<operation>.*`
+/// names one operation of one entity, and `db.<entity>.>` every operation of a
+/// known entity. A tree over a parent of several dotted entities is not mapped.
+fn outbox_pattern(tokens: &[&str]) -> Option<String> {
+    let last = tokens.len() - 1;
+    if last < 2
+        || tokens[0] != OUTBOX_PREFIX
+        || !tokens[1..last].iter().all(|t| is_outbox_segment(t))
+    {
+        return None;
+    }
+    match tokens[last] {
+        "*" if last >= 3 => {
+            let name = format!("{}.{OUTBOX_SCOPE}", tokens[..last].join("."));
+            let mapped = canonical_name(&name);
+            (mapped != name).then_some(mapped)
+        }
+        ">" => {
+            let entity = tokens[1..last].join(".");
+            let folded = entity.replace('.', "_");
+            OUTBOX_ENTITIES
+                .iter()
+                .any(|(f, e)| *f == folded && *e == entity)
+                .then(|| format!("{OUTBOX_PREFIX}.{folded}.>"))
+        }
+        _ => None,
+    }
+}
+
 /// The legacy name of an event name, or the name itself when it has none.
 pub fn legacy_name(name: &str) -> String {
     if let Some((old, _)) = RENAMES.iter().find(|(_, new)| *new == name) {
@@ -1841,6 +1870,9 @@ pub fn canonical_pattern(pattern: &str) -> Vec<String> {
         return vec![canonical_name(pattern)];
     }
     let tokens: Vec<&str> = pattern.split('.').collect();
+    if let Some(mapped) = outbox_pattern(&tokens) {
+        return vec![mapped];
+    }
     let mut found: Vec<String> = Vec::new();
     for (old, name) in RENAMES {
         if nats_matches(pattern, old) {

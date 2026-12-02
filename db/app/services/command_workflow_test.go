@@ -138,7 +138,7 @@ func TestCreateCommand_WithActionsLinksAWorkflow(t *testing.T) {
 	if !wf.Enabled {
 		t.Fatal("the command's workflow was created disabled")
 	}
-	if wf.Trigger != `{"event":"chat.command.hello","type":"command"}` {
+	if wf.Trigger != `{"event":"command.hello.invoked","type":"command"}` {
 		t.Fatalf("trigger = %s", wf.Trigger)
 	}
 	if cmd.StepsJson != wf.Steps {
@@ -211,7 +211,7 @@ func TestUpdateCommand_StepsReplaceDeleteAndKeep(t *testing.T) {
 	}
 
 	renamed := update(&client.UpdateCommandRequest{Command: "Hi"})
-	if wf := workflowByID(t, f, renamed.WorkflowId); wf.Trigger != `{"event":"chat.command.hi","type":"command"}` || wf.Name != "!Hi" {
+	if wf := workflowByID(t, f, renamed.WorkflowId); wf.Trigger != `{"event":"command.hi.invoked","type":"command"}` || wf.Name != "!Hi" {
 		t.Fatalf("renaming the command left its workflow at %s (%s)", wf.Trigger, wf.Name)
 	}
 

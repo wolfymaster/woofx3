@@ -189,7 +189,7 @@ export class Host {
         subscribes: [
           ...watchedSubjects(deps.readers),
           SessionStartedEventType.session_started,
-          ...subjectSpellings(StreamStatusRequestedEventType.stream_status_requested),
+          ...subjectSpellings(StreamStatusRequestedEventType.connectors_stream_status_refresh),
           ...COMPANION_GATEWAY_GRANTS.subscribes,
           ...this.servedSubjects(),
         ],
@@ -270,7 +270,7 @@ export class Host {
     this.assertStillStarting();
     // Before the watcher starts any adapter, so a request is never missed
     // between an adapter's read and this subscription.
-    await subscribeSpellings(this.scope, StreamStatusRequestedEventType.stream_status_requested, () =>
+    await subscribeSpellings(this.scope, StreamStatusRequestedEventType.connectors_stream_status_refresh, () =>
       this.liveStatus.publishKnown()
     );
     this.assertStillStarting();
