@@ -453,7 +453,7 @@ The event type is the subject the event goes out on, so a workflow could otherwi
 - when the workflow is saved (api) or registered (engine), if `eventType` is written out;
 - when the step runs, once an `eventType` built from an expression has resolved.
 
-Reserved names, defined in `shared/common/contracts/reserved-subjects.json`. An entry ending in `.` reserves that whole namespace; any other entry reserves exactly that name.
+Reserved names are the namespaces of `shared/common/contracts/event-rules.json` a workflow is not a publisher in (see [Event rules](../services/contracts.md#event-rules)). A prefix ending in `.` holds that whole namespace; any other holds exactly that name.
 
 - **Commands** (also refused as events declared by an uploaded module): `webhook.`, `db.`, `engine.`, `twitchapi`, `message.send` (retired: nothing publishes or consumes it any more, and the name stays reserved), `ui.notify.`, `ui.alert.`, `platform.gateway.`, `widget.queue.`, `workflow.execute`, `workflow.replay`, `workflow.cancel`, `workflow.command.execute`, `action.execute`.
 - **Engine events**: `HEARTBEAT`, `MESSAGEBUS_INIT`, `barkloader.`, `channel.`, `channelpoints.`, `chat.command.`, `command.`, `database.`, `module.`, `session.`, `setting.`, `stream.offline`, `stream.online`, `user.message`, `userpage.`, `viewer.`, `widget.event`, `workflow.health.`, `workflow.run.`.
