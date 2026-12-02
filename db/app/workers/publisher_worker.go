@@ -357,11 +357,45 @@ func encodeCloudEvent(event *models.WorkerEvent) ([]byte, error) {
 		return nil, fmt.Errorf("event %s: decode cloudevent: %w", event.ID, err)
 	}
 	envelope["specversion"] = json.RawMessage(strconv.Quote(wireSpecVersion))
+	if err := stampEnvelope(envelope, event); err != nil {
+		return nil, err
+	}
 	wire, err := json.Marshal(envelope)
 	if err != nil {
 		return nil, fmt.Errorf("event %s: encode envelope: %w", event.ID, err)
 	}
 	return wire, nil
+}
+
+// Envelope extension names every publisher stamps with the same spelling. They
+// are camelCase like sessionId, which deviates from the CloudEvents rule of
+// lowercase names, so the SDK would drop them: they are written onto the
+// encoded envelope instead.
+const (
+	extOrigin     = "origin"
+	extOccurredAt = "occurredAt"
+	extDataschema = "dataschema"
+
+	originEngine = "engine"
+	// The version a type's dataschema names until its payload shape changes;
+	// matches dataschemaFor in the TypeScript BaseEvent.
+	initialSchemaVersion = 1
+)
+
+// stampEnvelope adds the provenance attributes of an engine-originated event:
+// the db outbox is never a simulation and has no platform event id, so
+// `simulated` and `platformEventId` stay absent. occurredAt is the row's
+// creation time, which `time` already carries.
+func stampEnvelope(envelope map[string]json.RawMessage, event *models.WorkerEvent) error {
+	occurredAt, ok := envelope["time"]
+	if !ok {
+		return fmt.Errorf("event %s: encoded envelope has no time", event.ID)
+	}
+	envelope[extOrigin] = json.RawMessage(strconv.Quote(originEngine))
+	envelope[extOccurredAt] = occurredAt
+	envelope[extDataschema] = json.RawMessage(strconv.Quote(
+		fmt.Sprintf("urn:woofx3:event:%s@%d", event.EventType, initialSchemaVersion)))
+	return nil
 }
 
 // setEventExtensions sets the extensions an event was written with (see

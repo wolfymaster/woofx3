@@ -57,6 +57,11 @@ module code never reads or sets these attributes.
 Five attributes say who produced an event and when it happened. Their names are
 camelCase like `sessionId` and `triggerId`, which deviates from the CloudEvents
 rule that extension names are lowercase; `dataschema` is the standard attribute.
+The Go CloudEvents SDK drops any extension name that is not lowercase, so the db
+outbox writes these attributes onto the encoded envelope (`stampEnvelope`)
+instead of setting them through the SDK; its own `entityid`, `sessionid` and
+`acksubject` stay lowercase. Every consumer therefore sees one spelling,
+whichever language published.
 
 | Attribute | Value | Stamped by |
 |---|---|---|

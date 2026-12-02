@@ -1114,12 +1114,42 @@ func (s *DatabaseRecordChangedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("data")
 		s.Data.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfDatabaseRecordChangedEvent = [13]string{
+var jsonFieldsNameOfDatabaseRecordChangedEvent = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
@@ -1132,7 +1162,12 @@ var jsonFieldsNameOfDatabaseRecordChangedEvent = [13]string{
 	9:  "operation",
 	10: "platform",
 	11: "sessionid",
-	12: "data",
+	12: "origin",
+	13: "simulated",
+	14: "occurredAt",
+	15: "platformEventId",
+	16: "dataschema",
+	17: "data",
 }
 
 // Decode decodes DatabaseRecordChangedEvent from json.
@@ -1140,7 +1175,7 @@ func (s *DatabaseRecordChangedEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode DatabaseRecordChangedEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -1264,8 +1299,58 @@ func (s *DatabaseRecordChangedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sessionid\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -1283,9 +1368,10 @@ func (s *DatabaseRecordChangedEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b10011111,
-		0b00010011,
+		0b00000011,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -5591,12 +5677,42 @@ func (s *UserPageFormSubmittedEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("data")
 		s.Data.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfUserPageFormSubmittedEvent = [13]string{
+var jsonFieldsNameOfUserPageFormSubmittedEvent = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
@@ -5609,7 +5725,12 @@ var jsonFieldsNameOfUserPageFormSubmittedEvent = [13]string{
 	9:  "operation",
 	10: "platform",
 	11: "sessionid",
-	12: "data",
+	12: "origin",
+	13: "simulated",
+	14: "occurredAt",
+	15: "platformEventId",
+	16: "dataschema",
+	17: "data",
 }
 
 // Decode decodes UserPageFormSubmittedEvent from json.
@@ -5617,7 +5738,7 @@ func (s *UserPageFormSubmittedEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode UserPageFormSubmittedEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -5741,8 +5862,58 @@ func (s *UserPageFormSubmittedEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sessionid\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -5760,9 +5931,10 @@ func (s *UserPageFormSubmittedEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b10011111,
-		0b00010011,
+		0b00000011,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -6246,12 +6418,42 @@ func (s *ViewerSegmentEnteredEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("data")
 		s.Data.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfViewerSegmentEnteredEvent = [13]string{
+var jsonFieldsNameOfViewerSegmentEnteredEvent = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
@@ -6264,7 +6466,12 @@ var jsonFieldsNameOfViewerSegmentEnteredEvent = [13]string{
 	9:  "operation",
 	10: "platform",
 	11: "sessionid",
-	12: "data",
+	12: "origin",
+	13: "simulated",
+	14: "occurredAt",
+	15: "platformEventId",
+	16: "dataschema",
+	17: "data",
 }
 
 // Decode decodes ViewerSegmentEnteredEvent from json.
@@ -6272,7 +6479,7 @@ func (s *ViewerSegmentEnteredEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ViewerSegmentEnteredEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -6396,8 +6603,58 @@ func (s *ViewerSegmentEnteredEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sessionid\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -6415,9 +6672,10 @@ func (s *ViewerSegmentEnteredEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b10011111,
-		0b00010011,
+		0b00000011,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -6605,12 +6863,42 @@ func (s *ViewerSegmentLeftEvent) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.Origin.Set {
+			e.FieldStart("origin")
+			s.Origin.Encode(e)
+		}
+	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
+	{
+		if s.OccurredAt.Set {
+			e.FieldStart("occurredAt")
+			s.OccurredAt.Encode(e)
+		}
+	}
+	{
+		if s.PlatformEventId.Set {
+			e.FieldStart("platformEventId")
+			s.PlatformEventId.Encode(e)
+		}
+	}
+	{
+		if s.Dataschema.Set {
+			e.FieldStart("dataschema")
+			s.Dataschema.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("data")
 		s.Data.Encode(e)
 	}
 }
 
-var jsonFieldsNameOfViewerSegmentLeftEvent = [13]string{
+var jsonFieldsNameOfViewerSegmentLeftEvent = [18]string{
 	0:  "specversion",
 	1:  "id",
 	2:  "type",
@@ -6623,7 +6911,12 @@ var jsonFieldsNameOfViewerSegmentLeftEvent = [13]string{
 	9:  "operation",
 	10: "platform",
 	11: "sessionid",
-	12: "data",
+	12: "origin",
+	13: "simulated",
+	14: "occurredAt",
+	15: "platformEventId",
+	16: "dataschema",
+	17: "data",
 }
 
 // Decode decodes ViewerSegmentLeftEvent from json.
@@ -6631,7 +6924,7 @@ func (s *ViewerSegmentLeftEvent) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ViewerSegmentLeftEvent to nil")
 	}
-	var requiredBitSet [2]uint8
+	var requiredBitSet [3]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -6755,8 +7048,58 @@ func (s *ViewerSegmentLeftEvent) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"sessionid\"")
 			}
+		case "origin":
+			if err := func() error {
+				s.Origin.Reset()
+				if err := s.Origin.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"origin\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
+			}
+		case "occurredAt":
+			if err := func() error {
+				s.OccurredAt.Reset()
+				if err := s.OccurredAt.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"occurredAt\"")
+			}
+		case "platformEventId":
+			if err := func() error {
+				s.PlatformEventId.Reset()
+				if err := s.PlatformEventId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"platformEventId\"")
+			}
+		case "dataschema":
+			if err := func() error {
+				s.Dataschema.Reset()
+				if err := s.Dataschema.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"dataschema\"")
+			}
 		case "data":
-			requiredBitSet[1] |= 1 << 4
+			requiredBitSet[2] |= 1 << 1
 			if err := func() error {
 				if err := s.Data.Decode(d); err != nil {
 					return err
@@ -6774,9 +7117,10 @@ func (s *ViewerSegmentLeftEvent) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [2]uint8{
+	for i, mask := range [3]uint8{
 		0b10011111,
-		0b00010011,
+		0b00000011,
+		0b00000010,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

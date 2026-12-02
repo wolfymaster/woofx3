@@ -186,7 +186,7 @@ const NAMESPACES: &[Namespace] = &[
 {{- with .OwnNamespace}}
         own_namespace: Some(OwnNamespace {
             reserved_segments: &[
-                {{range $i, $s := .ReservedSegments}}{{if $i}}, {{end}}{{quote $s}}{{end}},
+{{rustPacked 16 .ReservedSegments}}
             ],
         }),
 {{- else}}

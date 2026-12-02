@@ -676,7 +676,13 @@ type DatabaseRecordChangedEvent struct {
 	Operation       DatabaseRecordChangedEventOperation `json:"operation"`
 	Platform        OptPlatform                         `json:"platform"`
 	Sessionid       OptSessionId                        `json:"sessionid"`
-	Data            DatabaseRecordChange                `json:"data"`
+	Origin          OptEventOrigin                      `json:"origin"`
+	Simulated       OptEventSimulated                   `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime         `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId   `json:"platformEventId"`
+	Dataschema      OptEventDataSchema   `json:"dataschema"`
+	Data            DatabaseRecordChange `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -737,6 +743,31 @@ func (s *DatabaseRecordChangedEvent) GetPlatform() OptPlatform {
 // GetSessionid returns the value of Sessionid.
 func (s *DatabaseRecordChangedEvent) GetSessionid() OptSessionId {
 	return s.Sessionid
+}
+
+// GetOrigin returns the value of Origin.
+func (s *DatabaseRecordChangedEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *DatabaseRecordChangedEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *DatabaseRecordChangedEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *DatabaseRecordChangedEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *DatabaseRecordChangedEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetData returns the value of Data.
@@ -802,6 +833,31 @@ func (s *DatabaseRecordChangedEvent) SetPlatform(val OptPlatform) {
 // SetSessionid sets the value of Sessionid.
 func (s *DatabaseRecordChangedEvent) SetSessionid(val OptSessionId) {
 	s.Sessionid = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *DatabaseRecordChangedEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *DatabaseRecordChangedEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *DatabaseRecordChangedEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *DatabaseRecordChangedEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *DatabaseRecordChangedEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetData sets the value of Data.
@@ -3284,7 +3340,13 @@ type UserPageFormSubmittedEvent struct {
 	Operation       UserPageFormSubmittedEventOperation `json:"operation"`
 	Platform        OptPlatform                         `json:"platform"`
 	Sessionid       OptSessionId                        `json:"sessionid"`
-	Data            UserPageFormSubmission              `json:"data"`
+	Origin          OptEventOrigin                      `json:"origin"`
+	Simulated       OptEventSimulated                   `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime           `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId     `json:"platformEventId"`
+	Dataschema      OptEventDataSchema     `json:"dataschema"`
+	Data            UserPageFormSubmission `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -3345,6 +3407,31 @@ func (s *UserPageFormSubmittedEvent) GetPlatform() OptPlatform {
 // GetSessionid returns the value of Sessionid.
 func (s *UserPageFormSubmittedEvent) GetSessionid() OptSessionId {
 	return s.Sessionid
+}
+
+// GetOrigin returns the value of Origin.
+func (s *UserPageFormSubmittedEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *UserPageFormSubmittedEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *UserPageFormSubmittedEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *UserPageFormSubmittedEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *UserPageFormSubmittedEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetData returns the value of Data.
@@ -3410,6 +3497,31 @@ func (s *UserPageFormSubmittedEvent) SetPlatform(val OptPlatform) {
 // SetSessionid sets the value of Sessionid.
 func (s *UserPageFormSubmittedEvent) SetSessionid(val OptSessionId) {
 	s.Sessionid = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *UserPageFormSubmittedEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *UserPageFormSubmittedEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *UserPageFormSubmittedEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *UserPageFormSubmittedEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *UserPageFormSubmittedEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetData sets the value of Data.
@@ -3610,7 +3722,13 @@ type ViewerSegmentEnteredEvent struct {
 	Operation       ViewerSegmentEnteredEventOperation `json:"operation"`
 	Platform        OptPlatform                        `json:"platform"`
 	Sessionid       OptSessionId                       `json:"sessionid"`
-	Data            ViewerSegmentEdge                  `json:"data"`
+	Origin          OptEventOrigin                     `json:"origin"`
+	Simulated       OptEventSimulated                  `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Data            ViewerSegmentEdge  `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -3671,6 +3789,31 @@ func (s *ViewerSegmentEnteredEvent) GetPlatform() OptPlatform {
 // GetSessionid returns the value of Sessionid.
 func (s *ViewerSegmentEnteredEvent) GetSessionid() OptSessionId {
 	return s.Sessionid
+}
+
+// GetOrigin returns the value of Origin.
+func (s *ViewerSegmentEnteredEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *ViewerSegmentEnteredEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *ViewerSegmentEnteredEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *ViewerSegmentEnteredEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *ViewerSegmentEnteredEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetData returns the value of Data.
@@ -3736,6 +3879,31 @@ func (s *ViewerSegmentEnteredEvent) SetPlatform(val OptPlatform) {
 // SetSessionid sets the value of Sessionid.
 func (s *ViewerSegmentEnteredEvent) SetSessionid(val OptSessionId) {
 	s.Sessionid = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *ViewerSegmentEnteredEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *ViewerSegmentEnteredEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *ViewerSegmentEnteredEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *ViewerSegmentEnteredEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *ViewerSegmentEnteredEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetData sets the value of Data.
@@ -3829,7 +3997,13 @@ type ViewerSegmentLeftEvent struct {
 	Operation       ViewerSegmentLeftEventOperation `json:"operation"`
 	Platform        OptPlatform                     `json:"platform"`
 	Sessionid       OptSessionId                    `json:"sessionid"`
-	Data            ViewerSegmentEdge               `json:"data"`
+	Origin          OptEventOrigin                  `json:"origin"`
+	Simulated       OptEventSimulated               `json:"simulated"`
+	// When the event happened at its source; `time` is publish time.
+	OccurredAt      OptEventTime       `json:"occurredAt"`
+	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Dataschema      OptEventDataSchema `json:"dataschema"`
+	Data            ViewerSegmentEdge  `json:"data"`
 }
 
 // GetSpecversion returns the value of Specversion.
@@ -3890,6 +4064,31 @@ func (s *ViewerSegmentLeftEvent) GetPlatform() OptPlatform {
 // GetSessionid returns the value of Sessionid.
 func (s *ViewerSegmentLeftEvent) GetSessionid() OptSessionId {
 	return s.Sessionid
+}
+
+// GetOrigin returns the value of Origin.
+func (s *ViewerSegmentLeftEvent) GetOrigin() OptEventOrigin {
+	return s.Origin
+}
+
+// GetSimulated returns the value of Simulated.
+func (s *ViewerSegmentLeftEvent) GetSimulated() OptEventSimulated {
+	return s.Simulated
+}
+
+// GetOccurredAt returns the value of OccurredAt.
+func (s *ViewerSegmentLeftEvent) GetOccurredAt() OptEventTime {
+	return s.OccurredAt
+}
+
+// GetPlatformEventId returns the value of PlatformEventId.
+func (s *ViewerSegmentLeftEvent) GetPlatformEventId() OptPlatformEventId {
+	return s.PlatformEventId
+}
+
+// GetDataschema returns the value of Dataschema.
+func (s *ViewerSegmentLeftEvent) GetDataschema() OptEventDataSchema {
+	return s.Dataschema
 }
 
 // GetData returns the value of Data.
@@ -3955,6 +4154,31 @@ func (s *ViewerSegmentLeftEvent) SetPlatform(val OptPlatform) {
 // SetSessionid sets the value of Sessionid.
 func (s *ViewerSegmentLeftEvent) SetSessionid(val OptSessionId) {
 	s.Sessionid = val
+}
+
+// SetOrigin sets the value of Origin.
+func (s *ViewerSegmentLeftEvent) SetOrigin(val OptEventOrigin) {
+	s.Origin = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *ViewerSegmentLeftEvent) SetSimulated(val OptEventSimulated) {
+	s.Simulated = val
+}
+
+// SetOccurredAt sets the value of OccurredAt.
+func (s *ViewerSegmentLeftEvent) SetOccurredAt(val OptEventTime) {
+	s.OccurredAt = val
+}
+
+// SetPlatformEventId sets the value of PlatformEventId.
+func (s *ViewerSegmentLeftEvent) SetPlatformEventId(val OptPlatformEventId) {
+	s.PlatformEventId = val
+}
+
+// SetDataschema sets the value of Dataschema.
+func (s *ViewerSegmentLeftEvent) SetDataschema(val OptEventDataSchema) {
+	s.Dataschema = val
 }
 
 // SetData sets the value of Data.

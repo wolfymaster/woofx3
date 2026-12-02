@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -660,6 +660,14 @@ export const NAMESPACES: readonly Namespace[] = [
     ownNamespace: null,
   },
   {
+    prefix: "workflow.action.",
+    kind: "command",
+    origin: "engine",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
     prefix: "workflow.",
     kind: "lifecycle",
     origin: "engine",
@@ -737,7 +745,7 @@ export const NAMESPACES: readonly Namespace[] = [
     origin: "module",
     publishers: ["engine"],
     declaredBy: "systemModule",
-    ownNamespace: { reservedSegments: ["action", "asset", "change", "function", "resource", "storage", "trigger", "widget"] },
+    ownNamespace: { reservedSegments: ["action", "asset", "change", "function", "resource", "state", "storage", "trigger", "widget"] },
   },
   {
     prefix: "session.",
@@ -825,6 +833,174 @@ export const NAMESPACES: readonly Namespace[] = [
     origin: "engine",
     publishers: ["engine", "workflow"],
     declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "follow.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "bits.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "subscription.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "raid.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "hype_train.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "reward.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "charity.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "watch_streak.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "ad_break.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "shared.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "chat.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "stream.started",
+    kind: "lifecycle",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "stream.ended",
+    kind: "lifecycle",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "anyModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "tip.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "order.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "donation.",
+    kind: "fact",
+    origin: "platform",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "connectors.",
+    kind: "command",
+    origin: "engine",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "platform.capabilities.",
+    kind: "command",
+    origin: "engine",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "platform.field_options.",
+    kind: "command",
+    origin: "engine",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "service.",
+    kind: "lifecycle",
+    origin: "engine",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
+    ownNamespace: null,
+  },
+  {
+    prefix: "bus.",
+    kind: "lifecycle",
+    origin: "engine",
+    publishers: ["engine"],
+    declaredBy: "systemModule",
     ownNamespace: null,
   },
 ];
@@ -976,4 +1152,255 @@ export function wakesEngine(f: Facts): boolean {
     return false;
   }
   return e.lifecycle === "stream.start";
+}
+/** The spelling of an event name the bus carries: its legacy name, or its canonical one. */
+export type BusNames = "legacy" | "canonical";
+
+/** The spelling the bus carries in the release these rules were generated for. */
+export const BUS_NAMES: BusNames = "legacy";
+
+const RENAME_PARAM = "{slug}";
+
+/** Old name, new name. */
+const RENAMES: readonly (readonly [string, string])[] = [
+  ["user.message", "chat.message.posted"],
+  ["channel.follow", "follow.received"],
+  ["channel.cheer", "bits.cheered"],
+  ["channel.subscribe", "subscription.started"],
+  ["channel.subscriptionGift", "subscription.gifted"],
+  ["channel.resub", "subscription.renewed"],
+  ["channel.giftPaidUpgrade", "subscription.gift_upgraded"],
+  ["channel.primePaidUpgrade", "subscription.prime_upgraded"],
+  ["channel.payItForward", "subscription.gift_forwarded"],
+  ["channel.raid", "raid.received"],
+  ["channel.unraid", "raid.cancelled"],
+  ["channel.hypetrain", "hype_train.started"],
+  ["channelpoints.redeem", "reward.redeemed"],
+  ["channel.announcement", "chat.announcement.posted"],
+  ["channel.charityDonation", "charity.donation.received"],
+  ["channel.bitsBadgeTier", "bits.badge_tier.reached"],
+  ["channel.watchStreak", "watch_streak.shared"],
+  ["channel.sharedSubscribe", "shared.subscription.started"],
+  ["channel.sharedSubscriptionGift", "shared.subscription.gifted"],
+  ["channel.sharedRaid", "shared.raid.received"],
+  ["channel.sharedResub", "shared.subscription.renewed"],
+  ["channel.sharedGiftPaidUpgrade", "shared.subscription.gift_upgraded"],
+  ["channel.sharedPrimePaidUpgrade", "shared.subscription.prime_upgraded"],
+  ["channel.sharedPayItForward", "shared.subscription.gift_forwarded"],
+  ["channel.sharedAnnouncement", "shared.chat.announcement.posted"],
+  ["channel.ad_break.upcoming", "ad_break.scheduled"],
+  ["channel.ad_break.begin", "ad_break.started"],
+  ["channel.ad_break.end", "ad_break.ended"],
+  ["stream.online", "stream.started"],
+  ["stream.offline", "stream.ended"],
+  ["stream.status.requested", "connectors.stream_status.refresh"],
+  ["queue.next", "queue.advanced"],
+  ["workflow.health.snapshot", "workflow.health.reported"],
+  ["module.change.add", "module.installed"],
+  ["module.change.update", "module.updated"],
+  ["module.change.delete", "module.deleted"],
+  ["module.change.state", "module.state.changed"],
+  ["command.created", "db.command.created"],
+  ["command.updated", "db.command.updated"],
+  ["command.deleted", "db.command.deleted"],
+  ["kofi.donation", "kofi.donation.received"],
+  ["kofi.subscription", "kofi.subscription.paid"],
+  ["kofi.shop_order", "kofi.order.placed"],
+  ["kofi.commission", "kofi.commission.ordered"],
+  ["fourthwall.donation", "fourthwall.donation.received"],
+  ["buymeacoffee.donation", "buymeacoffee.donation.received"],
+  ["giveaways.winner", "giveaways.winner.drawn"],
+  ["HEARTBEAT", "service.heartbeat.reported"],
+  ["workflow.execute", "workflow.run.start"],
+  ["workflow.cancel", "workflow.run.cancel"],
+  ["workflow.replay", "workflow.run.replay"],
+  ["action.execute", "workflow.action.execute"],
+  ["engine.scene.command", "engine.scene.apply"],
+  ["engine.obs.command", "engine.obs.execute"],
+  ["engine.obs.options", "engine.obs_options.get"],
+  ["engine.obs.status", "engine.obs_status.get"],
+  ["engine.obs.browser_source.refresh", "engine.browser_source.refresh"],
+  ["engine.companion.module.request", "engine.companion_module.request"],
+  ["engine.companion.dashboard_credential", "engine.companion_credential.get"],
+  ["engine.companion.relay_config.set", "engine.relay_config.set"],
+  ["platform.gateway.capabilities", "platform.capabilities.get"],
+  ["platform.gateway.field_options", "platform.field_options.get"],
+  ["barkloader.module.field_options", "barkloader.field_options.get"],
+  ["ui.notify.alert", "engine.alert.enqueue"],
+  ["widget.queue.skip", "engine.widget_queue.skip"],
+  ["widget.queue.clear", "engine.widget_queue.clear"],
+  ["widget.queue.replay", "engine.widget_queue.replay"],
+];
+
+const OLD_TO_NEW: ReadonlyMap<string, string> = new Map(RENAMES);
+const NEW_TO_OLD: ReadonlyMap<string, string> = new Map(RENAMES.map(([old, name]) => [name, old]));
+
+interface RenameFamily {
+  readonly old: readonly string[];
+  readonly new: readonly string[];
+}
+
+const RENAME_FAMILIES: readonly RenameFamily[] = [
+  { old: ["chat", "command", "{slug}"], new: ["command", "{slug}", "invoked"] },
+];
+
+/** Leading tokens of legacy names that are all renamed, so a pattern under one holds nothing the map does not know. */
+const RETIRED_PREFIXES: readonly (readonly string[])[] = [
+  ["channel"],
+  ["channelpoints"],
+  ["user"],
+  ["chat", "command"],
+];
+
+const OUTBOX_PREFIX = "db";
+const OUTBOX_SCOPE = "system";
+
+/** Canonical entity segment to the dotted entity it was folded from. */
+const OUTBOX_ENTITIES: ReadonlyMap<string, string> = new Map([
+  ["alert", "alert"],
+  ["client", "client"],
+  ["command", "command"],
+  ["module", "module"],
+  ["module_action", "module.action"],
+  ["module_asset", "module.asset"],
+  ["module_background_task", "module.background_task"],
+  ["module_function", "module.function"],
+  ["module_resource_instance", "module.resource.instance"],
+  ["module_setting", "module.setting"],
+  ["module_trigger", "module.trigger"],
+  ["module_widget", "module.widget"],
+  ["overlay_token", "overlay_token"],
+  ["scene", "scene"],
+  ["stream_session", "stream_session"],
+  ["user", "user"],
+  ["viewer_fact", "viewer.fact"],
+  ["viewer_segment", "viewer.segment"],
+  ["widget_status", "widget_status"],
+  ["workflow", "workflow"],
+  ["workflow_execution", "workflow_execution"],
+  ["workflow_execution_step", "workflow_execution_step"],
+  ["workflow_group", "workflow_group"],
+]);
+
+const OUTBOX_SEGMENT = /^[a-z][a-z0-9_]*$/;
+
+function hasWildcard(subject: string): boolean {
+  return subject.split(".").some((token) => token === "*" || token === ">");
+}
+
+/** The slug rule of a command's subject segment: lowercase, and none of "." "*" ">" or whitespace. */
+function isSlug(segment: string): boolean {
+  return segment !== "" && !/[.*>\s]/u.test(segment) && segment === segment.toLowerCase();
+}
+
+/** NATS subject matching: "*" is one token, a final ">" is one or more. */
+function natsMatches(pattern: string, subject: string): boolean {
+  const p = pattern.split(".");
+  const s = subject.split(".");
+  for (let i = 0; i < p.length; i++) {
+    if (p[i] === ">") {
+      return s.length > i;
+    }
+    if (i >= s.length || (p[i] !== "*" && p[i] !== s[i])) {
+      return false;
+    }
+  }
+  return p.length === s.length;
+}
+
+function mapFamily(from: readonly string[], to: readonly string[], tokens: readonly string[]): string | null {
+  if (tokens.length !== from.length) {
+    return null;
+  }
+  let param = "";
+  for (let i = 0; i < from.length; i++) {
+    if (from[i] === RENAME_PARAM) {
+      if (!isSlug(tokens[i])) {
+        return null;
+      }
+      param = tokens[i];
+    } else if (from[i] !== tokens[i]) {
+      return null;
+    }
+  }
+  return to.map((token) => (token === RENAME_PARAM ? param : token)).join(".");
+}
+
+/** The canonical name of an event name: a legacy name maps to its new one; a new or unknown name is returned as it is. */
+export function canonicalName(name: string): string {
+  const renamed = OLD_TO_NEW.get(name);
+  if (renamed !== undefined) {
+    return renamed;
+  }
+  const tokens = name.split(".");
+  for (const family of RENAME_FAMILIES) {
+    const mapped = mapFamily(family.old, family.new, tokens);
+    if (mapped !== null) {
+      return mapped;
+    }
+  }
+  const last = tokens.length - 1;
+  if (last >= 3 && tokens[0] === OUTBOX_PREFIX && tokens[last] === OUTBOX_SCOPE && tokens.every((t) => OUTBOX_SEGMENT.test(t))) {
+    return `${OUTBOX_PREFIX}.${tokens.slice(1, last - 1).join("_")}.${tokens[last - 1]}`;
+  }
+  return name;
+}
+
+/** The legacy name of an event name, or the name itself when it has none. */
+export function legacyName(name: string): string {
+  const old = NEW_TO_OLD.get(name);
+  if (old !== undefined) {
+    return old;
+  }
+  const tokens = name.split(".");
+  for (const family of RENAME_FAMILIES) {
+    const mapped = mapFamily(family.new, family.old, tokens);
+    if (mapped !== null) {
+      return mapped;
+    }
+  }
+  const entity = tokens.length === 3 && tokens[0] === OUTBOX_PREFIX ? OUTBOX_ENTITIES.get(tokens[1]) : undefined;
+  return entity === undefined ? name : `${OUTBOX_PREFIX}.${entity}.${tokens[2]}.${OUTBOX_SCOPE}`;
+}
+
+/** The spelling of name the bus carries in the era: the legacy name until the flip, the canonical one after. */
+export function busName(name: string, era: BusNames = BUS_NAMES): string {
+  return era === "legacy" ? legacyName(canonicalName(name)) : canonicalName(name);
+}
+
+/**
+ * The canonical subjects that cover what a legacy subscription pattern covers.
+ * A pattern over legacy names only expands to the canonical names its matches
+ * map to; one that may also match names the map does not know is kept as
+ * well. No returned subject is covered by another one in the set.
+ */
+export function canonicalPattern(pattern: string): string[] {
+  if (!hasWildcard(pattern)) {
+    return [canonicalName(pattern)];
+  }
+  const tokens = pattern.split(".");
+  const found: string[] = [];
+  for (const [old, name] of RENAMES) {
+    if (natsMatches(pattern, old)) {
+      found.push(name);
+    }
+  }
+  for (const family of RENAME_FAMILIES) {
+    const everyName = family.old.map((token) => (token === RENAME_PARAM ? "*" : token)).join(".");
+    if (natsMatches(pattern, everyName)) {
+      found.push(family.new.map((token) => (token === RENAME_PARAM ? "*" : token)).join("."));
+    } else {
+      const one = mapFamily(family.old, family.new, tokens);
+      if (one !== null) {
+        found.push(one);
+      }
+    }
+  }
+  const retired =
+    tokens[0] !== "*" && tokens[0] !== ">" && RETIRED_PREFIXES.some((prefix) => prefix.every((t, i) => tokens[i] === t));
+  if (!retired) {
+    found.push(pattern);
+  }
+  const unique = [...new Set(found)];
+  return unique.filter((subject) => !unique.some((other) => other !== subject && natsMatches(other, subject)));
 }
