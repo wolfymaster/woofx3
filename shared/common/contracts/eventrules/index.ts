@@ -479,8 +479,8 @@ function spellings(name: string): string[] {
 
 /**
  * Whether publisher may publish eventType. A namespace ending in "." holds
- * every name it starts, any other exactly its name, so "message.send" leaves
- * "message.sent" open. A legacy spelling is refused wherever its canonical
+ * every name it starts, any other exactly its name, so "workflow.cancel" leaves
+ * "workflow.cancelled" open. A legacy spelling is refused wherever its canonical
  * spelling is.
  */
 export function mayPublish(publisher: Publisher, eventType: string): Verdict {

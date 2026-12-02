@@ -588,13 +588,6 @@ func namespaces() []Namespace {
 			DeclaredBy: DeclaredBySystemModule,
 		},
 		{
-			Prefix:     "message.send",
-			Kind:       KindCommand,
-			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine},
-			DeclaredBy: DeclaredBySystemModule,
-		},
-		{
 			Prefix:     "ui.notify.",
 			Kind:       KindCommand,
 			Origin:     OriginEngine,
