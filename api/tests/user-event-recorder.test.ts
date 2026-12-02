@@ -271,6 +271,16 @@ describe("toRequest", () => {
     });
   });
 
+  test("a module event that declares its platform is recorded under it, not under the module", () => {
+    const logged: LoggedEvent = { subject: "kofi.donation.received", moduleId: "woofx3_kofi", onByDefault: true };
+    const req = toRequest(
+      logged,
+      envelope("kofi.donation.received", {}, { platform: "kofi", source: "module/woofx3_kofi" })
+    );
+
+    expect(req?.platform).toBe("kofi");
+  });
+
   test("a module event the platform withheld the viewer of names nobody", () => {
     const logged: LoggedEvent = {
       subject: "kofi.donation.received",

@@ -216,6 +216,7 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `schema` | array | no | `ConfigField[]` describing user-editable inputs the UI surfaces when wiring this trigger to a workflow; see [Field declarations](#field-declarations). |
 | `emits` | object | no | `DataShape` naming what `trigger.data` carries when this trigger fires; see [Emits and returns](#emits-and-returns). Forwarded to the DB as `emits`. |
 | `sentence` | string | no | One-line English template the UI renders for a configured instance of this trigger, e.g. `"{reward} is redeemed"`; see [Trigger sentences](#trigger-sentences). Forwarded to the DB as `sentence`. |
+| `platform` | string | no | The platform the trigger's events come from, e.g. `"kofi"`: 1 to 50 characters of `[a-z0-9_-]`. Barkloader stamps it as the `platform` of every such event the module publishes, and the event log and live feed record the event under it. Viewers are identified by `(platform, id)`, so a module that names one makes its events about viewers of that platform. Absent publishes the event with no platform and the event log records it under the module's id. An uploaded module may not name `twitch`. Only on `eventbus` triggers. |
 | `allowVariants` | boolean | no | When true, the UI lets a user create multiple bound instances of this trigger (each with its own `schema` values). Used for trigger classes like cheer / subscribe that fan out per tier or threshold. |
 
 On install, when `databaseProxyUrl` is set in `.woofx3.json`, each trigger is registered via Twirp `module.ModuleService/RegisterTrigger`. The trigger row's `event` column carries the NATS subject from the manifest's `event` field; `manifest_id` carries the manifest's `id`; `config_schema` is the JSON-encoded `schema`; `emits` is the JSON-encoded `emits` (`{}` when the manifest declares none); `sentence` is the manifest's `sentence` (`""` when it declares none). `taxonomy` is resolved in priority order: a non-empty `taxonomy` array as given, else a non-empty `category` wrapped in a single-element array, else the `type` field — see [Taxonomy](#taxonomy).
@@ -229,7 +230,7 @@ and names the function that handles requests to it:
 { "id": "orders", "name": "Store webhook", "type": "webhook", "handler": "handle_order" }
 ```
 
-- **Nothing binds to it.** `event`, `schema`, `emits`, `sentence` and `allowVariants` are rejected on a
+- **Nothing binds to it.** `event`, `schema`, `emits`, `platform`, `sentence` and `allowVariants` are rejected on a
   webhook trigger, and no workflow or widget may reference it or any `webhook.*` event.
   Barkloader stores its `event` as the reserved `webhook.{moduleId}.{triggerId}`, which
   nothing publishes.

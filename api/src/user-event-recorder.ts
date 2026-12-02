@@ -178,13 +178,12 @@ export class UserEventRecorder {
  * The write for one bus message, or null when it is not an event to record:
  * one with no identity, or a simulation. Exported for tests.
  *
- * `platform` is the CloudEvent's `platform` extension, which every platform
- * integration stamps. A module's own events (a goal reached, a Ko-fi tip
- * relayed by its webhook handler) carry none, and the log requires one, so
- * they are recorded under the id of the module that registered the trigger:
- * the event is the module's, and the module id is what the UI groups events
- * by. No publisher stamps a platform on module events, so this fallback is
- * the one place that assigns it.
+ * `platform` is the CloudEvent's `platform` extension: every platform
+ * integration stamps it, and a module stamps the one its trigger declares
+ * (`platform` in the manifest). A module event whose trigger declares none
+ * carries none, and the log requires one, so it is recorded under the id of
+ * the module that registered the trigger. The fallback goes once every
+ * installed module declares a platform.
  */
 export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUserEventRequest | null {
   const subject = logged.subject;
