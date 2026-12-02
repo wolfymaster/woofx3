@@ -88,7 +88,7 @@ pub struct OpenStreamSessionSegmentRequest {
     pub started_at: ::core::option::Option<::pbjson_types::Timestamp>,
 }
 /// Closes whichever segment is currently open. Takes no segment id because the
-/// caller reacting to `stream.offline` knows the channel, not which segment it
+/// caller reacting to `stream.ended` knows the channel, not which segment it
 /// opened.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CloseStreamSessionSegmentRequest {

@@ -29,7 +29,7 @@ export interface UserEvent {
   eventId: string;
   source: string;
   /**
-   * The CloudEvent `type`, e.g. `channel.cheer`.
+   * The CloudEvent `type`, e.g. `bits.cheered`.
    */
   eventType: string;
   /**
