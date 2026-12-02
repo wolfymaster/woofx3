@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"go/format"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -14,9 +13,6 @@ import (
 
 //go:embed templates/eventrules.go.tmpl
 var eventRulesGoTemplate string
-
-//go:embed templates/eventrules_names.go.tmpl
-var eventRulesNamesGoTemplate string
 
 //go:embed templates/event-rules.ts.tmpl
 var eventRulesTSTemplate string
@@ -60,7 +56,6 @@ type rulesData struct {
 	Namespaces []ruleNamespace
 	Simulated  []string
 	Retention  []retentionClass
-	Renames    ruleRenames
 	FreshMs    int64
 	Freshness  rulesPolicy
 	Policies   []rulesPolicy
@@ -139,8 +134,8 @@ func policyDocs() map[string]string {
 func (r eventRules) data(pkg string, d dialect, pick func(*rulesPolicy) *lowered) rulesData {
 	data := rulesData{
 		Source: eventRulesSource, Package: pkg, Version: r.RulesVersion, Enums: r.enums(),
-		Kinds: r.busKinds(), Namespaces: r.Namespaces, Simulated: r.SimulatedSources,
-		Retention: r.retention, Renames: r.Renames, FreshMs: r.freshnessMaxMs,
+		Kinds: r.Kinds, Namespaces: r.Namespaces, Simulated: r.SimulatedSources,
+		Retention: r.retention, FreshMs: r.freshnessMaxMs,
 	}
 	*pick(&data.Freshness) = lowerPredicate(r.freshnessPolicy, d)
 	docs := policyDocs()
@@ -150,16 +145,6 @@ func (r eventRules) data(pkg string, d dialect, pick func(*rulesPolicy) *lowered
 		data.Policies = append(data.Policies, policy)
 	}
 	return data
-}
-
-// busKinds are the kind entries keyed by the spelling the bus carries, so a
-// runtime without the rename functions classifies what is published today.
-func (r eventRules) busKinds() []ruleKind {
-	kinds := slices.Clone(r.Kinds)
-	for i := range kinds {
-		kinds[i].Type = r.busName(kinds[i].Type)
-	}
-	return kinds
 }
 
 func goDialect(lookup func(string, string) (rulesEnumValue, error)) dialect {
@@ -318,18 +303,7 @@ func templateFuncs(lookup func(string, string) (rulesEnumValue, error)) template
 			v, err := lookup(typeName, value)
 			return typeName + "::" + v.RsVariant, err
 		},
-		"quoteSegments": func(name string) string {
-			segments := strings.Split(name, ".")
-			quoted := make([]string, len(segments))
-			for i, segment := range segments {
-				quoted[i] = strconv.Quote(segment)
-			}
-			return "[" + strings.Join(quoted, ", ") + "]"
-		},
-		"rustPacked":   rustPacked,
-		"rustPair":     rustPair,
-		"snakeEntity":  func(entity string) string { return strings.ReplaceAll(entity, ".", "_") },
-		"hasDotSuffix": func(prefix string) bool { return strings.HasSuffix(prefix, ".") },
+		"rustPacked": rustPacked,
 	}
 }
 
@@ -354,7 +328,7 @@ func emitEventRulesGo(r eventRules, pkg string) ([]byte, error) {
 	}
 	lookup := enumLookup(r.enums())
 	data := r.data(pkg, goDialect(lookup), func(p *rulesPolicy) *lowered { return &p.Go })
-	source, err := executeRulesTemplate("go", eventRulesGoTemplate+eventRulesNamesGoTemplate, lookup, data)
+	source, err := executeRulesTemplate("go", eventRulesGoTemplate, lookup, data)
 	if err != nil {
 		return nil, err
 	}
@@ -374,15 +348,7 @@ func emitEventRulesTS(r eventRules) ([]byte, error) {
 func emitEventRulesRust(r eventRules) ([]byte, error) {
 	lookup := enumLookup(r.enums())
 	data := r.data("", rustDialect(lookup), func(p *rulesPolicy) *lowered { return &p.Rust })
-	rules, err := executeRulesTemplate("rust", eventRulesRustTemplate, lookup, data)
-	if err != nil {
-		return nil, err
-	}
-	renames, err := executeRulesTemplate("rust renames", eventRulesRenamesRustTemplate, lookup, data)
-	if err != nil {
-		return nil, err
-	}
-	return append(rules, renames...), nil
+	return executeRulesTemplate("rust", eventRulesRustTemplate, lookup, data)
 }
 
 // rustPacked lays out the quoted words as rustfmt packs the short elements of

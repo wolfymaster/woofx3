@@ -62,7 +62,7 @@ type eventRules struct {
 	Policies          map[string]json.RawMessage `json:"policies"`
 	RetentionDefaults map[string]string          `json:"retentionDefaults"`
 	Freshness         ruleFreshness              `json:"freshness"`
-	Renames           ruleRenames                `json:"renames"`
+	Grammar           ruleGrammar                `json:"grammar"`
 
 	// Filled by validation.
 	platforms       []string
@@ -204,7 +204,7 @@ func (r *eventRules) validate() error {
 	if err := r.validateKinds(); err != nil {
 		return err
 	}
-	if err := r.validateRenames(); err != nil {
+	if err := r.validateGrammar(); err != nil {
 		return err
 	}
 	if err := r.validatePolicies(); err != nil {

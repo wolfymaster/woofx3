@@ -554,7 +554,7 @@ func TestRenamePackage(t *testing.T) {
 // validEventRules is the smallest rules file the generator accepts; each case
 // below breaks one rule of it.
 const validEventRules = `{
-  "rulesVersion": 3,
+  "rulesVersion": 6,
   "axes": {
     "domain": ["activity", "stream"],
     "kind": ["fact", "lifecycle"],
@@ -585,17 +585,7 @@ const validEventRules = `{
   },
   "retentionDefaults": {"log": "P7D", "compacted": "forever"},
   "freshness": {"defaultMaxAge": "PT1M", "appliesTo": {"eq": ["origin", "platform"]}},
-  "renames": {
-    "busNames": "legacy",
-    "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]},
-    "retiredPrefixes": ["channel"],
-    "names": [
-      {"old": "channel.cheer", "new": "bits.cheered"},
-      {"old": "stream.online", "new": "stream.started"}
-    ],
-    "families": [{"old": "chat.command.{slug}", "new": "command.{slug}.awarded"}],
-    "outbox": {"prefix": "db", "scope": "system", "entities": ["badge", "module.trigger"]}
-  }
+  "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]}
 }`
 
 func parseEventRulesText(t *testing.T, rules string) (eventRules, error) {
@@ -650,22 +640,8 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"non-grammar new name", `"badge.awarded"`, `"badge.award"`, "naming grammar"},
 		{"camelCase new name", `"badge.awarded"`, `"badge.wasAwarded"`, "naming grammar"},
 		{"platform in a new name", `"badge.awarded"`, `"badge.twitch.awarded"`, "naming grammar"},
-		{"new name that is no participle", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "channel.cheer", "new": "bits.cheer"}`, "does not follow the naming grammar"},
-		{"new name in camelCase", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "channel.cheer", "new": "bits.Cheered"}`, "does not follow the naming grammar"},
-		{"duplicate old name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.online", "new": "badge.granted"}`, "duplicate old name"},
-		{"two old names to one new name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.begin", "new": "stream.started"}`, "already the new name"},
-		{"new name equal to another row's old name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.started", "new": "badge.granted"}`, "old name of another row"},
-		{"row renaming to itself", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "bits.cheered", "new": "bits.cheered"}`, "renames to itself"},
-		{"wildcard in an old name", `"old": "channel.cheer"`, `"old": "channel.*"`, "no wildcard"},
-		{"kind keyed by an old spelling", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "badge.awarded", "new": "badge.granted"}`, "is an old spelling"},
-		{"bus names that are neither era", `"busNames": "legacy"`, `"busNames": "both"`, "busNames"},
 		{"word that is a participle and an imperative", `"imperatives": ["get", "refresh"]`, `"imperatives": ["get", "started"]`, "both a participle and an imperative"},
 		{"no participles", `"participles": ["awarded", "cheered", "created", "granted", "started"]`, `"participles": []`, "participles"},
-		{"family without its placeholder", `"new": "command.{slug}.awarded"`, `"new": "command.all.awarded"`, "must each name {slug}"},
-		{"family naming a wildcard", `"old": "chat.command.{slug}"`, `"old": "chat.command.*.{slug}"`, "no wildcard"},
-		{"family whose new name breaks the grammar", `"new": "command.{slug}.awarded"`, `"new": "command.{slug}.award"`, "naming grammar"},
-		{"outbox entities that fold together", `"entities": ["badge", "module.trigger"]`, `"entities": ["module.trigger", "module_trigger"]`, "folds to"},
-		{"outbox entity in camelCase", `"entities": ["badge", "module.trigger"]`, `"entities": ["badge", "moduleTrigger"]`, "snake_case"},
 		{"duplicate entry", `{"type": "badge.awarded"`, `{"type": "bits.cheered", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits"}, {"type": "badge.awarded"`, "duplicate entry"},
 		{"type under no namespace", `"badge.awarded"`, `"medal.awarded"`, "falls under no namespace"},
 		{"unknown policy", `"alwaysLogged": "metric"`, `"glows": "metric", "alwaysLogged": "metric"`, "unknown policy"},
@@ -684,8 +660,8 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"no default retention class", `"log": "P7D", `, ``, `must define "log"`},
 		{"calendar duration", `"P7D"`, `"P1M"`, "not a duration"},
 		{"forever freshness", `"PT1M"`, `"forever"`, "not a duration"},
-		{"zero rules version", `"rulesVersion": 3`, `"rulesVersion": 0`, "rulesVersion"},
-		{"trailing data", "}\n  }\n}", "}\n  }\n} {}", "trailing data"},
+		{"zero rules version", `"rulesVersion": 6`, `"rulesVersion": 0`, "rulesVersion"},
+		{"trailing data", "\"refresh\"]}\n}", "\"refresh\"]}\n} {}", "trailing data"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
