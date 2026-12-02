@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/wolfymaster/woofx3/common/cloudevents"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/common/messages"
 )
 
@@ -36,11 +37,16 @@ func checkWire[T any, P interface {
 // chat command's event, so a producer that drifts fails
 // where it publishes rather than in whoever reads the event. An event type
 // with no contract passes: those are events a workflow's own actions emit.
+//
+// The lists below name events in the spelling the subjects and contracts use
+// today; an event type is compared through its legacy spelling so either
+// spelling finds its contract.
 func checkPublished(eventType string, raw []byte) error {
-	if strings.HasPrefix(eventType, commandEventSubjectPrefix) {
+	spelled := eventrules.LegacyName(eventType)
+	if strings.HasPrefix(spelled, commandEventSubjectPrefix) {
 		return checkWire[messages.ChatCommandEvent](raw)
 	}
-	switch cloudevents.Subject(eventType) {
+	switch cloudevents.Subject(spelled) {
 	case cloudevents.SubjectWorkflowRunStarted:
 		return checkWire[messages.WorkflowRunStartedEvent](raw)
 	case cloudevents.SubjectWorkflowRunCompleted:
