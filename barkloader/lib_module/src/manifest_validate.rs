@@ -44,7 +44,7 @@ use super::module_manifest::{
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
-use woofx3_eventrules::{Provenance, RulesError, may_declare};
+use woofx3_eventrules::{Provenance, RulesError, may_declare, platform_gateway};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -570,9 +570,8 @@ fn field_options_subject() -> String {
 /// any method of the platform's client, writes included (a shoutout, adding a
 /// moderator), so a form may request only the reads listed in
 /// `GATEWAY_FORM_READS`. It names the platform in the payload, so a form is
-/// checked on `payload.platform` as well. Must match `apiExecute` in
-/// shared/common/contracts/platform-gateway.json.
-const GATEWAY_API_EXECUTE_SUBJECT: &str = "platform.gateway.api.execute";
+/// checked on `payload.platform` as well.
+const GATEWAY_API_EXECUTE_SUBJECT: &str = platform_gateway::SUBJECT_API_EXECUTE;
 
 /// The platform an uploaded module's form may name on `GATEWAY_API_EXECUTE_SUBJECT`.
 const TWITCH_PLATFORM: &str = "twitch";
