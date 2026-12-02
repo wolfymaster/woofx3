@@ -31,10 +31,10 @@ describe("subscribeJson", () => {
     const bus = fakeBus();
     const log = logger();
     const handle = mock(() => {});
-    await subscribeJson(bus as never, log as never, "widget.event", handle);
-    await bus.handlers.get("widget.event")!(createMessage("widget.event", "{not json"));
+    await subscribeJson(bus as never, log as never, "ui.notify.alert", handle);
+    await bus.handlers.get("ui.notify.alert")!(createMessage("ui.notify.alert", "{not json"));
     expect(handle).not.toHaveBeenCalled();
     expect(log.error).toHaveBeenCalledTimes(1);
-    expect((log.error.mock.calls[0] as unknown as [string])[0]).toBe("widget.event: malformed JSON body; dropped");
+    expect((log.error.mock.calls[0] as unknown as [string])[0]).toBe("ui.notify.alert: malformed JSON body; dropped");
   });
 });

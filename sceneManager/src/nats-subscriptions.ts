@@ -28,7 +28,6 @@ import {
 import { type AlertEnvelope, dispatchAlert } from "./events/alert-dispatch";
 import type { AlertMetrics } from "./events/alert-metrics";
 import type { DeliveryStore } from "./events/delivery-store";
-import { handleStatusReport } from "./events/handlers";
 import { closeDeliveriesToRemovedPlacements } from "./events/removed-placements";
 import type { AlertFraming } from "./scene/frame-catalog";
 import { errorText } from "./scene/held-scene";
@@ -97,17 +96,6 @@ interface DatabaseRecordChangedEnvelope {
   data?: { databaseId?: unknown; recordId?: unknown };
 }
 
-interface WidgetEventEnvelope {
-  data?: {
-    moduleId?: unknown;
-    instanceId?: unknown;
-    widgetCanonicalId?: unknown;
-    key?: unknown;
-    value?: unknown;
-    occurredAt?: unknown;
-  };
-}
-
 /**
  * Wire NATS-sourced engine events into `DeliveryStore`, invalidate
  * caches on control-plane pushes, and answer the engine's scene requests.
@@ -121,8 +109,6 @@ interface WidgetEventEnvelope {
  *     (see events/alert-controls.ts).
  *   - `module.storage.*.changed` is pushed only to scenes whose widgets
  *     asked for that key (see scene/module-state.ts), not broadcast.
- *   - Every `widget.event` status report is a uniform
- *     `db.upsertWidgetStatus`, the built-in alert widget's included.
  */
 export async function initSubscriptions(args: InitArgs): Promise<void> {
   const {
@@ -185,24 +171,6 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   await answer(ALERT_REPLAY_SUBJECT, (body) => replays.replay(typeof body.id === "string" ? body.id : ""));
   await answer(ALERT_QUEUE_STATE_SUBJECT, () => readAlertQueue({ host, deliveryStore }));
   logger.info("Answering widget.queue.{skip,clear,replay,state}");
-
-  await subscribeJson<WidgetEventEnvelope>(nats, logger, "widget.event", async (envelope, msg) => {
-    const data = envelope.data ?? {};
-    const instanceId = typeof data.instanceId === "string" ? data.instanceId : "";
-    const key = typeof data.key === "string" ? data.key : "";
-    if (!instanceId || !key) {
-      logger.warn("widget.event: missing required fields; dropping");
-      return;
-    }
-    await handleStatusReport(db, logger, {
-      moduleId: typeof data.moduleId === "string" ? data.moduleId : "",
-      instanceId,
-      widgetCanonicalId: typeof data.widgetCanonicalId === "string" ? data.widgetCanonicalId : undefined,
-      key,
-      value: data.value,
-      occurredAt: typeof data.occurredAt === "string" ? data.occurredAt : undefined,
-    });
-  });
 
   // Published by barkloader on every module storage write, and by the api
   // with a null value for each session-scoped key a session end cleared.
