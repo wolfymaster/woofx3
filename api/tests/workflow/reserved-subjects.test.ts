@@ -55,6 +55,12 @@ describe("producibleEventTypes", () => {
     const declared = ["store.order.created", "module.shop.sold", "channel.cheer", "stream.online", "module.other.x"];
     expect([...producibleEventTypes(declared, "shop")].sort()).toEqual(["module.shop.sold", "store.order.created"]);
   });
+
+  test("holds canonical names, whichever spelling was declared", () => {
+    expect([...producibleEventTypes(["kofi.donation", "kofi.donation.received"], "kofi")]).toEqual([
+      "kofi.donation.received",
+    ]);
+  });
 });
 
 describe("publishedEventTypeProblem on the event rules vectors", () => {

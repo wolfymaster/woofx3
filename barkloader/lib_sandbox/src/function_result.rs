@@ -11,6 +11,7 @@
 
 use serde_json::{Map, Value};
 use std::collections::HashSet;
+use woofx3_eventrules::canonical_name;
 
 pub const RESULT_PROTO: &str = "woofx3.result";
 
@@ -93,8 +94,8 @@ fn check_events(
         if let Some(key) = entry.keys().find(|key| !EVENT_KEYS.contains(&key.as_str())) {
             return Err(format!("events[{i}] has unknown field {key:?}"));
         }
-        let event_type = entry.get("type").and_then(Value::as_str).unwrap_or("");
-        if !allowed_event_types.contains(event_type) {
+        let event_type = canonical_name(entry.get("type").and_then(Value::as_str).unwrap_or(""));
+        if !allowed_event_types.contains(&event_type) {
             return Err(format!(
                 "events[{i}].type {event_type:?} is not an eventbus trigger this module declares"
             ));
@@ -109,10 +110,7 @@ fn check_events(
                 "events[{i}].data exceeds {MAX_EVENT_DATA_BYTES} bytes"
             ));
         }
-        events.push(ModuleEvent {
-            event_type: event_type.to_string(),
-            data,
-        });
+        events.push(ModuleEvent { event_type, data });
     }
     Ok(events)
 }
@@ -148,6 +146,19 @@ mod tests {
                 data: json!({ "next": 3 })
             }]
         );
+    }
+
+    #[test]
+    fn either_spelling_of_a_declared_event_resolves_to_its_canonical_name() {
+        let allowed = HashSet::from(["kofi.donation.received".to_string()]);
+        for announced in ["kofi.donation", "kofi.donation.received"] {
+            let result = build_result_value(json!(null), json!([{ "type": announced }]));
+            let (_, events) = resolve_function_result(result, &allowed).unwrap();
+            assert_eq!(
+                events[0].event_type, "kofi.donation.received",
+                "{announced}"
+            );
+        }
     }
 
     #[test]

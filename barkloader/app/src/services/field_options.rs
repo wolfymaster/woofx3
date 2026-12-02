@@ -5,6 +5,7 @@ use lib_sandbox::SandboxFactory;
 use lib_sandbox::models::request::InvokeRequest;
 use serde_json::{Value, json};
 use tracing::{Instrument, error, info, warn};
+use woofx3_eventrules::{canonical_name, legacy_name};
 
 use super::nats::consumer_span;
 use woofx3_cloudevents::messages_gen::{
@@ -16,6 +17,17 @@ const REQUEST_SCHEMA: &str = "ModuleFieldOptionsRequest";
 /// The subject the contract fixes as the request's `type`.
 fn subject() -> String {
     ModuleFieldOptionsRequestType::BarkloaderModuleFieldOptions.to_string()
+}
+
+/// Every subject the request is served on: the contract's and its canonical
+/// spelling, which are one event.
+fn subjects() -> Vec<String> {
+    let contract = subject();
+    let canonical = canonical_name(&contract);
+    if canonical == contract {
+        return vec![contract];
+    }
+    vec![contract, canonical]
 }
 
 /// A validator for the request schema of the embedded contract document.
@@ -33,7 +45,12 @@ fn parse_request(
     validator: &Validator,
     payload: &[u8],
 ) -> Result<ModuleFieldOptionsRequest, String> {
-    let value: Value = serde_json::from_slice(payload).map_err(|e| e.to_string())?;
+    let mut value: Value = serde_json::from_slice(payload).map_err(|e| e.to_string())?;
+    // The contract names the event by its legacy spelling; a request that
+    // names it canonically is the same request.
+    if let Some(event_type) = value.get("type").and_then(Value::as_str) {
+        value["type"] = Value::String(legacy_name(event_type));
+    }
     validator.validate(&value).map_err(|e| e.to_string())?;
     serde_json::from_value(value).map_err(|e| e.to_string())
 }
@@ -46,7 +63,7 @@ fn parse_request(
 /// module function, invokes it in the sandbox, and publishes the result back
 /// on the reply inbox.
 pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory) {
-    let subject = subject();
+    let subjects = subjects();
     let validator = match request_validator() {
         Ok(v) => v,
         Err(e) => {
@@ -54,15 +71,19 @@ pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory
             return;
         }
     };
-    let mut subscriber = match client.subscribe(subject.clone()).await {
-        Ok(s) => s,
-        Err(e) => {
-            error!("field_options: failed to subscribe to {}: {}", subject, e);
-            return;
+    let mut subscribers = Vec::with_capacity(subjects.len());
+    for subject in &subjects {
+        match client.subscribe(subject.clone()).await {
+            Ok(s) => subscribers.push(s),
+            Err(e) => {
+                error!("field_options: failed to subscribe to {}: {}", subject, e);
+                return;
+            }
         }
-    };
+    }
+    let mut subscriber = futures::stream::select_all(subscribers);
 
-    info!("field_options: subscribed to {}", subject);
+    info!("field_options: subscribed to {}", subjects.join(", "));
 
     while let Some(msg) = subscriber.next().await {
         let reply_subject = match msg.reply.clone() {
@@ -70,7 +91,7 @@ pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory
             None => {
                 warn!(
                     "field_options: received message on {} with no reply subject; ignoring",
-                    subject
+                    msg.subject
                 );
                 continue;
             }
@@ -97,7 +118,7 @@ pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory
 
         let client_clone = client.clone();
         let sandbox_clone = sandbox.clone();
-        let consume_span = consumer_span(&subject, &msg.payload);
+        let consume_span = consumer_span(&msg.subject, &msg.payload);
 
         tokio::spawn(
             async move {
@@ -146,7 +167,10 @@ pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory
         );
     }
 
-    warn!("field_options: subscriber for {} closed", subject);
+    warn!(
+        "field_options: subscriber for {} closed",
+        subjects.join(", ")
+    );
 }
 
 #[cfg(test)]
@@ -174,6 +198,32 @@ mod tests {
         .unwrap();
         assert_eq!(*parsed.data.module_id, "spotify");
         assert_eq!(*parsed.data.function_id, "get_devices");
+    }
+
+    #[test]
+    fn test_parse_request_reads_a_request_naming_the_canonical_subject() {
+        let validator = request_validator().unwrap();
+        let payload = serde_json::to_vec(&json!({
+            "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
+            "type": canonical_name(&subject()),
+            "source": "api",
+            "time": "2026-11-19T10:15:30.123Z",
+            "data": { "moduleId": "spotify", "functionId": "get_devices" },
+        }))
+        .unwrap();
+        let parsed = parse_request(&validator, &payload).unwrap();
+        assert_eq!(*parsed.data.function_id, "get_devices");
+    }
+
+    #[test]
+    fn test_subjects_serve_the_contract_subject_and_its_canonical_spelling() {
+        assert_eq!(
+            subjects(),
+            [
+                "barkloader.module.field_options",
+                "barkloader.field_options.get"
+            ]
+        );
     }
 
     #[test]
