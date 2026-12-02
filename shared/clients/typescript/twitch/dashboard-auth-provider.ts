@@ -154,9 +154,12 @@ function userIdOf(user: UserIdResolvable): string {
 /**
  * NATS subject the api service answers with the linked account's token when
  * it renews it: a dashboard's, or the engine's public Twitch app's. Must match
- * `TWITCH_TOKEN_SUBJECT` in api/src/twitch-token-source.ts.
+ * `PLATFORM_GATEWAY_SUBJECTS.tokenGet` (platform-gateway.json).
  */
-export const TWITCH_TOKEN_SUBJECT = "engine.twitch.token";
+export const TOKEN_GET_SUBJECT = "platform.gateway.token.get";
+
+/** The platform whose token is asked for; the subject names none. */
+const TWITCH_PLATFORM = "twitch";
 
 type NatsRequest = (subject: string, data: Uint8Array, opts?: { timeout?: number }) => Promise<{ data: Uint8Array }>;
 
@@ -167,9 +170,13 @@ type NatsRequest = (subject: string, data: Uint8Array, opts?: { timeout?: number
  */
 export function requestTokenOverNats(request: NatsRequest, timeoutMs = 15_000): RequestDashboardToken {
   return async (force) => {
-    const reply = await request(TWITCH_TOKEN_SUBJECT, new TextEncoder().encode(JSON.stringify({ force })), {
-      timeout: timeoutMs,
-    });
+    const reply = await request(
+      TOKEN_GET_SUBJECT,
+      new TextEncoder().encode(JSON.stringify({ platform: TWITCH_PLATFORM, force })),
+      {
+        timeout: timeoutMs,
+      }
+    );
     const body: unknown = JSON.parse(new TextDecoder().decode(reply.data));
     if (typeof body !== "object" || body === null) {
       throw new Error("the api service's token reply is not an object");

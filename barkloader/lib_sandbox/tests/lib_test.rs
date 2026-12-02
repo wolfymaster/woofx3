@@ -420,7 +420,7 @@ fn single_function_module(name: &str, func_name: &str, code: &str, ext: &str) ->
     }
 }
 
-/// Stands in for the connectors Twitch adapter: answers every `twitchapi` request with
+/// Stands in for the connectors Twitch adapter: answers every `api.execute` request with
 /// `reply` and records what it was asked.
 struct FakeTwitchService {
     reply: Result<serde_json::Value, RequestError>,
@@ -443,7 +443,7 @@ impl NatsRequester for FakeTwitchService {
         data: serde_json::Value,
         _timeout: Duration,
     ) -> Result<serde_json::Value, RequestError> {
-        assert_eq!(subject, "twitchapi");
+        assert_eq!(subject, "platform.gateway.api.execute");
         self.requests.lock().unwrap().push(data);
         self.reply.clone()
     }
@@ -486,17 +486,25 @@ fn invoke_with_twitch(
 
 fn marker_reply() -> Result<serde_json::Value, RequestError> {
     Ok(serde_json::json!({
-        "type": "twitchapi.createMarker.result",
-        "source": "twitchapi",
-        "data": { "id": "m1", "positionSeconds": 42 }
+        "type": "platform.gateway.api.execute.result",
+        "data": {
+            "ok": true,
+            "platform": "twitch",
+            "command": "createMarker",
+            "result": { "id": "m1", "positionSeconds": 42 }
+        }
     }))
 }
 
 fn not_live_reply() -> Result<serde_json::Value, RequestError> {
     Ok(serde_json::json!({
-        "type": "twitchapi.error",
-        "source": "twitchapi",
-        "data": { "error": "createMarker: the channel is not live", "code": "not_live" }
+        "type": "platform.gateway.api.execute.result",
+        "data": {
+            "ok": false,
+            "platform": "twitch",
+            "error": "createMarker: the channel is not live",
+            "code": "not_live"
+        }
     }))
 }
 
@@ -512,7 +520,9 @@ fn test_quickjs_twitch_call_returns_the_twitch_service_result() {
     assert_eq!(result, serde_json::json!({ "at": 42 }));
     assert_eq!(
         *twitch.requests.lock().unwrap(),
-        vec![serde_json::json!({ "command": "createMarker", "args": { "description": "clutch" } })]
+        vec![
+            serde_json::json!({ "platform": "twitch", "command": "createMarker", "args": { "description": "clutch" } })
+        ]
     );
 }
 
@@ -643,8 +653,13 @@ end
 "#;
     let reply = || {
         Ok(serde_json::json!({
-            "type": "twitchapi.timeout.result",
-            "data": { "ok": true, "userId": "u1", "durationSeconds": 60 }
+            "type": "platform.gateway.api.execute.result",
+            "data": {
+                "ok": true,
+                "platform": "twitch",
+                "command": "timeout",
+                "result": { "ok": true, "userId": "u1", "durationSeconds": 60 }
+            }
         }))
     };
     for (code, ext) in [(js, "js"), (lua, "lua")] {

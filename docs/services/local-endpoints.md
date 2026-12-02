@@ -138,7 +138,7 @@ registered again), the api asks a registered dashboard instead and names it in
 the reply, and the gateway stores that client id.
 
 Only the api talks to the dashboard. connectors never holds the dashboard's
-address or credentials, as for the Twitch token (`engine.twitch.token`).
+address or credentials, as for the Twitch token (`platform.gateway.token.get`).
 
 ## The ticket exchange
 

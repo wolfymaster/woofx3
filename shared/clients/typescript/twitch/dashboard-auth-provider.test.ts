@@ -3,7 +3,7 @@ import {
   DashboardAuthProvider,
   type DashboardToken,
   requestTokenOverNats,
-  TWITCH_TOKEN_SUBJECT,
+  TOKEN_GET_SUBJECT,
 } from "./dashboard-auth-provider";
 
 const NOW = 1_000_000_000_000;
@@ -155,8 +155,11 @@ describe("requestTokenOverNats", () => {
       clientId: "app",
       refreshToken: null,
     });
-    expect(request.mock.calls[0]?.[0]).toBe(TWITCH_TOKEN_SUBJECT);
-    expect(JSON.parse(new TextDecoder().decode(request.mock.calls[0]?.[1]))).toEqual({ force: true });
+    expect(request.mock.calls[0]?.[0]).toBe(TOKEN_GET_SUBJECT);
+    expect(JSON.parse(new TextDecoder().decode(request.mock.calls[0]?.[1]))).toEqual({
+      platform: "twitch",
+      force: true,
+    });
   });
 
   test("rejects with the api service's error or a malformed reply", async () => {

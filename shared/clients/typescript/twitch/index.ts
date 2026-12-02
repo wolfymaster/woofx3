@@ -9,7 +9,7 @@ import { publicClientIdOf, selectStrategy } from "./token-strategy";
 export type { ApiClient } from "@twurple/api";
 export type { EventSubWsListener } from "@twurple/eventsub-ws";
 export type { DashboardToken, RequestDashboardToken } from "./dashboard-auth-provider";
-export { requestTokenOverNats, TWITCH_TOKEN_SUBJECT } from "./dashboard-auth-provider";
+export { requestTokenOverNats, TOKEN_GET_SUBJECT } from "./dashboard-auth-provider";
 export { publicClientIdOf, selectStrategy, type TokenStrategy } from "./token-strategy";
 
 export type GetSettingFn = (key: string) => Promise<string | undefined>;

@@ -451,12 +451,12 @@ workflow id this run does not have.
 
 ## Twitch API Commands
 
-`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the `twitchapi` NATS subject; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike.
+`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the platform gateway's `platform.gateway.api.execute` NATS subject, which names the platform in the body; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike. The reply is one `platform.gateway.api.execute.result` CloudEvent (see [Twitch channel controls](./twitch-channel.md#the-same-commands-on-the-platform-gateway)).
 
 ```typescript
 // shared/common/typescript/cloudevents/Twitch/commands.ts
-// subject: "twitchapi"
-// payload: { command: string; args: Record<string, unknown> }
+// subject: "platform.gateway.api.execute"
+// payload: { platform: "twitch"; command: string; args: Record<string, unknown> }
 ```
 
 ### Commands
