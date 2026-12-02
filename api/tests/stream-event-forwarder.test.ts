@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type CallbackEvent, EngineEventType } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { busName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { EventCatalog } from "../src/event-catalog";
@@ -49,7 +50,9 @@ describe("StreamEventForwarder", () => {
   test("binds the enabled, always-recorded and widget types", async () => {
     const { forwarder, handlers } = setup(["goal.reached"]);
     await forwarder.start();
-    const expected = new Set(["goal.reached", ...ALWAYS_RECORDED_EVENT_TYPES, ...DEFAULT_STREAM_EVENT_TYPES]);
+    const expected = new Set(
+      ["goal.reached", ...ALWAYS_RECORDED_EVENT_TYPES, ...DEFAULT_STREAM_EVENT_TYPES].map((type) => busName(type))
+    );
     expect(new Set(handlers.keys())).toEqual(expected);
   });
 
@@ -78,6 +81,6 @@ describe("StreamEventForwarder", () => {
     await forwarder.start();
     await change([]);
     expect(handlers.has("goal.reached")).toBe(false);
-    expect(handlers.has(DEFAULT_STREAM_EVENT_TYPES[0] as string)).toBe(true);
+    expect(handlers.has(busName(DEFAULT_STREAM_EVENT_TYPES[0] as string))).toBe(true);
   });
 });

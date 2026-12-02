@@ -14,9 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/common/cloudevents"
 	"github.com/wolfymaster/woofx3/common/eventrules"
-	"github.com/wolfymaster/woofx3/workflow/internal/eventmatch"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
+	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 	"go.opentelemetry.io/otel/codes"
 )
@@ -76,7 +76,7 @@ type Engine[TServices any] struct {
 	// now is the engine's clock for run retention and event freshness,
 	// injected so tests can age settled runs and events without waiting.
 	now                  func() time.Time
-	waitingExecutions    map[string][]*WaitingExecution // eventType -> waiting executions
+	waitingExecutions    map[string][]*WaitingExecution // canonical event name -> waiting executions
 	armedWaits           map[*WaitingExecution]struct{} // unsettled waits; see armWaitLocked
 	waitingMu            sync.RWMutex
 	subWorkflowWaiters   map[string][]*SubWorkflowWaiter // subWorkflowExecutionID -> parent executions waiting for it
@@ -704,7 +704,8 @@ func (e *Engine[TServices]) FireByWorkflowID(workflowID string, event *types.Eve
 
 func (e *Engine[TServices]) processWaitingExecutions(event *types.Event) {
 	e.waitingMu.Lock()
-	waiting := e.waitingExecutions[event.Type]
+	key := eventrules.CanonicalName(event.Type)
+	waiting := e.waitingExecutions[key]
 	if len(waiting) == 0 {
 		e.waitingMu.Unlock()
 		return
@@ -758,9 +759,9 @@ func (e *Engine[TServices]) processWaitingExecutions(event *types.Event) {
 	}
 
 	if len(remaining) == 0 {
-		delete(e.waitingExecutions, event.Type)
+		delete(e.waitingExecutions, key)
 	} else {
-		e.waitingExecutions[event.Type] = remaining
+		e.waitingExecutions[key] = remaining
 	}
 	e.waitingMu.Unlock()
 
@@ -798,7 +799,7 @@ func (e *Engine[TServices]) armWaitLocked(w *WaitingExecution, deadline time.Tim
 	}
 	e.armedWaits[w] = struct{}{}
 	if !tasks.IsDelay(w.TaskDef.Wait) {
-		event := w.TaskDef.Wait.Event
+		event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
 		e.waitingExecutions[event] = append(e.waitingExecutions[event], w)
 	}
 	if !deadline.IsZero() {
@@ -833,7 +834,7 @@ func (e *Engine[TServices]) expireWait(w *WaitingExecution) {
 	}
 	e.disarmWaitLocked(w)
 	if !tasks.IsDelay(w.TaskDef.Wait) {
-		event := w.TaskDef.Wait.Event
+		event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
 		e.waitingExecutions[event] = removeWaitingExecution(e.waitingExecutions[event], w)
 		if len(e.waitingExecutions[event]) == 0 {
 			delete(e.waitingExecutions, event)
@@ -877,8 +878,8 @@ func (e *Engine[TServices]) evaluateTrigger(wf *types.WorkflowDefinition, event 
 
 	// `event` may be an exact subject ("twitch.channel.cheer") or a
 	// NATS-style pattern ("channel.*", "workflow.>").
-	// eventmatch.Matches handles both.
-	if !eventmatch.Matches(wf.Trigger.Event, event.Type) {
+	// triggers.MatchesEvent handles both, in either spelling of the name.
+	if !triggers.MatchesEvent(wf.Trigger.Event, event.Type) {
 		return fmt.Errorf("trigger event mismatch: pattern=%q event=%q", wf.Trigger.Event, event.Type)
 	}
 

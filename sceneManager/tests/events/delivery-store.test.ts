@@ -46,7 +46,7 @@ describe("DeliveryStore.recordEvent + subscribe", () => {
         sceneEvent: {
           id: "evt-1",
           sceneId: "scene-1",
-          type: "widget.event",
+          type: "counter.updated",
           key: "count",
           value: "5",
           occurredAt: null,
@@ -60,7 +60,7 @@ describe("DeliveryStore.recordEvent + subscribe", () => {
 
     const eventId = await store.recordEvent({
       sceneId: "scene-1",
-      type: "widget.event",
+      type: "counter.updated",
       key: "count",
       value: 5,
       targetInstanceIds: ["inst-a", "inst-b"],
@@ -81,7 +81,7 @@ describe("DeliveryStore.recordEvent + subscribe", () => {
         sceneEvent: {
           id: "evt-2",
           sceneId: "scene-1",
-          type: "widget.event",
+          type: "counter.updated",
           key: "count",
           value: "1",
           occurredAt: null,
@@ -93,7 +93,7 @@ describe("DeliveryStore.recordEvent + subscribe", () => {
     // No subscriber yet — event is still recorded and held open.
     await store.recordEvent({
       sceneId: "scene-1",
-      type: "widget.event",
+      type: "counter.updated",
       key: "count",
       value: 1,
       targetInstanceIds: ["inst-a"],
@@ -203,7 +203,7 @@ describe("DeliveryStore.recordEvent + subscribe", () => {
     const store = new DeliveryStore({ recordSceneEvent } as any, fakeLogger());
     const eventId = await store.recordEvent({
       sceneId: "scene-1",
-      type: "widget.event",
+      type: "counter.updated",
       key: "count",
       value: 1,
       targetInstanceIds: [],
@@ -221,7 +221,7 @@ describe("DeliveryStore.ackCompleted", () => {
         sceneEvent: {
           id: "evt-3",
           sceneId: "scene-1",
-          type: "widget.event",
+          type: "counter.updated",
           key: "count",
           value: "1",
           occurredAt: null,
@@ -233,7 +233,7 @@ describe("DeliveryStore.ackCompleted", () => {
     const store = new DeliveryStore(db, fakeLogger());
     await store.recordEvent({
       sceneId: "scene-1",
-      type: "widget.event",
+      type: "counter.updated",
       key: "count",
       value: 1,
       targetInstanceIds: ["inst-a"],
@@ -241,7 +241,7 @@ describe("DeliveryStore.ackCompleted", () => {
 
     const { closed } = await store.ackCompleted("scene-1", "evt-3", ["inst-a"]);
     expect(db.recordSceneEventCompletion).toHaveBeenCalledWith({ sceneEventId: "evt-3", instanceId: "inst-a" });
-    expect(closed).toEqual([{ eventId: "evt-3", type: "widget.event", key: "count", value: 1, startedAt: null }]);
+    expect(closed).toEqual([{ eventId: "evt-3", type: "counter.updated", key: "count", value: 1, startedAt: null }]);
     expect((await store.ackCompleted("scene-1", "evt-3", ["inst-a"])).closed).toEqual([]);
 
     const { controller, frames } = fakeController();
@@ -262,7 +262,7 @@ describe("DeliveryStore.hydrate", () => {
         sceneEvent: {
           id: "evt-4",
           sceneId: "scene-1",
-          type: "widget.event",
+          type: "counter.updated",
           key: "count",
           value: "42",
         },
@@ -292,7 +292,7 @@ describe("DeliveryStore.hydrate", () => {
       }),
       getSceneEvent: mock(async () => ({
         status: { code: "OK" as const, message: "" },
-        sceneEvent: { id: "evt-4", sceneId: "scene-1", type: "widget.event", key: "count", value: "42" },
+        sceneEvent: { id: "evt-4", sceneId: "scene-1", type: "counter.updated", key: "count", value: "42" },
       })),
     } as any;
     const store = new DeliveryStore(db, fakeLogger());

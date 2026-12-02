@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 2,
+  "rulesVersion": 4,
   "declare": [
     {
       "name": "user module store declares platform.gateway.send",
@@ -287,26 +287,6 @@
       }
     },
     {
-      "name": "user module store declares message.send",
-      "moduleId": "store",
-      "trigger": "message.send",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "message.send"
-      }
-    },
-    {
-      "name": "user module store declares message.send.later",
-      "moduleId": "store",
-      "trigger": "message.send.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "message.send"
-      }
-    },
-    {
       "name": "user module store declares workflow.execute",
       "moduleId": "store",
       "trigger": "workflow.execute",
@@ -395,15 +375,6 @@
       "name": "user module store declares store.order.created",
       "moduleId": "store",
       "trigger": "store.order.created",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares widget.event",
-      "moduleId": "store",
-      "trigger": "widget.event",
       "provenance": "user",
       "verdict": {
         "ok": true
@@ -600,43 +571,6 @@
       "name": "system module system declares twitchapi.later",
       "moduleId": "system",
       "trigger": "twitchapi.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares message.send",
-      "moduleId": "system",
-      "trigger": "message.send",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares message.sendx",
-      "moduleId": "store",
-      "trigger": "message.sendx",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "message.send"
-      }
-    },
-    {
-      "name": "system module system declares message.sendx",
-      "moduleId": "system",
-      "trigger": "message.sendx",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares message.send.later",
-      "moduleId": "system",
-      "trigger": "message.send.later",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -1450,51 +1384,6 @@
       }
     },
     {
-      "name": "system module system declares widget.event",
-      "moduleId": "system",
-      "trigger": "widget.event",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares widget.eventx",
-      "moduleId": "store",
-      "trigger": "widget.eventx",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares widget.eventx",
-      "moduleId": "system",
-      "trigger": "widget.eventx",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares widget.event.later",
-      "moduleId": "store",
-      "trigger": "widget.event.later",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares widget.event.later",
-      "moduleId": "system",
-      "trigger": "widget.event.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "user module store declares workflow.health.x",
       "moduleId": "store",
       "trigger": "workflow.health.x",
@@ -1984,15 +1873,6 @@
       }
     },
     {
-      "name": "workflow publishes 'message.send'",
-      "publisher": "workflow",
-      "type": "message.send",
-      "verdict": {
-        "code": "command",
-        "namespace": "message.send"
-      }
-    },
-    {
       "name": "workflow publishes 'stream.online'",
       "publisher": "workflow",
       "type": "stream.online",
@@ -2239,14 +2119,6 @@
       }
     },
     {
-      "name": "workflow publishes 'message.send.later'",
-      "publisher": "workflow",
-      "type": "message.send.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "workflow publishes 'platform.gatewayx'",
       "publisher": "workflow",
       "type": "platform.gatewayx",
@@ -2428,14 +2300,6 @@
       "name": "workflow publishes 'twitchapi.later'",
       "publisher": "workflow",
       "type": "twitchapi.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'message.sendx'",
-      "publisher": "workflow",
-      "type": "message.sendx",
       "verdict": {
         "ok": true
       }
@@ -2805,31 +2669,6 @@
       "verdict": {
         "code": "reserved",
         "namespace": "viewer."
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.event'",
-      "publisher": "workflow",
-      "type": "widget.event",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "widget.event"
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.eventx'",
-      "publisher": "workflow",
-      "type": "widget.eventx",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.event.later'",
-      "publisher": "workflow",
-      "type": "widget.event.later",
-      "verdict": {
-        "ok": true
       }
     },
     {

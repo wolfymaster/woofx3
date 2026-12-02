@@ -13,7 +13,7 @@ WoofX3 is a unified streaming control plane consisting of various services that 
 - **[Engine capabilities](/services/engine-capabilities)** - How the UI detects which features a connected engine supports, and the rule for adding capability ids
 - **[Engine callbacks](/services/engine-callbacks)** - How the engine reaches its clients: webhooks to a callback URL and the event stream over the capnweb session, the requests it asks, and which client and transport each goes to
 - **[CloudEvents](/services/cloudevents)** - Inter-service messaging format and the canonical NATS subject list
-- **[Widget event channel](/services/widget-events)** - The unified `widget.event` channel and `widgetHost` API contract
+- **[Widget status reports](/services/widget-events)** - How widgets report status, and the `widgetHost` API contract
 - **[Widget storage](/services/widget-storage)** - Design: how an overlay widget reads and follows a module's stored values
 - **[Asset delivery](/services/asset-delivery)** - How module and user assets reach the browser: URL shape, the sceneManager relay, and barkloader's presigned redirects
 - **[Engine settings the UI configures](/services/engine-settings-ui)** - DB-backed settings (asset base URLs, etc.) surfaced through `getEngineInfo()` / `set*()` on `Woofx3EngineApi`
@@ -21,7 +21,7 @@ WoofX3 is a unified streaming control plane consisting of various services that 
 - **[Contracts](/services/contracts)** - The rules every cross-component contract follows: one source, everything else generated, CI regenerates and compares, input checked at run time against the generated schema
 - **[Platform gateway contract](/services/platform-gateway)** - The action catalog every component uses to post to a streaming platform: subjects, request and reply shapes, validation, and the Go and TypeScript code generated from one contract
 - **[Chat moderation](/services/moderation)** - Bot-style chat filters (links, caps, repetition, symbols, banned phrases) run by the connectors host on every platform, acting through the platform gateway
-- **[Twitch channel controls](/services/twitch-channel)** - The `twitchapi` commands (title, category, tags, markers, timeouts), what modules reach through `ctx.twitch`, and the chatbot's `!title`, `!category` and `!marker`
+- **[Twitch channel controls](/services/twitch-channel)** - The Twitch api commands (title, category, tags, markers, timeouts), what modules reach through `ctx.twitch`, and the chatbot's `!title`, `!category` and `!marker`
 - **[Module settings: the UI contract](/services/module-settings-ui)** - Endpoints for reading and writing a module's engine-typed configuration values (`ctx.module.settings`)
 - **[Config bundles](/services/config-bundles)** - Export, preview and import a creator's workflows, commands, groups and resource instances as one portable file
 - **[Scene documents](/services/scene-documents)** - How a saved scene reaches every overlay as sequenced ops, without reloading

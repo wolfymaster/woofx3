@@ -1,7 +1,7 @@
 //! `ctx.twitch`: asks the connectors Twitch adapter to act on the linked channel and
 //! returns what it answered.
 //!
-//! Each call is a request/reply on the `twitchapi` subject, made on the
+//! Each call is a request/reply on the platform gateway's `api.execute` subject, made on the
 //! sandbox's blocking thread, so module code gets the result (a clip's url, a
 //! marker's position) or an error it can handle, instead of firing and
 //! hoping. The connectors Twitch adapter owns every Twitch rule and answers a refusal
@@ -18,12 +18,10 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
 
-const SUBJECT: &str = "twitchapi";
+/// Must match `PLATFORM_GATEWAY_SUBJECTS.apiExecute` in platform-gateway.json.
+const SUBJECT: &str = "platform.gateway.api.execute";
+const PLATFORM: &str = "twitch";
 const NAMESPACE: &str = "twitch";
-
-/// The reply type the connectors Twitch adapter answers a refused request with; must
-/// match `TWITCHAPI_ERROR_TYPE` in connectors/src/adapters/twitch/application.ts.
-const ERROR_REPLY_TYPE: &str = "twitchapi.error";
 
 /// The longest one call waits for the connectors Twitch adapter. Twitch itself answers
 /// in well under a second; this bounds a hung service. A call never waits
@@ -174,7 +172,7 @@ fn request(
         return Err(spent());
     }
 
-    let payload = json!({ "command": command, "args": args });
+    let payload = json!({ "platform": PLATFORM, "command": command, "args": args });
     match nats.request(SUBJECT, payload, timeout) {
         Ok(reply) => read_reply(command, reply),
         Err(RequestError::TimedOut) => Err(HostError::with_code(
@@ -195,22 +193,30 @@ fn request(
     }
 }
 
-/// The connectors Twitch adapter replies with a CloudEvent: `data` is the result, or
-/// `{ error, code? }` when `type` is `twitchapi.error`.
+/// The gateway replies with a CloudEvent whose `data` is `{ ok: true, result }`,
+/// or `{ ok: false, error, code? }` for a refusal.
 fn read_reply(command: &str, reply: Value) -> Result<Value, HostError> {
-    let data = reply.get("data").cloned().unwrap_or(Value::Null);
-    if reply.get("type").and_then(Value::as_str) != Some(ERROR_REPLY_TYPE) {
-        return Ok(data);
+    let data = reply.get("data").unwrap_or(&Value::Null);
+    match data.get("ok").and_then(Value::as_bool) {
+        Some(true) => Ok(data.get("result").cloned().unwrap_or(Value::Null)),
+        Some(false) => {
+            let message = data
+                .get("error")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("ctx.twitch.{command} failed"));
+            Err(match data.get("code").and_then(Value::as_str) {
+                Some(code) => HostError::with_code(message, code),
+                None => HostError::new(message),
+            })
+        }
+        None => Err(HostError::with_code(
+            format!(
+                "ctx.twitch.{command}: the engine's Twitch connection sent a reply that cannot be read"
+            ),
+            REQUEST_FAILED,
+        )),
     }
-    let message = data
-        .get("error")
-        .and_then(Value::as_str)
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("ctx.twitch.{command} failed"));
-    Err(match data.get("code").and_then(Value::as_str) {
-        Some(code) => HostError::with_code(message, code),
-        None => HostError::new(message),
-    })
 }
 
 #[cfg(test)]
@@ -248,6 +254,32 @@ mod tests {
                 .push((subject.to_string(), data, timeout));
             self.reply.clone()
         }
+    }
+
+    fn ok_reply(command: &str, result: Value) -> Value {
+        json!({
+            "type": "platform.gateway.api.execute.result",
+            "data": { "ok": true, "platform": "twitch", "command": command, "result": result }
+        })
+    }
+
+    fn refusal(fields: Value) -> Value {
+        let mut data = json!({ "ok": false, "platform": "twitch" });
+        data.as_object_mut()
+            .unwrap()
+            .extend(fields.as_object().unwrap().clone());
+        json!({ "type": "platform.gateway.api.execute.result", "data": data })
+    }
+
+    #[test]
+    fn a_reply_that_is_neither_a_result_nor_a_refusal_is_a_request_failure() {
+        let ext = TwitchExtension::new(FakeTwitch::answering(Ok(
+            json!({ "type": "x", "data": {} }),
+        )));
+        let err = function(&ext, "clip")
+            .call("twitch", &granted(&[]), Value::Null)
+            .unwrap_err();
+        assert_eq!(err.code.as_deref(), Some(REQUEST_FAILED));
     }
 
     fn function<'a>(ext: &'a TwitchExtension, name: &str) -> &'a HostFunction {
@@ -289,12 +321,11 @@ mod tests {
     }
 
     #[test]
-    fn requests_the_command_on_twitchapi_and_returns_the_reply_data() {
-        let nats = FakeTwitch::answering(Ok(json!({
-            "type": "twitchapi.createMarker.result",
-            "source": "twitchapi",
-            "data": { "id": "m1", "positionSeconds": 42 }
-        })));
+    fn requests_the_command_on_api_execute_and_returns_the_reply_data() {
+        let nats = FakeTwitch::answering(Ok(ok_reply(
+            "createMarker",
+            json!({ "id": "m1", "positionSeconds": 42 }),
+        )));
         let ext = TwitchExtension::new(nats.clone());
 
         let result = function(&ext, "createMarker")
@@ -306,8 +337,8 @@ mod tests {
         assert_eq!(
             requests[0],
             (
-                "twitchapi".to_string(),
-                json!({ "command": "createMarker", "args": { "description": "clutch" } }),
+                "platform.gateway.api.execute".to_string(),
+                json!({ "platform": "twitch", "command": "createMarker", "args": { "description": "clutch" } }),
                 REQUEST_TIMEOUT
             )
         );
@@ -315,15 +346,14 @@ mod tests {
 
     #[test]
     fn a_call_without_arguments_sends_empty_args() {
-        let nats =
-            FakeTwitch::answering(Ok(json!({ "type": "twitchapi.clip.result", "data": {} })));
+        let nats = FakeTwitch::answering(Ok(ok_reply("clip", json!({}))));
         let ext = TwitchExtension::new(nats.clone());
         function(&ext, "clip")
             .call("twitch", &granted(&[]), Value::Null)
             .unwrap();
         assert_eq!(
             nats.requests.lock().unwrap()[0].1,
-            json!({ "command": "clip", "args": {} })
+            json!({ "platform": "twitch", "command": "clip", "args": {} })
         );
     }
 
@@ -340,7 +370,7 @@ mod tests {
 
     #[test]
     fn privileged_commands_are_refused_without_their_permission_before_sending() {
-        let nats = FakeTwitch::answering(Ok(json!({ "type": "x", "data": {} })));
+        let nats = FakeTwitch::answering(Ok(ok_reply("x", json!({}))));
         let ext = TwitchExtension::new(nats.clone());
 
         for (name, needed, held) in [
@@ -367,10 +397,9 @@ mod tests {
 
     #[test]
     fn a_refusal_is_thrown_with_the_twitch_service_message_and_code() {
-        let ext = TwitchExtension::new(FakeTwitch::answering(Ok(json!({
-            "type": "twitchapi.error",
-            "data": { "error": "createMarker: the channel is not live", "code": "not_live" }
-        }))));
+        let ext = TwitchExtension::new(FakeTwitch::answering(Ok(refusal(
+            json!({ "error": "createMarker: the channel is not live", "code": "not_live" }),
+        ))));
         let err = function(&ext, "createMarker")
             .call("twitch", &granted(&[]), Value::Null)
             .unwrap_err();
@@ -382,10 +411,9 @@ mod tests {
 
     #[test]
     fn a_refusal_without_a_code_keeps_the_message() {
-        let ext = TwitchExtension::new(FakeTwitch::answering(Ok(json!({
-            "type": "twitchapi.error",
-            "data": { "error": "Twitch is not linked yet" }
-        }))));
+        let ext = TwitchExtension::new(FakeTwitch::answering(Ok(refusal(
+            json!({ "error": "Twitch is not linked yet" }),
+        ))));
         let err = function(&ext, "clip")
             .call("twitch", &granted(&[]), Value::Null)
             .unwrap_err();
@@ -422,7 +450,7 @@ mod tests {
 
     #[test]
     fn a_call_after_the_invocation_deadline_is_refused_without_sending() {
-        let nats = FakeTwitch::answering(Ok(json!({ "type": "x", "data": {} })));
+        let nats = FakeTwitch::answering(Ok(ok_reply("x", json!({}))));
         let ext = TwitchExtension::new(nats.clone());
         let spent = CallScope::new(Default::default(), Instant::now());
         let err = function(&ext, "clip")
@@ -435,7 +463,7 @@ mod tests {
 
     #[test]
     fn a_call_waits_no_longer_than_the_invocation_has_left() {
-        let nats = FakeTwitch::answering(Ok(json!({ "type": "x", "data": {} })));
+        let nats = FakeTwitch::answering(Ok(ok_reply("x", json!({}))));
         let ext = TwitchExtension::new(nats.clone());
         let short = CallScope::new(Default::default(), Instant::now() + Duration::from_secs(2));
         function(&ext, "clip")
@@ -448,7 +476,7 @@ mod tests {
 
     #[test]
     fn an_invocation_may_make_only_so_many_calls() {
-        let nats = FakeTwitch::answering(Ok(json!({ "type": "x", "data": {} })));
+        let nats = FakeTwitch::answering(Ok(ok_reply("x", json!({}))));
         let ext = TwitchExtension::new(nats.clone());
         let scope = granted(&[]);
         for _ in 0..MAX_CALLS_PER_INVOCATION {
@@ -481,7 +509,7 @@ mod tests {
         fn request(&self, _: &str, _: Value, _: Duration) -> Result<Value, RequestError> {
             self.started.lock().unwrap().send(()).unwrap();
             self.release.lock().unwrap().recv().unwrap();
-            Ok(json!({ "type": "x", "data": {} }))
+            Ok(ok_reply("x", json!({})))
         }
     }
 

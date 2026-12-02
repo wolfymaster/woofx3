@@ -200,12 +200,14 @@ func TestCheckPublishedHoldsChatCommandEventsToTheStreamContract(t *testing.T) {
 		{"a missing required field", strings.Replace(valid, `"text":"",`, "", 1), true},
 		{"a platform the contract does not know", strings.Replace(valid, `"platform":null`, `"platform":"nowhere"`, 1), true},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := checkPublished("chat.command.hug", []byte(tt.raw))
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("checkPublished error = %v, want error: %v", err, tt.wantErr)
-			}
-		})
+	for _, eventType := range []string{"chat.command.hug", "command.hug.invoked"} {
+		for _, tt := range tests {
+			t.Run(eventType+"/"+tt.name, func(t *testing.T) {
+				err := checkPublished(eventType, []byte(tt.raw))
+				if (err != nil) != tt.wantErr {
+					t.Fatalf("checkPublished error = %v, want error: %v", err, tt.wantErr)
+				}
+			})
+		}
 	}
 }

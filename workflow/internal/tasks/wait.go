@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -199,7 +200,7 @@ func (t *WaitTask) InitWaitState(taskDef *types.TaskDefinition, execution *types
 }
 
 func (t *WaitTask) ProcessEvent(event *types.Event, waitState *types.WaitState, resolver *expression.Resolver) (bool, error) {
-	if event.Type != waitState.Event {
+	if eventrules.CanonicalName(event.Type) != eventrules.CanonicalName(waitState.Event) {
 		return false, nil
 	}
 

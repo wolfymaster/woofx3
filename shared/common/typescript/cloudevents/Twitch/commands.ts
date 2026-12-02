@@ -1,8 +1,15 @@
 import type { ShoutoutEnqueueRequestedEvent } from "@woofx3/api/webhooks";
-import { encodeCommand, err, ok, type ParseResult } from "../utils";
+import { err, ok, type ParseResult } from "../utils";
 
 /** The NATS subject the connectors host's Twitch adapter takes `twitchapi` commands on. */
 export const TWITCHAPI_SUBJECT = "twitchapi";
+
+/**
+ * The platform gateway's api.execute subject. Must match
+ * `PLATFORM_GATEWAY_SUBJECTS.apiExecute` (platform-gateway.json); this package
+ * cannot import the generated client at run time.
+ */
+export const API_EXECUTE_SUBJECT = "platform.gateway.api.execute";
 
 /**
  * Request/reply subject the api answers by queueing a shoutout on the
@@ -182,16 +189,21 @@ export type HelixCommandResult = { ok: true; body: unknown } | { ok: false; stat
 
 type EventTuple = [string, Uint8Array];
 
+/** Requests on the platform gateway's `api.execute` subject, which names the platform in the body. */
 export default class TwitchApiEvents {
   timeout(args: TimeoutArgs): EventTuple {
-    return [TWITCHAPI_SUBJECT, encodeCommand({ command: "timeout", args })];
+    return gatewayRequest("timeout", args);
   }
 
   updateStream(args: UpdateStreamArgs): EventTuple {
-    return [TWITCHAPI_SUBJECT, encodeCommand({ command: "updateStream", args })];
+    return gatewayRequest("updateStream", args);
   }
 
   createMarker(args: CreateMarkerArgs): EventTuple {
-    return [TWITCHAPI_SUBJECT, encodeCommand({ command: "createMarker", args })];
+    return gatewayRequest("createMarker", args);
   }
+}
+
+function gatewayRequest<TArgs extends object>(command: TwitchApiCommand, args: TArgs): EventTuple {
+  return [API_EXECUTE_SUBJECT, new TextEncoder().encode(JSON.stringify({ platform: "twitch", command, args }))];
 }

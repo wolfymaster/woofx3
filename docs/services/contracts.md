@@ -95,9 +95,8 @@ beside the generated code does the lookups.
 
 The three expose the same functions, in each language's naming: `Catalog.static()`
 and `Catalog.with(entries)`, `classify(catalog, envelope)`, `kindFromTrigger(catalog,
-trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`, `alertable`,
-`alertDefaultOn`, `alwaysLogged`, `logOffered`, `browserDefault`, `wakesEngine`,
-`proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
+trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`,
+`alwaysLogged`, `browserDefault`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
 `mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
 `isPattern(subject)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
@@ -141,15 +140,53 @@ not a data shape is an error.
   an unknown operator, so no rule can sniff a prefix.
 - `simulatedSources`, `retentionDefaults` (ISO 8601 durations or `forever`) and
   `freshness` (a default maximum age and the predicate it applies to).
-- `grandfathered`: the wire names in use before the naming grammar
-  (`<domain-noun>[.<noun>].<past_verb>`, two to four lowercase snake_case
-  segments, no platform id). A new type must follow the grammar. The list can
-  only shrink: the generator holds every name that may ever be on it.
+- `renames`: the only place a pre-grammar event name may appear, as the left
+  side of a row. Every catalog key and every right side follows the naming
+  grammar (`<root>.<noun>.<participle>` for a fact or lifecycle event,
+  `<root>.<noun>.<imperative>` for a command; two to four lowercase snake_case
+  segments, no platform id; the last segment may carry one qualifier, as in
+  `gift_upgraded`), with the participles and imperatives listed in `grammar`.
+  The generator refuses a non-conforming name, a duplicate old name, two old
+  names with one new name, and a new name that is another row's old name.
+  `families` rename names with a slug segment (`chat.command.{slug}` to
+  `command.{slug}.invoked`), and `outbox` describes the database outbox subjects
+  (`db.<entity>.<op>.system` to `db.<entity_snake>.<op>`). `retiredPrefixes` name
+  the legacy prefixes whose every name is renamed, so a pattern under one expands
+  to canonical names alone. `busNames` says which spelling the bus carries in the
+  release the code is generated for: `legacy` until the flip, then `canonical`.
+
+The TypeScript, Go and Rust runtimes generate `canonicalName`, `legacyName`,
+`canonicalPattern` and `busName` (`CanonicalName` and so on in Go, where
+`BusName` takes the `BusNames` era as an argument) from `renames`. The catalog is keyed by the
+spelling the bus carries, so a lookup by either spelling finds one entry, and
+`mayPublish` and `mayDeclare` judge a legacy spelling by its canonical one too.
+
+### Envelope extension names
+
+The envelope extensions `origin`, `simulated`, `occurredAt`, `platformEventId`
+and `dataschema` have one spelling on every message contract, and `occurredAt`
+and `platformEventId` are camelCase, which deviates from the CloudEvents rule
+that extension names are lowercase. The outbox contract keeps the lowercase
+names its own attributes already use. See
+[CloudEvents](./cloudevents.md#envelope-extensions).
+
+### Lists still kept by hand
+
+Two rules about the event catalog have no policy in the rules file, because no
+predicate over the axes reproduces today's behaviour, and each stays in
+`api/src/event-catalog.ts`:
+
+- `NOT_DEFAULT_ALERT_ROOTS` and `isDefaultTaxonomy`: whether a module's event is
+  on by default is read from the taxonomy its trigger declares, and module events
+  have no kind entry to derive it from.
+- `isExcludedSubject`, kept in step with `EventLogSettings.offered`: which events
+  the streamer is offered for the log. `user.message` has the same axes as
+  `channel.announcement`, so only a new field or axis value could single it out.
 
 ### Conformance vectors
 
 `shared/common/contracts/testdata/event-rules` holds plain JSON cases (`classify.json`,
-`policies.json`, `declare.json`) and a README on how to run them. Each runtime runs
+`policies.json`, `declare.json`, `legacy.json`, `renames.json`) and a README on how to run them. Each runtime runs
 all of them in one table test, so a case one language fails fails CI.
 
 ### Changing the rules

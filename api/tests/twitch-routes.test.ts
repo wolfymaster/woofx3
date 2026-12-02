@@ -14,7 +14,7 @@ interface Asked {
   timeout: number | undefined;
 }
 
-/** A bus whose `twitchapi` replier answers with `reply`, or throws it when it is an Error. */
+/** A bus whose `api.execute` replier answers with `reply`, or throws it when it is an Error. */
 function busAnswering(reply: unknown | Error) {
   const asked: Asked[] = [];
   const nats = {
@@ -29,12 +29,26 @@ function busAnswering(reply: unknown | Error) {
   return { nats, asked };
 }
 
-function helixResult(data: unknown) {
-  return { id: "1", type: "twitchapi.helix.result", source: "twitchapi", time: "", data };
+const API_EXECUTE = "platform.gateway.api.execute";
+
+function helixResult(result: unknown) {
+  return {
+    id: "1",
+    type: `${API_EXECUTE}.result`,
+    source: API_EXECUTE,
+    time: "",
+    data: { ok: true, platform: "twitch", command: "helix", result },
+  };
 }
 
 function twitchError(error: string, code?: string) {
-  return { id: "1", type: "twitchapi.error", source: "twitchapi", time: "", data: code ? { error, code } : { error } };
+  return {
+    id: "1",
+    type: `${API_EXECUTE}.result`,
+    source: API_EXECUTE,
+    time: "",
+    data: { ok: false, platform: "twitch", error, ...(code ? { code } : {}) },
+  };
 }
 
 type RouteName = keyof typeof twitchRoutes;
@@ -116,7 +130,11 @@ describe("twitch routes", () => {
 
       expect(await call(nats, name, ...args)).toEqual({ ok: true, body });
       expect(asked).toEqual([
-        { subject: "twitchapi", body: { command: "helix", args: expected }, timeout: TWITCH_HELIX_TIMEOUT_MS },
+        {
+          subject: API_EXECUTE,
+          body: { platform: "twitch", command: "helix", args: expected },
+          timeout: TWITCH_HELIX_TIMEOUT_MS,
+        },
       ]);
     });
   }
@@ -168,7 +186,9 @@ describe("twitch route results", () => {
 
   test("no Twitch adapter listening is unavailable", async () => {
     const { nats } = busAnswering(
-      new RequestError("no responders: 'twitchapi'", { cause: new NoRespondersError("twitchapi") })
+      new RequestError("no responders: 'platform.gateway.api.execute'", {
+        cause: new NoRespondersError("platform.gateway.api.execute"),
+      })
     );
 
     expect(await call(nats, "twitchGetChannelInformation")).toEqual({
@@ -240,7 +260,7 @@ describe("twitch route results", () => {
   });
 
   test("a reply it cannot read is failed", async () => {
-    for (const reply of [{ type: "twitchapi.helix.result", data: { ok: "yes" } }, { type: "other" }, 42]) {
+    for (const reply of [helixResult({ ok: "yes" }), { type: "other" }, 42]) {
       const { nats } = busAnswering(reply);
       const result = await call(nats, "twitchGetChannelInformation");
       expect(result.ok === false && result.code).toBe("failed");

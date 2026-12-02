@@ -2,7 +2,7 @@ import { describe, expect, it, mock } from "bun:test";
 import { EventQueueManager, toWidgetEvent } from "../page/event-queue";
 
 function item(eventId: string, value: unknown = null) {
-  return { eventId, type: "widget.event", key: "count", value };
+  return { eventId, type: "counter.updated", key: "count", value };
 }
 
 describe("EventQueueManager — maxInFlight backpressure", () => {

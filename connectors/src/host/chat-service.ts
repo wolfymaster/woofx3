@@ -148,7 +148,7 @@ export class ChatService {
   /**
    * Stops reloading and reading lines at once, then waits at most `drainMs`
    * for lines still being handled. The scope stays open meanwhile, so a line
-   * can still publish, ask twitchapi and send its reply through a gateway
+   * can still publish, ask the platform gateway and send its reply through a gateway
    * the caller keeps running until this returns.
    */
   async drain(): Promise<void> {

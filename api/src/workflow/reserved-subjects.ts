@@ -1,4 +1,4 @@
-import { mayPublish } from "@woofx3/contracts/eventrules";
+import { canonicalName, mayPublish } from "@woofx3/contracts/eventrules";
 
 const NOT_A_SUBJECT_PROBLEM = "contains a wildcard, whitespace or a control character, which a subject cannot";
 
@@ -58,9 +58,12 @@ export function testEventProblem(kind: TestEventKind, eventType: string): string
  * declares. A trigger on an engine-declared event (channel.cheer) is a
  * subscription, so the event rules' publish check drops it; the module's own
  * `module.<moduleId>.` events stay. The rules name no module publisher, and
- * "workflow" is the one non-engine publisher they know.
+ * "workflow" is the one non-engine publisher they know. The set holds canonical
+ * names, so a handler may announce either spelling of an event it declares.
  */
 export function producibleEventTypes(declared: Iterable<string>, moduleId: string): Set<string> {
   const ownNamespace = `module.${moduleId}.`;
-  return new Set([...declared].filter((type) => type.startsWith(ownNamespace) || mayPublish("workflow", type).ok));
+  return new Set(
+    [...declared].filter((type) => type.startsWith(ownNamespace) || mayPublish("workflow", type).ok).map(canonicalName)
+  );
 }

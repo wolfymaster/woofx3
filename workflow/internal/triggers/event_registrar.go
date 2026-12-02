@@ -3,8 +3,11 @@ package triggers
 import (
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"sync"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -35,13 +38,18 @@ type Logger interface {
 
 // EventTriggerRegistrar maintains one NATS subscription per distinct event subject,
 // ref-counted by the set of workflow IDs that reference it. Safe for concurrent use.
+//
+// A trigger is stored in either spelling of an event name, and the bus carries
+// the spelling of its era, so a trigger subscribes to the era's spelling of
+// every name its pattern covers (see SubjectsFor).
 type EventTriggerRegistrar struct {
 	mu        sync.Mutex
 	sub       Subscriber
 	onEvent   EventHandler
 	logger    Logger
+	era       eventrules.BusNames
 	subjects  map[string]*subjectEntry // subject -> entry
-	workflows map[string]string        // workflowID -> last-registered subject
+	workflows map[string][]string      // workflowID -> last-registered subjects
 }
 
 type subjectEntry struct {
@@ -54,14 +62,73 @@ type subjectEntry struct {
 // event-handling path (see `workflow/app.go:handleTriggerEvent`). `logger` may be
 // nil; when non-nil it records non-fatal errors encountered during bookkeeping
 // (e.g. failed Unsubscribe during an update).
-func NewEventTriggerRegistrar(sub Subscriber, onEvent EventHandler, logger Logger) *EventTriggerRegistrar {
+func NewEventTriggerRegistrar(sub Subscriber, onEvent EventHandler, logger Logger, era eventrules.BusNames) *EventTriggerRegistrar {
 	return &EventTriggerRegistrar{
 		sub:       sub,
 		onEvent:   onEvent,
 		logger:    logger,
+		era:       era,
 		subjects:  make(map[string]*subjectEntry),
-		workflows: make(map[string]string),
+		workflows: make(map[string][]string),
 	}
+}
+
+// SubjectsFor is the set of bus subjects that carry every event the pattern
+// covers in the era: the era's spelling of each canonical name the pattern
+// maps to. A subject another one in the set already covers is dropped, so a
+// pattern such as channel.* subscribes once. Names the rules do not know, and
+// patterns like ">" that may match them, are kept as written.
+func SubjectsFor(pattern string, era eventrules.BusNames) []string {
+	var subjects []string
+	for _, canonical := range eventrules.CanonicalPattern(pattern) {
+		subject := busSubject(canonical, era)
+		if !slices.Contains(subjects, subject) {
+			subjects = append(subjects, subject)
+		}
+	}
+	return slices.DeleteFunc(subjects, func(subject string) bool {
+		return slices.ContainsFunc(subjects, func(other string) bool {
+			return other != subject && eventrules.Matches(other, subject)
+		})
+	})
+}
+
+// wildcardProbe stands in for a `*` token while a family pattern such as
+// command.*.invoked is mapped to the era's spelling: the rules map a family
+// member only when its parameter is a plain slug.
+const wildcardProbe = "wildcardprobe"
+
+// busSubject is the era's spelling of a canonical name or pattern. The rules
+// library spells a name, not a pattern, so a pattern is mapped through a
+// member of its family and its wildcard put back.
+func busSubject(canonical string, era eventrules.BusNames) string {
+	if !eventrules.IsPattern(canonical) {
+		return eventrules.BusName(canonical, era)
+	}
+	if era == eventrules.BusNamesCanonical {
+		return canonical
+	}
+	probe := strings.ReplaceAll(canonical, "*", wildcardProbe)
+	mapped := eventrules.BusName(probe, era)
+	if mapped == probe {
+		return canonical
+	}
+	return strings.ReplaceAll(mapped, wildcardProbe, "*")
+}
+
+// MatchesEvent reports whether an event of the given type is one the stored
+// trigger pattern covers, whichever spelling each side is in.
+func MatchesEvent(pattern, eventType string) bool {
+	if eventrules.Matches(pattern, eventType) {
+		return true
+	}
+	canonical := eventrules.CanonicalName(eventType)
+	if !eventrules.IsPattern(pattern) {
+		return eventrules.CanonicalName(pattern) == canonical
+	}
+	return slices.ContainsFunc(eventrules.CanonicalPattern(pattern), func(covered string) bool {
+		return eventrules.Matches(covered, canonical)
+	})
 }
 
 func (r *EventTriggerRegistrar) Register(workflowID string, trigger *types.TriggerConfig) error {
@@ -84,49 +151,68 @@ func (r *EventTriggerRegistrar) Register(workflowID string, trigger *types.Trigg
 	if trigger.Event == "" {
 		return errors.New("event trigger names no event")
 	}
+	subjects := SubjectsFor(trigger.Event, r.era)
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	// If this workflow was previously registered under a different subject (updated
-	// workflow case), release the old subject first. A failure to unsubscribe the
+	// If this workflow was previously registered under different subjects (updated
+	// workflow case), release the old ones first. A failure to unsubscribe an
 	// old subject must not abort the move; the caller's intent is to switch to the
-	// new subject, so we log and press on to keep the workflow registered somewhere.
+	// new subjects, so we log and press on to keep the workflow registered somewhere.
 	if prev, ok := r.workflows[workflowID]; ok {
-		if prev == trigger.Event {
+		if slices.Equal(prev, subjects) {
 			return nil
 		}
 		if err := r.releaseLocked(workflowID, prev); err != nil && r.logger != nil {
-			r.logger.Error("triggers: release prior subject failed; continuing with new registration",
+			r.logger.Error("triggers: release prior subjects failed; continuing with new registration",
 				"workflow_id", workflowID,
-				"prev_subject", prev,
+				"prev_subjects", prev,
 				"error", err)
 		}
 	}
 
-	entry, ok := r.subjects[trigger.Event]
+	for i, subject := range subjects {
+		if err := r.attachLocked(workflowID, subject); err != nil {
+			// Undo the subjects already attached so a refused registration
+			// leaves no subscription behind.
+			if undoErr := r.releaseLocked(workflowID, subjects[:i]); undoErr != nil && r.logger != nil {
+				r.logger.Error("triggers: undo of partial registration failed",
+					"workflow_id", workflowID,
+					"error", undoErr)
+			}
+			return fmt.Errorf("cannot subscribe to event %q: %w", subject, err)
+		}
+	}
+	r.workflows[workflowID] = subjects
+	return nil
+}
+
+// attachLocked adds the workflow to the subject's subscription, opening it
+// first when no workflow holds it. Caller holds r.mu.
+func (r *EventTriggerRegistrar) attachLocked(workflowID, subject string) error {
+	entry, ok := r.subjects[subject]
 	if !ok {
-		sub, err := r.sub.Subscribe(trigger.Event, func(payload []byte, subject string) {
+		sub, err := r.sub.Subscribe(subject, func(payload []byte, subject string) {
 			if r.onEvent != nil {
 				r.onEvent(payload, subject)
 			}
 		})
 		if err != nil {
-			return fmt.Errorf("cannot subscribe to event %q: %w", trigger.Event, err)
+			return err
 		}
 		entry = &subjectEntry{sub: sub, refWorkflows: make(map[string]struct{})}
-		r.subjects[trigger.Event] = entry
+		r.subjects[subject] = entry
 		if r.logger != nil {
 			r.logger.Info("triggers: subscribed to event subject",
 				"workflow_id", workflowID,
-				"subject", trigger.Event)
+				"subject", subject)
 		}
 	} else if r.logger != nil {
 		r.logger.Info("triggers: attached workflow to existing subscription",
 			"workflow_id", workflowID,
-			"subject", trigger.Event)
+			"subject", subject)
 	}
 	entry.refWorkflows[workflowID] = struct{}{}
-	r.workflows[workflowID] = trigger.Event
 	return nil
 }
 
@@ -134,29 +220,32 @@ func (r *EventTriggerRegistrar) Unregister(workflowID string, trigger *types.Tri
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	subject, ok := r.workflows[workflowID]
+	subjects, ok := r.workflows[workflowID]
 	if !ok {
 		return nil
 	}
-	return r.releaseLocked(workflowID, subject)
+	return r.releaseLocked(workflowID, subjects)
 }
 
-// releaseLocked must be called with r.mu held.
-func (r *EventTriggerRegistrar) releaseLocked(workflowID, subject string) error {
-	entry, ok := r.subjects[subject]
-	if !ok {
-		delete(r.workflows, workflowID)
-		return nil
-	}
-	delete(entry.refWorkflows, workflowID)
+// releaseLocked must be called with r.mu held. Every subject is released even
+// when one fails to unsubscribe; the errors are joined.
+func (r *EventTriggerRegistrar) releaseLocked(workflowID string, subjects []string) error {
 	delete(r.workflows, workflowID)
-	if len(entry.refWorkflows) == 0 {
-		// Drop in-memory state first so a failed Unsubscribe can't leave a dead
-		// entry that later Registers would reuse, silently skipping Subscribe.
-		delete(r.subjects, subject)
-		if err := entry.sub.Unsubscribe(); err != nil {
-			return fmt.Errorf("unsubscribe from %s: %w", subject, err)
+	var errs []error
+	for _, subject := range subjects {
+		entry, ok := r.subjects[subject]
+		if !ok {
+			continue
+		}
+		delete(entry.refWorkflows, workflowID)
+		if len(entry.refWorkflows) == 0 {
+			// Drop in-memory state first so a failed Unsubscribe can't leave a dead
+			// entry that later Registers would reuse, silently skipping Subscribe.
+			delete(r.subjects, subject)
+			if err := entry.sub.Unsubscribe(); err != nil {
+				errs = append(errs, fmt.Errorf("unsubscribe from %s: %w", subject, err))
+			}
 		}
 	}
-	return nil
+	return errors.Join(errs...)
 }

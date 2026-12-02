@@ -252,7 +252,7 @@ fn instance_at(target: &str, kind: &str, settings: Value) -> ResourceInstance {
     }
 }
 
-/// The `event` of every eventbus trigger the bundled woofx3 manifest declares.
+/// The canonical `event` of every eventbus trigger the bundled woofx3 manifest declares.
 fn manifest_event_types() -> HashSet<String> {
     let manifest: Value =
         serde_json::from_str(include_str!("../../../../modules/woofx3/manifest.json"))
@@ -262,6 +262,10 @@ fn manifest_event_types() -> HashSet<String> {
         .into_iter()
         .flatten()
         .filter(|trigger| trigger["type"] == "eventbus")
-        .filter_map(|trigger| trigger["event"].as_str().map(String::from))
+        .filter_map(|trigger| {
+            trigger["event"]
+                .as_str()
+                .map(woofx3_eventrules::canonical_name)
+        })
         .collect()
 }

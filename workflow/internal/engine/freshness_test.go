@@ -118,3 +118,29 @@ func TestClockSkewIsReportedOncePerSource(t *testing.T) {
 		t.Errorf("warnings = %d; want one for each of two skewed sources", logger.warns)
 	}
 }
+
+// A stale event is dropped whichever spelling of its name arrives, and a
+// trigger stored in the other spelling still sees a fresh one.
+func TestHandleEventJudgesFreshnessInEitherSpelling(t *testing.T) {
+	for _, stored := range []string{"channel.cheer", "bits.cheered"} {
+		for _, arrives := range []string{"channel.cheer", "bits.cheered"} {
+			for _, age := range []struct {
+				name     string
+				d        time.Duration
+				wantRuns int
+			}{{"fresh", time.Second, 1}, {"stale", time.Hour, 0}} {
+				t.Run(stored+"<-"+arrives+"/"+age.name, func(t *testing.T) {
+					h := newFreshnessHarness(t, stored, "")
+					at := freshnessNow.Add(-age.d)
+					event := &types.Event{ID: "e1", Type: arrives, Source: "twitch", Platform: "twitch", OccurredAt: &at}
+					if err := h.engine.HandleEvent(event); err != nil {
+						t.Fatalf("HandleEvent: %v", err)
+					}
+					if got := h.started(t); got != age.wantRuns {
+						t.Errorf("runs = %d; want %d", got, age.wantRuns)
+					}
+				})
+			}
+		}
+	}
+}

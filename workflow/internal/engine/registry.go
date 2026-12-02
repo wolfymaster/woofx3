@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/wolfymaster/woofx3/workflow/internal/eventmatch"
 	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -134,7 +133,7 @@ func (r *WorkflowRegistry) Get(id string) (*types.WorkflowDefinition, error) {
 // GetByEvent returns workflows whose trigger event matches the given
 // concrete event subject. The trigger's `event` field may be an exact
 // subject or a NATS-style pattern (`*` for one token, `>` for the
-// remaining tail) — both are handled uniformly by eventmatch.Matches.
+// remaining tail) — both are handled uniformly by triggers.MatchesEvent, in either spelling.
 func (r *WorkflowRegistry) GetByEvent(event string) []*types.WorkflowDefinition {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -144,7 +143,7 @@ func (r *WorkflowRegistry) GetByEvent(event string) []*types.WorkflowDefinition 
 		if wf.Trigger == nil || wf.Trigger.Type != types.TriggerTypeEvent {
 			continue
 		}
-		if eventmatch.Matches(wf.Trigger.Event, event) {
+		if triggers.MatchesEvent(wf.Trigger.Event, event) {
 			matched = append(matched, wf)
 		}
 	}

@@ -1,7 +1,7 @@
 import { describe, expect, mock, spyOn, test } from "bun:test";
 import type { HelixUser } from "@twurple/api";
 import type { EventSubSubscription } from "@twurple/eventsub-base";
-import { EgressActionId } from "@woofx3/api/platform-gateway";
+import { EgressActionId, PLATFORM_GATEWAY_SUBJECTS } from "@woofx3/api/platform-gateway";
 import { TWITCHAPI_SERVED_BUDGET_MS } from "@woofx3/common/cloudevents/Twitch/commands";
 import { EventType as TwitchEventType } from "@woofx3/common/cloudevents/Twitch/events";
 import {
@@ -167,11 +167,12 @@ describe("TwitchAdapter manifest", () => {
     expect(TWITCH_EVENT_SUBJECTS).toContain("user.message");
   });
 
-  test("hears relinks, asks the api for tokens and shoutouts, and serves twitchapi", () => {
+  test("hears relinks, asks the api for tokens and shoutouts, and serves twitchapi and the gateway's api.execute", () => {
     expect(manifest.subscribes).toEqual([INTEGRATION_TOKEN_UPDATED_SUBJECT]);
-    expect(manifest.requests).toEqual(["engine.twitch.token", "engine.shoutout.enqueue"]);
+    expect(manifest.requests).toEqual(["platform.gateway.token.get", "engine.shoutout.enqueue"]);
     expect(manifest.serves.map((served) => [served.subject, served.budgetMs])).toEqual([
       ["twitchapi", TWITCHAPI_SERVED_BUDGET_MS],
+      [PLATFORM_GATEWAY_SUBJECTS.apiExecute, TWITCHAPI_SERVED_BUDGET_MS],
     ]);
   });
 
@@ -219,6 +220,29 @@ describe("twitchApiUnavailableReply", () => {
       expect(reply.data.error).toContain(says);
     });
   }
+});
+
+describe("api.execute while the adapter cannot answer", () => {
+  const deps = { clock: new FakeTime(), ids: countingIds() };
+  const apiExecute = newAdapter().manifest.serves.find(
+    (served) => served.subject === PLATFORM_GATEWAY_SUBJECTS.apiExecute
+  );
+
+  test("answers like twitchapi does, as an ok:false reply with the same code", () => {
+    const unavailable: Unavailable = { reason: "parked", link: { connected: true, enabled: true } };
+    const reply = JSON.parse(text(apiExecute?.unavailableReply(unavailable) ?? new Uint8Array())) as {
+      type: string;
+      data: unknown;
+    };
+    const old = errorOf(twitchApiUnavailableReply(unavailable, deps));
+    expect(reply.type).toBe("platform.gateway.api.execute.result");
+    expect(reply.data).toEqual({
+      ok: false,
+      platform: "twitch",
+      error: old.data.error,
+      code: "integration_unavailable",
+    });
+  });
 });
 
 function supervised() {
@@ -438,12 +462,20 @@ describe("TwitchAdapter in the host", () => {
       await flush();
       await host.settled();
     };
+    // Both subjects stay served until the old one is removed, and must answer alike.
     const ask = async () => {
       // An operation helix does not declare: the adapter refuses it itself, before calling Twitch.
-      const request = { command: "helix", args: { operation: "noSuchOperation" } };
-      const replies = bus.deliver("twitchapi", bytes(JSON.stringify(request)), "inbox");
+      const args = { operation: "noSuchOperation" };
+      const old = bus.deliver("twitchapi", bytes(JSON.stringify({ command: "helix", args })), "inbox");
+      const gateway = bus.deliver(
+        PLATFORM_GATEWAY_SUBJECTS.apiExecute,
+        bytes(JSON.stringify({ platform: "twitch", command: "helix", args })),
+        "inbox"
+      );
       await flush();
-      return replies.map((reply) => errorOf(reply).data.code);
+      const gatewayCodes = gateway.map((reply) => (JSON.parse(text(reply)) as { data: { code?: string } }).data.code);
+      expect(gatewayCodes).toEqual(old.map((reply) => errorOf(reply).data.code));
+      return gatewayCodes;
     };
 
     await host.start();

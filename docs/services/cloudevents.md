@@ -57,6 +57,11 @@ module code never reads or sets these attributes.
 Five attributes say who produced an event and when it happened. Their names are
 camelCase like `sessionId` and `triggerId`, which deviates from the CloudEvents
 rule that extension names are lowercase; `dataschema` is the standard attribute.
+The Go CloudEvents SDK drops any extension name that is not lowercase, so the db
+outbox writes these attributes onto the encoded envelope (`stampEnvelope`)
+instead of setting them through the SDK; its own `entityid`, `sessionid` and
+`acksubject` stay lowercase. Every consumer therefore sees one spelling,
+whichever language published.
 
 | Attribute | Value | Stamped by |
 |---|---|---|
@@ -446,12 +451,12 @@ workflow id this run does not have.
 
 ## Twitch API Commands
 
-`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the `twitchapi` NATS subject; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike.
+`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the platform gateway's `platform.gateway.api.execute` NATS subject, which names the platform in the body; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike. The reply is one `platform.gateway.api.execute.result` CloudEvent (see [Twitch channel controls](./twitch-channel.md#the-same-commands-on-the-platform-gateway)).
 
 ```typescript
 // shared/common/typescript/cloudevents/Twitch/commands.ts
-// subject: "twitchapi"
-// payload: { command: string; args: Record<string, unknown> }
+// subject: "platform.gateway.api.execute"
+// payload: { platform: "twitch"; command: string; args: Record<string, unknown> }
 ```
 
 ### Commands
@@ -520,38 +525,16 @@ published scene, so it reaches overlays and editors like any other change
 
 ## Go — Widget & Alert Subjects
 
-The widget refactor introduced a single inbound channel from overlays and a small set of NATS request/reply subjects for operator controls. All four are defined in `shared/common/golang/cloudevents/subjects.go` and form the contract between the workflow engine, the api boundary, and the streamware orchestrator.
-
-```go
-// shared/common/golang/cloudevents/subjects.go
-const (
-    // Workflow alert action → streamware (intent).
-    // Subject is conventional, not a constant — the workflow engine
-    // publishes literal "ui.notify.alert" from workflow/actions.go.
-
-    // Streamware queue manager → streamware broadcaster (dispatch).
-    SubjectUIAlertBroadcast Subject = "ui.alert.broadcast"
-
-    // Overlay → backend (unified widget event channel).
-    SubjectWidgetEvent Subject = "widget.event"
-)
-```
+The scene manager takes alert intents from the workflow engine and answers the operator's alert queue controls over NATS request/reply:
 
 | Subject | Direction | Payload | Pattern |
 |---------|-----------|---------|---------|
 | `ui.notify.alert` | workflow → sceneManager | `AlertEnvelope` JSON: `{ id, parameters, event, rowId }` (`rowId` absent when the alert log row could not be recorded) | publish/subscribe |
-| `ui.alert.broadcast` | streamware queue → streamware broadcaster | The same `AlertEnvelope`, re-emitted when it's the alert's turn to play | publish/subscribe |
-| `widget.event` | overlay → streamware | CloudEvents 1.0 envelope; `data` is `{ moduleId, instanceId, widgetCanonicalId?, key, value, occurredAt }` | publish/subscribe |
 | `widget.queue.skip` | api → sceneManager | `{}`; reply `{ ok, skipped, reason? }` | NATS request/reply |
 | `widget.queue.clear` | api → sceneManager | `{}`; reply `{ ok, cleared, reason? }` | NATS request/reply |
 | `widget.queue.replay` | api → sceneManager | `{ id }` (alert row id); reply `{ ok, replayEnvelopeId?, reason? }` | NATS request/reply |
 
-Routing rules for `widget.event` are handled in `streamware/src/events/handlers.ts`. Dispatch is keyed on `data.key`:
-
-- `data.key === "alert.lifecycle"` and `data.instanceId === "alert-overlay"` → `EventQueueManager.handleStatus` (state transitions on the in-flight alert lease).
-- Anything else → `db.upsertWidgetStatus` (latest-value upsert per `(instanceId, key)`).
-
-See [Widget event channel](./widget-events.md) for the full message shape, queue semantics, and host API contract, and [Skip, clear and replay](./widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
+See [Widget status reports](./widget-events.md) for the report shape, queue semantics, and host API contract, and [Skip, clear and replay](./widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
 
 ## Go — DB-Outbox Subjects (engine → api)
 
@@ -651,7 +634,6 @@ The Go shared package defines NATS subjects for module lifecycle events, publish
 ```go
 // shared/common/golang/cloudevents/subjects.go
 const (
-    SubjectModuleChange  Subject = "module.change"
     SubjectModuleAdd     Subject = "module.change.add"
     SubjectModuleUpdate  Subject = "module.change.update"
     SubjectModuleDelete  Subject = "module.change.delete"
@@ -661,7 +643,6 @@ const (
 
 | Subject | Description |
 |---------|-------------|
-| `module.change` | A module definition changed (parent subject) |
 | `module.change.add` | A new module was registered |
 | `module.change.update` | An existing module was updated or reloaded |
 | `module.change.delete` | A module was unregistered |

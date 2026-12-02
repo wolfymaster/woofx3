@@ -199,7 +199,7 @@ fn joining_and_taking_the_next_entry_are_announced() {
                 json!({ "target": TARGET, "entry": "alice", "added": true, "reason": "", "position": 1, "size": 1 })
             ),
             (
-                "queue.next".to_string(),
+                "queue.advanced".to_string(),
                 json!({ "target": TARGET, "entry": "alice", "taken": true, "size": 0 })
             ),
         ]

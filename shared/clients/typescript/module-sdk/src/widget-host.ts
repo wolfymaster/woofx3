@@ -327,11 +327,9 @@ export interface StorageChangedFrame {
 
 /**
  * Wire-format payload the host sends through the upstream transport on
- * every `reportStatus` / `reportComplete`. Streamware's
- * `publishWidgetEvent` helper republishes onto NATS `widget.event`.
+ * every `reportStatus` / `reportComplete`.
  */
 export interface WidgetStatusReport {
-  kind: "widget.event";
   moduleId: string;
   instanceId: string;
   /** Canonical widget definition id, when known. */

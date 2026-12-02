@@ -13,6 +13,8 @@ import {
   type ActorPaths,
   type AmountPath,
   AUDIENCES,
+  busName,
+  canonicalName,
   type DeclaredBy,
   DOMAINS,
   type Facts,
@@ -97,6 +99,8 @@ function valueAt(data: Payload | null, path: string): unknown {
  * rules and any added at run time, such as a module's own events.
  */
 export class Catalog {
+  // Keyed by the spelling the bus carries, which is how the static entries are generated; a lookup by
+  // either spelling of a renamed event therefore finds the same entry.
   private constructor(private readonly entries: ReadonlyMap<string, KindEntry>) {}
 
   /** The catalog of the rules this file was generated from; the generator refuses duplicates, so it cannot fail. */
@@ -116,16 +120,17 @@ export class Catalog {
       if (problem !== null) {
         return fail("invalidEntry", problem);
       }
-      if (next.has(entry.type)) {
+      const key = busName(entry.type);
+      if (next.has(key)) {
         return fail("duplicateEntry", `duplicate kind entry ${JSON.stringify(entry.type)}`);
       }
-      next.set(entry.type, entry);
+      next.set(key, entry);
     }
     return ok(new Catalog(next));
   }
 
   lookup(eventType: string): KindEntry | null {
-    return this.entries.get(eventType) ?? null;
+    return this.entries.get(busName(eventType)) ?? null;
   }
 }
 
@@ -466,17 +471,29 @@ function namespaceHolds(prefix: string, eventType: string): boolean {
   return prefix.endsWith(".") ? eventType.startsWith(prefix) : eventType === prefix;
 }
 
+/** The spellings a name is judged under: as given, and canonical, so a legacy spelling is held to the canonical rules too. */
+function spellings(name: string): string[] {
+  const canonical = canonicalName(name);
+  return canonical === name ? [name] : [name, canonical];
+}
+
 /**
  * Whether publisher may publish eventType. A namespace ending in "." holds
- * every name it starts, any other exactly its name, so "message.send" leaves
- * "message.sent" open.
+ * every name it starts, any other exactly its name, so "workflow.cancel" leaves
+ * "workflow.cancelled" open. A legacy spelling is refused wherever its canonical
+ * spelling is.
  */
 export function mayPublish(publisher: Publisher, eventType: string): Verdict {
   if (isMalformedSubject(eventType)) {
     return { ok: false, code: "malformed", namespace: null };
   }
-  const refusing = NAMESPACES.find((ns) => namespaceHolds(ns.prefix, eventType) && !ns.publishers.includes(publisher));
-  return refusing === undefined ? ALLOWED : refusalOf(refusing);
+  for (const name of spellings(eventType)) {
+    const refusing = NAMESPACES.find((ns) => namespaceHolds(ns.prefix, name) && !ns.publishers.includes(publisher));
+    if (refusing !== undefined) {
+      return refusalOf(refusing);
+    }
+  }
+  return ALLOWED;
 }
 
 /**
@@ -514,10 +531,15 @@ function mayDeclareIn(ns: Namespace, moduleId: string, trigger: string, provenan
  * reserved name.
  */
 export function mayDeclare(moduleId: string, trigger: string, provenance: Provenance): Verdict {
-  const refusing = NAMESPACES.find(
-    (ns) => trigger.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, trigger, provenance)
-  );
-  return refusing === undefined ? ALLOWED : refusalOf(refusing);
+  for (const name of spellings(trigger)) {
+    const refusing = NAMESPACES.find(
+      (ns) => name.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, name, provenance)
+    );
+    if (refusing !== undefined) {
+      return refusalOf(refusing);
+    }
+  }
+  return ALLOWED;
 }
 
 /** The identity annotation on an emits field that names the viewer an event is about. */
@@ -589,4 +611,14 @@ export function emitsActor(emits: string): RulesResult<{ marked: boolean; actor:
     return ok({ marked: true, actor: null });
   }
   return ok({ marked: true, actor: { id: field.path, login: field.displayName, anonymousWhen: field.anonymousWhen } });
+}
+
+/**
+ * Every spelling a served subject may arrive under: the bus's own and the
+ * canonical one. A subject without a rename has one. Callers move to the
+ * canonical name on their own schedule, so a server answers both until the old
+ * one is retired.
+ */
+export function subjectSpellings(subject: string): string[] {
+  return [...new Set([busName(subject), canonicalName(subject)])];
 }

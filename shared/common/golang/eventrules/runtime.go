@@ -380,16 +380,29 @@ func refusalOf(ns Namespace) *Refusal {
 	}
 }
 
+// spellings are the names a name is judged under: as given, and canonical, so
+// a legacy spelling is held to the canonical rules too.
+func spellings(name string) []string {
+	canonical := CanonicalName(name)
+	if canonical == name {
+		return []string{name}
+	}
+	return []string{name, canonical}
+}
+
 // MayPublish returns nil when publisher may publish eventType, otherwise a
 // *Refusal. A namespace ending in "." holds every name it starts, any other
-// exactly its name, so "message.send" leaves "message.sent" open.
+// exactly its name, so "workflow.cancel" leaves "workflow.cancelled" open. A
+// legacy spelling is refused wherever its canonical spelling is.
 func MayPublish(publisher Publisher, eventType string) error {
 	if isMalformedSubject(eventType) {
 		return &Refusal{Code: RefusalMalformed}
 	}
-	for _, ns := range namespaces() {
-		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, publisher) {
-			return refusalOf(ns)
+	for _, name := range spellings(eventType) {
+		for _, ns := range namespaces() {
+			if namespaceHolds(ns.Prefix, name) && !slices.Contains(ns.Publishers, publisher) {
+				return refusalOf(ns)
+			}
 		}
 	}
 	return nil
@@ -414,13 +427,16 @@ func namespaceHolds(prefix, eventType string) bool {
 // MayDeclare returns nil when a module of provenance with id moduleID may
 // declare trigger as an event it publishes, otherwise a *Refusal. Every
 // namespace matches as a prefix here, stricter than MayPublish, since a
-// manifest has no reason to declare a near-twin of a reserved name.
+// manifest has no reason to declare a near-twin of a reserved name. A legacy
+// spelling is refused wherever its canonical spelling is.
 func MayDeclare(moduleID, trigger string, provenance Provenance) error {
-	for _, ns := range namespaces() {
-		if !strings.HasPrefix(trigger, ns.Prefix) || mayDeclareIn(ns, moduleID, trigger, provenance) {
-			continue
+	for _, name := range spellings(trigger) {
+		for _, ns := range namespaces() {
+			if !strings.HasPrefix(name, ns.Prefix) || mayDeclareIn(ns, moduleID, name, provenance) {
+				continue
+			}
+			return refusalOf(ns)
 		}
-		return refusalOf(ns)
 	}
 	return nil
 }
@@ -513,4 +529,48 @@ func EmitsActor(emits string) (paths *ActorPaths, marked bool, err error) {
 	}
 	field := fields[0]
 	return &ActorPaths{ID: field.Path, Login: field.DisplayName, AnonymousWhen: field.AnonymousWhen}, true, nil
+}
+
+// NATS-style subject matching, shared by the engine's trigger routing and the
+// canonical pattern expansion so wildcard rules cannot drift between them.
+// `*` matches exactly one token and a final `>` one or more; a pattern with no
+// wildcard is plain equality.
+
+// Matches reports whether `subject` is matched by the NATS-style `pattern`.
+//
+// Examples:
+//
+//	Matches("foo.bar", "foo.bar")        // true  (exact)
+//	Matches("foo.*", "foo.bar")          // true  (single-token wildcard)
+//	Matches("foo.>", "foo.bar.baz")      // true  (multi-token tail)
+//	Matches("foo.bar", "foo.baz")        // false
+//	Matches("channel.>", "channel.cheer")   // true  (every channel event)
+func Matches(pattern, subject string) bool {
+	pp := strings.Split(pattern, ".")
+	sp := strings.Split(subject, ".")
+	return matchTokens(pp, sp)
+}
+
+// MatchesTokens is Matches over a pattern and a subject already split on
+// dots, for a caller matching one subject against many patterns it split
+// once.
+func MatchesTokens(pattern, subject []string) bool {
+	return matchTokens(pattern, subject)
+}
+
+func matchTokens(pattern, subject []string) bool {
+	if len(pattern) == 0 {
+		return len(subject) == 0
+	}
+	// `>` matches one or more remaining tokens — must have at least one.
+	if pattern[0] == ">" {
+		return len(subject) > 0
+	}
+	if len(subject) == 0 {
+		return false
+	}
+	if pattern[0] == "*" || pattern[0] == subject[0] {
+		return matchTokens(pattern[1:], subject[1:])
+	}
+	return false
 }

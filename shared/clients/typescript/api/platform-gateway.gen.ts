@@ -5,6 +5,8 @@ export const PLATFORM_GATEWAY_SUBJECTS = {
   send: "platform.gateway.send",
   capabilities: "platform.gateway.capabilities",
   fieldOptions: "platform.gateway.field_options",
+  apiExecute: "platform.gateway.api.execute",
+  tokenGet: "platform.gateway.token.get",
 } as const;
 
 /**
@@ -15,6 +17,7 @@ export const PLATFORM_GATEWAY_REPLY_TYPES = {
   send: "platform.gateway.send.result",
   capabilities: "platform.gateway.capabilities.result",
   fieldOptions: "platform.gateway.field_options.result",
+  apiExecute: "platform.gateway.api.execute.result",
 } as const;
 
 /** Bounds idempotency keys, requester refs and origin ids, in characters (Unicode code points). */
@@ -99,6 +102,14 @@ export function isUnavailableReason(value: unknown): value is UnavailableReason 
   return typeof value === "string" && (UNAVAILABLE_REASONS as readonly string[]).includes(value);
 }
 
+/** Classifies a refused api.execute request. */
+export const API_REPLY_CODES = ["missing_scope", "unauthorized", "rate_limited", "invalid_arguments", "not_linked", "integration_unavailable", "unsupported_platform", "unsupported_command"] as const;
+export type ApiReplyCode = (typeof API_REPLY_CODES)[number];
+
+export function isApiReplyCode(value: unknown): value is ApiReplyCode {
+  return typeof value === "string" && (API_REPLY_CODES as readonly string[]).includes(value);
+}
+
 /** A platform adapter's lifecycle state, as a capabilities reply reports it. */
 export const PLATFORM_STATES = ["stopped", "starting", "connected", "degraded", "parked", "stopping"] as const;
 export type PlatformState = (typeof PLATFORM_STATES)[number];
@@ -114,6 +125,11 @@ export type TwitchAnnouncementColor = (typeof TWITCH_ANNOUNCEMENT_COLORS)[number
 export function isTwitchAnnouncementColor(value: unknown): value is TwitchAnnouncementColor {
   return typeof value === "string" && (TWITCH_ANNOUNCEMENT_COLORS as readonly string[]).includes(value);
 }
+
+/** The commands each platform's api.execute serves. */
+export const PLATFORM_API_COMMANDS: Readonly<Record<PlatformId, readonly string[]>> = {
+  twitch: ["clip", "listChannelPointRewards", "shoutout", "addChannelModerator", "timeout", "updateStream", "createMarker", "searchCategories", "getStreamInfo", "getUser", "getAdSchedule", "snoozeNextAd", "helix"],
+};
 
 /** Each platform's name as a streamer reads it. */
 export const PLATFORM_DISPLAY_NAMES: Readonly<Record<PlatformId, string>> = {

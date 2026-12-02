@@ -1,11 +1,11 @@
-package eventmatch
+package eventrules
 
 import (
 	"strings"
 	"testing"
 )
 
-func TestMatches(t *testing.T) {
+func TestMatchesSubjects(t *testing.T) {
 	cases := []struct {
 		pattern string
 		subject string

@@ -12,12 +12,10 @@ describe("publishedEventTypeProblem", () => {
     expect(publishedEventTypeProblem("custom.*")).toContain("wildcard");
     expect(publishedEventTypeProblem("custom.\u00a0event")).toContain("whitespace");
     expect(publishedEventTypeProblem("custom.\u0007event")).toContain("control character");
-    expect(publishedEventTypeProblem("message.send")).not.toBeNull();
     expect(publishedEventTypeProblem("command.created")).toBe('is reserved for the engine ("command.")');
     expect(publishedEventTypeProblem("platform.gateway.send")).toBe('is reserved for the engine ("platform.gateway.")');
     expect(publishedEventTypeProblem("platform.gatewayx")).toBeNull();
     expect(publishedEventTypeProblem("platform.other")).toBeNull();
-    expect(publishedEventTypeProblem("message.sent")).toBeNull();
     expect(publishedEventTypeProblem("badge.awarded")).toBeNull();
     expect(publishedEventTypeProblem("stream.started.notification")).toBeNull();
   });
@@ -56,6 +54,12 @@ describe("producibleEventTypes", () => {
   test("keeps a module's own events and drops engine-declared ones it only listens to", () => {
     const declared = ["store.order.created", "module.shop.sold", "channel.cheer", "stream.online", "module.other.x"];
     expect([...producibleEventTypes(declared, "shop")].sort()).toEqual(["module.shop.sold", "store.order.created"]);
+  });
+
+  test("holds canonical names, whichever spelling was declared", () => {
+    expect([...producibleEventTypes(["kofi.donation", "kofi.donation.received"], "kofi")]).toEqual([
+      "kofi.donation.received",
+    ]);
   });
 });
 

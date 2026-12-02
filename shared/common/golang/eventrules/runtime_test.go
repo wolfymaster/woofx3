@@ -175,8 +175,7 @@ func TestPolicyVectors(t *testing.T) {
 		StaticTypes        map[string][]string `json:"staticTypes"`
 	}](t, "policies.json")
 	policies := map[string]func(Facts) bool{
-		"alertDefaultOn": AlertDefaultOn, "alertable": Alertable, "alwaysLogged": AlwaysLogged,
-		"browserDefault": BrowserDefault, "logOffered": LogOffered, "metric": Metric,
+		"alwaysLogged": AlwaysLogged, "browserDefault": BrowserDefault, "metric": Metric,
 		"proxySubscription": ProxySubscription, "sessionTotal": SessionTotal, "streamTally": StreamTally,
 		"wakesEngine": WakesEngine,
 	}

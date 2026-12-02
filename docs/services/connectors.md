@@ -15,7 +15,7 @@ orchestrator checks its `/health` before reporting the engine ready.
 api ──────────────────────────────────────▶ settings watcher ──▶ supervisor ──▶ adapter start/stop
                                                   │                    │
                                        db-proxy ◀─┘ (link readers)     ▼
-caller ── request (e.g. twitchapi) ──▶ served subjects ──▶ adapter handler, or an "unavailable" reply
+caller ── request (e.g. platform.gateway.api.execute) ──▶ served subjects ──▶ adapter handler, or an "unavailable" reply
 ```
 
 Code lives in `connectors/src/host/`; `server.ts` only wires it to the shared
@@ -215,7 +215,7 @@ awaited.
 ## The Twitch adapter
 
 `connectors/src/adapters/twitch/` holds the engine's Twitch integration:
-EventSub turned into bus events, and the `twitchapi` commands answered through
+EventSub turned into bus events, and the Twitch API commands answered through
 Helix (see [Twitch channel controls](./twitch-channel.md)). `adapter.ts` wraps
 it for the host:
 
@@ -241,8 +241,8 @@ it for the host:
 
   | Token from | Renewed by | How the adapter gets a new one |
   |---|---|---|
-  | A dashboard's Twitch app | The dashboard, which keeps the refresh token and app secret | Asks the api service on `engine.twitch.token` |
-  | The engine's public Twitch app (a device login) | The api service alone, since its refresh tokens are single-use | Asks the api service on `engine.twitch.token` |
+  | A dashboard's Twitch app | The dashboard, which keeps the refresh token and app secret | Asks the api service on `platform.gateway.token.get` |
+  | The engine's public Twitch app (a device login) | The api service alone, since its refresh tokens are single-use | Asks the api service on `platform.gateway.token.get` |
   | The engine's confidential app (`WOOFX3_TWITCH_CLIENT_ID` and `_SECRET`) | Each service holding the token, with the app's credentials | Refreshes it and writes it back to `twitch_token`, unless a relink replaced the stored token meanwhile |
 
   A renewal that fails (Twitch refuses the refresh, or the api service is
@@ -262,14 +262,15 @@ it for the host:
   then closes the adapter's subscriptions.
 - **Manifest.** Publishes every Twitch event subject
   (`@woofx3/common/cloudevents/Twitch/events`), subscribes to
-  `setting.integration.token.updated`, requests `engine.twitch.token` and
-  `engine.shoutout.enqueue` from the api, and serves `twitchapi` with a
-  9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
+  `setting.integration.token.updated`, requests `platform.gateway.token.get` and
+  `engine.shoutout.enqueue` from the api, and serves `platform.gateway.api.execute`
+  and the older `twitchapi` (the same handler behind the gateway's request
+  and reply shapes; callers have moved, the old subject stays until it is removed) each with a 9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
   api, the sandbox's `ctx.twitch` and the chat dispatcher's built-in commands wait,
   and above a Helix call's own 8_000 ms deadline. A served `helix` call gets
   the smaller of that deadline and the time left in the budget.
-- **While it is down**, the host answers every `twitchapi` command with a
-  `twitchapi.error` coded `not_linked` when no account is linked, else
+- **While it is down**, the host answers every `platform.gateway.api.execute` request (and every
+  `twitchapi` command, with a `twitchapi.error`) as `ok: false` coded `not_linked` when no account is linked, else
   `integration_unavailable` (turned off, still connecting, or parked). The api
   reports the second as `unavailable`.
 - **`/health` detail.** `broadcasterId` and `eventSub`
@@ -301,7 +302,7 @@ here rather than in the gateway.
 Every line goes through `guardChatLine`: a line that starts with the command
 prefix (`!`, from `connectors/src/chat/command-prefix.ts`) gets a zero-width
 space in front, so the engine's own line, which comes back on the chat feed as
-the broadcaster's, never runs a command. The `twitchapi` `helix` chat
+the broadcaster's, never runs a command. The `helix` chat
 operations get the same guard, since both paths build the request in one place.
 
 Twitch's error statuses map to failure codes in one table:
@@ -335,7 +336,7 @@ lines apart from the streamer typing and marks them on the `user.message`
 event (`lib/self-sent.ts`):
 
 - Every Send Chat Message call is recorded just before the request leaves,
-  whether it comes from the platform gateway or the `twitchapi`
+  whether it comes from the platform gateway's `send` or its `api.execute`
   `helix` command, along with the gateway request's `workflowChain` when
   there is one. Twitch's answer settles the record: a posted line is kept
   under its message id, and a refused or dropped line is forgotten. A call
@@ -350,8 +351,8 @@ event (`lib/self-sent.ts`):
 - A matched message is published with `fromEngine: true`, and its CloudEvent
   carries the sending run's `workflowChain`, which is how the workflow loop
   guard sees a workflow answering its own line. Every other message has
-  `fromEngine: false` and no chain. Lines sent through the `twitchapi`
-  command are marked `fromEngine` but never carry a chain.
+  `fromEngine: false` and no chain. Lines sent through the `api.execute`
+  `helix` command are marked `fromEngine` but never carry a chain.
 
 Records expire after `WOOFX3_TWITCH_SELF_SENT_TTL_MS`, and at most
 `WOOFX3_TWITCH_SELF_SENT_CAPACITY` are held, the oldest forgotten first. They
@@ -520,12 +521,12 @@ itself: a simulated line is ignored and logged.
 
 The login of a grant command must match `^[a-z0-9_]{1,25}$` after the `@` is
 dropped and case is folded; anything else gets a usage line and changes
-nothing. The Twitch commands call the Twitch adapter on the `twitchapi`
-subject and wait `WOOFX3_CONNECTORS_DISPATCHER_TWITCH_API_TIMEOUT_MS`. A
+nothing. The Twitch commands call the Twitch adapter on the platform gateway's
+`api.execute` subject and wait `WOOFX3_CONNECTORS_DISPATCHER_TWITCH_API_TIMEOUT_MS`. A
 failure becomes a chat line: no answer in time is reported as unknown (Twitch
 may still apply the change), a Twitch adapter that is off or not linked says
 so, and any other refusal gives Twitch's reason. `CHAT_DISPATCHER_GRANTS`
-includes `twitchapi` among its requests.
+includes `platform.gateway.api.execute` among its requests.
 
 ## Configuration
 

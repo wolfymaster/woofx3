@@ -198,7 +198,7 @@ describe("fieldOptionsDescriptorFor", () => {
 type Dispatch = (reference: unknown, correlationKey: string) => Promise<{ dispatched: boolean }>;
 
 /** The route is a mixin over the api's route host; these are all it touches. */
-function routeHost() {
+function routeHost(manifest: unknown = RAW_MANIFEST) {
   const request = mock(async (_subject: string, _data: Uint8Array, _opts: { timeout: number }) => ({
     data: new TextEncoder().encode(JSON.stringify({ data: [{ value: "r1", label: "Hydrate" }] })),
   }));
@@ -211,7 +211,7 @@ function routeHost() {
     db: {
       async findModuleByModuleId(moduleId: string) {
         const installed = [
-          { moduleId: "twitch", state: "active", manifest: JSON.stringify(RAW_MANIFEST) },
+          { moduleId: "twitch", state: "active", manifest: JSON.stringify(manifest) },
           { moduleId: "twitch_off", state: "disabled", manifest: JSON.stringify(RAW_MANIFEST) },
         ];
         return installed.find((m) => m.moduleId === moduleId) ?? null;
@@ -267,6 +267,22 @@ describe("dispatchFieldOptionsRequest", () => {
       dispatch({ moduleId: "missing", declaration: "setting", fieldId: "testConnection" }, "k")
     ).rejects.toThrow(/module "missing" is not installed/);
     expect(request).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["engine.obs.status"],
+    ["engine.obs_status.get"],
+  ])("dispatches a manifest that names the request %s on the subject the bus carries", async (event) => {
+    const manifest = JSON.parse(JSON.stringify(RAW_MANIFEST));
+    manifest.triggers[0].schema[0].source.request.event = event;
+    const { dispatch, request } = routeHost(manifest);
+    await dispatch(
+      { moduleId: "twitch", declaration: "trigger", declarationId: "channelpoints_redeem", fieldId: "rewardId" },
+      "ck-1"
+    );
+    const [subject, bytes] = request.mock.calls[0] as unknown as [string, Uint8Array];
+    expect(subject).toBe("engine.obs.status");
+    expect(JSON.parse(new TextDecoder().decode(bytes)).type).toBe("engine.obs.status");
   });
 
   test("refuses a disabled module without sending anything", async () => {

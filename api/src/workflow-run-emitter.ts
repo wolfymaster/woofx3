@@ -20,6 +20,7 @@ import {
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
+import { subscribeBus } from "./bus-subject";
 import type { WebhookClient } from "./webhook-client";
 
 // Mirror of the constants in shared/common/golang/cloudevents/subjects.go. The
@@ -64,7 +65,7 @@ export class WorkflowRunEmitter {
 
   async start(): Promise<void> {
     for (const subject of RUN_SUBJECTS) {
-      await this.nats.subscribe(subject, (msg: Msg) => {
+      await subscribeBus(this.nats, subject, (msg: Msg) => {
         this.handle(msg);
       });
     }

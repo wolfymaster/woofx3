@@ -4,6 +4,7 @@ import type { SceneRepairReply } from "@woofx3/common/cloudevents/Scene/editor";
 import { MetricsHarness } from "@woofx3/common/logging/metrics-testing";
 import { reportAlertNotPlayed } from "../src/events/alert-dispatch";
 import { AlertMetrics } from "../src/events/alert-metrics";
+import { SeenAlerts } from "../src/events/seen-alerts";
 import { initSubscriptions, notifySceneUpdated } from "../src/nats-subscriptions";
 
 function fakeLogger() {
@@ -196,6 +197,46 @@ describe("alert queue control subjects", () => {
     });
   });
 
+  it("answers the alert queue controls under their canonical subjects too", async () => {
+    const handlers = await wire({ connectedSceneIds: () => [] });
+
+    expect(await request(handlers, "engine.widget_queue.skip", {})).toEqual({
+      ok: false,
+      skipped: 0,
+      reason: "no overlay is open",
+    });
+    expect(await request(handlers, "engine.widget_queue.clear", {})).toEqual({
+      ok: false,
+      cleared: 0,
+      reason: "no overlay is open",
+    });
+    expect(await request(handlers, "engine.widget_queue.replay", { id: "row-1" })).toEqual({
+      ok: false,
+      reason: "no overlay is open",
+    });
+  });
+
+  // The queue read is a request with no rename row yet, so it has one subject.
+  it("answers the queue read on its one subject", async () => {
+    const handlers = await wire({ connectedSceneIds: () => [] });
+
+    expect([...handlers.keys()].filter((subject) => subject.includes("queue.state"))).toEqual(["widget.queue.state"]);
+  });
+
+  it("hears alerts and scene commands under both spellings", async () => {
+    const handlers = await wire({ connectedSceneIds: () => [] });
+
+    for (const subject of [
+      "ui.notify.alert",
+      "engine.alert.enqueue",
+      "engine.scene.command",
+      "engine.scene.apply",
+      "engine.scene.repair",
+    ]) {
+      expect(handlers.has(subject)).toBe(true);
+    }
+  });
+
   it("repairs the scene a request names, and answers a repair that threw as failed", async () => {
     const repaired: string[] = [];
     const handlers = await wire({}, {}, undefined, async (sceneId) => {
@@ -356,5 +397,23 @@ describe("OBS subjects", () => {
     expect(
       subjects.filter((subject) => subject.startsWith("engine.obs.") || subject.startsWith("engine.relay."))
     ).toEqual([]);
+  });
+});
+
+describe("SeenAlerts", () => {
+  it("claims an id once, forgets the oldest past its capacity, and lets a released id be claimed again", () => {
+    const seen = new SeenAlerts(2);
+
+    expect(seen.claim("a")).toBe(true);
+    expect(seen.claim("a")).toBe(false);
+    expect(seen.claim("b")).toBe(true);
+    expect(seen.claim("c")).toBe(true);
+    expect(seen.claim("a")).toBe(true);
+    seen.release("a");
+    expect(seen.claim("a")).toBe(true);
+  });
+
+  it("refuses a capacity that holds nothing", () => {
+    expect(() => new SeenAlerts(0)).toThrow("positive whole number");
   });
 });

@@ -2,12 +2,15 @@
   "subjects": {
     "send": "platform.gateway.send",
     "capabilities": "platform.gateway.capabilities",
-    "fieldOptions": "platform.gateway.field_options"
+    "fieldOptions": "platform.gateway.field_options",
+    "apiExecute": "platform.gateway.api.execute",
+    "tokenGet": "platform.gateway.token.get"
   },
   "replyTypes": {
     "send": "platform.gateway.send.result",
     "capabilities": "platform.gateway.capabilities.result",
-    "fieldOptions": "platform.gateway.field_options.result"
+    "fieldOptions": "platform.gateway.field_options.result",
+    "apiExecute": "platform.gateway.api.execute.result"
   },
   "platforms": [{ "id": "twitch", "displayName": "Twitch" }],
   "requesters": ["workflow", "dispatcher", "api"],
@@ -15,6 +18,33 @@
   "outcomeStatuses": ["delivered", "dropped", "unsupported", "unavailable", "unconfirmed", "failed"],
   "unavailableReasons": ["not_linked", "disabled", "stopped", "starting", "parked"],
   "platformStates": ["stopped", "starting", "connected", "degraded", "parked", "stopping"],
+  "apiReplyCodes": [
+    "missing_scope",
+    "unauthorized",
+    "rate_limited",
+    "invalid_arguments",
+    "not_linked",
+    "integration_unavailable",
+    "unsupported_platform",
+    "unsupported_command"
+  ],
+  "apiCommands": {
+    "twitch": [
+      "clip",
+      "listChannelPointRewards",
+      "shoutout",
+      "addChannelModerator",
+      "timeout",
+      "updateStream",
+      "createMarker",
+      "searchCategories",
+      "getStreamInfo",
+      "getUser",
+      "getAdSchedule",
+      "snoozeNextAd",
+      "helix"
+    ]
+  },
   "limits": { "maxRefLength": 200, "maxWorkflowChainRuns": 8, "callerTimeoutMs": 12000 },
   "platformOptions": {
     "twitch": { "announcementColors": ["primary", "blue", "green", "orange", "purple"] }

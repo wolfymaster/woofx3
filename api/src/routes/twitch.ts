@@ -17,15 +17,13 @@ import type {
   TwitchUnbanUserParams,
   TwitchUpdateChatSettingsParams,
 } from "@woofx3/api";
+import { PLATFORM_GATEWAY_REPLY_TYPES, PLATFORM_GATEWAY_SUBJECTS } from "@woofx3/api/platform-gateway";
 import {
   HELIX_COMMAND,
   type HelixCommandArgs,
   type HelixOperationName,
-  TWITCHAPI_ERROR_TYPE,
   TWITCHAPI_REPLY_CODES,
-  TWITCHAPI_SUBJECT,
   type TwitchApiReplyCode,
-  twitchApiResultType,
 } from "@woofx3/common/cloudevents/Twitch/commands";
 import type { SharedLogger } from "@woofx3/common/logging";
 import { requestFailureKind } from "@woofx3/nats";
@@ -42,6 +40,9 @@ export const TWITCH_HELIX_TIMEOUT_MS = 10_000;
  */
 const INTEGRATION_UNAVAILABLE_CODE: TwitchApiReplyCode = "integration_unavailable";
 const INTEGRATION_UNAVAILABLE_MESSAGE = "Twitch is turned off or not running in this engine";
+
+/** The platform every Helix request names on `api.execute`. */
+const TWITCH_PLATFORM = "twitch";
 
 type Requester = Pick<NATSClient, "request">;
 
@@ -63,26 +64,36 @@ function helixMessage(body: string): string {
   }
 }
 
-/** The CloudEvent reply from the connectors host's Twitch adapter to a `helix` request, as a result. */
+/** The api.execute reply from the connectors host's Twitch adapter to a `helix` request, as a result. */
 export function readHelixReply(operation: HelixOperationName, raw: unknown): TwitchHelixResult {
+  const unreadable: TwitchHelixResult = {
+    ok: false,
+    code: "failed",
+    error: `${operation}: Twitch sent an unreadable reply`,
+  };
   const envelope = typeof raw === "object" && raw !== null ? (raw as { type?: unknown; data?: unknown }) : {};
-  const data =
+  if (envelope.type !== PLATFORM_GATEWAY_REPLY_TYPES.apiExecute) {
+    return unreadable;
+  }
+  const reply =
     typeof envelope.data === "object" && envelope.data !== null ? (envelope.data as Record<string, unknown>) : {};
-  if (envelope.type === TWITCHAPI_ERROR_TYPE) {
-    if (data.code === INTEGRATION_UNAVAILABLE_CODE) {
+  if (reply.ok === false) {
+    if (reply.code === INTEGRATION_UNAVAILABLE_CODE) {
       return { ok: false, code: "unavailable", error: INTEGRATION_UNAVAILABLE_MESSAGE };
     }
-    const error = typeof data.error === "string" && data.error !== "" ? data.error : `${operation} was refused`;
+    const error = typeof reply.error === "string" && reply.error !== "" ? reply.error : `${operation} was refused`;
     // The codes a caller can branch on; any other refusal is reported as `failed`.
-    const code = replyCode(data.code);
+    const code = replyCode(reply.code);
     if (code === "invalid_arguments" || code === "not_linked") {
       return { ok: false, code, error };
     }
     return { ok: false, code: "failed", error };
   }
-  if (envelope.type !== twitchApiResultType(HELIX_COMMAND)) {
-    return { ok: false, code: "failed", error: `${operation}: Twitch sent an unreadable reply` };
+  if (reply.ok !== true || reply.command !== HELIX_COMMAND) {
+    return unreadable;
   }
+  const data =
+    typeof reply.result === "object" && reply.result !== null ? (reply.result as Record<string, unknown>) : {};
   if (data.ok === true) {
     return { ok: true, body: data.body ?? null };
   }
@@ -96,7 +107,7 @@ export function readHelixReply(operation: HelixOperationName, raw: unknown): Twi
       body: data.body,
     };
   }
-  return { ok: false, code: "failed", error: `${operation}: Twitch sent an unreadable reply` };
+  return unreadable;
 }
 
 /**
@@ -117,10 +128,10 @@ export async function requestHelix(
     return { ok: false, code: "unavailable", error: "Twitch cannot be reached right now" };
   }
   const args: HelixCommandArgs = { operation, params: params as Record<string, unknown> | undefined };
-  const payload = new TextEncoder().encode(JSON.stringify({ command: HELIX_COMMAND, args }));
+  const payload = new TextEncoder().encode(JSON.stringify({ platform: TWITCH_PLATFORM, command: HELIX_COMMAND, args }));
   let reply: { data: Uint8Array };
   try {
-    reply = await nats.request(TWITCHAPI_SUBJECT, payload, { timeout: TWITCH_HELIX_TIMEOUT_MS });
+    reply = await nats.request(PLATFORM_GATEWAY_SUBJECTS.apiExecute, payload, { timeout: TWITCH_HELIX_TIMEOUT_MS });
   } catch (err) {
     const failure = requestFailureKind(err);
     if (failure === "timeout") {

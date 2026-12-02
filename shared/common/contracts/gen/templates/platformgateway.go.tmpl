@@ -21,15 +21,19 @@ const (
 	SubjectSend         = "{{.Subjects.Send}}"
 	SubjectCapabilities = "{{.Subjects.Capabilities}}"
 	SubjectFieldOptions = "{{.Subjects.FieldOptions}}"
+	SubjectAPIExecute   = "{{.Subjects.APIExecute}}"
+	SubjectTokenGet     = "{{.Subjects.TokenGet}}"
 )
 
 // The CloudEvent type of each subject's replies; the reply's data is the
-// subject's reply shape: GatewayReply, CapabilitiesReply or
-// FieldOptionsReply.
+// subject's reply shape: GatewayReply, CapabilitiesReply, FieldOptionsReply
+// or, for api.execute, the ok/error union the connectors host answers with.
+// token.get answers a bare token or error, not a CloudEvent.
 const (
 	ReplyTypeSend         = "{{.ReplyTypes.Send}}"
 	ReplyTypeCapabilities = "{{.ReplyTypes.Capabilities}}"
 	ReplyTypeFieldOptions = "{{.ReplyTypes.FieldOptions}}"
+	ReplyTypeAPIExecute   = "{{.ReplyTypes.APIExecute}}"
 )
 
 // MaxRefLength bounds idempotency keys, requester refs and origin ids, in

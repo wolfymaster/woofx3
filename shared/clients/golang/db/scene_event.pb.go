@@ -26,7 +26,7 @@ type SceneEvent struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	SceneId string                 `protobuf:"bytes,2,opt,name=scene_id,json=sceneId,proto3" json:"scene_id,omitempty"`
-	// Event class, e.g. "widget.event", "alert" — mirrors the
+	// Event class, e.g. "counter.updated", "alert" — mirrors the
 	// `OverlayWidgetEvent`/CloudEvent `type` convention used elsewhere.
 	Type string `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
 	// Event name owned by the target widget(s), e.g. "count",

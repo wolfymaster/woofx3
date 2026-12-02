@@ -56,6 +56,12 @@ type tsOutcome struct {
 	Reads  []tsRead
 }
 
+type tsAPICommands struct {
+	Platform string
+	// Commands is a comma-separated list of quoted command ids.
+	Commands string
+}
+
 type tsPlatform struct {
 	ID string
 	// DisplayName is the platform's name as a quoted string literal.
@@ -75,13 +81,15 @@ type tsData struct {
 	Readers    tsReaders
 	Source     string
 	Subjects   gatewaySubjects
-	ReplyTypes gatewaySubjects
+	ReplyTypes gatewayReplyTypes
 	Limits     limits
 	Bounds     []integerBound
 	Enums      []tsEnum
 	Platforms  []tsPlatform
-	Actions    []tsAction
-	Outcomes   []tsOutcome
+	// APICommands lists each platform's api.execute command ids.
+	APICommands []tsAPICommands
+	Actions     []tsAction
+	Outcomes    []tsOutcome
 }
 
 func emitTS(c platformGateway) ([]byte, error) {
@@ -95,6 +103,7 @@ func emitTS(c platformGateway) ([]byte, error) {
 			return nil, fmt.Errorf("platforms: %w", err)
 		}
 		data.Platforms = append(data.Platforms, tsPlatform{ID: p.ID, DisplayName: displayName})
+		data.APICommands = append(data.APICommands, tsAPICommands{Platform: p.ID, Commands: tsStringList(c.APICommands[p.ID])})
 	}
 	data.Enums = []tsEnum{
 		tsEnumOf("PLATFORM_IDS", "PlatformId", "isPlatformId", "A streaming platform the gateway can reach.", platformIDs),
@@ -103,6 +112,7 @@ func emitTS(c platformGateway) ([]byte, error) {
 		tsEnumOf("OUTCOME_STATUSES", "OutcomeStatus", "isOutcomeStatus", "What happened on one platform.", c.OutcomeStatuses),
 		tsEnumOf("FAILURE_CODES", "FailureCode", "isFailureCode", "Classifies a failed outcome or a refused request.", c.FailureCodes),
 		tsEnumOf("UNAVAILABLE_REASONS", "UnavailableReason", "isUnavailableReason", "Why a platform could not take a request.", c.UnavailableReasons),
+		tsEnumOf("API_REPLY_CODES", "ApiReplyCode", "isApiReplyCode", "Classifies a refused api.execute request.", c.APIReplyCodes),
 		tsEnumOf("PLATFORM_STATES", "PlatformState", "isPlatformState", "A platform adapter's lifecycle state, as a capabilities reply reports it.", c.PlatformStates),
 		tsEnumOf("TWITCH_ANNOUNCEMENT_COLORS", "TwitchAnnouncementColor", "isTwitchAnnouncementColor", "A colour of a Twitch announcement, `options.twitch.color` on `chat.announce`.", c.PlatformOptions.Twitch.AnnouncementColors),
 	}

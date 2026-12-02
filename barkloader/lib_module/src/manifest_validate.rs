@@ -571,6 +571,14 @@ fn field_options_subject() -> String {
 /// request only the reads listed in `TWITCHAPI_FORM_READS`.
 const TWITCHAPI_SUBJECT: &str = "twitchapi";
 
+/// The platform gateway's request subject for the same commands. It names the
+/// platform in the payload, so a form is checked on `payload.platform` as well.
+/// Must match `apiExecute` in shared/common/contracts/platform-gateway.json.
+const GATEWAY_API_EXECUTE_SUBJECT: &str = "platform.gateway.api.execute";
+
+/// The platform an uploaded module's form may name on `GATEWAY_API_EXECUTE_SUBJECT`.
+const TWITCH_PLATFORM: &str = "twitch";
+
 /// The `twitchapi` commands an uploaded module's forms may request. Each is a
 /// read a picker needs; opening another read to uploads means adding it here.
 const TWITCHAPI_FORM_READS: [&str; 1] = ["listChannelPointRewards"];
@@ -665,10 +673,14 @@ impl FormRequests<'_> {
         let field_options = field_options_subject();
         match event {
             _ if event == field_options => self.check_field_options_request(descriptor, context),
-            TWITCHAPI_SUBJECT => check_twitchapi_request(descriptor, context),
+            TWITCHAPI_SUBJECT => check_twitchapi_request(descriptor, context, event, None),
+            GATEWAY_API_EXECUTE_SUBJECT => {
+                check_twitchapi_request(descriptor, context, event, Some(TWITCH_PLATFORM))
+            }
             _ => Err(anyhow!(
                 "{context}: requests {event:?}; an uploaded module's forms may request only \
-                 {field_options} (its own functions) or {TWITCHAPI_SUBJECT} (the reads {TWITCHAPI_FORM_READS:?})"
+                 {field_options} (its own functions), {TWITCHAPI_SUBJECT} or {GATEWAY_API_EXECUTE_SUBJECT} \
+                 (the reads {TWITCHAPI_FORM_READS:?})"
             )),
         }
     }
@@ -705,7 +717,26 @@ impl FormRequests<'_> {
     }
 }
 
-fn check_twitchapi_request(descriptor: &serde_json::Value, context: &str) -> Result<()> {
+/// Allows a form's request only for one of `TWITCHAPI_FORM_READS`. A request
+/// on the gateway subject names its platform in the payload, and it must be
+/// `platform`; the older subject has none.
+fn check_twitchapi_request(
+    descriptor: &serde_json::Value,
+    context: &str,
+    subject: &str,
+    platform: Option<&str>,
+) -> Result<()> {
+    if let Some(expected) = platform {
+        let requested = descriptor
+            .pointer("/request/payload/platform")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        if requested != expected {
+            return Err(anyhow!(
+                "{context}: requests {subject} for platform {requested:?}; a form may request only {expected:?}"
+            ));
+        }
+    }
     let command = descriptor
         .pointer("/request/payload/command")
         .and_then(serde_json::Value::as_str)
@@ -714,7 +745,7 @@ fn check_twitchapi_request(descriptor: &serde_json::Value, context: &str) -> Res
         return Ok(());
     }
     Err(anyhow!(
-        "{context}: requests {TWITCHAPI_SUBJECT} command {command:?}; a form may request only {TWITCHAPI_FORM_READS:?}"
+        "{context}: requests {subject} command {command:?}; a form may request only {TWITCHAPI_FORM_READS:?}"
     ))
 }
 
@@ -3615,9 +3646,10 @@ mod tests {
             "db.module.trigger.registered",
             "engine.obs.command",
             "twitchapi",
-            "message.send",
+            "platform.gateway.api.execute",
+            "platform.gateway.token.get",
             "ui.notify.alert",
-            "ui.alert.broadcast",
+            "ui.alert.queued",
             "widget.queue.skip",
             "workflow.execute",
             "workflow.replay",
@@ -3763,7 +3795,6 @@ mod tests {
         for event in [
             "engine.obs.command",
             "engine.obs.options",
-            "message.send",
             "workflow.execute",
             "platform.gateway.send",
             "platform.gateway.field_options",
@@ -3793,6 +3824,38 @@ mod tests {
                 .expect_err("only an allowlisted read is reachable from a form")
                 .to_string();
             assert!(err.contains("listChannelPointRewards"), "{payload}: {err}");
+        }
+    }
+
+    #[test]
+    fn limits_an_upload_field_source_on_the_gateway_to_allowlisted_reads_of_twitch() {
+        validate(&action_with_field_source(
+            GATEWAY_API_EXECUTE_SUBJECT,
+            r#"{ "platform": "twitch", "command": "listChannelPointRewards", "args": {} }"#,
+        ))
+        .expect("the twitch platform module's reward picker asks for this read");
+        for (payload, says) in [
+            (
+                r#"{ "platform": "twitch", "command": "addChannelModerator" }"#,
+                "listChannelPointRewards",
+            ),
+            (r#"{ "platform": "twitch" }"#, "listChannelPointRewards"),
+            (
+                r#"{ "platform": "kick", "command": "listChannelPointRewards" }"#,
+                "platform \"kick\"",
+            ),
+            (
+                r#"{ "command": "listChannelPointRewards" }"#,
+                "platform \"\"",
+            ),
+        ] {
+            let err = validate(&action_with_field_source(
+                GATEWAY_API_EXECUTE_SUBJECT,
+                payload,
+            ))
+            .expect_err("only an allowlisted read of twitch is reachable from a form")
+            .to_string();
+            assert!(err.contains(says), "{payload}: {err}");
         }
     }
 

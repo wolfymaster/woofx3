@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -132,14 +133,16 @@ func TestDispatchRefusesBadArguments(t *testing.T) {
 // validContract is the smallest contract the generator accepts; each case
 // below breaks one rule of it.
 const validContract = `{
-  "subjects": {"send": "platform.gateway.send", "capabilities": "platform.gateway.capabilities", "fieldOptions": "platform.gateway.field_options"},
-  "replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result"},
+  "subjects": {"send": "platform.gateway.send", "capabilities": "platform.gateway.capabilities", "fieldOptions": "platform.gateway.field_options", "apiExecute": "platform.gateway.api.execute", "tokenGet": "platform.gateway.token.get"},
+  "replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result", "apiExecute": "platform.gateway.api.execute.result"},
   "platforms": [{"id": "twitch", "displayName": "Twitch"}],
   "requesters": ["workflow"],
   "failureCodes": ["invalid"],
   "outcomeStatuses": ["delivered"],
   "unavailableReasons": ["stopped"],
   "platformStates": ["connected"],
+  "apiReplyCodes": ["unsupported_platform"],
+  "apiCommands": {"twitch": ["getUser"]},
   "limits": {"maxRefLength": 200, "maxWorkflowChainRuns": 8, "callerTimeoutMs": 12000},
   "platformOptions": {"twitch": {"announcementColors": ["primary"]}},
   "actions": [{"id": "chat.send", "fields": [{"name": "message", "type": "string", "required": true, "maxLength": 500}]}]
@@ -211,10 +214,17 @@ func TestParseRefusesBadContracts(t *testing.T) {
 		{"duplicate field", `"maxLength": 500}]`, `"maxLength": 500}, {"name": "message", "type": "string", "required": false, "maxLength": 5}]`, "duplicate field"},
 		{"shared subject", `"platform.gateway.capabilities"`, `"platform.gateway.send"`, "is also"},
 		{"bad subject", `"platform.gateway.field_options"`, `"Field Options"`, "not a dotted lowercase name"},
-		{"missing reply types", `"replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result"},`, ``, "replyTypes.send"},
+		{"missing reply types", `"replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result", "apiExecute": "platform.gateway.api.execute.result"},`, ``, "replyTypes.send"},
 		{"bad reply type", `"platform.gateway.send.result"`, `"send result"`, "replyTypes.send"},
 		{"shared reply type", `"platform.gateway.field_options.result"`, `"platform.gateway.capabilities.result"`, "is also replyTypes.capabilities"},
 		{"reply type equal to a subject", `"platform.gateway.capabilities.result"`, `"platform.gateway.send"`, "is also subjects.send"},
+		{"token.get shares a subject", `"platform.gateway.token.get"`, `"platform.gateway.api.execute"`, "is also subjects.apiExecute"},
+		{"api reply type equal to a subject", `"platform.gateway.api.execute.result"`, `"platform.gateway.token.get"`, "is also subjects.tokenGet"},
+		{"no api reply codes", `["unsupported_platform"]`, `[]`, "apiReplyCodes: is required"},
+		{"duplicate api command", `["getUser"]`, `["getUser", "getUser"]`, "duplicate value"},
+		{"no api commands for a platform", `"apiCommands": {"twitch": ["getUser"]}`, `"apiCommands": {}`, "apiCommands.twitch: is required"},
+		{"api commands for an undeclared platform", `"apiCommands": {"twitch": ["getUser"]}`, `"apiCommands": {"twitch": ["getUser"], "kick": ["getUser"]}`, "not one of the contract's platforms"},
+		{"bad api command", `["getUser"]`, `["get_user"]`, "must match"},
 		{"no platform states", `["connected"]`, `[]`, "platformStates: is required"},
 		{"duplicate platform state", `["connected"]`, `["connected", "connected"]`, "duplicate value"},
 		{"no platforms", `[{"id": "twitch", "displayName": "Twitch"}]`, `[]`, "platforms: is required"},
@@ -544,7 +554,7 @@ func TestRenamePackage(t *testing.T) {
 // validEventRules is the smallest rules file the generator accepts; each case
 // below breaks one rule of it.
 const validEventRules = `{
-  "rulesVersion": 1,
+  "rulesVersion": 3,
   "axes": {
     "domain": ["activity", "stream"],
     "kind": ["fact", "lifecycle"],
@@ -555,30 +565,37 @@ const validEventRules = `{
   },
   "simulatedSources": ["api"],
   "namespaces": [
-    {"prefix": "channel.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
-    {"prefix": "stream.online", "kind": "lifecycle", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
+    {"prefix": "bits.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
+    {"prefix": "stream.started", "kind": "lifecycle", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
     {"prefix": "badge.", "kind": "fact", "origin": "engine", "publishers": ["engine", "workflow"], "declaredBy": "anyModule"}
   ],
   "kinds": [
-    {"type": "channel.cheer", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits", "tallyPlatform": "twitch"},
-    {"type": "stream.online", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none", "lifecycle": "stream.start"},
+    {"type": "bits.cheered", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits", "tallyPlatform": "twitch"},
+    {"type": "stream.started", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none", "lifecycle": "stream.start"},
     {"type": "badge.awarded", "domain": "activity", "kind": "fact", "audience": "self", "unit": "none"}
   ],
   "policies": {
     "metric": {"all": [{"eq": ["origin", "platform"]}, {"not": "simulated"}, {"eq": ["kind", "fact"]}]},
     "sessionTotal": {"all": ["metric", {"in": ["unit", ["bits", "none"]]}]},
     "streamTally": {"all": ["sessionTotal", {"eq": ["platform", {"fact": "tallyPlatform"}]}]},
-    "alertable": {"eq": ["kind", "fact"]},
-    "alertDefaultOn": "alertable",
     "alwaysLogged": "metric",
-    "logOffered": {"any": ["metric", "wakesEngine"]},
     "browserDefault": "tallied",
     "wakesEngine": {"eq": ["lifecycle", "stream.start"]},
     "proxySubscription": {"any": ["metric", "wakesEngine"]}
   },
   "retentionDefaults": {"log": "P7D", "compacted": "forever"},
   "freshness": {"defaultMaxAge": "PT1M", "appliesTo": {"eq": ["origin", "platform"]}},
-  "grandfathered": ["channel.cheer", "stream.online"]
+  "renames": {
+    "busNames": "legacy",
+    "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]},
+    "retiredPrefixes": ["channel"],
+    "names": [
+      {"old": "channel.cheer", "new": "bits.cheered"},
+      {"old": "stream.online", "new": "stream.started"}
+    ],
+    "families": [{"old": "chat.command.{slug}", "new": "command.{slug}.awarded"}],
+    "outbox": {"prefix": "db", "scope": "system", "entities": ["badge", "module.trigger"]}
+  }
 }`
 
 func parseEventRulesText(t *testing.T, rules string) (eventRules, error) {
@@ -628,20 +645,34 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"unknown axis value in a policy", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["kind", "rumour"]}]}`, `"rumour" is not a value of axis kind`},
 		{"unknown platform", `"tallyPlatform": "twitch"`, `"tallyPlatform": "myspace"`, "not a platform"},
 		{"metricUnless that is no payload path", `"unit": "bits", "tallyPlatform"`, `"unit": "bits", "metricUnless": "is gift", "tallyPlatform"`, "dotted payload path"},
-		{"policy cycle", `"alertable": {"eq": ["kind", "fact"]}`, `"alertable": "alertDefaultOn"`, "cycle"},
+		{"policy cycle", `"wakesEngine": {"eq": ["lifecycle", "stream.start"]}`, `"wakesEngine": "proxySubscription"`, "cycle"},
 		{"self cycle", `"browserDefault": "tallied"`, `"browserDefault": "browserDefault"`, "cycle"},
 		{"non-grammar new name", `"badge.awarded"`, `"badge.award"`, "naming grammar"},
 		{"camelCase new name", `"badge.awarded"`, `"badge.wasAwarded"`, "naming grammar"},
 		{"platform in a new name", `"badge.awarded"`, `"badge.twitch.awarded"`, "naming grammar"},
-		{"grandfathered list grows", `["channel.cheer", "stream.online"]`, `["channel.cheer", "stream.online", "badge.award"]`, "only shrink"},
-		{"grandfathered name without an entry", `"stream.online"]`, `"stream.online", "channel.unraid"]`, "names no kind entry"},
-		{"duplicate entry", `{"type": "badge.awarded"`, `{"type": "channel.cheer", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits"}, {"type": "badge.awarded"`, "duplicate entry"},
+		{"new name that is no participle", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "channel.cheer", "new": "bits.cheer"}`, "does not follow the naming grammar"},
+		{"new name in camelCase", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "channel.cheer", "new": "bits.Cheered"}`, "does not follow the naming grammar"},
+		{"duplicate old name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.online", "new": "badge.granted"}`, "duplicate old name"},
+		{"two old names to one new name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.begin", "new": "stream.started"}`, "already the new name"},
+		{"new name equal to another row's old name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.started", "new": "badge.granted"}`, "old name of another row"},
+		{"row renaming to itself", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "bits.cheered", "new": "bits.cheered"}`, "renames to itself"},
+		{"wildcard in an old name", `"old": "channel.cheer"`, `"old": "channel.*"`, "no wildcard"},
+		{"kind keyed by an old spelling", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "badge.awarded", "new": "badge.granted"}`, "is an old spelling"},
+		{"bus names that are neither era", `"busNames": "legacy"`, `"busNames": "both"`, "busNames"},
+		{"word that is a participle and an imperative", `"imperatives": ["get", "refresh"]`, `"imperatives": ["get", "started"]`, "both a participle and an imperative"},
+		{"no participles", `"participles": ["awarded", "cheered", "created", "granted", "started"]`, `"participles": []`, "participles"},
+		{"family without its placeholder", `"new": "command.{slug}.awarded"`, `"new": "command.all.awarded"`, "must each name {slug}"},
+		{"family naming a wildcard", `"old": "chat.command.{slug}"`, `"old": "chat.command.*.{slug}"`, "no wildcard"},
+		{"family whose new name breaks the grammar", `"new": "command.{slug}.awarded"`, `"new": "command.{slug}.award"`, "naming grammar"},
+		{"outbox entities that fold together", `"entities": ["badge", "module.trigger"]`, `"entities": ["module.trigger", "module_trigger"]`, "folds to"},
+		{"outbox entity in camelCase", `"entities": ["badge", "module.trigger"]`, `"entities": ["badge", "moduleTrigger"]`, "snake_case"},
+		{"duplicate entry", `{"type": "badge.awarded"`, `{"type": "bits.cheered", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits"}, {"type": "badge.awarded"`, "duplicate entry"},
 		{"type under no namespace", `"badge.awarded"`, `"medal.awarded"`, "falls under no namespace"},
-		{"unknown policy", `"alertable": {`, `"glows": "metric", "alertable": {`, "unknown policy"},
+		{"unknown policy", `"alwaysLogged": "metric"`, `"glows": "metric", "alwaysLogged": "metric"`, "unknown policy"},
 		{"missing policy", `"alwaysLogged": "metric",`, ``, "policies.alwaysLogged"},
 		{"string operation", `{"eq": ["origin", "platform"]}, {"not"`, `{"startsWith": ["type", "channel."]}, {"not"`, "unknown operator"},
-		{"unknown fact", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["type", "channel.cheer"]}]}`, "not a fact"},
-		{"comparing a boolean fact", `"alertable": {"eq": ["kind", "fact"]}`, `"alertable": {"eq": ["simulated", "true"]}`, "boolean fact"},
+		{"unknown fact", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["type", "bits.cheered"]}]}`, "not a fact"},
+		{"comparing a boolean fact", `"wakesEngine": {"eq": ["lifecycle", "stream.start"]}`, `"wakesEngine": {"eq": ["simulated", "true"]}`, "boolean fact"},
 		{"comparing two axes", `{"eq": ["platform", {"fact": "tallyPlatform"}]}`, `{"eq": ["domain", {"fact": "kind"}]}`, "platform facts"},
 		{"in with one value", `{"in": ["unit", ["bits", "none"]]}`, `{"in": ["unit", ["bits"]]}`, "use eq for one"},
 		{"bare unknown name", `"browserDefault": "tallied"`, `"browserDefault": "shiny"`, "neither a policy nor a boolean fact"},
@@ -649,12 +680,12 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"unknown declaredBy", `"declaredBy": "anyModule"}
   ],`, `"declaredBy": "everyone"}
   ],`, "not one of anyModule"},
-		{"duplicate namespace", `{"prefix": "badge."`, `{"prefix": "channel.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"}, {"prefix": "badge."`, "duplicate namespace"},
+		{"duplicate namespace", `{"prefix": "badge."`, `{"prefix": "bits.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"}, {"prefix": "badge."`, "duplicate namespace"},
 		{"no default retention class", `"log": "P7D", `, ``, `must define "log"`},
 		{"calendar duration", `"P7D"`, `"P1M"`, "not a duration"},
 		{"forever freshness", `"PT1M"`, `"forever"`, "not a duration"},
-		{"zero rules version", `"rulesVersion": 1`, `"rulesVersion": 0`, "rulesVersion"},
-		{"trailing data", "]\n}", "]\n} {}", "trailing data"},
+		{"zero rules version", `"rulesVersion": 3`, `"rulesVersion": 0`, "rulesVersion"},
+		{"trailing data", "}\n  }\n}", "}\n  }\n} {}", "trailing data"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -673,27 +704,37 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 }
 
 func TestConformsToGrammar(t *testing.T) {
+	grammar := ruleGrammar{
+		Participles: []string{"awarded", "taken", "placed", "skipped", "upgraded"},
+		Imperatives: []string{"get", "skip"},
+	}
 	cases := []struct {
-		name string
-		want bool
+		name    string
+		command bool
+		want    bool
 	}{
-		{"badge.awarded", true},
-		{"tip.received", true},
-		{"moderation.action.taken", true},
-		{"stream.segment.marker.placed", true},
-		{"queue.item.skipped", true},
-		{"channel.cheer", false},
-		{"badge", false},
-		{"a.b.c.d.awarded", false},
-		{"badge.wasAwarded", false},
-		{"Badge.awarded", false},
-		{"badge.twitch.awarded", false},
-		{"badge..awarded", false},
+		{"badge.awarded", false, true},
+		{"moderation.action.taken", false, true},
+		{"stream.segment.marker.placed", false, true},
+		{"subscription.gift_upgraded", false, true},
+		{"queue.item.skipped", false, true},
+		{"engine.widget_queue.skip", true, true},
+		{"engine.obs_options.get", true, true},
+		{"engine.widget_queue.skip", false, false},
+		{"badge.awarded", true, false},
+		{"channel.cheer", false, false},
+		{"badge", false, false},
+		{"a.b.c.d.awarded", false, false},
+		{"badge.wasAwarded", false, false},
+		{"Badge.awarded", false, false},
+		{"badge.twitch.awarded", false, false},
+		{"badge..awarded", false, false},
+		{"badge.awarded_", false, false},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := conformsToGrammar(tc.name, []string{"twitch"}); got != tc.want {
-				t.Fatalf("conformsToGrammar(%q) = %v; want %v", tc.name, got, tc.want)
+		t.Run(fmt.Sprintf("%s command=%v", tc.name, tc.command), func(t *testing.T) {
+			if got := grammar.conforms(tc.name, []string{"twitch"}, tc.command); got != tc.want {
+				t.Fatalf("conforms(%q, command=%v) = %v; want %v", tc.name, tc.command, got, tc.want)
 			}
 		})
 	}

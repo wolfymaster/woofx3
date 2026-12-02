@@ -5,8 +5,8 @@ The Twitch adapter of the connectors service
 streamer's Twitch channel into engine events (EventSub), and is the one place the engine talks to Twitch's
 Helix API on the streamer's behalf. Every other engine surface (the chatbot's
 built-in commands, a module function's `ctx.twitch`, and a manifest field's
-options source) asks it to act by sending a command on the `twitchapi` NATS
-subject. It validates the request against Twitch's rules, performs it with the
+options source) asks it to act by sending a command on the platform gateway's
+`api.execute` NATS subject. It validates the request against Twitch's rules, performs it with the
 linked account's token, and answers with the result or an error.
 
 Twitch actions a streamer puts in a workflow come from the Twitch platform
@@ -39,6 +39,21 @@ message:
 | `invalid_arguments` | A command's args have the wrong shape (a field of the wrong type, or a required one missing), or `helix` refused its arguments: an unknown operation, or a parameter the operation does not declare, is missing, or has the wrong type. Nothing was sent to Twitch. Fields a command does not take are ignored. |
 | `not_linked` | No Twitch account is linked. While the adapter is stopped, the connectors host answers every command with this code; a running adapter that finds no account sends it for `helix` only. While a running adapter reconnects after a relink to another account, it answers every command `integration_unavailable`. |
 | `integration_unavailable` | Twitch is linked, but the adapter is turned off (`integration.twitch.enabled` is false), still connecting, or parked after failing repeatedly. The connectors host sends it for every command. See [Connectors host](./connectors.md). |
+
+### The same commands on the platform gateway
+
+`platform.gateway.api.execute` answers the same commands with the platform
+named in the request, so a second platform needs no subject of its own. The
+request is `{ platform, command, args?, requestedBy? }`, bare or as the `data`
+of a CloudEvent. The reply is one CloudEvent of type
+`platform.gateway.api.execute.result` whose data is
+`{ ok: true, platform, command, result }` or
+`{ ok: false, platform?, error, code? }`, where `result` is what the
+`twitchapi` reply carries as its data. A Helix answer that is not 2xx is still
+a result (`{ ok: false, status, body }` inside `result`), apart from a refusal.
+`code` takes the values above plus `unsupported_platform` (the platform is not
+`twitch`) and `unsupported_command`. Both subjects are served by one handler
+and answer equivalently. Every engine caller (the api, the chat dispatcher, the sandbox's `ctx.twitch`) now asks `api.execute`; `twitchapi` stays served for modules built against an older engine until the alias-removal release deletes it.
 
 Only the commands below are served (`TWITCHAPI_COMMANDS` in
 `shared/common/typescript/cloudevents/Twitch/commands.ts`, each checked against
@@ -154,7 +169,7 @@ is only ever reached through a grant.
 
 A module function reaches the connectors Twitch adapter through `ctx.twitch`
 (`barkloader/lib_sandbox/src/extensions/twitch.rs`). Each call is a request
-on `twitchapi` made while the function runs: it waits up to 10 seconds, and
+on `platform.gateway.api.execute` made while the function runs: it waits up to 10 seconds, and
 never past the time the function's caller gives it (30 seconds at most), and
 returns the command's result, or throws. A function may make at most 10
 `ctx.twitch` calls per run, and at most 32 requests wait on the connectors Twitch adapter
@@ -458,7 +473,7 @@ engine only carries the resulting events.
 |-------|-------|--------------|
 | Heads-up scheduler | Twitch adapter (`connectors/src/adapters/twitch/lib/adBreakScheduler.ts`) | Polls the Helix ad schedule while the stream is live and publishes `channel.ad_break.upcoming` |
 | Begin / end events | Twitch adapter (`connectors/src/adapters/twitch/lib/subscriptions/onChannelAdBreakBegin.ts`) | Publishes `channel.ad_break.begin` from EventSub and synthesizes `channel.ad_break.end` |
-| `getAdSchedule` / `snoozeNextAd` | Twitch adapter, `twitchapi` commands (`connectors/src/adapters/twitch/lib/twitch.ts`) | Helix reads and snoozes on request over NATS |
+| `getAdSchedule` / `snoozeNextAd` | Twitch adapter, `api.execute` commands (`connectors/src/adapters/twitch/lib/twitch.ts`) | Helix reads and snoozes on request over NATS |
 | Browser delivery | api (`StreamEventBroadcaster`) | Forwards the three `channel.ad_break.*` events to `subscribeStreamEvents` clients that ask for them, and to every client that names no types |
 | Triggers | `woofx3_twitch` platform module (woofx3-modules) | Declares the three events as workflow triggers |
 | Dashboard widget | woofx3-ui | Reads the schedule and snoozes from Convex actions, through the engine's `twitchGetAdSchedule` and `twitchSnoozeNextAd` (see [Dashboard Helix calls](#dashboard-helix-calls)), or straight to Helix for an instance with no engine |
@@ -521,9 +536,12 @@ holds it decides how the token is renewed:
   it, the api service sends that dashboard a `twitch.token.requested` request
   (`TwitchTokenSource`, `api/src/twitch-token-source.ts`) and stores the
   access token it answers with. The connectors service asks the
-  api service on the `engine.twitch.token` NATS subject
+  api service on the `platform.gateway.token.get` NATS subject
   (`DashboardAuthProvider`, `shared/clients/typescript/twitch`), and need no
-  Twitch app credentials of their own.
+  Twitch app credentials of their own. The api service also answers the same
+  request on `platform.gateway.token.get`, with the platform in the body
+  (`{ platform: "twitch", force }`); any other platform is answered
+  `{ error: "unsupported platform" }`.
 - **A token from a device login** (see [Device login](#device-login)) was
   issued to the engine's public Twitch app and carries that app's id as
   `publicClientId`, and its refresh token. A public app has no secret, and
@@ -534,7 +552,7 @@ holds it decides how the token is renewed:
   (`TwitchTokenSource.publicToken`), with the client id and no secret, and
   writes the new access and refresh tokens together, as one `twitch_token`
   value, before it hands the access token out. The connectors service
-  asks the api service for it on `engine.twitch.token`, exactly as
+  asks the api service for it on `platform.gateway.token.get`, exactly as
   for a dashboard's token. When Twitch refuses the refresh token, every ask
   answers "link Twitch again", and the api service does not try that refresh
   token again; the connectors Twitch adapter then cannot connect, and the connectors host
@@ -704,14 +722,14 @@ unreadable time becomes null and an unreadable count 0, and the rest of the
 schedule is still returned rather than failing the call. `serverNow` lets a countdown
 correct for the difference between the browser's clock and the engine's.
 
-Both are commands on the `twitchapi` NATS request subject, answered from
+Both are commands on the `platform.gateway.api.execute` NATS request subject, answered from
 Helix (`GET /channels/ads`, `POST /channels/ads/schedule/snooze`). A snooze
 pushes the next ad back five minutes; Twitch refuses one when none is
 available or no ad is scheduled, and the error reply carries Twitch's reason.
 The scheduler calls `getAdSchedule` in process rather than over NATS.
 
 A refusal carries `missing_scope`, `unauthorized` or `rate_limited` as its
-`code` (see [the `twitchapi` subject](#the-twitchapi-subject)); any other
+`code` (see [the `twitchapi` subject](#the-twitchapi-subject), whose codes `api.execute` shares); any other
 failure carries none. The scheduler reads the same codes in process to tell
 "relink" from "wait".
 

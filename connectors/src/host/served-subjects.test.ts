@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { AdapterContext, ServedSubject } from "./adapter";
 import { loadAdapters } from "./adapters";
 import { HostRequests } from "./host-requests";
@@ -51,7 +52,7 @@ async function setup(serves: ServedSubject[], hostState?: unknown, adapterUnderT
   const scope = new ScopedBus({
     scope: "host",
     client: bus,
-    grants: { publishes: [], subscribes: serves.map((s) => s.subject), requests: [] },
+    grants: { publishes: [], subscribes: serves.flatMap((s) => subjectSpellings(s.subject)), requests: [] },
     limits: { concurrency: 8, queueCap: 8 },
     logger,
     counters: new ScopeCounters(),
@@ -97,6 +98,33 @@ describe("ServedSubjects", () => {
     const replies = ask("twitchapi", "hello");
     await flush();
     expect(replies.map(text)).toEqual(["answered hello"]);
+  });
+
+  const renamedServed: Array<[string, string]> = [
+    ["engine.obs.command", "engine.obs.execute"],
+    ["engine.obs.options", "engine.obs_options.get"],
+    ["engine.obs.status", "engine.obs_status.get"],
+    ["engine.obs.browser_source.refresh", "engine.browser_source.refresh"],
+    ["engine.companion.module.request", "engine.companion_module.request"],
+    ["engine.companion.relay_config.set", "engine.relay_config.set"],
+    ["platform.gateway.capabilities", "platform.capabilities.get"],
+    ["platform.gateway.field_options", "platform.field_options.get"],
+  ];
+  test.each(renamedServed)("%s and %s get the same answer from one handler", async (old, canonical) => {
+    let handled = 0;
+    const { apply, ask } = await setup([
+      servedSubject(old, 9_000, async (request) => {
+        handled++;
+        return bytes(`answered ${text(request)}`);
+      }),
+    ]);
+    await apply(linked);
+
+    const first = ask(old, "a");
+    const second = ask(canonical, "b");
+    await flush();
+    expect([...first, ...second].map(text)).toEqual(["answered a", "answered b"]);
+    expect(handled).toBe(2);
   });
 
   test("holds a request while the adapter starts, then lets the handler answer it", async () => {

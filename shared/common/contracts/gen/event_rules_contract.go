@@ -45,40 +45,8 @@ func declaredByKinds() []string {
 // API without the others.
 func requiredPolicies() []string {
 	return []string{
-		"alertDefaultOn", "alertable", "alwaysLogged", "browserDefault", "logOffered",
-		"metric", "proxySubscription", "sessionTotal", "streamTally", "wakesEngine",
-	}
-}
-
-// grandfatheredCeiling holds every name the rules may ever grandfather: the
-// wire names in use before the naming grammar existed. A name dropped from
-// the rules' grandfathered list may not come back, and a name not listed
-// here can never be added, so the list only shrinks. This list never grows.
-func grandfatheredCeiling() map[string]bool {
-	names := []string{
-		"user.message", "channel.cheer", "channel.follow", "channel.hypetrain", "channel.raid",
-		"channelpoints.redeem", "stream.online", "stream.offline", "channel.subscribe",
-		"channel.subscriptionGift", "channel.resub", "channel.giftPaidUpgrade", "channel.primePaidUpgrade",
-		"channel.unraid", "channel.payItForward", "channel.announcement", "channel.charityDonation",
-		"channel.bitsBadgeTier", "channel.watchStreak", "channel.sharedSubscribe",
-		"channel.sharedSubscriptionGift", "channel.sharedRaid", "channel.sharedResub",
-		"channel.sharedGiftPaidUpgrade", "channel.sharedPrimePaidUpgrade", "channel.sharedPayItForward",
-		"channel.sharedAnnouncement", "channel.ad_break.upcoming", "channel.ad_break.begin",
-		"channel.ad_break.end", "queue.next",
-	}
-	set := make(map[string]bool, len(names))
-	for _, name := range names {
-		set[name] = true
-	}
-	return set
-}
-
-// irregularPastVerbs are the past forms of the grammar's final segment that
-// do not end in "ed".
-func irregularPastVerbs() map[string]bool {
-	return map[string]bool{
-		"begun": true, "done": true, "given": true, "held": true, "left": true, "lost": true,
-		"made": true, "paid": true, "sent": true, "set": true, "taken": true, "won": true,
+		"alwaysLogged", "browserDefault", "metric", "proxySubscription", "sessionTotal",
+		"streamTally", "wakesEngine",
 	}
 }
 
@@ -94,7 +62,7 @@ type eventRules struct {
 	Policies          map[string]json.RawMessage `json:"policies"`
 	RetentionDefaults map[string]string          `json:"retentionDefaults"`
 	Freshness         ruleFreshness              `json:"freshness"`
-	Grandfathered     []string                   `json:"grandfathered"`
+	Renames           ruleRenames                `json:"renames"`
 
 	// Filled by validation.
 	platforms       []string
@@ -185,7 +153,7 @@ var (
 	axisValuePattern = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*(\.[a-z][a-zA-Z0-9]*)*$`)
 	payloadPath      = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)*$`)
 	policyName       = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
-	grammarSegment   = regexp.MustCompile(`^[a-z][a-z0-9]*(_[a-z0-9]+)*$`)
+	grammarSegment   = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	isoDuration      = regexp.MustCompile(`^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$`)
 )
 
@@ -236,7 +204,7 @@ func (r *eventRules) validate() error {
 	if err := r.validateKinds(); err != nil {
 		return err
 	}
-	if err := r.validateGrandfathered(); err != nil {
+	if err := r.validateRenames(); err != nil {
 		return err
 	}
 	if err := r.validatePolicies(); err != nil {
@@ -466,57 +434,6 @@ func (k ruleKind) validatePaths(key string) error {
 		}
 	}
 	return nil
-}
-
-// conformsToGrammar reports whether a name follows the naming grammar new
-// event types must: <domain-noun>[.<noun>].<past_verb>, two to four
-// lowercase snake_case segments, ending in a past-tense verb, naming no
-// platform.
-func conformsToGrammar(name string, platforms []string) bool {
-	segments := strings.Split(name, ".")
-	if len(segments) < 2 || len(segments) > 4 {
-		return false
-	}
-	for _, segment := range segments {
-		if !grammarSegment.MatchString(segment) || slices.Contains(platforms, segment) {
-			return false
-		}
-	}
-	last := segments[len(segments)-1]
-	return strings.HasSuffix(last, "ed") || irregularPastVerbs()[last]
-}
-
-func (r *eventRules) validateGrandfathered() error {
-	ceiling := grandfatheredCeiling()
-	listed := map[string]bool{}
-	for i, name := range r.Grandfathered {
-		key := fmt.Sprintf("grandfathered[%d]", i)
-		if listed[name] {
-			return fmt.Errorf("%s: duplicate name %q", key, name)
-		}
-		listed[name] = true
-		if !ceiling[name] {
-			return fmt.Errorf("%s: %q was never a grandfathered name; the list may only shrink", key, name)
-		}
-		if !r.hasKind(name) {
-			return fmt.Errorf("%s: %q names no kind entry; remove it from the list", key, name)
-		}
-	}
-	for i, k := range r.Kinds {
-		if !listed[k.Type] && !conformsToGrammar(k.Type, r.platforms) {
-			return fmt.Errorf("kinds[%d].type: %q does not follow the naming grammar <domain-noun>[.<noun>].<past_verb> and is not grandfathered", i, k.Type)
-		}
-	}
-	return nil
-}
-
-func (r *eventRules) hasKind(eventType string) bool {
-	for _, k := range r.Kinds {
-		if k.Type == eventType {
-			return true
-		}
-	}
-	return false
 }
 
 func (r *eventRules) validatePolicies() error {
