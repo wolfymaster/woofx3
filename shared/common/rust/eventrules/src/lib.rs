@@ -55,6 +55,10 @@ pub enum RulesError {
     /// A kind entry with an empty or pattern type.
     #[error("invalid kind entry {0:?}: its type must name one event type")]
     InvalidEntry(String),
+    /// A trigger's emits that is not a data shape: not JSON, or not an object
+    /// with a fields list.
+    #[error("malformed emits: {0}")]
+    MalformedEmits(String),
     /// A string that is no value of one of the rules' enums.
     #[error("{value:?} is not a {axis}")]
     UnknownValue { axis: &'static str, value: String },
@@ -325,6 +329,83 @@ fn actor_of(paths: Option<&ActorPaths>, data: Option<&Map<String, Value>>) -> Op
         .as_ref()
         .and_then(|login| text(value_at(data, login)));
     Some(Actor { id, login })
+}
+
+/// The actor `paths` names in `data`, or `None` when it names none: the id is
+/// missing or empty, or `anonymous_when` is true.
+pub fn actor_at(paths: &ActorPaths, data: Option<&Map<String, Value>>) -> Option<Actor> {
+    actor_of(Some(paths), data)
+}
+
+/// The identity annotation on an emits field that names the viewer an event
+/// is about.
+const EMITS_IDENTITY_VIEWER: &str = "viewer";
+
+/// One field of a trigger's emits annotated as naming a viewer; `type` is the
+/// data shape type, `"string"` for one viewer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewerField {
+    pub path: String,
+    pub r#type: Option<String>,
+    pub anonymous_when: Option<String>,
+    pub display_name: Option<String>,
+}
+
+/// The fields of a trigger's emits, a data shape in JSON, annotated
+/// `"identity": "viewer"`, in order. Blank emits has none. A field that is not
+/// an object with a non-empty string path is skipped, as the data shape
+/// parser skips it.
+pub fn emits_viewer_fields(emits: &str) -> Result<Vec<ViewerField>, RulesError> {
+    if emits.trim().is_empty() {
+        return Ok(Vec::new());
+    }
+    let shape: Value = serde_json::from_str(emits)
+        .map_err(|err| RulesError::MalformedEmits(format!("emits is not JSON: {err}")))?;
+    let fields = shape
+        .get("fields")
+        .and_then(Value::as_array)
+        .ok_or_else(|| {
+            RulesError::MalformedEmits("emits is an object with a fields list".to_string())
+        })?;
+    Ok(fields
+        .iter()
+        .filter_map(Value::as_object)
+        .filter(|field| {
+            field.get("identity").and_then(Value::as_str) == Some(EMITS_IDENTITY_VIEWER)
+        })
+        .filter_map(|field| {
+            Some(ViewerField {
+                path: text(field.get("path"))?,
+                r#type: field
+                    .get("type")
+                    .and_then(Value::as_str)
+                    .map(str::to_string),
+                anonymous_when: text(field.get("anonymousWhen")),
+                display_name: text(field.get("displayName")),
+            })
+        })
+        .collect())
+}
+
+/// Where a trigger's events name their actor, read from its emits:
+/// `(marked, paths)`. `marked` is false when no field is annotated as a
+/// viewer. A marked trigger names one actor only through exactly one viewer
+/// field of type string; with several viewer fields, or an array of viewers,
+/// `paths` is `None`: the trigger is about viewers but names no single one.
+pub fn emits_actor(emits: &str) -> Result<(bool, Option<ActorPaths>), RulesError> {
+    let fields = emits_viewer_fields(emits)?;
+    match fields.as_slice() {
+        [] => Ok((false, None)),
+        [field] if field.r#type.as_deref() == Some("string") => Ok((
+            true,
+            Some(ActorPaths {
+                id: field.path.clone(),
+                login: field.display_name.clone(),
+                anonymous_when: field.anonymous_when.clone(),
+            }),
+        )),
+        _ => Ok((true, None)),
+    }
 }
 
 /// The value at a dotted path of the payload.

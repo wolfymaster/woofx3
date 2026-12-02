@@ -8,9 +8,10 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
-    alert_default_on, alertable, always_logged, browser_default, classify, from_legacy, is_fresh,
-    is_pattern, kind_from_trigger, log_offered, may_declare, may_publish, metric,
-    proxy_subscription, proxy_subscriptions, retention, session_total, stream_tally, wakes_engine,
+    alert_default_on, alertable, always_logged, browser_default, classify, emits_actor,
+    from_legacy, is_fresh, is_pattern, kind_from_trigger, log_offered, may_declare, may_publish,
+    metric, proxy_subscription, proxy_subscriptions, retention, session_total, stream_tally,
+    wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -76,6 +77,7 @@ fn error_code(err: &RulesError) -> &'static str {
         RulesError::Pattern(_) => "pattern",
         RulesError::DuplicateEntry(_) => "duplicateEntry",
         RulesError::InvalidEntry(_) => "invalidEntry",
+        RulesError::MalformedEmits(_) => "malformedEmits",
         RulesError::UnknownValue { .. } => "unknownValue",
         RulesError::Refused { .. } => "refused",
     }
@@ -219,6 +221,29 @@ fn test_vectors_declare_and_publish() {
         let subject = case["subject"].as_str().unwrap();
         if json!(is_pattern(subject)) != case["pattern"] {
             failures.push(format!("pattern {subject}"));
+        }
+    }
+    for case in cases(&vectors, "emits") {
+        let got = match emits_actor(case["emits"].as_str().unwrap()) {
+            Ok((marked, actor)) => json!({
+                "want": {
+                    "marked": marked,
+                    "actor": actor.map(|a| json!({
+                        "id": a.id,
+                        "login": a.login,
+                        "anonymousWhen": a.anonymous_when,
+                    })),
+                }
+            }),
+            Err(err) => json!({ "error": error_code(&err) }),
+        };
+        let want = if case.get("error").is_some() {
+            json!({ "error": case["error"] })
+        } else {
+            json!({ "want": case["want"] })
+        };
+        if got != want {
+            failures.push(format!("emits {}: {got}", case["name"]));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

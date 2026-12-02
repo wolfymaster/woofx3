@@ -36,7 +36,13 @@ import {
 
 export * from "./rules.gen";
 
-export type RulesErrorCode = "malformedEnvelope" | "unknownType" | "pattern" | "duplicateEntry" | "invalidEntry";
+export type RulesErrorCode =
+  | "malformedEnvelope"
+  | "unknownType"
+  | "pattern"
+  | "duplicateEntry"
+  | "invalidEntry"
+  | "malformedEmits";
 
 export interface RulesError {
   readonly code: RulesErrorCode;
@@ -257,6 +263,11 @@ function parseRFC3339(value: string): number | null {
     ms -= sign * (offsetHours * 60 + offsetMinutes) * 60_000;
   }
   return ms;
+}
+
+/** The actor `paths` names in `data`, or null when it names none: the id is missing or empty, or anonymousWhen is true. */
+export function actorAt(paths: ActorPaths | null, data: unknown): Actor | null {
+  return actorOf(paths, isPayload(data) ? data : null);
 }
 
 function actorOf(paths: ActorPaths | null, data: Payload | null): Actor | null {
@@ -493,4 +504,75 @@ export function mayDeclare(moduleId: string, trigger: string, provenance: Proven
     (ns) => trigger.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, trigger, provenance)
   );
   return refusing === undefined ? ALLOWED : refusalOf(refusing);
+}
+
+/** The identity annotation on an emits field that names the viewer an event is about. */
+const EMITS_IDENTITY_VIEWER = "viewer";
+
+/** One field of a trigger's emits annotated as naming a viewer; `type` is the data shape type, "string" for one viewer. */
+export interface ViewerField {
+  readonly path: string;
+  readonly type: string | null;
+  readonly anonymousWhen: string | null;
+  readonly displayName: string | null;
+}
+
+/**
+ * The fields of a trigger's emits, a data shape in JSON, annotated
+ * `"identity": "viewer"`, in order. Blank emits has none. A field that is not
+ * an object with a non-empty string path is skipped, as the data shape parser
+ * skips it.
+ */
+export function emitsViewerFields(emits: string): RulesResult<ViewerField[]> {
+  if (emits.trim() === "") {
+    return ok([]);
+  }
+  let shape: unknown;
+  try {
+    shape = JSON.parse(emits);
+  } catch (err) {
+    return fail("malformedEmits", `emits is not JSON: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!isPayload(shape) || !Array.isArray(shape.fields)) {
+    return fail("malformedEmits", "emits is an object with a fields list");
+  }
+  const viewers: ViewerField[] = [];
+  for (const field of shape.fields) {
+    if (!isPayload(field) || field.identity !== EMITS_IDENTITY_VIEWER) {
+      continue;
+    }
+    const path = text(field.path);
+    if (path === null) {
+      continue;
+    }
+    viewers.push({
+      path,
+      type: typeof field.type === "string" ? field.type : null,
+      anonymousWhen: typeof field.anonymousWhen === "string" && field.anonymousWhen !== "" ? field.anonymousWhen : null,
+      displayName: typeof field.displayName === "string" && field.displayName !== "" ? field.displayName : null,
+    });
+  }
+  return ok(viewers);
+}
+
+/**
+ * Where a trigger's events name their actor, read from its emits. `marked` is
+ * false when no field is annotated as a viewer. A marked trigger names one
+ * actor only through exactly one viewer field of type string; with several
+ * viewer fields, or an array of viewers, `actor` is null: the trigger is about
+ * viewers but names no single one to attribute to.
+ */
+export function emitsActor(emits: string): RulesResult<{ marked: boolean; actor: ActorPaths | null }> {
+  const fields = emitsViewerFields(emits);
+  if (!fields.ok) {
+    return fields;
+  }
+  const [field, ...rest] = fields.value;
+  if (field === undefined) {
+    return ok({ marked: false, actor: null });
+  }
+  if (rest.length > 0 || field.type !== "string") {
+    return ok({ marked: true, actor: null });
+  }
+  return ok({ marked: true, actor: { id: field.path, login: field.displayName, anonymousWhen: field.anonymousWhen } });
 }

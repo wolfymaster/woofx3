@@ -2350,7 +2350,7 @@
     {
       "name": "workflow publishes a subject with a byte order mark",
       "publisher": "workflow",
-      "type": "custom.\ufeffevent",
+      "type": "custom.﻿event",
       "verdict": {
         "code": "malformed",
         "namespace": null
@@ -2963,6 +2963,86 @@
     {
       "subject": "a.b.c",
       "pattern": false
+    }
+  ],
+  "emits": [
+    {
+      "name": "blank emits marks no viewer",
+      "emits": "",
+      "want": {
+        "marked": false,
+        "actor": null
+      }
+    },
+    {
+      "name": "a field with another identity marks no viewer",
+      "emits": "{\"fields\": [{\"path\": \"amount\", \"type\": \"number\"}, {\"path\": \"streamer.id\", \"type\": \"string\", \"identity\": \"broadcaster\"}]}",
+      "want": {
+        "marked": false,
+        "actor": null
+      }
+    },
+    {
+      "name": "one string viewer field names the actor",
+      "emits": "{\"fields\": [{\"path\": \"user.id\", \"type\": \"string\", \"identity\": \"viewer\", \"displayName\": \"user.name\", \"anonymousWhen\": \"isAnonymous\"}, {\"path\": \"amount\", \"type\": \"number\"}]}",
+      "want": {
+        "marked": true,
+        "actor": {
+          "id": "user.id",
+          "login": "user.name",
+          "anonymousWhen": "isAnonymous"
+        }
+      }
+    },
+    {
+      "name": "one string viewer field with no name or anonymity",
+      "emits": "{\"fields\": [{\"path\": \"supporterId\", \"type\": \"string\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": {
+          "id": "supporterId",
+          "login": null,
+          "anonymousWhen": null
+        }
+      }
+    },
+    {
+      "name": "an array of viewers names no single actor",
+      "emits": "{\"fields\": [{\"path\": \"winners\", \"type\": \"array\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": null
+      }
+    },
+    {
+      "name": "two viewer fields are marked but name no single actor",
+      "emits": "{\"fields\": [{\"path\": \"from.id\", \"type\": \"string\", \"identity\": \"viewer\"}, {\"path\": \"to.id\", \"type\": \"string\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": null
+      }
+    },
+    {
+      "name": "a viewer field with no path is skipped",
+      "emits": "{\"fields\": [{\"type\": \"string\", \"identity\": \"viewer\"}, {\"path\": \"user.id\", \"type\": \"string\", \"identity\": \"viewer\"}]}",
+      "want": {
+        "marked": true,
+        "actor": {
+          "id": "user.id",
+          "login": null,
+          "anonymousWhen": null
+        }
+      }
+    },
+    {
+      "name": "emits that is not JSON",
+      "emits": "{fields:",
+      "error": "malformedEmits"
+    },
+    {
+      "name": "emits with no fields list",
+      "emits": "{\"summary\": \"x\"}",
+      "error": "malformedEmits"
     }
   ]
 }

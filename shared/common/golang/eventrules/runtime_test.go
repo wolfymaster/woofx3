@@ -266,7 +266,47 @@ func TestDeclareVectors(t *testing.T) {
 			Subject string `json:"subject"`
 			Pattern bool   `json:"pattern"`
 		} `json:"patterns"`
+		Emits []struct {
+			Name  string `json:"name"`
+			Emits string `json:"emits"`
+			Want  struct {
+				Marked bool `json:"marked"`
+				Actor  *struct {
+					ID            string  `json:"id"`
+					Login         *string `json:"login"`
+					AnonymousWhen *string `json:"anonymousWhen"`
+				} `json:"actor"`
+			} `json:"want"`
+			Error string `json:"error"`
+		} `json:"emits"`
 	}](t, "declare.json")
+	for _, tc := range vectors.Emits {
+		t.Run("emits "+tc.Name, func(t *testing.T) {
+			paths, marked, err := EmitsActor(tc.Emits)
+			if tc.Error != "" {
+				if !errors.Is(err, ErrMalformedEmits) || tc.Error != "malformedEmits" {
+					t.Fatalf("got %v; want %s", err, tc.Error)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("EmitsActor: %v", err)
+			}
+			var want *ActorPaths
+			if a := tc.Want.Actor; a != nil {
+				want = &ActorPaths{ID: a.ID}
+				if a.Login != nil {
+					want.Login = *a.Login
+				}
+				if a.AnonymousWhen != nil {
+					want.AnonymousWhen = *a.AnonymousWhen
+				}
+			}
+			if marked != tc.Want.Marked || !reflect.DeepEqual(paths, want) {
+				t.Fatalf("EmitsActor = %+v, %v; want %+v, %v", paths, marked, want, tc.Want.Marked)
+			}
+		})
+	}
 	for _, tc := range vectors.Declare {
 		t.Run(tc.Name, func(t *testing.T) {
 			checkVerdict(t, MayDeclare(tc.ModuleID, tc.Trigger, tc.Provenance), tc.Verdict)
