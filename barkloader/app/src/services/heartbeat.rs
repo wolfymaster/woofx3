@@ -134,7 +134,7 @@ mod tests {
         assert_eq!(value["data"]["application"], "barkloader");
         assert_eq!(value["data"]["ready"], false);
         assert_eq!(value["origin"], "engine");
-        assert_eq!(value["occurredAt"], value["time"]);
+        assert_eq!(value["occurredat"], value["time"]);
         assert_eq!(value["dataschema"], DATASCHEMA);
     }
 
