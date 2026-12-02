@@ -220,7 +220,7 @@ check_floor_upgrade() {
     'chat.message.posted,command.1up.invoked,follow.received,stream.started' 'the seeded triggers hold the current names'
   check_sql "SELECT trigger->>'event' || ' ' || (steps->1->'wait'->>'event') FROM workflow_definitions WHERE id = '00000000-0000-0000-0000-0000000000b1'" \
     'follow.received chat.message.posted' 'a workflow trigger and its wait hold the current names'
-  check_sql "SELECT actions->0->'wait'->>'event' FROM commands WHERE id = '00000000-0000-0000-0000-0000000000c1'" 'follow.received' \
+  check_sql "SELECT count(*) FROM commands WHERE id = '00000000-0000-0000-0000-0000000000c1' AND actions::text LIKE '%follow.received%' AND actions::text NOT LIKE '%channel.follow%'" '1' \
     'a command wait holds the current name'
   check_sql "SELECT value::jsonb->'shown'->>0 FROM settings WHERE key = 'eventLog.selection'" 'follow.received' \
     'the event log selection holds the current names'
