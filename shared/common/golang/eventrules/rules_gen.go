@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 2
+const RulesVersion = 3
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -658,6 +658,13 @@ func namespaces() []Namespace {
 			DeclaredBy: DeclaredBySystemModule,
 		},
 		{
+			Prefix:     "workflow.action.",
+			Kind:       KindCommand,
+			Origin:     OriginEngine,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
 			Prefix:     "workflow.",
 			Kind:       KindLifecycle,
 			Origin:     OriginEngine,
@@ -726,7 +733,7 @@ func namespaces() []Namespace {
 			Origin:       OriginModule,
 			Publishers:   []Publisher{PublisherEngine},
 			DeclaredBy:   DeclaredBySystemModule,
-			OwnNamespace: &OwnNamespace{ReservedSegments: []string{"action", "asset", "change", "function", "resource", "storage", "trigger", "widget"}},
+			OwnNamespace: &OwnNamespace{ReservedSegments: []string{"action", "asset", "change", "function", "resource", "state", "storage", "trigger", "widget"}},
 		},
 		{
 			Prefix:     "session.",
@@ -804,6 +811,153 @@ func namespaces() []Namespace {
 			Origin:     OriginEngine,
 			Publishers: []Publisher{PublisherEngine, PublisherWorkflow},
 			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "follow.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "bits.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "subscription.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "raid.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "hype_train.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "reward.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "charity.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "watch_streak.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "ad_break.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "shared.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "chat.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "stream.started",
+			Kind:       KindLifecycle,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "stream.ended",
+			Kind:       KindLifecycle,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredByAnyModule,
+		},
+		{
+			Prefix:     "tip.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "order.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "donation.",
+			Kind:       KindFact,
+			Origin:     OriginPlatform,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "connectors.",
+			Kind:       KindCommand,
+			Origin:     OriginEngine,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "platform.capabilities.",
+			Kind:       KindCommand,
+			Origin:     OriginEngine,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "platform.field_options.",
+			Kind:       KindCommand,
+			Origin:     OriginEngine,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "service.",
+			Kind:       KindLifecycle,
+			Origin:     OriginEngine,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
+		},
+		{
+			Prefix:     "bus.",
+			Kind:       KindLifecycle,
+			Origin:     OriginEngine,
+			Publishers: []Publisher{PublisherEngine},
+			DeclaredBy: DeclaredBySystemModule,
 		},
 	}
 }
