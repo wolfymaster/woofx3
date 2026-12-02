@@ -1,3 +1,4 @@
+import { PLATFORM_GATEWAY_SUBJECTS, type PlatformId } from "@woofx3/api/platform-gateway";
 import {
   type EngineRequest,
   EngineRequestType,
@@ -18,9 +19,13 @@ export const TWITCH_TOKEN_SETTING = "twitch_token";
  * NATS subject the engine's other services ask on for the linked account's
  * Twitch token when this service renews it: a dashboard's, or the engine's
  * public Twitch app's. The request is `{ force?: boolean }`; the reply is
- * `{ token }` or `{ error }`.
+ * `{ token }` or `{ error }`. The platform gateway's `tokenGet` serves the
+ * same request with the platform named in the body.
  */
 export const TWITCH_TOKEN_SUBJECT = "engine.twitch.token";
+
+/** The platform this service holds tokens for; `tokenGet` requests name it. */
+const TWITCH_PLATFORM_ID: PlatformId = "twitch";
 
 /** A token this close to its expiry is renewed before use. */
 const EXPIRY_MARGIN_MS = 60_000;
@@ -634,31 +639,47 @@ function withoutDashboardClientId({ dashboardClientId: _, ...grant }: StoredDash
 
 /**
  * Answer the engine's other services' requests for the linked account's token
- * on `TWITCH_TOKEN_SUBJECT`, when it is a dashboard's or the public app's.
- * They never hold the dashboard's address or credentials, or the public app's
- * single-use refresh token; this service is the one that renews either.
+ * on `TWITCH_TOKEN_SUBJECT` and on the platform gateway's `tokenGet`, when it
+ * is a dashboard's or the public app's. They never hold the dashboard's
+ * address or credentials, or the public app's single-use refresh token; this
+ * service is the one that renews either. `tokenGet` names the platform in its
+ * body and answers `unsupported platform` for any but Twitch; the older
+ * subject is Twitch's alone.
  */
 export async function serveTwitchToken(
   nats: NATSClient,
   source: TwitchTokenSource,
   logger: SharedLogger
 ): Promise<void> {
-  await nats.subscribe(TWITCH_TOKEN_SUBJECT, async (msg: Msg) => {
-    let force = false;
-    try {
-      force = (msg.json() as { force?: unknown } | null)?.force === true;
-    } catch {
-      // An empty or non-JSON request asks for the current token.
-    }
-    let reply: { token: TwitchTokenGrant } | { error: string };
+  await nats.subscribe(TWITCH_TOKEN_SUBJECT, (msg: Msg) => answerTokenRequest(msg, source, logger, false));
+  await nats.subscribe(PLATFORM_GATEWAY_SUBJECTS.tokenGet, (msg: Msg) => answerTokenRequest(msg, source, logger, true));
+}
+
+async function answerTokenRequest(
+  msg: Msg,
+  source: TwitchTokenSource,
+  logger: SharedLogger,
+  namesPlatform: boolean
+): Promise<void> {
+  let body: { force?: unknown; platform?: unknown } | null = null;
+  try {
+    body = msg.json() as { force?: unknown; platform?: unknown } | null;
+  } catch {
+    // An empty or non-JSON request asks for the current token.
+  }
+  const force = body?.force === true;
+  let reply: { token: TwitchTokenGrant } | { error: string };
+  if (namesPlatform && body?.platform !== TWITCH_PLATFORM_ID) {
+    reply = { error: "unsupported platform" };
+  } else {
     try {
       reply = { token: await source.servedToken(force) };
     } catch (err) {
       logger.warn("twitch token request failed", { error: errorMessage(err), force });
       reply = { error: errorMessage(err) };
     }
-    msg.respond(new TextEncoder().encode(JSON.stringify(reply)));
-  });
+  }
+  msg.respond(new TextEncoder().encode(JSON.stringify(reply)));
 }
 
 /** The dashboard's answer, refusing anything that is not one. */
