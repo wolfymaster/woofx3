@@ -3,9 +3,6 @@ package cloudevents
 type Subject string
 
 const (
-	// Twitch API commands
-	SubjectTwitchApi Subject = "twitchapi"
-
 	// Platform gateway requests, served by the connectors host. Request/reply
 	// only: the gateway acts on a platform for the caller, so a workflow, an
 	// uploaded module or a test-fire route publishing here would drive the
@@ -112,7 +109,7 @@ const (
 	// marking a boundary -- it is re-announced when the resolver starts so a
 	// process that restarted learns the current session.
 	//
-	// `session.ended` fires on a split, NOT on `stream.offline`. Anything that
+	// `session.ended` fires on a split, NOT on `stream.ended`. Anything that
 	// clears session-scoped state must key on it, or a brief dropout wipes
 	// exactly the state sessions exist to preserve.
 	SubjectSessionStarted Subject = "session.started"
