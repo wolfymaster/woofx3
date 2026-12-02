@@ -33,7 +33,8 @@ const SHARED_CHAT_PREFIX = "channel.shared";
  * one high-volume subject and has its own channel. The shared-chat events
  * happened in another channel during a shared chat session, and would read as
  * this channel's subs and raids. Must match `EventLogSettings.offered` in
- * shared/clients/typescript/api/stream-events.ts.
+ * shared/clients/typescript/api/stream-events.ts. Kept by hand, with
+ * `NOT_DEFAULT_ALERT_ROOTS`: no event rules policy describes what is offered.
  */
 function isExcludedSubject(subject: string): boolean {
   return subject === EventType.ChatMessage || subject.startsWith(SHARED_CHAT_PREFIX);
@@ -41,7 +42,9 @@ function isExcludedSubject(subject: string): boolean {
 
 /**
  * Taxonomy roots under `alert` that are not on by default: chat alerts fire
- * per message, and shared-chat alerts are about another channel.
+ * per message, and shared-chat alerts are about another channel. Module
+ * events have no kind entry in the event rules, so their default comes from
+ * the taxonomy their trigger declares, here, and not from a rules policy.
  */
 const NOT_DEFAULT_ALERT_ROOTS: readonly string[] = ["alert.chat", "alert.shared"];
 

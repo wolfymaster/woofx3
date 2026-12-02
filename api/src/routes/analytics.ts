@@ -24,10 +24,10 @@ const MAX_LEADERBOARD_LIMIT = 100;
 const DEFAULT_SESSION_EVENTS_LIMIT = 500;
 const MAX_SESSION_EVENTS_LIMIT = 1000;
 
-// Must match the types UserEventRepository.SessionEvents selects in
-// db/database/repository/user_event_repository.go. A type outside this map
-// there is a contract break, not an event to skip.
-const SESSION_EVENT_KINDS: Readonly<Record<string, StreamSessionEventKind>> = {
+// The response kind of each type the session total policy holds for; a test
+// fails when the two drift. A type outside this map is a contract break, not
+// an event to skip.
+export const SESSION_EVENT_KINDS: Readonly<Record<string, StreamSessionEventKind>> = {
   "channel.cheer": "cheer",
   "channel.follow": "follow",
   "channel.subscribe": "sub",

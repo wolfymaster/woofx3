@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 2,
+  "rulesVersion": 3,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -452,22 +452,12 @@
       "all": ["metric", { "in": ["unit", ["bits", "subs", "viewers", "none"]] }, { "eq": ["origin", "platform"] }]
     },
     "streamTally": { "all": ["sessionTotal", { "eq": ["platform", { "fact": "tallyPlatform" }] }] },
-    "alertable": {
-      "all": [
-        { "in": ["origin", ["platform", "module"]] },
-        { "eq": ["audience", "self"] },
-        { "eq": ["kind", "fact"] },
-        { "in": ["domain", ["activity", "monetization"]] }
-      ]
-    },
-    "alertDefaultOn": { "all": ["alertable", { "in": ["unit", ["bits", "subs", "viewers", "none"]] }] },
     "alwaysLogged": {
       "all": [
         { "not": "simulated" },
         { "any": ["metric", { "all": [{ "eq": ["domain", "moderation"] }, { "eq": ["kind", "fact"] }] }] }
       ]
     },
-    "logOffered": { "all": [{ "in": ["origin", ["platform", "module"]] }, { "in": ["kind", ["fact", "lifecycle"]] }] },
     "browserDefault": {
       "any": [{ "all": [{ "eq": ["origin", "platform"] }, { "eq": ["domain", "stream"] }] }, "tallied"]
     },

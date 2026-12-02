@@ -95,9 +95,8 @@ beside the generated code does the lookups.
 
 The three expose the same functions, in each language's naming: `Catalog.static()`
 and `Catalog.with(entries)`, `classify(catalog, envelope)`, `kindFromTrigger(catalog,
-trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`, `alertable`,
-`alertDefaultOn`, `alwaysLogged`, `logOffered`, `browserDefault`, `wakesEngine`,
-`proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
+trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`,
+`alwaysLogged`, `browserDefault`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
 `mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
 `isPattern(subject)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
@@ -145,6 +144,19 @@ not a data shape is an error.
   (`<domain-noun>[.<noun>].<past_verb>`, two to four lowercase snake_case
   segments, no platform id). A new type must follow the grammar. The list can
   only shrink: the generator holds every name that may ever be on it.
+
+### Lists still kept by hand
+
+Two rules about the event catalog have no policy in the rules file, because no
+predicate over the axes reproduces today's behaviour, and each stays in
+`api/src/event-catalog.ts`:
+
+- `NOT_DEFAULT_ALERT_ROOTS` and `isDefaultTaxonomy`: whether a module's event is
+  on by default is read from the taxonomy its trigger declares, and module events
+  have no kind entry to derive it from.
+- `isExcludedSubject`, kept in step with `EventLogSettings.offered`: which events
+  the streamer is offered for the log. `user.message` has the same axes as
+  `channel.announcement`, so only a new field or axis value could single it out.
 
 ### Conformance vectors
 
