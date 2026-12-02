@@ -138,3 +138,46 @@ func TestRegistry_RegistrarRefusalIsReturnedAndTheWorkflowKept(t *testing.T) {
 		t.Errorf("workflow dropped after a trigger refusal: %v", getErr)
 	}
 }
+
+func TestWorkflowRegistry_HoldsCanonicalSpellings(t *testing.T) {
+	cases := []struct {
+		name        string
+		trigger     string
+		wait        string
+		wantTrigger string
+		wantWait    string
+	}{
+		{"legacy names", "channel.follow", "channel.subscribe", "follow.received", "subscription.started"},
+		{"canonical names", "follow.received", "subscription.started", "follow.received", "subscription.started"},
+		{"unknown names", "acme.custom", "acme.other", "acme.custom", "acme.other"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			reg := NewWorkflowRegistry()
+			def := &types.WorkflowDefinition{
+				ID:      "wf",
+				Name:    "wf",
+				Trigger: &types.TriggerConfig{Type: types.TriggerTypeEvent, Event: tc.trigger},
+				Tasks: []types.TaskDefinition{
+					{ID: "w", Type: types.TaskTypeWait, Wait: &types.WaitConfig{Type: "event", Event: tc.wait}},
+				},
+			}
+			if err := reg.Register(def); err != nil {
+				t.Fatalf("Register: %v", err)
+			}
+			held, err := reg.Get("wf")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if held.Trigger.Event != tc.wantTrigger || held.Tasks[0].Wait.Event != tc.wantWait {
+				t.Fatalf("held trigger %q wait %q, want %q and %q", held.Trigger.Event, held.Tasks[0].Wait.Event, tc.wantTrigger, tc.wantWait)
+			}
+			if def.Trigger.Event != tc.trigger || def.Tasks[0].Wait.Event != tc.wait {
+				t.Fatal("Register changed the caller's definition")
+			}
+			if got := reg.GetByEvent(tc.trigger); len(got) != 1 {
+				t.Fatalf("GetByEvent(%q) = %d workflows, want 1", tc.trigger, len(got))
+			}
+		})
+	}
+}
