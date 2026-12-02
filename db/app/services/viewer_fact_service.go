@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	client "github.com/wolfymaster/woofx3/clients/db"
 	"github.com/wolfymaster/woofx3/common/cloudevents"
 	"github.com/wolfymaster/woofx3/common/conditions"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/db/app/workers"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	repo "github.com/wolfymaster/woofx3/db/database/repository"
@@ -97,10 +99,6 @@ const (
 	maxFactEventIDLength  = 255
 	maxFactSessionLength  = 100
 )
-
-// Identity annotation values on an emits field. They must match
-// DATA_SHAPE_IDENTITIES in barkloader/lib_module/src/module_manifest.rs.
-const emitsIdentityViewer = "viewer"
 
 func (s *viewerFactService) UpsertFactDefinition(ctx context.Context, req *client.UpsertFactDefinitionRequest) (*client.FactDefinitionResponse, error) {
 	id := strings.TrimSpace(req.Id)
@@ -693,11 +691,8 @@ func (c *factCondition) paths(into []string) []string {
 // annotations barkloader keeps on it (ManifestDataShapeField in
 // barkloader/lib_module/src/module_manifest.rs).
 type emitsField struct {
-	Path          string `json:"path"`
-	Type          string `json:"type"`
-	Identity      string `json:"identity"`
-	AnonymousWhen string `json:"anonymousWhen"`
-	DisplayName   string `json:"displayName"`
+	Path string `json:"path"`
+	Type string `json:"type"`
 }
 
 type emitsShape struct {
@@ -855,7 +850,11 @@ func resolveFact(triggers activeTriggers, body *models.FactDefinitionBody) (reso
 		if err := json.Unmarshal([]byte(trigger.Emits), &emits); err != nil {
 			return invalidFact(out, fmt.Errorf("sources[%d]: trigger %s emits no readable shape: %w", i, source.Trigger, err)), nil
 		}
-		kind, err := checkSourceAgainstEmits(source, fn, &emits, resolved)
+		viewers, err := eventrules.EmitsViewerFields(trigger.Emits)
+		if err != nil {
+			return invalidFact(out, fmt.Errorf("sources[%d]: trigger %s emits no readable shape: %w", i, source.Trigger, err)), nil
+		}
+		kind, err := checkSourceAgainstEmits(source, fn, &emits, viewers, resolved)
 		if err != nil {
 			return invalidFact(out, fmt.Errorf("sources[%d] (%s): %w", i, source.Trigger, err)), nil
 		}
@@ -882,14 +881,15 @@ func invalidFact(out resolvedFact, err error) resolvedFact {
 // checkSourceAgainstEmits fills the identity annotations into resolved and
 // returns the value kind the source's value field gives a `last` fact, or ""
 // for any other aggregate.
-func checkSourceAgainstEmits(source models.FactSource, fn string, emits *emitsShape, resolved *client.ResolvedFactSource) (string, error) {
-	subject, ok := emits.field(source.Subject)
-	if !ok {
+func checkSourceAgainstEmits(source models.FactSource, fn string, emits *emitsShape, viewers []eventrules.ViewerField, resolved *client.ResolvedFactSource) (string, error) {
+	if _, ok := emits.field(source.Subject); !ok {
 		return "", fmt.Errorf("subject %q is not a field the trigger emits", source.Subject)
 	}
-	if subject.Identity != emitsIdentityViewer {
-		return "", fmt.Errorf("subject %q does not identify a viewer; mark it \"identity\": %q in the trigger's emits", source.Subject, emitsIdentityViewer)
+	i := slices.IndexFunc(viewers, func(v eventrules.ViewerField) bool { return v.Path == source.Subject })
+	if i < 0 {
+		return "", fmt.Errorf("subject %q does not identify a viewer; mark it \"identity\": \"viewer\" in the trigger's emits", source.Subject)
 	}
+	subject := viewers[i]
 	switch subject.Type {
 	case "string":
 	case "array":
