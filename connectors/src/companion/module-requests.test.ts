@@ -10,6 +10,7 @@ import { OBS_ENDPOINT } from "../adapters/obs/settings";
 import { CompanionEnvSchema, companionConfig } from "../config/companion";
 import { HostRequests } from "../host/host-requests";
 import { ScopeCounters, ScopedBus } from "../host/scoped-bus";
+import { subjectSpellings } from "../host/subject-spellings";
 import { bytes, countingIds, emptyEndpointStore, FakeBus, FakeTime, RecordingLogger, text } from "../host/testing";
 import { ClaimRegistry } from "./claims";
 import { COMPANION_GATEWAY_GRANTS, EngineCompanionGateway } from "./companion-gateway";
@@ -121,7 +122,10 @@ async function setup(options: Options = {}) {
     client: bus,
     grants: {
       publishes: [],
-      subscribes: [...COMPANION_GATEWAY_GRANTS.subscribes, ...gateway.served.map(({ subject }) => subject)],
+      subscribes: [
+        ...COMPANION_GATEWAY_GRANTS.subscribes,
+        ...gateway.served.flatMap(({ subject }) => subjectSpellings(subject)),
+      ],
       requests: [...COMPANION_GATEWAY_GRANTS.requests],
     },
     limits: { concurrency: 8, queueCap: 8 },

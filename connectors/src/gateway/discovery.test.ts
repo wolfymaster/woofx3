@@ -15,6 +15,7 @@ import type { AdapterId } from "../host/adapter-ids";
 import { HostRequests } from "../host/host-requests";
 import type { LinkState } from "../host/link-readers";
 import { ScopeCounters, ScopedBus } from "../host/scoped-bus";
+import { subjectSpellings } from "../host/subject-spellings";
 import {
   bytes,
   countingIds,
@@ -69,7 +70,7 @@ async function setup() {
   const scope = new ScopedBus({
     scope: "host",
     client: bus,
-    grants: { publishes: [], subscribes: [CAPABILITIES, FIELD_OPTIONS], requests: [] },
+    grants: { publishes: [], subscribes: [CAPABILITIES, FIELD_OPTIONS].flatMap(subjectSpellings), requests: [] },
     limits: { concurrency: 16, queueCap: 16 },
     logger,
     counters: new ScopeCounters(),
