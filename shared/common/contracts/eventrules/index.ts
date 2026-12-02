@@ -404,8 +404,17 @@ export function isPattern(subject: string): boolean {
 
 /** The static types a platform proxy subscribes to on a sleeping engine's behalf, in catalog order. */
 export function proxySubscriptions(): string[] {
+  return staticTypes(proxySubscription);
+}
+
+/**
+ * The static types a policy answers true for, in catalog order, as it answers
+ * for an event of the type with no platform that is not simulated: the type
+ * lists consumers derive from a policy, such as the session total types.
+ */
+export function staticTypes(policy: (f: Facts) => boolean): string[] {
   return STATIC_ENTRIES.filter((entry) =>
-    proxySubscription({
+    policy({
       entry,
       type: entry.type,
       platform: null,

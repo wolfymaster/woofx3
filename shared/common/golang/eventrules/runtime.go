@@ -315,9 +315,17 @@ func IsPattern(subject string) bool {
 // ProxySubscriptions are the static types a platform proxy subscribes to on
 // a sleeping engine's behalf, in catalog order.
 func ProxySubscriptions() []string {
+	return StaticTypes(ProxySubscription)
+}
+
+// StaticTypes are the static types policy answers true for, in catalog order,
+// as it answers for an event of the type with no platform that is not
+// simulated: the type lists consumers derive from a policy, such as the
+// session total types.
+func StaticTypes(policy func(Facts) bool) []string {
 	var types []string
 	for _, e := range staticEntries() {
-		if ProxySubscription(Facts{Entry: &e, Type: e.Type}) {
+		if policy(Facts{Entry: &e, Type: e.Type}) {
 			types = append(types, e.Type)
 		}
 	}

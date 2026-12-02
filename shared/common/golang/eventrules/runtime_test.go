@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 )
@@ -170,7 +171,8 @@ func TestPolicyVectors(t *testing.T) {
 			Retention wantRetention   `json:"retention"`
 			Fresh     bool            `json:"fresh"`
 		} `json:"cases"`
-		ProxySubscriptions []string `json:"proxySubscriptions"`
+		ProxySubscriptions []string            `json:"proxySubscriptions"`
+		StaticTypes        map[string][]string `json:"staticTypes"`
 	}](t, "policies.json")
 	policies := map[string]func(Facts) bool{
 		"alertDefaultOn": AlertDefaultOn, "alertable": Alertable, "alwaysLogged": AlwaysLogged,
@@ -217,6 +219,18 @@ func TestPolicyVectors(t *testing.T) {
 	}
 	if got := ProxySubscriptions(); !reflect.DeepEqual(got, vectors.ProxySubscriptions) {
 		t.Fatalf("ProxySubscriptions() = %v; want %v", got, vectors.ProxySubscriptions)
+	}
+	if len(vectors.StaticTypes) != len(policies) {
+		t.Fatalf("staticTypes lists %d policies; the runtime has %d", len(vectors.StaticTypes), len(policies))
+	}
+	for name, want := range vectors.StaticTypes {
+		policy, ok := policies[name]
+		if !ok {
+			t.Fatalf("staticTypes names unknown policy %q", name)
+		}
+		if got := StaticTypes(policy); !slices.Equal(got, want) {
+			t.Errorf("StaticTypes(%s) = %v; want %v", name, got, want)
+		}
 	}
 }
 

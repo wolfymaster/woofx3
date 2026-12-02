@@ -28,6 +28,7 @@ import {
   type RulesResult,
   retention,
   sessionTotal,
+  staticTypes,
   streamTally,
   type Verdict,
   wakesEngine,
@@ -159,6 +160,13 @@ describe("policy vectors", () => {
   }
   test("proxySubscriptions", () => {
     expect(proxySubscriptions()).toEqual(vectors.proxySubscriptions as string[]);
+  });
+  test("staticTypes", () => {
+    const lists: Json = {};
+    for (const [name, policy] of Object.entries(POLICIES)) {
+      lists[name] = staticTypes(policy);
+    }
+    expect(lists).toEqual(vectors.staticTypes as Json);
   });
 });
 

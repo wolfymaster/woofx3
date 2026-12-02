@@ -10,8 +10,8 @@ use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
     alert_default_on, alertable, always_logged, browser_default, classify, emits_actor,
     from_legacy, is_fresh, is_pattern, kind_from_trigger, log_offered, may_declare, may_publish,
-    metric, proxy_subscription, proxy_subscriptions, retention, session_total, stream_tally,
-    wakes_engine,
+    metric, proxy_subscription, proxy_subscriptions, retention, session_total, static_types,
+    stream_tally, wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -183,6 +183,11 @@ fn test_vectors_policies() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
     assert_eq!(json!(proxy_subscriptions()), vectors["proxySubscriptions"]);
+    let lists: serde_json::Map<String, Value> = policies
+        .iter()
+        .map(|(name, policy)| (name.to_string(), json!(static_types(*policy))))
+        .collect();
+    assert_eq!(Value::Object(lists), vectors["staticTypes"]);
 }
 
 fn verdict_view(outcome: Result<(), RulesError>) -> Value {

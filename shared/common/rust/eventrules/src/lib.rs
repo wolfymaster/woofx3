@@ -551,6 +551,14 @@ pub fn is_pattern(subject: &str) -> bool {
 /// The static types a platform proxy subscribes to on a sleeping engine's
 /// behalf, in catalog order.
 pub fn proxy_subscriptions() -> Vec<String> {
+    static_types(proxy_subscription)
+}
+
+/// The static types `policy` answers true for, in catalog order, as it
+/// answers for an event of the type with no platform that is not simulated:
+/// the type lists consumers derive from a policy, such as the session total
+/// types.
+pub fn static_types(policy: fn(&Facts) -> bool) -> Vec<String> {
     static_entries()
         .into_iter()
         .filter_map(|entry| {
@@ -564,7 +572,7 @@ pub fn proxy_subscriptions() -> Vec<String> {
                 amount: None,
                 time_ms: None,
             };
-            proxy_subscription(&facts).then_some(event_type)
+            policy(&facts).then_some(event_type)
         })
         .collect()
 }

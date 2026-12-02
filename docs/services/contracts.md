@@ -99,7 +99,7 @@ trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`, `alertable`,
 `alertDefaultOn`, `alwaysLogged`, `logOffered`, `browserDefault`, `wakesEngine`,
 `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
 `mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
-`isPattern(subject)` and `proxySubscriptions()`. An unknown event type is never an
+`isPattern(subject)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
 malformed envelope is an error, and so is a second entry for a type the catalog
 already holds. `classify`'s `simulated` fact is the envelope's stamp, read
