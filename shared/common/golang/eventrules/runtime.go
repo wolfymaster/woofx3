@@ -365,6 +365,27 @@ func MayPublish(publisher Publisher, eventType string) error {
 	return nil
 }
 
+// MayPublishAsModule returns nil when function code of the module moduleID, of
+// provenance, may publish eventType, otherwise a *Refusal. A system module may
+// publish anything well-formed; any other module may publish into its own
+// namespace (see inOwnNamespace) and into every namespace that lists
+// PublisherModule.
+func MayPublishAsModule(moduleID string, provenance Provenance, eventType string) error {
+	if isMalformedSubject(eventType) {
+		return &Refusal{Code: RefusalMalformed}
+	}
+	if provenance == ProvenanceSystem {
+		return nil
+	}
+	for _, ns := range namespaces() {
+		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, PublisherModule) &&
+			!inOwnNamespace(ns, moduleID, eventType) {
+			return refusalOf(ns)
+		}
+	}
+	return nil
+}
+
 // isMalformedSubject must refuse what isMalformedSubject in the TypeScript
 // runtime and is_malformed_subject in the Rust runtime refuse. U+FEFF is
 // listed because JavaScript's \s matches it and unicode.IsSpace does not.

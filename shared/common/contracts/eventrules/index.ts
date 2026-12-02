@@ -443,6 +443,28 @@ export function mayPublish(publisher: Publisher, eventType: string): Verdict {
 }
 
 /**
+ * Whether function code of the module moduleId, of provenance, may publish
+ * eventType. A system module may publish anything well-formed; any other module
+ * may publish into its own namespace and into every namespace that lists the
+ * "module" publisher.
+ */
+export function mayPublishAsModule(moduleId: string, provenance: Provenance, eventType: string): Verdict {
+  if (isMalformedSubject(eventType)) {
+    return { ok: false, code: "malformed", namespace: null };
+  }
+  if (provenance === "system") {
+    return ALLOWED;
+  }
+  const refusing = NAMESPACES.find(
+    (ns) =>
+      namespaceHolds(ns.prefix, eventType) &&
+      !ns.publishers.includes("module") &&
+      !inOwnNamespace(ns, moduleId, eventType)
+  );
+  return refusing === undefined ? ALLOWED : refusalOf(refusing);
+}
+
+/**
  * Whether trigger lies in <prefix><moduleId>., the namespace a module
  * declares its own events in. A dotted id has none, or module "a" could
  * speak for module "a.b"; nor does an id the engine publishes under itself.

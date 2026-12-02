@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 6
+const RulesVersion = 7
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -149,12 +149,13 @@ type Publisher string
 const (
 	PublisherEngine   Publisher = "engine"
 	PublisherWorkflow Publisher = "workflow"
+	PublisherModule   Publisher = "module"
 )
 
 // Valid reports whether v is one of the Publisher values.
 func (v Publisher) Valid() bool {
 	switch v {
-	case PublisherEngine, PublisherWorkflow:
+	case PublisherEngine, PublisherWorkflow, PublisherModule:
 		return true
 	}
 	return false
@@ -626,7 +627,7 @@ func namespaces() []Namespace {
 			Prefix:     "workflow.",
 			Kind:       KindLifecycle,
 			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine, PublisherWorkflow},
+			Publishers: []Publisher{PublisherEngine, PublisherWorkflow, PublisherModule},
 			DeclaredBy: DeclaredBySystemModule,
 		},
 		{
@@ -718,7 +719,7 @@ func namespaces() []Namespace {
 			Prefix:     "moderation.",
 			Kind:       KindFact,
 			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine, PublisherWorkflow},
+			Publishers: []Publisher{PublisherEngine, PublisherWorkflow, PublisherModule},
 			DeclaredBy: DeclaredByAnyModule,
 		},
 		{

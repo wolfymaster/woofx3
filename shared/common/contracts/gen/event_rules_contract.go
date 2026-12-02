@@ -28,9 +28,10 @@ const defaultRetentionClass = "log"
 
 // publisherKinds name who publishes on the bus. They are fixed by the
 // generator rather than listed in the rules because each runtime's
-// mayPublish takes one as its argument.
+// mayPublish takes one as its argument. "module" is every module's function
+// code; mayPublishAsModule adds the module's id and provenance on top.
 func publisherKinds() []string {
-	return []string{"engine", "workflow"}
+	return []string{"engine", "workflow", "module"}
 }
 
 // declaredByKinds say which modules may declare an event under a namespace:
