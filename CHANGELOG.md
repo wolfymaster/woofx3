@@ -1,5 +1,46 @@
 # Changelog
 
+## [0.86.0](https://github.com/wolfymaster/woofx3/compare/v0.85.0...v0.86.0) (2026-12-02)
+
+### Features
+
+* **api:** accept either event spelling in routes, test-fire and settings ([f9df233](https://github.com/wolfymaster/woofx3/commit/f9df23354a9d1265e0eb604e5162862d93ea46ba))
+* **api:** advertise the events.envelope capability ([755baa5](https://github.com/wolfymaster/woofx3/commit/755baa583cee04aeba7402cdfed4cdf1d7eeb8ac))
+* **api:** answer token.get beside engine.twitch.token ([abbdb25](https://github.com/wolfymaster/woofx3/commit/abbdb2574a7a4d761e5bbbabe5f2da76fe20356b))
+* **api:** ask api.execute for Helix requests ([063d8d3](https://github.com/wolfymaster/woofx3/commit/063d8d34aef01478ade9c1972d3c68585effddbe))
+* **api:** inbound webhook relay accepts either spelling of a declared event ([fe0307c](https://github.com/wolfymaster/woofx3/commit/fe0307c1342cff5f2fb4585b131454b5e7a5883e))
+* **barkloader:** allow api.execute reads as an upload's form source ([965721b](https://github.com/wolfymaster/woofx3/commit/965721b16c25d3f1cee80cefd02395fa30de6893))
+* **barkloader:** ctx.twitch requests api.execute ([e6194c1](https://github.com/wolfymaster/woofx3/commit/e6194c1fe13136530287d24532c346c139f38fa0))
+* **barkloader:** resolve trigger, announce and publish names through the rules ([36f56a7](https://github.com/wolfymaster/woofx3/commit/36f56a757e6f2e9c05229ebecf635d938cde6d07))
+* **barkloader:** serve field options on both subjects ([e11f935](https://github.com/wolfymaster/woofx3/commit/e11f935a321c366e134641e91bb88a07f250d2a4))
+* **cloudevents:** add the gateway's api.execute and token.get subjects ([6adcbb4](https://github.com/wolfymaster/woofx3/commit/6adcbb4fdf7b7287329c647d0a6c53f693bd1d02))
+* **connectors:** chat built-ins call platform.gateway.api.execute ([5ed5b61](https://github.com/wolfymaster/woofx3/commit/5ed5b61dad457ff7f02efac82a2891207937fee8))
+* **connectors:** chat dispatcher reads both spellings of its subjects ([ef8fcea](https://github.com/wolfymaster/woofx3/commit/ef8fceabc926dc993be5a6375330fa646bcdd277))
+* **connectors:** serve every renamed command on both subjects ([3bc212e](https://github.com/wolfymaster/woofx3/commit/3bc212e28841ad6777d2315a622372962cb908cb))
+* **connectors:** serve platform.gateway.api.execute beside twitchapi ([bb4737e](https://github.com/wolfymaster/woofx3/commit/bb4737e9b90a66da279833d9286b6b9b2207d340))
+* **contracts:** add api.execute and token.get to the platform gateway contract ([87f8104](https://github.com/wolfymaster/woofx3/commit/87f81043dc2243f442b638fdcaae9194305457be))
+* **contracts:** add the renames section and grammar validation to the event rules ([435398a](https://github.com/wolfymaster/woofx3/commit/435398ad26d53ebe6cf2df172ddafde63c6cf27b))
+* **contracts:** emit canonical-name functions for the Rust runtime ([f0486a6](https://github.com/wolfymaster/woofx3/commit/f0486a6f5b04feeabd42231444faf4afa4e809b9))
+* **contracts:** emit canonicalName, legacyName, canonicalPattern and busName in TypeScript ([5190ecb](https://github.com/wolfymaster/woofx3/commit/5190ecbdcf5d445f878de4375304521ad431e2cc))
+* **contracts:** emit Go canonical-name functions from the renames ([c5f1bb2](https://github.com/wolfymaster/woofx3/commit/c5f1bb2ced61b44122f6f542b455e1f9089683a9))
+* **contracts:** hold legacy spellings to the canonical event rules ([ef5a449](https://github.com/wolfymaster/woofx3/commit/ef5a44925965b164b565302f70f008ab3762cebd))
+* **db:** outbox subjects and types go through BusName ([5598dbd](https://github.com/wolfymaster/woofx3/commit/5598dbd1c87e5e29a3460a87924d82fb8bf182e0))
+* **db:** stamp the envelope extensions on outbox events ([146cb04](https://github.com/wolfymaster/woofx3/commit/146cb04587289b8328e7c477205d56465ac52a2f))
+* **db:** totals and leaderboards match both event name spellings ([340e008](https://github.com/wolfymaster/woofx3/commit/340e008a37ff8b525048a42bd3dfd7b275ac687d))
+* **eventrules:** add NATS subject matching to the Go rules library ([0b666d4](https://github.com/wolfymaster/woofx3/commit/0b666d40e976291b63d940445a46aa19a604a9c1))
+* **eventrules:** judge legacy spellings by their canonical names in Go ([1e5dd77](https://github.com/wolfymaster/woofx3/commit/1e5dd77f87b8d393743a4ac761ab2cc0caaa04bc))
+* **eventrules:** judge Rust publish and declare under both spellings ([3561cdf](https://github.com/wolfymaster/woofx3/commit/3561cdffb1c180adc5ca8bcfb47dfb06bd946959))
+* **scenemanager:** answer alert, queue and scene commands on both subjects ([b845cf0](https://github.com/wolfymaster/woofx3/commit/b845cf0278bb88c1e9ee75bda3d0b389e15ac6c6))
+* **twitch:** request tokens on platform.gateway.token.get ([79abf71](https://github.com/wolfymaster/woofx3/commit/79abf71a91bf6821608d59d1fe7ae9124926a561))
+* **workflow:** facts and published-event contracts read both names ([359097a](https://github.com/wolfymaster/woofx3/commit/359097af216b9fef32c34505c286701e1ceec0bf))
+* **workflow:** key event waits by canonical event name ([880ad95](https://github.com/wolfymaster/woofx3/commit/880ad9582e8a784b0296c5a39bf38a913d573fe3))
+* **workflow:** serve commands on both the old and the canonical subject ([759db79](https://github.com/wolfymaster/woofx3/commit/759db79a5d94803373ebb64d37609599e5060daa))
+* **workflow:** triggers subscribe and match through canonical names ([f6f229a](https://github.com/wolfymaster/woofx3/commit/f6f229a8f3ec866bd6d7c9e97b0f5a7b188ed52d))
+
+### Bug Fixes
+
+* **workflow:** judge event freshness by the bus spelling of the name ([42f0091](https://github.com/wolfymaster/woofx3/commit/42f00910825ca62f0af11030a746dfcdf1eccd46))
+
 ## [0.85.0](https://github.com/wolfymaster/woofx3/compare/v0.84.0...v0.85.0) (2026-12-02)
 
 ### Features
