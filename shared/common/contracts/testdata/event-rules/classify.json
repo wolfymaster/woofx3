@@ -660,6 +660,59 @@
       }
     },
     {
+      "name": "a stamped dashboard simulation is simulated",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 100
+        },
+        "origin": "dashboard",
+        "simulated": true
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": true,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "a stamped platform event is not simulated, whatever its source",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "api",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "amount": 100
+        },
+        "origin": "platform"
+      },
+      "facts": {
+        "known": true,
+        "type": "channel.cheer",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": {
+          "id": "1001",
+          "login": null
+        },
+        "amount": 100,
+        "timeMs": 1767323045000
+      }
+    },
+    {
       "name": "an unknown type is classified as unknown",
       "envelope": {
         "type": "badge.awarded",
@@ -680,7 +733,7 @@
       }
     },
     {
-      "name": "an unknown type from the dashboard is still simulated",
+      "name": "an api event with no platform is the engine's own, not a simulation",
       "envelope": {
         "type": "badge.awarded",
         "source": "api"
@@ -689,7 +742,7 @@
         "known": false,
         "type": "badge.awarded",
         "platform": null,
-        "simulated": true,
+        "simulated": false,
         "actor": null,
         "amount": null,
         "timeMs": null
@@ -846,6 +899,15 @@
       "name": "no type",
       "envelope": {
         "source": "twitch"
+      },
+      "error": "malformedEnvelope"
+    },
+    {
+      "name": "an origin that is no envelope origin",
+      "envelope": {
+        "type": "channel.cheer",
+        "source": "twitch",
+        "origin": "viewer"
       },
       "error": "malformedEnvelope"
     },

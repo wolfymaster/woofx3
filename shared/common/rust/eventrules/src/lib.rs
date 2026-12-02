@@ -280,7 +280,8 @@ pub fn kind_from_trigger(catalog: &Catalog, trigger: &str) -> Result<KindEntry, 
 
 /// What the rules need to know about one event. An unknown type is not an
 /// error: its facts have no entry and every policy answers false for it, so a
-/// consumer never fails on an event it does not know.
+/// consumer never fails on an event it does not know. Whether the event is
+/// simulated is its [`from_legacy`] stamp's answer.
 pub fn classify(catalog: &Catalog, envelope: &Envelope) -> Result<Facts, RulesError> {
     if envelope.r#type.is_empty() {
         return Err(RulesError::MalformedEnvelope("no type".to_string()));
@@ -304,10 +305,7 @@ pub fn classify(catalog: &Catalog, envelope: &Envelope) -> Result<Facts, RulesEr
         entry,
         r#type: envelope.r#type.clone(),
         platform: envelope.platform.clone().filter(|p| !p.is_empty()),
-        simulated: envelope
-            .source
-            .as_deref()
-            .is_some_and(|source| SIMULATED_SOURCES.contains(&source)),
+        simulated: from_legacy(envelope)?.simulated,
         actor,
         amount,
         time_ms,

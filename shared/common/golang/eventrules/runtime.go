@@ -171,12 +171,16 @@ func KindFromTrigger(c Catalog, trigger string) (KindEntry, error) {
 // Classify reads what the rules need to know about one event. An unknown
 // type is not an error: its Facts have no Entry and every policy answers
 // false for it, so a consumer never fails on an event it does not know.
+// Whether the event is simulated is its FromLegacy stamp's answer.
 func Classify(c Catalog, env Envelope) (Facts, error) {
 	if env.Type == "" {
 		return Facts{}, fmt.Errorf("%w: no type", ErrMalformedEnvelope)
 	}
-	f := Facts{Type: env.Type, Platform: env.Platform}
-	f.Simulated = slices.Contains(simulatedSources(), env.Source)
+	stamp, err := FromLegacy(env)
+	if err != nil {
+		return Facts{}, err
+	}
+	f := Facts{Type: env.Type, Platform: env.Platform, Simulated: stamp.Simulated}
 	if env.Time != "" {
 		t, err := time.Parse(time.RFC3339Nano, env.Time)
 		if err != nil {

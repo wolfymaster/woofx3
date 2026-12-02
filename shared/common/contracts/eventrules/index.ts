@@ -284,7 +284,8 @@ function optionalString(envelope: Payload, key: string): string | null | undefin
 /**
  * What the rules need to know about one CloudEvent envelope. An unknown type
  * is not an error: its facts have no entry and every policy answers false,
- * so a consumer never fails on an event it does not know.
+ * so a consumer never fails on an event it does not know. Whether the event
+ * is simulated is its `fromLegacy` stamp's answer.
  */
 export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts> {
   if (!isPayload(envelope) || typeof envelope.type !== "string" || envelope.type === "") {
@@ -304,12 +305,16 @@ export function classify(catalog: Catalog, envelope: unknown): RulesResult<Facts
       return fail("malformedEnvelope", `time ${JSON.stringify(time)} is not an RFC 3339 timestamp`);
     }
   }
+  const stamp = fromLegacy(envelope);
+  if (!stamp.ok) {
+    return stamp;
+  }
   const entry = catalog.lookup(envelope.type);
   return ok({
     entry,
     type: envelope.type,
     platform: platform === "" ? null : platform,
-    simulated: source !== null && SIMULATED_SOURCES.includes(source),
+    simulated: stamp.value.simulated,
     actor: entry === null ? null : actorOf(entry.actor, data),
     amount: entry?.amount ? quantity(valueAt(data, entry.amount.path)) : null,
     timeMs,
