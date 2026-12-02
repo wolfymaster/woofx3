@@ -51,6 +51,18 @@ Since is the first release whose engine advertised the id, and `unreleased` unti
 
 A test in `api/tests/engine-capabilities.test.ts` fails if an id in `ENGINE_CAPABILITIES` has no row here, or its row has no Since value (a release tag or `unreleased`).
 
+## The fleet record
+
+Which release each managed engine runs, and which capability ids it advertises, is kept by the maintenance service (it owns fleet state) in one row per engine, updated in place. Nothing polls `GET /health`: the engine reports.
+
+- **Report.** An engine ships one `engine.capabilities.reported` event with `{ version, schema, enabled }` (the same values `GET /health` advertises) to its events target when it starts and when a client sets its events target, which usually happens after startup. It goes to events targets only, never to a dashboard's callback URL or event stream, and uses the events token the engine already has. The maintenance service files it and does not pass it on to the dashboard.
+- **Lossy by design.** The shipper drops the oldest envelope when a target's buffer is full, so a report can be lost; the next start or target change sends another. A report that is old is unknown, not unsupported: a stopped or hibernated engine keeps its last report and its report time, and the maintenance report separates "stale" from "lacks the id".
+- **Who is tracked.** Managed engines that have an events target. Self-hosted and local-mode engines are not, so a zero count of engines lacking an id is no proof for them: they upgrade on their own schedule.
+- **Untrusted.** The id list is whatever the engine says. The maintenance service checks its schema version and size and stores ids it does not know, but never decides anything about security from them.
+- **What reads it.** `engineSupports(engineId, capabilityId)` in the maintenance service answers false for an engine that never reported, and a report lists the engines that lack an id, the count per version and the engines not heard from for a number of days.
+
+An id's check can be retired once the maintenance report shows no managed engine lacking it, no stale engine whose last report predates its Since release, and every self-hosted release that is still supported is at or after Since. `events.envelope` gates deleting the legacy envelope fallback and enabling the `proxy` event transport, so those are the first readers of this record; both are temporary until the report shows the fleet at or past the release that advertises it.
+
 ## Retiring a check
 
 A capability check is temporary: a client gates on an id only until every engine it supports has it. Since says when that is. Once every engine in use runs a release at or after an id's Since, clients drop the check and its fallback for an older engine. Only after no supported client still checks the id (rule 3) does it leave `ENGINE_CAPABILITIES` and this table: a client that still checked it would otherwise take the engine for one that lacks the feature.
