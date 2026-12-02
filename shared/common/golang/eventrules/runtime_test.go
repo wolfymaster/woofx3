@@ -342,50 +342,6 @@ func TestDeclareVectors(t *testing.T) {
 	}
 }
 
-func TestLegacyVectors(t *testing.T) {
-	vectors := readVectors[struct {
-		Cases []struct {
-			Name     string          `json:"name"`
-			Envelope json.RawMessage `json:"envelope"`
-			Want     struct {
-				Origin    EnvelopeOrigin `json:"origin"`
-				Simulated bool           `json:"simulated"`
-			} `json:"want"`
-		} `json:"cases"`
-		Errors []struct {
-			Name     string          `json:"name"`
-			Envelope json.RawMessage `json:"envelope"`
-			Error    string          `json:"error"`
-		} `json:"errors"`
-	}](t, "legacy.json")
-	for _, tc := range vectors.Cases {
-		t.Run(tc.Name, func(t *testing.T) {
-			var env Envelope
-			if err := json.Unmarshal(tc.Envelope, &env); err != nil {
-				t.Fatalf("decoding envelope: %v", err)
-			}
-			got, err := FromLegacy(env)
-			if err != nil {
-				t.Fatalf("FromLegacy: %v", err)
-			}
-			if got.Origin != tc.Want.Origin || got.Simulated != tc.Want.Simulated {
-				t.Fatalf("FromLegacy = %+v; want %+v", got, tc.Want)
-			}
-		})
-	}
-	for _, tc := range vectors.Errors {
-		t.Run(tc.Name, func(t *testing.T) {
-			var env Envelope
-			if err := json.Unmarshal(tc.Envelope, &env); err != nil {
-				t.Fatalf("decoding envelope: %v", err)
-			}
-			if _, err := FromLegacy(env); !errors.Is(err, ErrMalformedEnvelope) || tc.Error != "malformedEnvelope" {
-				t.Fatalf("want %s, got %v", tc.Error, err)
-			}
-		})
-	}
-}
-
 func TestStaticCatalogHoldsEveryStaticEntry(t *testing.T) {
 	if got, want := len(StaticCatalog().entries), len(staticEntries()); got != want {
 		t.Fatalf("the static catalog holds %d entries of %d", got, want)

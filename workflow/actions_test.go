@@ -18,7 +18,7 @@ import (
 func TestBuildAlertEnvelope_WithTriggerEvent(t *testing.T) {
 	event := &types.Event{
 		ID:     "evt-1",
-		Type:   "channel.cheer",
+		Type:   "bits.cheered",
 		Source: "twitch",
 		Time:   time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC),
 		Data: map[string]any{
@@ -59,8 +59,8 @@ func TestBuildAlertEnvelope_WithTriggerEvent(t *testing.T) {
 	if got.Event == nil {
 		t.Fatal("event was unexpectedly nil")
 	}
-	if got.Event.Type != "channel.cheer" {
-		t.Errorf("event.type = %v, want channel.cheer", got.Event.Type)
+	if got.Event.Type != "bits.cheered" {
+		t.Errorf("event.type = %v, want bits.cheered", got.Event.Type)
 	}
 	if got.Event.Data["userName"] != "alice" {
 		t.Errorf("event.data.userName = %v, want alice", got.Event.Data["userName"])
@@ -108,7 +108,7 @@ func TestBuildAlertEnvelope_NilTriggerEvent(t *testing.T) {
 func TestBuildModuleInvokeEvent_ParametersAndTrigger(t *testing.T) {
 	trigger := &types.Event{
 		ID:   "evt-1",
-		Type: "channel.follow",
+		Type: "follow.received",
 		Data: map[string]any{"user_name": "alice"},
 	}
 	params := map[string]any{"message": "hello"}
@@ -118,8 +118,8 @@ func TestBuildModuleInvokeEvent_ParametersAndTrigger(t *testing.T) {
 	if got["parameters"].(map[string]any)["message"] != "hello" {
 		t.Errorf("parameters.message = %v, want hello", got["parameters"])
 	}
-	if got["type"] != "channel.follow" {
-		t.Errorf("type = %v, want channel.follow", got["type"])
+	if got["type"] != "follow.received" {
+		t.Errorf("type = %v, want follow.received", got["type"])
 	}
 	if got["data"].(map[string]any)["user_name"] != "alice" {
 		t.Errorf("data.user_name = %v, want alice", got["data"])
@@ -290,7 +290,7 @@ func chatStepContext(gateway PlatformGateway, trigger *types.Event) tasks.Action
 func chatLine() *types.Event {
 	return &types.Event{
 		ID:       "e1",
-		Type:     "user.message",
+		Type:     "chat.message.posted",
 		Source:   "connectors/twitch",
 		Platform: "twitch",
 		Data:     map[string]any{"messageId": "line-1", "channelId": "chan-1", "message": "!hi"},
@@ -732,7 +732,7 @@ func TestAnnounceAndPinDryRun(t *testing.T) {
 
 func TestBuildAlertEnvelope_CarriesFreshnessFields(t *testing.T) {
 	occurredAt := time.Date(2026, 5, 2, 11, 59, 0, 0, time.UTC)
-	event := &types.Event{ID: "evt-1", Type: "channel.cheer", Source: "twitch", Time: occurredAt.Add(time.Minute), OccurredAt: &occurredAt}
+	event := &types.Event{ID: "evt-1", Type: "bits.cheered", Source: "twitch", Time: occurredAt.Add(time.Minute), OccurredAt: &occurredAt}
 	tests := []struct {
 		name        string
 		maxEventAge string

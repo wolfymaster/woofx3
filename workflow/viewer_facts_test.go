@@ -11,7 +11,6 @@ import (
 	"time"
 
 	dbv1 "github.com/wolfymaster/woofx3/clients/db"
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/facts"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
 	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
@@ -271,12 +270,12 @@ func TestNoWorkflowMatchIsDebugForAnEventFactsListenFor(t *testing.T) {
 
 	// A dashboard simulation never counts toward a fact, so facts do not
 	// listen for it and its trail stays at Info.
-	app.handleTriggerEvent([]byte(`{"id":"p2","type":"chat.presence","source":"api","platform":"twitch","data":{"chatterId":"u1"}}`), "chat.presence")
+	app.handleTriggerEvent([]byte(`{"id":"p2","type":"chat.presence","source":"api","platform":"twitch","origin":"dashboard","simulated":true,"data":{"chatterId":"u1"}}`), "chat.presence")
 	if logger.count(infosOf, noMatch) != 1 || logger.count(infosOf, received) != 1 {
 		t.Fatalf("a simulated event did not log at Info: %v", logger.infos)
 	}
 
-	app.handleTriggerEvent([]byte(`{"id":"r1","type":"channel.raid","source":"twitch","data":{}}`), "channel.raid")
+	app.handleTriggerEvent([]byte(`{"id":"r1","type":"raid.received","source":"twitch","data":{}}`), "raid.received")
 	if logger.count(infosOf, noMatch) != 2 || logger.count(infosOf, received) != 2 {
 		t.Fatalf("an event nothing listens for did not log at Info: %v", logger.infos)
 	}
@@ -655,7 +654,7 @@ func TestFactSubscriptionsShareTheRegistrarWithWorkflows(t *testing.T) {
 		subjects: map[*recordingSubscription]string{},
 	}
 	delivered := 0
-	registrar := triggers.NewEventTriggerRegistrar(bus, func([]byte, string) { delivered++ }, nil, eventrules.CurrentBusNames)
+	registrar := triggers.NewEventTriggerRegistrar(bus, func([]byte, string) { delivered++ }, nil)
 	const pattern = "message.user.twitch"
 	if err := registrar.Register("wf-chat", &types.TriggerConfig{Type: "event", Event: pattern}); err != nil {
 		t.Fatalf("Register: %v", err)

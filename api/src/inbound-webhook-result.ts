@@ -1,5 +1,4 @@
 import type { InboundWebhookResponse } from "@woofx3/api";
-import { canonicalName } from "@woofx3/contracts/eventrules";
 
 /** Largest response body a handler may return, encoded. */
 export const MAX_RESPONSE_BODY_BYTES = 64 * 1024;
@@ -48,8 +47,7 @@ function isActiveContentType(value: string): boolean {
  * Fail closed: a result that breaks any rule is rejected whole, so a handler
  * bug can never publish part of what it meant to or answer with a malformed
  * response. `allowedEventTypes` are the `event`s of the module's own active
- * eventbus triggers, by canonical name; a handler cannot publish anything else,
- * and may announce either spelling of an event it declares.
+ * eventbus triggers; a handler cannot publish anything else.
  */
 export function validateWebhookHandlerResult(
   result: unknown,
@@ -159,7 +157,7 @@ function checkEvents(raw: unknown, status: number, allowedEventTypes: ReadonlySe
     if (unknownKey !== undefined) {
       return { ok: false, reason: `events[${i}] has unknown field ${JSON.stringify(unknownKey)}` };
     }
-    if (typeof entry.type !== "string" || !allowedEventTypes.has(canonicalName(entry.type))) {
+    if (typeof entry.type !== "string" || !allowedEventTypes.has(entry.type)) {
       return {
         ok: false,
         reason: `events[${i}].type ${JSON.stringify(entry.type)} is not an eventbus trigger this module declares`,

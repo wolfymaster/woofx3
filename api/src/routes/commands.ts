@@ -260,7 +260,7 @@ export const commandsRoutes = routeModule({
 
   /**
    * Create a chat command. Persists via dbproxy, which publishes the
-   * `db.command.created` outbox event so consumers (e.g. the connectors chat
+   * `command.created` outbox event so consumers (e.g. the connectors chat
    * dispatcher) refresh their in-memory command list without restarting, and
    * fires the external `command.created` webhook so a registered UI callback
    * can observe the change without polling `listCommands()`.

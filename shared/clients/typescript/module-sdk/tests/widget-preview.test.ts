@@ -61,7 +61,7 @@ describe("createMockHost", () => {
     ctrl.host.onEvent(a);
     ctrl.host.onEvent(b);
     ctrl.fireEvent({
-      type: "channel.follow",
+      type: "follow.received",
       source: "twitch",
       time: "2026-05-09T00:00:00Z",
       data: { userName: "alice" },

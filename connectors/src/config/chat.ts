@@ -16,7 +16,7 @@ export const CHAT_DEFAULTS = {
   reloadDebounceMs: 250,
   /** How often the command table reloads with no event, healing a missed or failed reload. */
   reloadBackstopMs: 300_000,
-  /** How long a built-in command waits on the twitchapi subject for Twitch's answer; must exceed the adapter's served budget. */
+  /** How long a built-in command waits on the api.execute subject for Twitch's answer; must exceed the adapter's served budget. */
   twitchApiTimeoutMs: 10_000,
   /** How long shutdown waits for chat lines still being handled before abandoning them. */
   drainMs: 2_000,
@@ -37,7 +37,10 @@ export const ChatEnvSchema = z.object({
   woofx3ConnectorsDispatcherTwitchApiTimeoutMs: z
     .number()
     .int()
-    .min(TWITCHAPI_SERVED_BUDGET_MS + 1, `must exceed the twitchapi served budget of ${TWITCHAPI_SERVED_BUDGET_MS} ms`)
+    .min(
+      TWITCHAPI_SERVED_BUDGET_MS + 1,
+      `must exceed the api.execute served budget of ${TWITCHAPI_SERVED_BUDGET_MS} ms`
+    )
     .default(CHAT_DEFAULTS.twitchApiTimeoutMs),
   woofx3ConnectorsDispatcherDrainMs: z.number().int().positive().default(CHAT_DEFAULTS.drainMs),
 });

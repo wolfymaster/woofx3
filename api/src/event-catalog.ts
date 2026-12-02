@@ -1,17 +1,15 @@
 import { EVENTBUS_TRANSPORT } from "@woofx3/api/webhooks";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { type ActorPaths, busName, canonicalName, emitsActor, legacyName } from "@woofx3/contracts/eventrules";
+import { type ActorPaths, emitsActor } from "@woofx3/contracts/eventrules";
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
-import { busSubject } from "./bus-subject";
 import type { DbClient } from "./db-client";
 
 /**
  * One event the event log may record, and what its registered triggers say
- * about it. Events are identified by canonical name; the bus carries
- * `busName(subject)`.
+ * about it. Events are identified by name, which is also the bus subject.
  */
 export interface LoggedEvent {
   subject: string;
@@ -29,10 +27,10 @@ export type EventCatalogListener = (events: ReadonlyMap<string, LoggedEvent>) =>
  * Every registration and deregistration of a trigger, by any module. A module
  * install registers each of its triggers separately, so these arrive in bursts.
  */
-const TRIGGER_CHANGE_SUBJECT = "db.module.trigger.>";
+const TRIGGER_CHANGE_SUBJECT = "db.module_trigger.>";
 
-const SHARED_CHAT_PREFIX = "channel.shared";
-const CHAT_MESSAGE = canonicalName(EventType.ChatMessage);
+const SHARED_CHAT_PREFIX = "shared.";
+const CHAT_MESSAGE = EventType.ChatMessage;
 
 /**
  * Subjects never offered, whatever their triggers say. Chat is the engine's
@@ -43,8 +41,7 @@ const CHAT_MESSAGE = canonicalName(EventType.ChatMessage);
  * `NOT_DEFAULT_ALERT_ROOTS`: no event rules policy describes what is offered.
  */
 function isExcludedSubject(subject: string): boolean {
-  const canonical = canonicalName(subject);
-  return canonical === CHAT_MESSAGE || legacyName(canonical).startsWith(SHARED_CHAT_PREFIX);
+  return subject === CHAT_MESSAGE || subject.startsWith(SHARED_CHAT_PREFIX);
 }
 
 /**
@@ -93,7 +90,7 @@ export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, Log
     if (WILDCARD.test(trigger.event) || isExcludedSubject(trigger.event)) {
       continue;
     }
-    const subject = canonicalName(trigger.event);
+    const subject = trigger.event;
     const declared = bySubject.get(subject);
     if (declared) {
       declared.push(trigger);
@@ -199,7 +196,7 @@ export class EventCatalog {
 
   /** Reads the triggers once, then follows trigger changes. */
   async start(): Promise<void> {
-    await this.nats.subscribe(busSubject(TRIGGER_CHANGE_SUBJECT), (_msg: Msg) => {
+    await this.nats.subscribe(TRIGGER_CHANGE_SUBJECT, (_msg: Msg) => {
       this.request();
     });
     await this.reload();
@@ -316,8 +313,7 @@ function sameCatalog(a: ReadonlyMap<string, LoggedEvent>, b: ReadonlyMap<string,
 
 /**
  * Keeps one bus subscription per event of a changing set, each delivering
- * to `handler` under the event's canonical name. Either spelling may be
- * given; the subscription is on `busName`, so it follows the era's spelling. Subjects leaving the set are unsubscribed, so a module's
+ * to `handler`. Subjects leaving the set are unsubscribed, so a module's
  * events stop being handled once its triggers are gone.
  */
 export class SubjectSubscriptions {
@@ -341,7 +337,7 @@ export class SubjectSubscriptions {
    * `subjects`. A subscribe that fails is logged and retried by the next sync.
    */
   sync(subjects: Iterable<string>): Promise<void> {
-    const wanted = new Set([...subjects].map(canonicalName));
+    const wanted = new Set(subjects);
     this.queue = this.queue.then(() => this.apply(wanted));
     return this.queue;
   }
@@ -358,7 +354,7 @@ export class SubjectSubscriptions {
         continue;
       }
       try {
-        const subscription = await this.nats.subscribe(busName(subject), (msg: Msg) => {
+        const subscription = await this.nats.subscribe(subject, (msg: Msg) => {
           this.handler(subject, msg);
         });
         this.bound.set(subject, subscription);

@@ -7,7 +7,7 @@ const RUN_ROW = {
   workflow_id: "wf-1",
   status: "running",
   triggered_by: "twitch",
-  trigger_event: '{"id":"ev-1","type":"channel.follow"}',
+  trigger_event: '{"id":"ev-1","type":"follow.received"}',
   started_at: "2026-09-17T08:49:58Z",
   created_at: "2026-09-17T08:49:58Z",
   updated_at: "2026-09-17T08:49:58Z",
@@ -65,7 +65,7 @@ describe("parseRunRecorded", () => {
   // exact string the engine stored rather than being re-encoded.
   test("carries the trigger event verbatim", () => {
     const { event } = parseRunRecorded({ data: RUN_ROW });
-    expect(event?.run.triggerEvent).toBe('{"id":"ev-1","type":"channel.follow"}');
+    expect(event?.run.triggerEvent).toBe('{"id":"ev-1","type":"follow.received"}');
   });
 
   test("omits absent optional fields rather than emitting empty strings", () => {

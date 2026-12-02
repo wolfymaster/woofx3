@@ -15,7 +15,6 @@ use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
 use tracing::{debug, error, warn};
 use woofx3_cloudevents::{BaseEvent, EventOrigin, now_iso8601};
-use woofx3_eventrules::{BUS_NAMES, bus_name};
 
 #[derive(Clone)]
 pub struct SandboxFactory {
@@ -295,7 +294,7 @@ impl Sandbox {
             .map_err(Error::RuntimeError)?;
         let source = format!("module/{module_id}");
         for event in events {
-            let bus_type = bus_name(&event.event_type, BUS_NAMES);
+            let bus_type = event.event_type;
             let envelope = BaseEvent::new(&bus_type, &source, event.data)
                 .with_origin(EventOrigin::Module)
                 .with_time(now_iso8601())
@@ -566,19 +565,16 @@ mod tests {
     }
 
     #[test]
-    fn test_publish_requested_events_publishes_the_bus_name_of_either_spelling() {
-        for announced in ["kofi.donation", "kofi.donation.received"] {
-            let nats = Arc::new(RecordingNats::default());
-            let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
-            sandbox
-                .publish_requested_events("kofi", None, announcing(announced))
-                .unwrap();
-            assert_eq!(
-                *nats.subjects.lock().unwrap(),
-                [bus_name("kofi.donation.received", BUS_NAMES)],
-                "{announced}"
-            );
-        }
+    fn test_publish_requested_events_publishes_the_declared_name() {
+        let nats = Arc::new(RecordingNats::default());
+        let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
+        sandbox
+            .publish_requested_events("kofi", None, announcing("kofi.donation.received"))
+            .unwrap();
+        assert_eq!(
+            *nats.subjects.lock().unwrap(),
+            ["kofi.donation.received".to_string()]
+        );
     }
 
     #[test]
@@ -588,7 +584,8 @@ mod tests {
             ..Default::default()
         });
         let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
-        let outcome = sandbox.publish_requested_events("kofi", None, announcing("kofi.donation"));
+        let outcome =
+            sandbox.publish_requested_events("kofi", None, announcing("kofi.donation.received"));
         assert!(outcome.is_ok());
         assert_eq!(nats.subjects.lock().unwrap().len(), 1);
     }
@@ -598,7 +595,7 @@ mod tests {
         let nats = Arc::new(RecordingNats::default());
         let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
         let outcome =
-            sandbox.publish_requested_events("kofi", None, announcing("kofi.subscription"));
+            sandbox.publish_requested_events("kofi", None, announcing("kofi.subscription.paid"));
         assert!(outcome.is_err());
         assert!(nats.subjects.lock().unwrap().is_empty());
     }

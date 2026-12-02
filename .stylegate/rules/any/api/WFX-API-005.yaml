@@ -94,7 +94,7 @@ non_violation_examples:
       const ADAPTER_DEADLINE_MS = CALLER_TIMEOUT_MS - 3_000;
 context_needs: [enclosing_decl, imports]
 trigger:
-  - '(?i)gateway|companion|twitchapi|reserved|announcement|colou?r|budget|failure.?code|reply.?type|must match'
+  - '(?i)gateway|companion|reserved|announcement|colou?r|budget|failure.?code|reply.?type|must match'
   - '(?i)\b(MAX|MIN)_[A-Z_]+|_MS\b|Timeout\b|Duration::from|time\.(Second|Millisecond)'
 status: draft
 metrics: { precision: 1, recall: 1, agreement: 1, last_eval: "2026-11-03" }

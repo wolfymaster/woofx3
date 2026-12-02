@@ -3,22 +3,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   alwaysLogged,
-  BUS_NAMES,
-  type BusNames,
   browserDefault,
-  busName,
   Catalog,
-  canonicalName,
-  canonicalPattern,
   classify,
   emitsActor,
   type Facts,
-  fromLegacy,
   isFresh,
   isPattern,
   type KindEntry,
   kindFromTrigger,
-  legacyName,
   mayDeclare,
   mayPublish,
   metric,
@@ -129,20 +122,6 @@ const POLICIES: Readonly<Record<string, (f: Facts) => boolean>> = {
   wakesEngine,
 };
 
-describe("legacy vectors", () => {
-  const vectors = readVectors("legacy.json");
-  for (const c of list(vectors, "cases")) {
-    test(String(c.name), () => {
-      expect<Json>({ ...unwrap(fromLegacy(c.envelope)) }).toEqual(c.want as Json);
-    });
-  }
-  for (const c of list(vectors, "errors")) {
-    test(String(c.name), () => {
-      expect(errorCode(fromLegacy(c.envelope))).toBe(String(c.error));
-    });
-  }
-});
-
 describe("policy vectors", () => {
   const vectors = readVectors("policies.json");
   for (const c of list(vectors, "cases")) {
@@ -234,7 +213,7 @@ describe("a runnable example", () => {
   test("classifies a cheer and answers its rules", () => {
     const facts = unwrap(
       classify(Catalog.static(), {
-        type: "channel.cheer",
+        type: "bits.cheered",
         source: "twitch",
         platform: "twitch",
         time: "2026-01-02T03:04:05Z",
@@ -244,76 +223,10 @@ describe("a runnable example", () => {
     const now = Date.UTC(2026, 0, 2, 3, 4, 35);
     expect([facts.actor?.login, facts.amount]).toEqual(["fan", 100]);
     expect([metric(facts), streamTally(facts), isFresh(facts, now)]).toEqual([true, true, true]);
-    expect(mayPublish("workflow", "channel.cheer")).toEqual({
+    expect(mayPublish("workflow", "bits.cheered")).toEqual({
       ok: false,
       code: "platformEvent",
-      namespace: "channel.",
+      namespace: "bits.",
     });
-  });
-});
-
-describe("rename vectors", () => {
-  const vectors = readVectors("renames.json");
-  for (const c of list(vectors, "canonicalName")) {
-    test(`canonicalName ${String(c.name)}`, () => {
-      expect(canonicalName(String(c.name))).toBe(String(c.want));
-    });
-  }
-  for (const c of list(vectors, "legacyName")) {
-    test(`legacyName ${String(c.name)}`, () => {
-      expect(legacyName(String(c.name))).toBe(String(c.want));
-    });
-  }
-  for (const c of list(vectors, "canonicalPattern")) {
-    test(`canonicalPattern ${String(c.pattern)}`, () => {
-      expect(canonicalPattern(String(c.pattern))).toEqual(c.want as string[]);
-    });
-  }
-  for (const c of list(vectors, "busName")) {
-    for (const era of ["legacy", "canonical"] as const satisfies readonly BusNames[]) {
-      test(`busName ${String(c.name)} in the ${era} era`, () => {
-        expect(busName(String(c.name), era)).toBe(String(c[era]));
-      });
-    }
-  }
-  test("the bus carries the canonical spelling in this release", () => {
-    expect(BUS_NAMES).toBe("canonical");
-    expect(busName("channel.follow")).toBe("follow.received");
-  });
-  for (const name of list(vectors, "grammar")) {
-    test(`${String(name)} is a name the catalog may hold`, () => {
-      expect(canonicalName(String(name))).toBe(String(name));
-    });
-  }
-});
-
-describe("a legacy spelling meets the canonical rules", () => {
-  const vectors = readVectors("renames.json");
-  const guards = vectors.guards as Json;
-  for (const c of guards.declare as Json[]) {
-    test(`declare ${String(c.trigger)} as ${String(c.moduleId)}`, () => {
-      const verdict = mayDeclare(String(c.moduleId), String(c.trigger), provenanceOf(c.provenance));
-      expect<Json>(verdict.ok ? { ok: true } : { code: verdict.code }).toEqual(c.verdict as Json);
-    });
-  }
-  for (const c of guards.publish as Json[]) {
-    test(`publish ${String(c.type)}`, () => {
-      const verdict = mayPublish("workflow", String(c.type));
-      expect<Json>(verdict.ok ? { ok: true } : { code: verdict.code }).toEqual(c.verdict as Json);
-    });
-  }
-  test("either spelling classifies as the canonical entry", () => {
-    const catalog = Catalog.static();
-    expect(unwrap(kindFromTrigger(catalog, "follow.received"))).toBe(
-      unwrap(kindFromTrigger(catalog, "channel.follow"))
-    );
-    const facts = unwrap(classify(catalog, { type: "channel.follow", source: "twitch", platform: "twitch" }));
-    expect(facts.entry?.type).toBe("follow.received");
-  });
-  test("a catalog refuses an entry under the other spelling of a type it holds", () => {
-    const entry = unwrap(
-      parseKindEntry({ ...unwrap(kindFromTrigger(Catalog.static(), "channel.follow")), type: "follow.received" })
-    );
-    expect(errorCode(Catalog.static().with([entry]))).toBe("duplicateEntry");
   });
 });

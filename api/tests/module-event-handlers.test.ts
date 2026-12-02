@@ -26,7 +26,7 @@ describe("parseModuleTriggerRegistered", () => {
           {
             id: "uuid-1",
             taxonomy: ["platform.twitch", "function.chat"],
-            name: "channel.follow",
+            name: "follow.received",
             description: "desc",
             event: "twitch.channel.follow",
             config_schema: "[]",
@@ -53,7 +53,7 @@ describe("parseModuleTriggerRegistered", () => {
           {
             id: "uuid-1",
             taxonomy: ["platform.twitch", "function.chat"],
-            name: "channel.follow",
+            name: "follow.received",
             description: "desc",
             event: "twitch.channel.follow",
             configSchema: "[]",
@@ -167,20 +167,20 @@ describe("parseModuleTriggerRegistered", () => {
           {
             id: "uuid-1",
             taxonomy: ["platform.twitch"],
-            name: "channel.follow",
+            name: "follow.received",
             description: "desc",
             event: "twitch.channel.follow",
             config_schema: "[]",
             allow_variants: false,
             created_by_type: "MODULE",
             created_by_ref: "twitch",
-            projection_key: "twitch:1.0.0:abcdef1:trigger:channel.follow",
+            projection_key: "twitch:1.0.0:abcdef1:trigger:follow.received",
           },
         ],
       },
     };
     const result = parseModuleTriggerRegistered(ce);
-    expect(result.event.triggers[0]?.projectionKey).toBe("twitch:1.0.0:abcdef1:trigger:channel.follow");
+    expect(result.event.triggers[0]?.projectionKey).toBe("twitch:1.0.0:abcdef1:trigger:follow.received");
   });
 
   test("leaves projectionKey undefined when payload omits projection_key", () => {
@@ -737,7 +737,7 @@ class FakeWebhookClient {
 }
 
 describe("initModuleHandlers", () => {
-  test("db.module.action.registered.* dispatches to the webhook client", async () => {
+  test("db.module_action.registered dispatches to the webhook client", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
@@ -753,7 +753,7 @@ describe("initModuleHandlers", () => {
     expect(webhook.sentEvents[0]?.type).toBe("module.action.registered");
   });
 
-  test("db.module.installed.* dispatches a ModuleInstalledEvent", async () => {
+  test("db.module.installed dispatches a ModuleInstalledEvent", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
@@ -770,7 +770,7 @@ describe("initModuleHandlers", () => {
     expect(webhook.sentEvents[0]?.moduleName).toBe("Twitch");
   });
 
-  test("db.module.delete_failed.* dispatches a ModuleDeleteFailedEvent with in-use resources", async () => {
+  test("db.module.delete_failed dispatches a ModuleDeleteFailedEvent with in-use resources", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
@@ -788,7 +788,7 @@ describe("initModuleHandlers", () => {
     expect((event.inUseResources as unknown[]).length).toBe(1);
   });
 
-  test("db.module.resource.instance.created.* dispatches to the webhook client", async () => {
+  test("db.module_resource_instance.created dispatches to the webhook client", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);

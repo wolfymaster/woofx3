@@ -34,13 +34,13 @@ function emits(...fields: Record<string, unknown>[]): string {
 describe("buildEventCatalog", () => {
   test("keeps every eventbus subject and leaves out webhook, chat, shared and wildcard ones", () => {
     const catalog = buildEventCatalog([
-      trigger("channel.follow"),
-      trigger("channel.ad_break.begin"),
+      trigger("follow.received"),
+      trigger("ad_break.started"),
       trigger("goal.reached", { createdByRef: "woofx3" }),
-      trigger("user.message"),
-      trigger("channel.sharedRaid"),
-      trigger("chat.command.*", { createdByRef: "woofx3" }),
-      trigger("db.workflow.created.*", { createdByRef: "woofx3" }),
+      trigger("chat.message.posted"),
+      trigger("shared.raid.received"),
+      trigger("command.*.invoked", { createdByRef: "woofx3" }),
+      trigger("subscription.*", { createdByRef: "woofx3" }),
       trigger("webhook.woofx3_kofi.kofi", { transport: "webhook", createdByRef: "woofx3_kofi" }),
       trigger("legacy.event", { transport: "" }),
     ]);
@@ -51,7 +51,7 @@ describe("buildEventCatalog", () => {
 
   test("reads the one string viewer identity from emits", () => {
     const catalog = buildEventCatalog([
-      trigger("channel.cheer", {
+      trigger("bits.cheered", {
         emits: emits(
           { path: "userId", type: "string", identity: "viewer", anonymousWhen: "isAnonymous", displayName: "userName" },
           { path: "isAnonymous", type: "boolean" },
@@ -78,23 +78,23 @@ describe("buildEventCatalog", () => {
 
   test("triggers of one subject that disagree on the viewer attribute it to nobody", () => {
     const catalog = buildEventCatalog([
-      trigger("shared.event", { createdByRef: "b", emits: emits({ path: "a", type: "string", identity: "viewer" }) }),
-      trigger("shared.event", { createdByRef: "a", emits: emits({ path: "b", type: "string", identity: "viewer" }) }),
+      trigger("common.event", { createdByRef: "b", emits: emits({ path: "a", type: "string", identity: "viewer" }) }),
+      trigger("common.event", { createdByRef: "a", emits: emits({ path: "b", type: "string", identity: "viewer" }) }),
     ]);
 
-    expect(catalog.get("shared.event")).toEqual({ subject: "shared.event", moduleId: "a", onByDefault: false });
+    expect(catalog.get("common.event")).toEqual({ subject: "common.event", moduleId: "a", onByDefault: false });
   });
 
-  test("leaves out every channel.shared event, including ones the Twitch event list does not name", () => {
-    const catalog = buildEventCatalog([trigger("channel.sharedSomethingNew"), trigger("channel.share")]);
+  test("leaves out every shared-chat event, including ones the Twitch event list does not name", () => {
+    const catalog = buildEventCatalog([trigger("shared.something_new"), trigger("sharing.started")]);
 
-    expect([...catalog.keys()]).toEqual(["channel.share"]);
+    expect([...catalog.keys()]).toEqual(["sharing.started"]);
   });
 
   test("an event is on by default when any of its triggers has an alert taxonomy other than chat or shared", () => {
     const catalog = buildEventCatalog([
-      trigger("channel.follow", { taxonomy: ["alert.follow"] }),
-      trigger("channel.cheer", { taxonomy: ["bits", "alert.cheer.bits"] }),
+      trigger("follow.received", { taxonomy: ["alert.follow"] }),
+      trigger("bits.cheered", { taxonomy: ["bits", "alert.cheer.bits"] }),
       trigger("chat.highlighted", { taxonomy: ["alert.chat"] }),
       trigger("chat.first", { taxonomy: ["alert.chat.first"] }),
       trigger("raid.shared", { taxonomy: ["alert.shared.raid"] }),
@@ -150,7 +150,7 @@ describe("EventCatalog", () => {
     expect(catalog.events.size).toBe(0);
     expect(seen).toEqual([]);
 
-    triggers = [trigger("channel.follow")];
+    triggers = [trigger("follow.received")];
     handlers.get("db.module_trigger.>")?.({} as Msg);
     handlers.get("db.module_trigger.>")?.({} as Msg);
     await Bun.sleep(20);
@@ -169,7 +169,7 @@ describe("EventCatalog", () => {
         if (calls < 3) {
           throw new Error("db-proxy down");
         }
-        return [trigger("channel.follow")];
+        return [trigger("follow.received")];
       }),
     };
     const catalog = new EventCatalog(fakeBus().nats, db, logger, { minBackoffMs: 1, maxBackoffMs: 2 });

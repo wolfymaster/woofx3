@@ -203,7 +203,7 @@ func (r *StreamSessionRepository) LastEndedSegment(streamSessionID uuid.UUID) (*
 // OpenSegment starts a live span within a session.
 //
 // Returns the already-open segment unchanged when one exists rather than
-// inserting a second: Twitch redelivers `stream.online` notifications, and two
+// inserting a second: Twitch redelivers `stream.started` notifications, and two
 // open segments would give "when did the stream last go down" two answers.
 func (r *StreamSessionRepository) OpenSegment(streamSessionID uuid.UUID, startedAt time.Time) (*models.StreamSessionSegment, error) {
 	var segment models.StreamSessionSegment
@@ -230,10 +230,10 @@ func (r *StreamSessionRepository) OpenSegment(streamSessionID uuid.UUID, started
 
 // CloseOpenSegment ends whichever segment is open.
 //
-// Not keyed on a segment id because the caller reacting to `stream.offline`
+// Not keyed on a segment id because the caller reacting to `stream.ended`
 // knows the stream went down, not which segment it opened.
 // Returns gorm.ErrRecordNotFound when no segment is open, which is the normal
-// result of a duplicate `stream.offline`.
+// result of a duplicate `stream.ended`.
 func (r *StreamSessionRepository) CloseOpenSegment(endedAt time.Time) (*models.StreamSessionSegment, error) {
 	var segment models.StreamSessionSegment
 	err := r.db.Transaction(func(tx *gorm.DB) error {

@@ -238,7 +238,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "twitchapi",
+        "type": "acme.unknown",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {

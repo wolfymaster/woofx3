@@ -250,7 +250,7 @@ class FakeWebhookClient {
 }
 
 describe("initAlertLogHandlers", () => {
-  it("db.alert.created.* dispatches an ALERT_RECORDED webhook", async () => {
+  it("db.alert.created dispatches an ALERT_RECORDED webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
@@ -261,7 +261,7 @@ describe("initAlertLogHandlers", () => {
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.ALERT_RECORDED);
   });
 
-  it("db.alert.updated.* with status=replayed dispatches an ALERT_REPLAYED webhook", async () => {
+  it("db.alert.updated with status=replayed dispatches an ALERT_REPLAYED webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
@@ -272,7 +272,7 @@ describe("initAlertLogHandlers", () => {
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.ALERT_REPLAYED);
   });
 
-  it("db.alert.updated.* with status=playing dispatches an ALERT_PLAYING webhook", async () => {
+  it("db.alert.updated with status=playing dispatches an ALERT_PLAYING webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);
@@ -283,7 +283,7 @@ describe("initAlertLogHandlers", () => {
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.ALERT_PLAYING);
   });
 
-  it("db.alert.updated.* with status=sent does not dispatch a webhook", async () => {
+  it("db.alert.updated with status=sent does not dispatch a webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initAlertLogHandlers(nats as any, webhook as any, noopLogger);

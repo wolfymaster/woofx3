@@ -23,7 +23,7 @@ import (
 )
 
 // clientService owns the clients table. Creating and deleting a client
-// writes `db.client.created.system` or `db.client.deleted.system` to the
+// writes `db.client.created` or `db.client.deleted` to the
 // outbox in the same transaction, carrying clientChangeData: never the
 // secret or the callback token.
 //

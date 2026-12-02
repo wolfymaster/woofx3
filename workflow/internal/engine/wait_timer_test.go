@@ -120,13 +120,13 @@ func (h *waitHarness) fire(t *testing.T, wait *types.WaitConfig) {
 	def := &types.WorkflowDefinition{
 		ID:      "wf-wait",
 		Name:    "wait",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.raid"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
 		Tasks: []types.TaskDefinition{
 			{ID: "pause", Type: "wait", Wait: wait},
 			{ID: "after", Type: "action", Action: "mark", DependsOn: []string{"pause"}, Parameters: map[string]any{"id": "after"}},
 		},
 	}
-	trigger := &types.Event{ID: "raid-1", Type: "channel.raid", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	trigger := &types.Event{ID: "raid-1", Type: "raid.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	h.engine.startRun(def, trigger, h.engine.newViewerLoader(viewerTrigger(def), trigger))
 }
 
@@ -144,7 +144,7 @@ func (h *waitHarness) awaitArmed(t *testing.T) {
 func eventWait(timeout time.Duration, onTimeout string) *types.WaitConfig {
 	return &types.WaitConfig{
 		Type:      tasks.WaitTypeEvent,
-		Event:     "channel.follow",
+		Event:     "follow.received",
 		Timeout:   &types.Duration{Duration: timeout},
 		OnTimeout: onTimeout,
 	}
@@ -205,7 +205,7 @@ func TestWaitEventCancelsTimer(t *testing.T) {
 	h.fire(t, eventWait(150*time.Millisecond, tasks.OnTimeoutFail))
 	h.awaitArmed(t)
 
-	follow := &types.Event{ID: "follow-1", Type: "channel.follow", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	follow := &types.Event{ID: "follow-1", Type: "follow.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	if err := h.engine.HandleEvent(follow); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
 	}
@@ -233,7 +233,7 @@ func TestWaitEventRacingTimeoutResumesOnce(t *testing.T) {
 		h := newWaitHarness(t)
 		h.fire(t, eventWait(2*time.Millisecond, tasks.OnTimeoutContinue))
 
-		follow := &types.Event{ID: "follow-1", Type: "channel.follow", Source: "test", Time: time.Now(), Data: map[string]any{}}
+		follow := &types.Event{ID: "follow-1", Type: "follow.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 		time.Sleep(time.Duration(i%4) * time.Millisecond)
 		if err := h.engine.HandleEvent(follow); err != nil {
 			t.Fatalf("HandleEvent: %v", err)
@@ -344,7 +344,7 @@ func TestWaitExpiringAsTheEngineStopsFailsItsRun(t *testing.T) {
 // does still resumes the run successfully.
 func TestWaitWithoutTimeoutWaitsForEvent(t *testing.T) {
 	h := newWaitHarness(t)
-	h.fire(t, &types.WaitConfig{Type: tasks.WaitTypeEvent, Event: "channel.follow"})
+	h.fire(t, &types.WaitConfig{Type: tasks.WaitTypeEvent, Event: "follow.received"})
 	h.awaitArmed(t)
 
 	h.engine.waitingMu.RLock()
@@ -356,7 +356,7 @@ func TestWaitWithoutTimeoutWaitsForEvent(t *testing.T) {
 	h.engine.waitingMu.RUnlock()
 	h.recorder.expectNoMoreSettles(t, 50*time.Millisecond)
 
-	follow := &types.Event{ID: "follow-1", Type: "channel.follow", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	follow := &types.Event{ID: "follow-1", Type: "follow.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	if err := h.engine.HandleEvent(follow); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
 	}
@@ -392,16 +392,16 @@ func TestWaitSurvivesUnprocessableEvent(t *testing.T) {
 	h := newWaitHarness(t)
 	h.fire(t, &types.WaitConfig{
 		Type:        tasks.WaitTypeAggregation,
-		Event:       "channel.cheer",
+		Event:       "bits.cheered",
 		Aggregation: &types.AggregationConfig{Strategy: "threshold", Field: "data.bits", Threshold: 100},
 	})
 	h.awaitArmed(t)
 
-	bad := &types.Event{ID: "c1", Type: "channel.cheer", Source: "test", Time: time.Now(), Data: map[string]any{"bits": "lots"}}
+	bad := &types.Event{ID: "c1", Type: "bits.cheered", Source: "test", Time: time.Now(), Data: map[string]any{"bits": "lots"}}
 	if err := h.engine.HandleEvent(bad); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
 	}
-	good := &types.Event{ID: "c2", Type: "channel.cheer", Source: "test", Time: time.Now(), Data: map[string]any{"bits": 500}}
+	good := &types.Event{ID: "c2", Type: "bits.cheered", Source: "test", Time: time.Now(), Data: map[string]any{"bits": 500}}
 	if err := h.engine.HandleEvent(good); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
 	}
@@ -416,7 +416,7 @@ func TestRegisterRefusesInvalidWait(t *testing.T) {
 	def := &types.WorkflowDefinition{
 		ID:      "wf-bad",
 		Name:    "bad",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.raid"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
 		Tasks: []types.TaskDefinition{
 			{ID: "pause", Type: "wait", Wait: &types.WaitConfig{Type: tasks.WaitTypeDelay, DurationMs: 0}},
 		},
@@ -451,7 +451,7 @@ func TestWaitTimeoutContinuesWithEmptyData(t *testing.T) {
 	def := &types.WorkflowDefinition{
 		ID:      "wf-wait-data",
 		Name:    "wait data",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.raid"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
 		Tasks: []types.TaskDefinition{
 			{ID: "pause", Type: "wait", Wait: eventWait(20*time.Millisecond, tasks.OnTimeoutContinue)},
 			{
@@ -460,7 +460,7 @@ func TestWaitTimeoutContinuesWithEmptyData(t *testing.T) {
 			},
 		},
 	}
-	trigger := &types.Event{ID: "raid-1", Type: "channel.raid", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	trigger := &types.Event{ID: "raid-1", Type: "raid.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	engine.startRun(def, trigger, engine.newViewerLoader(viewerTrigger(def), trigger))
 
 	execution := recorder.awaitSettled(t, 2*time.Second)
@@ -476,7 +476,7 @@ func TestWaitTimeoutContinuesWithEmptyData(t *testing.T) {
 // A wait written in either spelling of an event name is released by the event
 // in either spelling.
 func TestWaitReleasedByEitherSpellingOfTheEvent(t *testing.T) {
-	spellings := []string{"channel.follow", "follow.received"}
+	spellings := []string{"follow.received", "follow.received"}
 	for _, waitsFor := range spellings {
 		for _, arrives := range spellings {
 			t.Run(waitsFor+"<-"+arrives, func(t *testing.T) {

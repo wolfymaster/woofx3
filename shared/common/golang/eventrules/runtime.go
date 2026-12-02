@@ -81,45 +81,10 @@ func (v EnvelopeOrigin) Valid() bool {
 	return false
 }
 
-// Stamp is the provenance a consumer reads off an envelope: who produced the
-// event and whether it was a simulation.
-type Stamp struct {
-	Origin    EnvelopeOrigin
-	Simulated bool
-}
-
-// FromLegacy is the Stamp of env. An envelope that names an origin is read as
-// stamped. One from an engine that does not stamp is inferred: a platform and
-// a source that is not a simulation source is a platform event; a platform
-// with a simulation source is a simulated dashboard event; anything else is
-// the engine's own. Old engines only: it goes once every engine stamps.
-func FromLegacy(env Envelope) (Stamp, error) {
-	if env.Origin != "" {
-		origin := EnvelopeOrigin(env.Origin)
-		if !origin.Valid() {
-			return Stamp{}, fmt.Errorf("%w: origin %q", ErrMalformedEnvelope, env.Origin)
-		}
-		return Stamp{Origin: origin, Simulated: env.Simulated}, nil
-	}
-	if env.Platform == "" {
-		return Stamp{Origin: EnvelopeOriginEngine}, nil
-	}
-	if slices.Contains(simulatedSources(), env.Source) {
-		return Stamp{Origin: EnvelopeOriginDashboard, Simulated: true}, nil
-	}
-	return Stamp{Origin: EnvelopeOriginPlatform}, nil
-}
-
 // Catalog holds the kind entries Classify looks types up in: the static ones
 // from the rules and any added at run time, such as a module's own events.
 type Catalog struct {
 	entries map[string]KindEntry
-}
-
-// catalogKey is the spelling a catalog files a type under, so either spelling
-// of a renamed type finds the same entry.
-func catalogKey(eventType string) string {
-	return BusName(eventType, CurrentBusNames)
 }
 
 // StaticCatalog is the catalog of the rules this package was generated from.
@@ -128,7 +93,7 @@ func StaticCatalog() Catalog {
 	entries := staticEntries()
 	c := Catalog{entries: make(map[string]KindEntry, len(entries))}
 	for _, e := range entries {
-		c.entries[catalogKey(e.Type)] = e
+		c.entries[e.Type] = e
 	}
 	return c
 }
@@ -145,11 +110,10 @@ func (c Catalog) With(entries ...KindEntry) (Catalog, error) {
 		if err := validateEntry(e); err != nil {
 			return Catalog{}, err
 		}
-		key := catalogKey(e.Type)
-		if _, ok := next.entries[key]; ok {
+		if _, ok := next.entries[e.Type]; ok {
 			return Catalog{}, fmt.Errorf("%w: %q", ErrDuplicateEntry, e.Type)
 		}
-		next.entries[key] = e
+		next.entries[e.Type] = e
 	}
 	return next, nil
 }
@@ -172,7 +136,7 @@ func KindFromTrigger(c Catalog, trigger string) (KindEntry, error) {
 	if IsPattern(trigger) {
 		return KindEntry{}, fmt.Errorf("%w: %q", ErrPattern, trigger)
 	}
-	e, ok := c.entries[catalogKey(trigger)]
+	e, ok := c.entries[trigger]
 	if !ok {
 		return KindEntry{}, fmt.Errorf("%w: %q", ErrUnknownType, trigger)
 	}
@@ -182,16 +146,15 @@ func KindFromTrigger(c Catalog, trigger string) (KindEntry, error) {
 // Classify reads what the rules need to know about one event. An unknown
 // type is not an error: its Facts have no Entry and every policy answers
 // false for it, so a consumer never fails on an event it does not know.
-// Whether the event is simulated is its FromLegacy stamp's answer.
+// Whether the event is simulated is the envelope's own `simulated` extension.
 func Classify(c Catalog, env Envelope) (Facts, error) {
 	if env.Type == "" {
 		return Facts{}, fmt.Errorf("%w: no type", ErrMalformedEnvelope)
 	}
-	stamp, err := FromLegacy(env)
-	if err != nil {
-		return Facts{}, err
+	if env.Origin != "" && !EnvelopeOrigin(env.Origin).Valid() {
+		return Facts{}, fmt.Errorf("%w: origin %q", ErrMalformedEnvelope, env.Origin)
 	}
-	f := Facts{Type: env.Type, Platform: env.Platform, Simulated: stamp.Simulated}
+	f := Facts{Type: env.Type, Platform: env.Platform, Simulated: env.Simulated}
 	if env.Time != "" {
 		t, err := time.Parse(time.RFC3339Nano, env.Time)
 		if err != nil {
@@ -199,7 +162,7 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 		}
 		f.Time = &t
 	}
-	e, ok := c.entries[catalogKey(env.Type)]
+	e, ok := c.entries[env.Type]
 	if !ok {
 		return f, nil
 	}
@@ -387,29 +350,16 @@ func refusalOf(ns Namespace) *Refusal {
 	}
 }
 
-// spellings are the names a name is judged under: as given, and canonical, so
-// a legacy spelling is held to the canonical rules too.
-func spellings(name string) []string {
-	canonical := CanonicalName(name)
-	if canonical == name {
-		return []string{name}
-	}
-	return []string{name, canonical}
-}
-
 // MayPublish returns nil when publisher may publish eventType, otherwise a
 // *Refusal. A namespace ending in "." holds every name it starts, any other
-// exactly its name, so "workflow.cancel" leaves "workflow.cancelled" open. A
-// legacy spelling is refused wherever its canonical spelling is.
+// exactly its name, so "workflow.command.execute" leaves "workflow.command.executed" open.
 func MayPublish(publisher Publisher, eventType string) error {
 	if isMalformedSubject(eventType) {
 		return &Refusal{Code: RefusalMalformed}
 	}
-	for _, name := range spellings(eventType) {
-		for _, ns := range namespaces() {
-			if namespaceHolds(ns.Prefix, name) && !slices.Contains(ns.Publishers, publisher) {
-				return refusalOf(ns)
-			}
+	for _, ns := range namespaces() {
+		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, publisher) {
+			return refusalOf(ns)
 		}
 	}
 	return nil
@@ -434,16 +384,13 @@ func namespaceHolds(prefix, eventType string) bool {
 // MayDeclare returns nil when a module of provenance with id moduleID may
 // declare trigger as an event it publishes, otherwise a *Refusal. Every
 // namespace matches as a prefix here, stricter than MayPublish, since a
-// manifest has no reason to declare a near-twin of a reserved name. A legacy
-// spelling is refused wherever its canonical spelling is.
+// manifest has no reason to declare a near-twin of a reserved name.
 func MayDeclare(moduleID, trigger string, provenance Provenance) error {
-	for _, name := range spellings(trigger) {
-		for _, ns := range namespaces() {
-			if !strings.HasPrefix(name, ns.Prefix) || mayDeclareIn(ns, moduleID, name, provenance) {
-				continue
-			}
-			return refusalOf(ns)
+	for _, ns := range namespaces() {
+		if !strings.HasPrefix(trigger, ns.Prefix) || mayDeclareIn(ns, moduleID, trigger, provenance) {
+			continue
 		}
+		return refusalOf(ns)
 	}
 	return nil
 }
@@ -538,8 +485,7 @@ func EmitsActor(emits string) (paths *ActorPaths, marked bool, err error) {
 	return &ActorPaths{ID: field.Path, Login: field.DisplayName, AnonymousWhen: field.AnonymousWhen}, true, nil
 }
 
-// NATS-style subject matching, shared by the engine's trigger routing and the
-// canonical pattern expansion so wildcard rules cannot drift between them.
+// NATS-style subject matching, used by the engine's trigger routing.
 // `*` matches exactly one token and a final `>` one or more; a pattern with no
 // wildcard is plain equality.
 
@@ -551,7 +497,7 @@ func EmitsActor(emits string) (paths *ActorPaths, marked bool, err error) {
 //	Matches("foo.*", "foo.bar")          // true  (single-token wildcard)
 //	Matches("foo.>", "foo.bar.baz")      // true  (multi-token tail)
 //	Matches("foo.bar", "foo.baz")        // false
-//	Matches("channel.>", "channel.cheer")   // true  (every channel event)
+//	Matches("bits.>", "bits.cheered")      // true  (every bits event)
 func Matches(pattern, subject string) bool {
 	pp := strings.Split(pattern, ".")
 	sp := strings.Split(subject, ".")

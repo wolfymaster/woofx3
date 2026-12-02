@@ -5,8 +5,6 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use tracing::{info, warn};
 
-use woofx3_eventrules::{BUS_NAMES, bus_name, is_pattern};
-
 use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
 
@@ -1531,12 +1529,7 @@ impl ManifestTrigger {
     /// reserved placeholder that nothing publishes: it keeps the row off the
     /// `id` fallback below and out of the eventbus namespace.
     ///
-    /// An eventbus trigger is stored in the spelling the bus carries in this
-    /// release, whichever spelling the manifest declares. An engine one
-    /// release back matches the stored row against the bus by exact name, so
-    /// a canonical row written while the bus still carries legacy names would
-    /// stop firing there after a rollback. The manifest itself is kept as
-    /// declared; every other reader canonicalises the row.
+    /// An eventbus trigger is stored under the name the manifest declares.
     pub fn event_subject(&self, module_id: &str) -> String {
         if self.trigger_type == WEBHOOK_TRIGGER_TYPE {
             return format!("{WEBHOOK_EVENT_PREFIX}{module_id}.{}", self.id);
@@ -1547,11 +1540,7 @@ impl ManifestTrigger {
         } else {
             &self.event
         };
-        // Renames are defined for concrete names only; a wildcard is kept.
-        if is_pattern(declared) {
-            return declared.clone();
-        }
-        bus_name(declared, BUS_NAMES)
+        declared.clone()
     }
 }
 
@@ -1851,7 +1840,7 @@ impl ManifestCommand {
     /// runs, when it declared `workflow`. `resolved_steps` holds the resolution
     /// of each of its `actions`, index for index. A command declaring neither
     /// runs nothing: it still matches and still announces itself on
-    /// `chat.command.<slug>` for workflows listening to it.
+    /// `command.<slug>.invoked` for workflows listening to it.
     pub async fn register(
         &self,
         module_name: &str,
@@ -2237,15 +2226,9 @@ mod tests {
     }
 
     #[test]
-    fn test_event_subject_is_the_bus_spelling_for_either_declared_spelling() {
+    fn test_event_subject_is_the_declared_name() {
         let cases = [
-            ("legacy", "kofi.donation", "kofi.donation.received"),
-            (
-                "canonical",
-                "kofi.donation.received",
-                "kofi.donation.received",
-            ),
-            ("family", "kofi.shop_order", "kofi.order.placed"),
+            ("named", "kofi.donation.received", "kofi.donation.received"),
             ("unknown", "mymod.thing.happened", "mymod.thing.happened"),
             ("wildcard", "kofi.*", "kofi.*"),
         ];
@@ -2568,7 +2551,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": {
                 "fields": [
                     { "path": "bits", "type": "number", "description": "Bits cheered" },
@@ -2589,7 +2572,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": {
                 "fields": [
                     {
@@ -2658,7 +2641,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": { "fields": [{ "path": "bits", "type": "number" }] }
         }))
         .expect("parse");
@@ -2674,7 +2657,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer"
+            "event": "bits.cheered"
         }))
         .expect("parse");
         // "{}" rather than "null": the column is NOT NULL and every consumer
@@ -2689,7 +2672,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_subscribe",
             "name": "Subscribe",
-            "event": "channel.subscribe",
+            "event": "subscription.started",
             "sentence": "Someone subs at {tier}",
             "schema": [{
                 "id": "tier",
@@ -2713,7 +2696,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer"
+            "event": "bits.cheered"
         }))
         .expect("parse");
         assert_eq!(t.to_input("test_mod").sentence, "");

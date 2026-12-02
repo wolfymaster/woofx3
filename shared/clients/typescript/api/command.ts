@@ -39,7 +39,7 @@ export type CommandVisibility = "public" | "restricted";
  * tasks are `steps`: actions, conditions, waits and pauses, exactly as any
  * workflow holds them. Its trigger has type "command", so only the command
  * starts it, once it has matched and passed its cooldown and permission
- * checks; the `chat.command.<slug>` event every invocation announces, for
+ * checks; the `command.<slug>.invoked` event every invocation announces, for
  * other workflows to react to, does not.
  *
  * A command with no workflow runs `actions`, in order, without one. That is a

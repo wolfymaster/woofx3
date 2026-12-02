@@ -16,12 +16,6 @@ a runtime generated from another version must not run them.
   `mayPublish` verdicts, `patterns` the answers of `isPattern`, and `emits`
   the `marked` flag and actor paths `emitsActor` reads from a trigger's emits,
   or the error it refuses with.
-- `legacy.json`: `cases` give an envelope and the `origin` and `simulated`
-  `fromLegacy` reads or infers for it; `errors` give envelopes it refuses.
-- `renames.json`: `canonicalName`, `legacyName`, `canonicalPattern` and
-  `busName` (in both eras) answers for names, families and patterns, and
-  `guards`: `mayDeclare` and `mayPublish` verdicts (the refusal code only) for
-  legacy and canonical spellings. The TypeScript, Go and Rust runtimes run it.
 
 ## Running them
 

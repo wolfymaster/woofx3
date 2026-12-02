@@ -125,10 +125,10 @@ describe("handleInboundWebhook", () => {
   });
 
   test.each([
-    ["legacy", "kofi.donation"],
+    ["legacy", "kofi.donation.received"],
     ["canonical", "kofi.donation.received"],
   ])("accepts a %s announcement of an event the trigger declares under either spelling", async (_, announced) => {
-    for (const declared of ["kofi.donation", "kofi.donation.received"]) {
+    for (const declared of ["kofi.donation.received", "kofi.donation.received"]) {
       const { handle, published } = harness({
         triggers: [WEBHOOK_TRIGGER, { ...ORDER_CREATED, event: declared }],
         handler: async () => ({ status: 200, events: [{ type: announced, data: {} }] }),
@@ -150,7 +150,7 @@ describe("handleInboundWebhook", () => {
 
   test("refuses an event type the module does not declare, publishing nothing", async () => {
     const { handle, published } = harness({
-      handler: async () => ({ status: 200, events: [{ type: "channel.cheer", data: {} }] }),
+      handler: async () => ({ status: 200, events: [{ type: "bits.cheered", data: {} }] }),
     });
     const response = await handle();
 
@@ -194,11 +194,11 @@ describe("handleInboundWebhook", () => {
     const triggers = [
       WEBHOOK_TRIGGER,
       ORDER_CREATED,
-      { manifestId: "cheer", event: "channel.cheer", transport: "eventbus", handler: "" },
+      { manifestId: "cheer", event: "bits.cheered", transport: "eventbus", handler: "" },
     ];
     const forged = harness({
       triggers,
-      handler: async () => ({ status: 200, events: [{ type: "channel.cheer", data: { amount: 10000 } }] }),
+      handler: async () => ({ status: 200, events: [{ type: "bits.cheered", data: { amount: 10000 } }] }),
     });
     expect((await forged.handle()).status).toBe(500);
     expect(forged.published).toEqual([]);

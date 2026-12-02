@@ -43,14 +43,12 @@ func (UserEvent) TableName() string {
 	return "user_events"
 }
 
-// The legacy spellings of the CloudEvent types the aggregate reads count.
-// Rows recorded before the rename carry them, and reads match a row under
-// either spelling (see UserEventRepository).
+// The CloudEvent types the aggregate reads count.
 const (
-	UserEventTypeCheer            = "channel.cheer"
-	UserEventTypeFollow           = "channel.follow"
-	UserEventTypeRaid             = "channel.raid"
-	UserEventTypeSubscribe        = "channel.subscribe"
-	UserEventTypeSubscriptionGift = "channel.subscriptionGift"
-	UserEventTypeResub            = "channel.resub"
+	UserEventTypeCheer            = "bits.cheered"
+	UserEventTypeFollow           = "follow.received"
+	UserEventTypeRaid             = "raid.received"
+	UserEventTypeSubscribe        = "subscription.started"
+	UserEventTypeSubscriptionGift = "subscription.gifted"
+	UserEventTypeResub            = "subscription.renewed"
 )

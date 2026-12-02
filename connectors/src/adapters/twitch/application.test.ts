@@ -11,7 +11,7 @@ import {
   unreadEventMetrics,
   unreadPlatformMetrics,
 } from "../../host/testing";
-import type { TwitchAppContext } from "./application";
+import type { TwitchApiAnswer, TwitchAppContext } from "./application";
 import { HELIX_DEADLINE_MS } from "./lib/helix";
 import { SelfSentRegistry } from "./lib/self-sent";
 
@@ -118,9 +118,6 @@ function selfSentLines(): SelfSentRegistry {
   );
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
 function context(overrides: Partial<TwitchAppContext> = {}): TwitchAppContext {
   return {
     logger: new RecordingLogger(),
@@ -136,17 +133,13 @@ function context(overrides: Partial<TwitchAppContext> = {}): TwitchAppContext {
   } as unknown as TwitchAppContext;
 }
 
-type Reply = { id: string; type: string; source: string; time: string; data: unknown };
-
 async function ask(
   app: InstanceType<typeof TwitchApplication>,
   ctx: TwitchAppContext,
-  body: unknown,
+  request: { command: string; args?: Record<string, unknown> },
   deadline = Number.MAX_SAFE_INTEGER
-): Promise<Reply> {
-  return JSON.parse(
-    decoder.decode(await app.handleTwitchApiRequest(ctx, encoder.encode(JSON.stringify(body)), deadline))
-  ) as Reply;
+): Promise<TwitchApiAnswer> {
+  return app.executeApi(ctx, request, deadline);
 }
 
 describe("TwitchApplication", () => {
@@ -167,7 +160,6 @@ describe("TwitchApplication", () => {
     expect(lastTwitchClientConfig).toEqual(expect.objectContaining({ channel: "mychan" }));
     expect(typeof (lastTwitchClientConfig as { getSetting: unknown }).getSetting).toBe("function");
     expect(ctx.bus.subscribe).toHaveBeenCalledWith("setting.integration.token.updated", expect.any(Function));
-    expect(ctx.bus.subscribe).not.toHaveBeenCalledWith("twitchapi", expect.any(Function));
     expect(ctx.broadcaster?.id).toBe("broadcaster-1");
     expect(ctx.twitchApi).toBeDefined();
     expect(app.eventSubStatus().ready).toBe(true);
@@ -248,7 +240,7 @@ describe("TwitchApplication", () => {
   });
 });
 
-describe("TwitchApplication twitchapi requests", () => {
+describe("TwitchApplication api.execute commands", () => {
   const time = new FakeTime(Date.parse("2026-10-22T12:00:00.000Z"));
   const app = new TwitchApplication({
     clock: time,
@@ -260,38 +252,26 @@ describe("TwitchApplication twitchapi requests", () => {
     selfSent: selfSentLines(),
   });
 
-  test("answers a command with its result in a twitchapi.<command>.result CloudEvent", async () => {
+  test("answers a command with its result", async () => {
     const getStreamInfo = mock(async () => ({ title: "hello" }));
-    const reply = await ask(app, context({ twitchApi: { getStreamInfo } as never }), {
+    const answer = await ask(app, context({ twitchApi: { getStreamInfo } as never }), {
       command: "getStreamInfo",
       args: { a: "b" },
     });
 
     // Fields a command does not take are dropped, not refused.
     expect(getStreamInfo).toHaveBeenCalledWith({});
-    expect(reply).toEqual({
-      id: expect.any(String),
-      type: "twitchapi.getStreamInfo.result",
-      source: "twitchapi",
-      time: "2026-10-22T12:00:00.000Z",
-      data: { title: "hello" },
-    });
+    expect(answer).toEqual({ ok: true, command: "getStreamInfo", value: { title: "hello" } });
   });
 
-  const refusals: Array<[name: string, body: unknown, error: string]> = [
-    ["an unknown command", { command: "not_a_real_command" }, "Unknown command: not_a_real_command"],
-    ["a private helper", { command: "resolveUser" }, "Unknown command: resolveUser"],
-    ["no command", { args: {} }, "Missing command"],
-    ["a body that is not an object", 42, "Missing command"],
-    ["an empty command", { command: "" }, "Missing command"],
-    ["args that are not an object", { command: "getUser", args: "pup" }, "getUser: args must be an object"],
-    ["args that are an array", { command: "getUser", args: ["pup"] }, "getUser: args must be an object"],
+  const refusals: Array<[name: string, command: string, error: string]> = [
+    ["an unknown command", "not_a_real_command", "Unknown command: not_a_real_command"],
+    ["a private helper", "resolveUser", "Unknown command: resolveUser"],
   ];
-  for (const [name, body, error] of refusals) {
-    test(`refuses ${name} with an uncoded twitchapi.error`, async () => {
-      const reply = await ask(app, context({ twitchApi: {} as never }), body);
-      expect(reply.type).toBe("twitchapi.error");
-      expect(reply.data).toEqual({ error });
+  for (const [name, command, error] of refusals) {
+    test(`refuses ${name} with an uncoded error`, async () => {
+      const answer = await ask(app, context({ twitchApi: {} as never }), { command });
+      expect(answer).toEqual({ ok: false, error });
     });
   }
 
@@ -310,32 +290,15 @@ describe("TwitchApplication twitchapi requests", () => {
   for (const [command, args, error] of badArgs) {
     test(`refuses ${command} with args of the wrong shape as invalid_arguments, without running it`, async () => {
       const run = mock(async () => ({ ok: true }));
-      const reply = await ask(app, context({ twitchApi: { [command]: run } as never }), { command, args });
+      const answer = await ask(app, context({ twitchApi: { [command]: run } as never }), {
+        command,
+        args: args as Record<string, unknown>,
+      });
 
-      expect(reply.type).toBe("twitchapi.error");
-      expect(reply.data).toEqual({ error, code: "invalid_arguments" });
+      expect(answer).toEqual({ ok: false, error, code: "invalid_arguments" });
       expect(run).not.toHaveBeenCalled();
     });
   }
-
-  test("reads the request out of a CloudEvent's data", async () => {
-    const getUser = mock(async () => ({ userId: "u1" }));
-    const reply = await ask(app, context({ twitchApi: { getUser } as never }), {
-      type: "twitchapi",
-      data: { command: "getUser", args: { userName: "pup" } },
-    });
-
-    expect(getUser).toHaveBeenCalledWith({ userName: "pup" });
-    expect(reply.type).toBe("twitchapi.getUser.result");
-  });
-
-  test("refuses a body that is not JSON", async () => {
-    const ctx = context({ twitchApi: {} as never });
-    const reply = JSON.parse(
-      decoder.decode(await app.handleTwitchApiRequest(ctx, encoder.encode("{"), Number.MAX_SAFE_INTEGER))
-    ) as Reply;
-    expect(reply.data).toEqual({ error: "Invalid request payload" });
-  });
 
   test("passes a thrown TwitchApiError's code and drops the code of anything else", async () => {
     const { TwitchApiError } = await import("./lib/twitchApiError");
@@ -349,8 +312,12 @@ describe("TwitchApplication twitchapi requests", () => {
     };
     const ctx = context({ twitchApi: twitchApi as never });
 
-    expect((await ask(app, ctx, { command: "shoutout" })).data).toEqual({ error: "slow down", code: "rate_limited" });
-    expect((await ask(app, ctx, { command: "clip" })).data).toEqual({ error: "boom" });
+    expect(await ask(app, ctx, { command: "shoutout" })).toEqual({
+      ok: false,
+      error: "slow down",
+      code: "rate_limited",
+    });
+    expect(await ask(app, ctx, { command: "clip" })).toEqual({ ok: false, error: "boom" });
   });
 
   const deadlines: Array<[name: string, remainingMs: number, helixDeadlineMs: number]> = [

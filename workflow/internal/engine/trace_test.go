@@ -47,7 +47,7 @@ func TestRunStepsFollowTheTriggerAndResumedStepsLinkToIt(t *testing.T) {
 	def := &types.WorkflowDefinition{
 		ID:      "wf-trace",
 		Name:    "trace",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.raid"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
 		Tasks: []types.TaskDefinition{
 			{ID: "before", Type: "action", Action: "mark", Parameters: map[string]any{"id": "before"}},
 			{ID: "pause", Type: "wait", DependsOn: []string{"before"}, Wait: eventWait(20*time.Millisecond, tasks.OnTimeoutContinue)},
@@ -55,7 +55,7 @@ func TestRunStepsFollowTheTriggerAndResumedStepsLinkToIt(t *testing.T) {
 		},
 	}
 	trigger := &types.Event{
-		ID: "raid-1", Type: "channel.raid", Source: "test", Time: time.Now(), Data: map[string]any{},
+		ID: "raid-1", Type: "raid.received", Source: "test", Time: time.Now(), Data: map[string]any{},
 		TraceParent: testTraceparent,
 	}
 	h.engine.startRun(def, trigger, h.engine.newViewerLoader(viewerTrigger(def), trigger))

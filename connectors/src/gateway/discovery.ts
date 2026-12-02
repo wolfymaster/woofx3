@@ -27,7 +27,7 @@ export interface GatewayDiscoveryDeps {
 }
 
 /**
- * Serves platform.gateway.capabilities and platform.gateway.field_options:
+ * Serves platform.capabilities.get and platform.field_options.get:
  * which platforms exist, what each can do and whether it is usable now.
  * Callers use it to offer only platforms that can perform an action.
  */

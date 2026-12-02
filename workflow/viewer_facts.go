@@ -29,8 +29,8 @@ const (
 	// Fact definitions change when one is saved or deleted, and when a
 	// trigger a definition reads is registered or deregistered, since that
 	// changes whether the definition resolves.
-	subjectDbViewerFactPattern    = "db.viewer.fact.>"
-	subjectDbModuleTriggerPattern = "db.module.trigger.>"
+	subjectDbViewerFactPattern    = "db.viewer_fact.>"
+	subjectDbModuleTriggerPattern = "db.module_trigger.>"
 
 	// factSubscriptionOwnerPrefix namespaces the projector's patterns among
 	// the workflow ids that own subscriptions in the event registrar.

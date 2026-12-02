@@ -14,7 +14,7 @@ import { createMessageBus } from "@woofx3/nats";
 import type NATSClient from "@woofx3/nats/src/client";
 import { MEDIA_PROXY_PATH } from "../../contract/media-url";
 import { parseStreamFrame, type StreamFrame } from "../../contract/overlay-stream";
-import { BootFailure, type BootedSceneManager, bootSceneManager } from "./boot";
+import { type BootedSceneManager, BootFailure, bootSceneManager } from "./boot";
 import { ALERT_AREA_ID, OVERLAY_TOKEN, SCENE_ID, TEXT_ID } from "./fake-db";
 import { type MessageBus, startMessageBus } from "./message-bus";
 
@@ -119,7 +119,7 @@ describe.skipIf(!started.ok)("scene manager smoke", () => {
   it("starts with the bus connected and its subscriptions in place", () => {
     const messages = sm.logs.map((l) => l.message);
     expect(messages).toContain("sceneManager listening");
-    expect(messages).toContain("Subscribed to ui.notify.alert");
+    expect(messages).toContain("Subscribed to engine.alert.enqueue");
     expect(messages.some((m) => m.includes("NATS connection failed"))).toBe(false);
   });
 
@@ -223,7 +223,7 @@ describe.skipIf(!started.ok)("scene manager smoke", () => {
     try {
       await stream.next("hello");
       await engine.publish(
-        "ui.notify.alert",
+        "engine.alert.enqueue",
         new TextEncoder().encode(
           JSON.stringify({
             id: "env-smoke",
@@ -237,7 +237,7 @@ describe.skipIf(!started.ok)("scene manager smoke", () => {
                 ],
               },
             },
-            event: { type: "channel.raid", data: { raiders: 50 } },
+            event: { type: "raid.received", data: { raiders: 50 } },
           })
         )
       );
@@ -247,7 +247,7 @@ describe.skipIf(!started.ok)("scene manager smoke", () => {
       expect(delivery.kind).toBe("delivery");
       const frame = (delivery as Extract<StreamFrame, { kind: "delivery" }>).frame;
       expect(frame.instanceId).toBe(ALERT_AREA_ID);
-      expect(frame.value).toMatchObject({ alertId: "env-smoke", event: { type: "channel.raid" } });
+      expect(frame.value).toMatchObject({ alertId: "env-smoke", event: { type: "raid.received" } });
       expect(sm.db.sceneEvents.length).toBeGreaterThan(0);
 
       const ack = await fetch(`${sm.baseUrl}/scene/${SCENE_ID}/events/${frame.eventId}/delivered`, {
@@ -294,7 +294,7 @@ describe.skipIf(!started.ok)("scene manager smoke", () => {
 
   it("answers the operator's skip as a request over the bus, by whether an overlay is open", async () => {
     const skip = async () => {
-      const reply = await engine.request("widget.queue.skip", new TextEncoder().encode("{}"), { timeout: 5000 });
+      const reply = await engine.request("engine.widget_queue.skip", new TextEncoder().encode("{}"), { timeout: 5000 });
       return JSON.parse(new TextDecoder().decode(reply.data)) as Record<string, unknown>;
     };
     expect(await skip()).toEqual({ ok: false, skipped: 0, reason: "no overlay is open" });

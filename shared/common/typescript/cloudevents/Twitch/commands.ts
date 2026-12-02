@@ -1,9 +1,6 @@
 import type { ShoutoutEnqueueRequestedEvent } from "@woofx3/api/webhooks";
 import { err, ok, type ParseResult } from "../utils";
 
-/** The NATS subject the connectors host's Twitch adapter takes `twitchapi` commands on. */
-export const TWITCHAPI_SUBJECT = "twitchapi";
-
 /**
  * The platform gateway's api.execute subject. Must match
  * `PLATFORM_GATEWAY_SUBJECTS.apiExecute` (platform-gateway.json); this package
@@ -54,7 +51,7 @@ export function parseShoutoutEnqueueReply(body: unknown): ParseResult<ShoutoutEn
 }
 
 /**
- * How long the connectors host holds a `twitchapi` request before it answers
+ * How long the connectors host holds an api.execute request before it answers
  * for the adapter, time spent held while the adapter starts included. A
  * caller waiting less than this reports "no answer" for calls the adapter
  * would still have answered. Above HELIX_DEADLINE_MS, so a Helix call reports
@@ -63,11 +60,8 @@ export function parseShoutoutEnqueueReply(body: unknown): ParseResult<ShoutoutEn
  */
 export const TWITCHAPI_SERVED_BUDGET_MS = 9_000;
 
-/** The CloudEvent type of every `twitchapi` refusal. */
-export const TWITCHAPI_ERROR_TYPE = "twitchapi.error";
-
 /**
- * Every `code` a `twitchapi.error` reply can carry: an actionable Twitch
+ * Every `code` an api.execute refusal can carry: an actionable Twitch
  * refusal, `not_linked` (no Twitch account is linked), or
  * `integration_unavailable` (linked, but the adapter is turned off or not
  * running). The connectors host sends the last two for any command while the
@@ -85,7 +79,7 @@ export const TWITCHAPI_REPLY_CODES = [
 export type TwitchApiReplyCode = (typeof TWITCHAPI_REPLY_CODES)[number];
 
 /**
- * The commands the connectors host's Twitch adapter serves on the `twitchapi` subject. Listed
+ * The commands the connectors host's Twitch adapter serves on api.execute. Listed
  * rather than read off its client class, so a request can never reach a
  * private helper or `constructor`.
  */
@@ -107,13 +101,8 @@ export const TWITCHAPI_COMMANDS = [
 
 export type TwitchApiCommand = (typeof TWITCHAPI_COMMANDS)[number];
 
-/** The CloudEvent type of a successful reply to `twitchapi` command `command`. */
-export function twitchApiResultType(command: TwitchApiCommand): string {
-  return `twitchapi.${command}.result`;
-}
-
 /**
- * Argument shapes of the `twitchapi` commands. The connectors host's Twitch adapter
+ * Argument shapes of the Twitch api commands. The connectors host's Twitch adapter
  * (connectors/src/adapters/twitch/lib/twitch.ts) is the authority on them and validates each.
  */
 export interface TimeoutArgs {
@@ -136,7 +125,7 @@ export interface CreateMarkerArgs {
 }
 
 /**
- * The `twitchapi` command that performs one declared Helix operation and
+ * The Twitch api command that performs one declared Helix operation and
  * answers with Helix's own result, for a caller that interprets Helix
  * responses itself.
  */

@@ -93,7 +93,7 @@ describe("PlatformGatewayClient.send", () => {
     ],
     [
       "a reply of another type is failed",
-      gatewayReply(DELIVERED, "platform.gateway.capabilities.result"),
+      gatewayReply(DELIVERED, "platform.capabilities.get.result"),
       { ok: false, code: "failed", error: "The platform gateway sent an unexpected reply" },
     ],
     [

@@ -67,7 +67,7 @@ export async function initWorkflowGroupHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.workflow_group.created.*",
+      subject: "db.workflow_group.created",
       name: "db.workflow_group.created",
       parse: (ce) => {
         const event = parseWorkflowGroupCreated(ce);
@@ -75,7 +75,7 @@ export async function initWorkflowGroupHandlers(
       },
     },
     {
-      subject: "db.workflow_group.updated.*",
+      subject: "db.workflow_group.updated",
       name: "db.workflow_group.updated",
       parse: (ce) => {
         const event = parseWorkflowGroupUpdated(ce);
@@ -83,7 +83,7 @@ export async function initWorkflowGroupHandlers(
       },
     },
     {
-      subject: "db.workflow_group.deleted.*",
+      subject: "db.workflow_group.deleted",
       name: "db.workflow_group.deleted",
       parse: (ce) => {
         const event = parseWorkflowGroupDeleted(ce);

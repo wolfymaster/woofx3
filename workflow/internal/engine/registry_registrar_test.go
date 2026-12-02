@@ -147,7 +147,7 @@ func TestWorkflowRegistry_HoldsCanonicalSpellings(t *testing.T) {
 		wantTrigger string
 		wantWait    string
 	}{
-		{"legacy names", "channel.follow", "channel.subscribe", "follow.received", "subscription.started"},
+		{"legacy names", "follow.received", "subscription.started", "follow.received", "subscription.started"},
 		{"canonical names", "follow.received", "subscription.started", "follow.received", "subscription.started"},
 		{"unknown names", "acme.custom", "acme.other", "acme.custom", "acme.other"},
 	}

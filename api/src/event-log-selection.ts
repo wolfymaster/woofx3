@@ -1,6 +1,5 @@
 import type { EventLogSelection, EventLogSettings } from "@woofx3/api";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { busName, canonicalName } from "@woofx3/contracts/eventrules";
 import type { DbClient } from "./db-client";
 import type { EventCatalog, LoggedEvent } from "./event-catalog";
 
@@ -71,12 +70,7 @@ function readTypes(name: string, value: unknown): string[] {
       throw new Error(`selection.${name} must hold event types of 1 to ${MAX_EVENT_TYPE_LENGTH} characters`);
     }
   }
-  return [...new Set((types as string[]).map(canonicalName))];
-}
-
-/** A selection as the bus era spells it, which is how it is stored so a rollback still reads it. */
-function storedSelection(selection: EventLogSelection): EventLogSelection {
-  return { shown: selection.shown.map((type) => busName(type)), hidden: selection.hidden.map((type) => busName(type)) };
+  return types as string[];
 }
 
 export interface EventLogSelectionSourceOptions {
@@ -149,7 +143,7 @@ export class EventLogSelectionSource {
     const selection = readEventLogSelection(input);
     // One save at a time, so the selection applied is the one stored last.
     const saved = this.saving.then(async () => {
-      await this.db.setSetting(EVENT_LOG_SELECTION_SETTING, JSON.stringify(storedSelection(selection)));
+      await this.db.setSetting(EVENT_LOG_SELECTION_SETTING, JSON.stringify(selection));
       this.settled = true;
       this.stop();
       this.selection = selection;

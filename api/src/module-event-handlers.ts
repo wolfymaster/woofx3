@@ -817,7 +817,7 @@ export async function initModuleHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.module.action.registered.*",
+      subject: "db.module_action.registered",
       name: "db.module.action.registered",
       parse: (ce) => {
         const { clientId, event } = parseModuleActionRegistered(ce);
@@ -825,7 +825,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.function.registered.*",
+      subject: "db.module_function.registered",
       name: "db.module.function.registered",
       parse: (ce) => {
         const { clientId, event } = parseModuleFunctionRegistered(ce);
@@ -833,7 +833,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.action.deregistered.*",
+      subject: "db.module_action.deregistered",
       name: "db.module.action.deregistered",
       parse: (ce) => {
         const { clientId, event } = parseModuleActionDeregistered(ce);
@@ -841,7 +841,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.function.deregistered.*",
+      subject: "db.module_function.deregistered",
       name: "db.module.function.deregistered",
       parse: (ce) => {
         const { clientId, event } = parseModuleFunctionDeregistered(ce);
@@ -849,7 +849,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.widget.registered.*",
+      subject: "db.module_widget.registered",
       name: "db.module.widget.registered",
       parse: (ce) => {
         const { clientId, event } = parseModuleWidgetRegistered(ce);
@@ -857,7 +857,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.widget.deregistered.*",
+      subject: "db.module_widget.deregistered",
       name: "db.module.widget.deregistered",
       parse: (ce) => {
         const { clientId, event } = parseModuleWidgetDeregistered(ce);
@@ -865,7 +865,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.asset.registered.*",
+      subject: "db.module_asset.registered",
       name: "db.module.asset.registered",
       parse: (ce) => {
         const { clientId, event } = parseModuleAssetRegistered(ce);
@@ -873,7 +873,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.asset.deregistered.*",
+      subject: "db.module_asset.deregistered",
       name: "db.module.asset.deregistered",
       parse: (ce) => {
         const { clientId, event } = parseModuleAssetDeregistered(ce);
@@ -881,7 +881,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.resource.instance.created.*",
+      subject: "db.module_resource_instance.created",
       name: "db.module.resource.instance.created",
       parse: (ce) => {
         const { clientId, event } = parseModuleResourceInstanceCreated(ce);
@@ -889,7 +889,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.resource.instance.updated.*",
+      subject: "db.module_resource_instance.updated",
       name: "db.module.resource.instance.updated",
       parse: (ce) => {
         const { clientId, event } = parseModuleResourceInstanceUpdated(ce);
@@ -897,7 +897,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.resource.instance.deleted.*",
+      subject: "db.module_resource_instance.deleted",
       name: "db.module.resource.instance.deleted",
       parse: (ce) => {
         const { clientId, event } = parseModuleResourceInstanceDeleted(ce);
@@ -905,7 +905,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.installed.*",
+      subject: "db.module.installed",
       name: "db.module.installed",
       parse: (ce) => {
         const { clientId, event } = parseModuleInstalled(ce);
@@ -913,7 +913,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.deleted.*",
+      subject: "db.module.deleted",
       name: "db.module.deleted",
       parse: (ce) => {
         const { clientId, event } = parseModuleDeleted(ce);
@@ -921,7 +921,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.delete_failed.*",
+      subject: "db.module.delete_failed",
       name: "db.module.delete_failed",
       parse: (ce) => {
         const { clientId, event } = parseModuleDeleteFailed(ce);
@@ -929,7 +929,7 @@ export async function initModuleHandlers(
       },
     },
     {
-      subject: "db.module.install_failed.*",
+      subject: "db.module.install_failed",
       name: "db.module.install_failed",
       parse: (ce) => {
         const { clientId, event } = parseModuleInstallFailed(ce);

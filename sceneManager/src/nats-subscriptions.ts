@@ -12,12 +12,12 @@ import {
   type SceneRepairReply,
 } from "@woofx3/common/cloudevents/Scene/editor";
 import type { Logger } from "@woofx3/common/runtime";
-import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { DbClient } from "./db";
 import {
   ALERT_CLEAR_SUBJECT,
+  ALERT_ENQUEUE_SUBJECT,
   ALERT_QUEUE_STATE_SUBJECT,
   ALERT_REPLAY_SUBJECT,
   ALERT_SKIP_SUBJECT,
@@ -105,10 +105,10 @@ interface DatabaseRecordChangedEnvelope {
  * Wire NATS-sourced engine events into `DeliveryStore`, invalidate
  * caches on control-plane pushes, and answer the engine's scene requests.
  *
- *   - `ui.notify.alert` goes straight to `DeliveryStore.recordEvent`:
+ *   - `engine.alert.enqueue` goes straight to `DeliveryStore.recordEvent`:
  *     dispatch timing is decided by each overlay's per-widget queue in the
  *     browser, so nothing here holds alerts back or re-publishes them.
- *   - The operator's alert queue controls (`widget.queue.skip`, `.clear`,
+ *   - The operator's alert queue controls (`engine.widget_queue.skip`, `.clear`,
  *     `.replay`) and the queue read (`.state`) are answered here, because
  *     the queues they act on live in the overlays this service streams to
  *     (see events/alert-controls.ts).
@@ -137,33 +137,26 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   }
 
   const seenAlerts = new SeenAlerts(SEEN_ALERTS_CAPACITY);
-  for (const subject of subjectSpellings("engine.alert.enqueue")) {
-    await subscribeJson<AlertEnvelope>(nats, logger, subject, async (raw) => {
-      const alertId = typeof raw.id === "string" ? raw.id : "";
-      if (alertId && !seenAlerts.claim(alertId)) {
-        logger.info(`${subject}: alert already dispatched; ignoring the repeat`, { alertId });
-        return;
+  await subscribeJson<AlertEnvelope>(nats, logger, ALERT_ENQUEUE_SUBJECT, async (raw) => {
+    const alertId = typeof raw.id === "string" ? raw.id : "";
+    if (alertId && !seenAlerts.claim(alertId)) {
+      logger.info(`${ALERT_ENQUEUE_SUBJECT}: alert already dispatched; ignoring the repeat`, { alertId });
+      return;
+    }
+    let outcome: Awaited<ReturnType<typeof dispatchAlert>> | undefined;
+    try {
+      outcome = await dispatchAlert(raw, { db, host, deliveryStore, framing, logger, metrics });
+    } finally {
+      if (alertId && !outcome?.ok) {
+        seenAlerts.release(alertId);
       }
-      let outcome: Awaited<ReturnType<typeof dispatchAlert>> | undefined;
-      try {
-        outcome = await dispatchAlert(raw, { db, host, deliveryStore, framing, logger, metrics });
-      } finally {
-        if (alertId && !outcome?.ok) {
-          seenAlerts.release(alertId);
-        }
-      }
-    });
-  }
+    }
+  });
 
   // Only the api's requests are acted on. A plain publish has no one to
   // answer and is not how the api asks, so it is dropped: workflows can
   // publish events, and none of them gets to skip, clear or replay alerts.
-  const answer = async (name: string, run: (body: Record<string, unknown>) => Promise<unknown>) => {
-    for (const subject of subjectSpellings(name)) {
-      await answerOn(subject, run);
-    }
-  };
-  const answerOn = (subject: string, run: (body: Record<string, unknown>) => Promise<unknown>) =>
+  const answer = (subject: string, run: (body: Record<string, unknown>) => Promise<unknown>) =>
     nats.subscribe(subject, async (msg) => {
       if (!msg.reply) {
         logger.warn(`${subject}: not a request; ignored`);
@@ -217,7 +210,7 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   await subscribeJson<ResourceInstanceUpdatedEnvelope>(
     nats,
     logger,
-    "db.module.resource.instance.updated.*",
+    "db.module_resource_instance.updated",
     async (envelope, msg) => {
       const canonicalId = typeof envelope.data?.canonical_id === "string" ? envelope.data.canonical_id : "";
       if (!canonicalId) {
@@ -268,9 +261,9 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
 
   // A workflow step changing a scene (scene.widget.visibility): applied to
   // the published scene like an edit, and answered so the step knows.
-  for (const subject of subjectSpellings(SceneCommandRequestType.engine_scene_apply)) {
-    await nats.subscribe(subject, (msg) => answerSceneCommand(sceneDocuments, msg, logger));
-  }
+  await nats.subscribe(SceneCommandRequestType.engine_scene_apply, (msg) =>
+    answerSceneCommand(sceneDocuments, msg, logger)
+  );
   logger.info(`Answering ${SceneCommandRequestType.engine_scene_apply}`);
 
   // db-proxy announces every module setting write, naming the setting but
@@ -279,7 +272,7 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   await subscribeJson<ModuleSettingUpdatedEnvelope>(
     nats,
     logger,
-    "db.module.setting.updated.*",
+    "db.module_setting.updated",
     async (envelope, msg) => {
       const moduleId = typeof envelope.data?.moduleId === "string" ? envelope.data.moduleId : "";
       const key = typeof envelope.data?.key === "string" ? envelope.data.key : "";
@@ -289,7 +282,7 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
     }
   );
 
-  await subscribeJson<SceneUpdatedEnvelope>(nats, logger, "db.scene.updated.*", async (envelope, msg) => {
+  await subscribeJson<SceneUpdatedEnvelope>(nats, logger, "db.scene.updated", async (envelope, msg) => {
     const sceneId = notifySceneUpdated(sceneDocuments, envelope);
     if (!sceneId) {
       logger.warn("db.scene.updated: missing scene id; dropping", { subject: msg.subject });
@@ -298,12 +291,10 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
     await closeDeliveriesToRemovedPlacements(sceneId, { host, deliveryStore, logger });
   });
 
-  for (const spelling of subjectSpellings("db.overlay_token.updated.*")) {
-    await nats.subscribe(spelling, () => {
-      resolver.invalidateAll();
-    });
-  }
-  logger.info("Subscribed to db.overlay_token.updated.*");
+  await nats.subscribe("db.overlay_token.updated", () => {
+    resolver.invalidateAll();
+  });
+  logger.info("Subscribed to db.overlay_token.updated");
 }
 
 /**
@@ -318,20 +309,18 @@ export async function subscribeJson<T>(
   subject: string,
   handle: (body: T, msg: Msg) => void | Promise<void>
 ): Promise<void> {
-  for (const spelling of subjectSpellings(subject)) {
-    await nats.subscribe(spelling, (msg) => {
-      let body: T;
-      try {
-        body = msg.json<T>();
-      } catch (err) {
-        logger.error(`${subject}: malformed JSON body; dropped`, {
-          subject: msg.subject,
-          error: err instanceof Error ? err.message : String(err),
-        });
-        return;
-      }
-      return handle(body, msg);
-    });
-  }
+  await nats.subscribe(subject, (msg) => {
+    let body: T;
+    try {
+      body = msg.json<T>();
+    } catch (err) {
+      logger.error(`${subject}: malformed JSON body; dropped`, {
+        subject: msg.subject,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return;
+    }
+    return handle(body, msg);
+  });
   logger.info(`Subscribed to ${subject}`);
 }

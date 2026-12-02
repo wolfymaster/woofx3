@@ -98,17 +98,17 @@ export async function initCommandHandlers(
     event ? { event } : null;
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.command.created.*",
+      subject: "db.command.created",
       name: "db.command.created",
       parse: (ce) => toProjection(parseCommandCreated(ce)),
     },
     {
-      subject: "db.command.updated.*",
+      subject: "db.command.updated",
       name: "db.command.updated",
       parse: (ce) => toProjection(parseCommandUpdated(ce)),
     },
     {
-      subject: "db.command.deleted.*",
+      subject: "db.command.deleted",
       name: "db.command.deleted",
       parse: (ce) => toProjection(parseCommandDeleted(ce)),
     },

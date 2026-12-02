@@ -200,13 +200,13 @@ func TestStopAbandonsAParentWhoseSubWorkflowWasAbandonedFirst(t *testing.T) {
 func TestAStoppedEngineStartsNothing(t *testing.T) {
 	h := newCancelHarness(t)
 	wf := blockThenMark()
-	wf.Trigger = &types.TriggerConfig{Type: "event", Event: "channel.raid"}
+	wf.Trigger = &types.TriggerConfig{Type: "event", Event: "raid.received"}
 	if err := h.engine.RegisterWorkflow(wf); err != nil {
 		t.Fatalf("RegisterWorkflow: %v", err)
 	}
 	stopWithin(t, h, time.Second)
 
-	raid := &types.Event{ID: "raid-1", Type: "channel.raid", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	raid := &types.Event{ID: "raid-1", Type: "raid.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	if err := h.engine.HandleEvent(raid); !errors.Is(err, errEngineStopped) {
 		t.Errorf("HandleEvent = %v, want engine stopped", err)
 	}

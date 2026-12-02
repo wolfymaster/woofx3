@@ -188,7 +188,7 @@ func TestNewChatCommandEventKeepsTheTriggersPlatformAndChain(t *testing.T) {
 }
 
 func TestCheckPublishedHoldsChatCommandEventsToTheStreamContract(t *testing.T) {
-	valid := `{"id":"e","type":"chat.command.hug","source":"workflow","time":"2026-11-22T12:00:00Z",` +
+	valid := `{"id":"e","type":"command.hug.invoked","source":"workflow","time":"2026-11-22T12:00:00Z",` +
 		`"data":{"command":"hug","args":[],"rawMessage":"!hug","text":"","variables":{},"chatter":"","platform":null}}`
 	tests := []struct {
 		name    string
@@ -200,7 +200,7 @@ func TestCheckPublishedHoldsChatCommandEventsToTheStreamContract(t *testing.T) {
 		{"a missing required field", strings.Replace(valid, `"text":"",`, "", 1), true},
 		{"a platform the contract does not know", strings.Replace(valid, `"platform":null`, `"platform":"nowhere"`, 1), true},
 	}
-	for _, eventType := range []string{"chat.command.hug", "command.hug.invoked"} {
+	for _, eventType := range []string{"command.hug.invoked", "command.hug.invoked"} {
 		for _, tt := range tests {
 			t.Run(eventType+"/"+tt.name, func(t *testing.T) {
 				err := checkPublished(eventType, []byte(tt.raw))

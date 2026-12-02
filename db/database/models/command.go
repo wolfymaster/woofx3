@@ -14,7 +14,7 @@ type Command struct {
 	// Actions is the JSON array of steps this command runs, in order. Same
 	// shape as workflow_definitions.steps, because it is the same thing -- see
 	// command.proto's actions_json comment. "[]" is a command that only
-	// announces itself on chat.command.<slug>.
+	// announces itself on command.<slug>.invoked.
 	Actions       string            `gorm:"column:actions;type:jsonb;not null;default:'[]'"`
 	Cooldown      int               `gorm:"column:cooldown;default:0"`
 	Priority      int               `gorm:"column:priority;default:0"`

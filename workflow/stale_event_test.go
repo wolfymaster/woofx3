@@ -22,7 +22,7 @@ func TestStaleEventStillProjectsFactsButStartsNoRun(t *testing.T) {
 		Aggregate: facts.Aggregate{Fn: facts.AggregateCount},
 		Sources: []facts.FactSource{{
 			Trigger:      "woofx3:trigger:cheer",
-			EventPattern: "channel.cheer",
+			EventPattern: "bits.cheered",
 			IdentityPath: "viewer.id",
 		}},
 	}}}
@@ -42,7 +42,7 @@ func TestStaleEventStillProjectsFactsButStartsNoRun(t *testing.T) {
 	if err := app.engine.RegisterWorkflow(&types.WorkflowDefinition{
 		ID:      "wf-cheer",
 		Name:    "cheer",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered"},
 		Tasks:   []types.TaskDefinition{{ID: "ran", Type: "action", Action: "ran", Parameters: map[string]any{}}},
 	}); err != nil {
 		t.Fatalf("RegisterWorkflow: %v", err)
@@ -50,8 +50,8 @@ func TestStaleEventStillProjectsFactsButStartsNoRun(t *testing.T) {
 	t.Cleanup(func() { _ = app.engine.Stop() })
 
 	stale := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)
-	app.handleTriggerEvent([]byte(`{"id":"old-1","type":"channel.cheer","source":"twitch","platform":"twitch",`+
-		`"time":"`+stale+`","occurredAt":"`+stale+`","data":{"viewer":{"id":"42"}}}`), "channel.cheer")
+	app.handleTriggerEvent([]byte(`{"id":"old-1","type":"bits.cheered","source":"twitch","platform":"twitch",`+
+		`"time":"`+stale+`","occurredAt":"`+stale+`","data":{"viewer":{"id":"42"}}}`), "bits.cheered")
 
 	select {
 	case <-ran:
@@ -63,8 +63,8 @@ func TestStaleEventStillProjectsFactsButStartsNoRun(t *testing.T) {
 	}
 
 	fresh := time.Now().UTC().Format(time.RFC3339Nano)
-	app.handleTriggerEvent([]byte(`{"id":"new-1","type":"channel.cheer","source":"twitch","platform":"twitch",`+
-		`"time":"`+fresh+`","occurredAt":"`+fresh+`","data":{"viewer":{"id":"42"}}}`), "channel.cheer")
+	app.handleTriggerEvent([]byte(`{"id":"new-1","type":"bits.cheered","source":"twitch","platform":"twitch",`+
+		`"time":"`+fresh+`","occurredAt":"`+fresh+`","data":{"viewer":{"id":"42"}}}`), "bits.cheered")
 	select {
 	case <-ran:
 	case <-time.After(2 * time.Second):

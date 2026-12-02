@@ -23,7 +23,7 @@ export interface LiveStatusHandle {
    * first wins, since the read may have been answered before it.
    */
   seed(read: (signal: AbortSignal) => Promise<StreamStatusObserved>, signal: AbortSignal): Promise<void>;
-  /** The platform said the stream changed. Publishes nothing: `stream.online` already told everyone. */
+  /** The platform said the stream changed. Publishes nothing: `stream.started` already told everyone. */
   changed(status: StreamStatusObserved): void;
 }
 

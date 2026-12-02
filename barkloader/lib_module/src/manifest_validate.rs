@@ -44,7 +44,7 @@ use super::module_manifest::{
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
-use woofx3_eventrules::{Provenance, RulesError, canonical_name, may_declare};
+use woofx3_eventrules::{Provenance, RulesError, may_declare};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -91,7 +91,7 @@ pub enum WorkflowTriggerRef {
     /// module must already be installed, and uninstalling it is refused
     /// while this workflow exists.
     Resource(CanonicalId),
-    /// A bare event type (`channel.follow`). No dependency: whichever module
+    /// A bare event type (`follow.received`). No dependency: whichever module
     /// emits it, at whatever version, satisfies this. The emitting module can
     /// be installed, removed and reinstalled without touching the workflow.
     Event(String),
@@ -566,22 +566,20 @@ fn field_options_subject() -> String {
     ModuleFieldOptionsRequestType::BarkloaderFieldOptionsGet.to_string()
 }
 
-/// The connectors Twitch adapter's request subject. It answers any method of its Twitch
-/// client, writes included (a shoutout, adding a moderator), so a form may
-/// request only the reads listed in `TWITCHAPI_FORM_READS`.
-const TWITCHAPI_SUBJECT: &str = "twitchapi";
-
-/// The platform gateway's request subject for the same commands. It names the
-/// platform in the payload, so a form is checked on `payload.platform` as well.
-/// Must match `apiExecute` in shared/common/contracts/platform-gateway.json.
+/// The platform gateway's request subject for Twitch api commands. It answers
+/// any method of the platform's client, writes included (a shoutout, adding a
+/// moderator), so a form may request only the reads listed in
+/// `GATEWAY_FORM_READS`. It names the platform in the payload, so a form is
+/// checked on `payload.platform` as well. Must match `apiExecute` in
+/// shared/common/contracts/platform-gateway.json.
 const GATEWAY_API_EXECUTE_SUBJECT: &str = "platform.gateway.api.execute";
 
 /// The platform an uploaded module's form may name on `GATEWAY_API_EXECUTE_SUBJECT`.
 const TWITCH_PLATFORM: &str = "twitch";
 
-/// The `twitchapi` commands an uploaded module's forms may request. Each is a
+/// The gateway commands an uploaded module's forms may request. Each is a
 /// read a picker needs; opening another read to uploads means adding it here.
-const TWITCHAPI_FORM_READS: [&str; 1] = ["listChannelPointRewards"];
+const GATEWAY_FORM_READS: [&str; 1] = ["listChannelPointRewards"];
 
 /// Keep an uploaded module's forms to the requests they need.
 ///
@@ -590,8 +588,8 @@ const TWITCHAPI_FORM_READS: [&str; 1] = ["listChannelPointRewards"];
 /// button is pressed. Without this, a field could switch OBS scenes or add a
 /// moderator just by being looked at, or run another module's function with
 /// that module's permissions. An upload's forms may therefore request only
-/// the field-options subject for its own functions and the `twitchapi` reads in
-/// `TWITCHAPI_FORM_READS`: an allowlist, because a new command subject should
+/// the field-options subject for its own functions and the gateway reads in
+/// `GATEWAY_FORM_READS`: an allowlist, because a new command subject should
 /// stay closed to forms until someone decides otherwise. The system module's
 /// forms are the engine's own and may read its subjects. A module that lists
 /// engine-held names, such as OBS's scenes, does it from its own function
@@ -672,17 +670,14 @@ impl FormRequests<'_> {
         };
         let field_options = field_options_subject();
         match event {
-            _ if canonical_name(event) == field_options => {
-                self.check_field_options_request(descriptor, context)
-            }
-            TWITCHAPI_SUBJECT => check_twitchapi_request(descriptor, context, event, None),
+            _ if event == field_options => self.check_field_options_request(descriptor, context),
             GATEWAY_API_EXECUTE_SUBJECT => {
-                check_twitchapi_request(descriptor, context, event, Some(TWITCH_PLATFORM))
+                check_gateway_request(descriptor, context, event, TWITCH_PLATFORM)
             }
             _ => Err(anyhow!(
                 "{context}: requests {event:?}; an uploaded module's forms may request only \
-                 {field_options} (its own functions), {TWITCHAPI_SUBJECT} or {GATEWAY_API_EXECUTE_SUBJECT} \
-                 (the reads {TWITCHAPI_FORM_READS:?})"
+                 {field_options} (its own functions) or {GATEWAY_API_EXECUTE_SUBJECT} \
+                 (the reads {GATEWAY_FORM_READS:?})"
             )),
         }
     }
@@ -719,35 +714,32 @@ impl FormRequests<'_> {
     }
 }
 
-/// Allows a form's request only for one of `TWITCHAPI_FORM_READS`. A request
-/// on the gateway subject names its platform in the payload, and it must be
-/// `platform`; the older subject has none.
-fn check_twitchapi_request(
+/// Allows a form's request only for one of `GATEWAY_FORM_READS`, on the one
+/// `platform` a form may name.
+fn check_gateway_request(
     descriptor: &serde_json::Value,
     context: &str,
     subject: &str,
-    platform: Option<&str>,
+    platform: &str,
 ) -> Result<()> {
-    if let Some(expected) = platform {
-        let requested = descriptor
-            .pointer("/request/payload/platform")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or_default();
-        if requested != expected {
-            return Err(anyhow!(
-                "{context}: requests {subject} for platform {requested:?}; a form may request only {expected:?}"
-            ));
-        }
+    let requested = descriptor
+        .pointer("/request/payload/platform")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default();
+    if requested != platform {
+        return Err(anyhow!(
+            "{context}: requests {subject} for platform {requested:?}; a form may request only {platform:?}"
+        ));
     }
     let command = descriptor
         .pointer("/request/payload/command")
         .and_then(serde_json::Value::as_str)
         .unwrap_or_default();
-    if TWITCHAPI_FORM_READS.contains(&command) {
+    if GATEWAY_FORM_READS.contains(&command) {
         return Ok(());
     }
     Err(anyhow!(
-        "{context}: requests {subject} command {command:?}; a form may request only {TWITCHAPI_FORM_READS:?}"
+        "{context}: requests {subject} command {command:?}; a form may request only {GATEWAY_FORM_READS:?}"
     ))
 }
 
@@ -3332,7 +3324,7 @@ fn resolve_workflow_trigger(
     if !raw.contains('.') {
         return Err(anyhow!(
             "{label}: {raw:?} matches no trigger in this manifest, and is not an event type \
-             (event types are dotted, e.g. \"channel.follow\")"
+             (event types are dotted, e.g. \"follow.received\")"
         ));
     }
 
@@ -3646,21 +3638,20 @@ mod tests {
         for event in [
             "webhook.other_mod.orders",
             "db.module.trigger.registered",
-            "engine.obs.command",
-            "twitchapi",
+            "engine.obs.execute",
             "platform.gateway.api.execute",
             "platform.gateway.token.get",
-            "ui.notify.alert",
+            "engine.alert.enqueue",
             "ui.alert.queued",
-            "widget.queue.skip",
-            "workflow.execute",
-            "workflow.replay",
-            "workflow.cancel",
+            "engine.widget_queue.skip",
+            "workflow.run.start",
+            "workflow.run.replay",
+            "workflow.run.cancel",
             "workflow.command.execute",
-            "action.execute",
+            "workflow.action.execute",
             "platform.gateway.send",
-            "platform.gateway.capabilities",
-            "platform.gateway.field_options",
+            "platform.capabilities.get",
+            "platform.field_options.get",
             "viewer.segment.entered",
             "viewer.segment.left",
         ] {
@@ -3703,18 +3694,15 @@ mod tests {
     #[test]
     fn test_validate_engine_asserted_events_are_reserved_for_uploads() {
         for (event, reservation) in [
-            ("command.created", "command."),
-            ("command.deleted", "command."),
-            ("chat.command.sr", "chat.command."),
+            ("command.sr.invoked", "command."),
             ("session.started", "session."),
             ("setting.integration.token.updated", "setting."),
-            ("HEARTBEAT", "HEARTBEAT"),
             ("MESSAGEBUS_INIT", "MESSAGEBUS_INIT"),
             (&field_options_subject(), "barkloader."),
             ("workflow.run.completed", "workflow."),
             ("workflow.health.ping", "workflow."),
             ("workflow.anything", "workflow."),
-            ("module.change.add", "module."),
+            ("module.installed", "module."),
             ("module.other_mod.order", "module."),
             ("viewer.segment.entered", "viewer."),
         ] {
@@ -3735,11 +3723,11 @@ mod tests {
     #[test]
     fn test_validate_platform_events_stay_open_to_uploads() {
         for event in [
-            "channel.follow",
-            "channelpoints.redeem",
-            "user.message",
-            "stream.online",
-            "stream.offline",
+            "follow.received",
+            "reward.redeemed",
+            "chat.message.posted",
+            "stream.started",
+            "stream.ended",
             "store.order.created",
         ] {
             validate(&module_with_trigger_event("store", event))
@@ -3759,7 +3747,7 @@ mod tests {
             ("store", "module.storefront.order"),
             ("store", "module.store"),
             ("a.b", "module.a.b.order"),
-            ("change", "module.change.add"),
+            ("change", "module.installed"),
             ("storage", "module.storage.store.changed"),
         ] {
             let err = validate(&module_with_trigger_event(module_id, event))
@@ -3795,11 +3783,11 @@ mod tests {
     #[test]
     fn rejects_an_upload_field_source_outside_the_form_allowlist() {
         for event in [
-            "engine.obs.command",
-            "engine.obs.options",
-            "workflow.execute",
+            "engine.obs.execute",
+            "engine.obs_options.get",
+            "workflow.run.start",
             "platform.gateway.send",
-            "platform.gateway.field_options",
+            "platform.field_options.get",
             "some.service.command",
         ] {
             let err = validate(&action_with_field_source(event, "{}"))
@@ -3807,25 +3795,6 @@ mod tests {
                 .to_string();
             assert!(err.contains("may request only"), "{event}: {err}");
             assert!(err.contains("`source`"), "{event}: {err}");
-        }
-    }
-
-    #[test]
-    fn limits_an_upload_field_source_on_twitchapi_to_allowlisted_reads() {
-        validate(&action_with_field_source(
-            "twitchapi",
-            r#"{ "command": "listChannelPointRewards" }"#,
-        ))
-        .expect("the twitch platform module's reward picker asks for this read");
-        for payload in [
-            r#"{ "command": "addChannelModerator" }"#,
-            r#"{ "command": "listModerators" }"#,
-            "{}",
-        ] {
-            let err = validate(&action_with_field_source("twitchapi", payload))
-                .expect_err("only an allowlisted read is reachable from a form")
-                .to_string();
-            assert!(err.contains("listChannelPointRewards"), "{payload}: {err}");
         }
     }
 
@@ -4202,7 +4171,7 @@ mod tests {
         let m = parse(
             r#"{"id": "mod", "name": "Mod", "version": "1.0.0",
             "settings": [{ "id": "go", "label": "Go", "type": "button",
-                "action": { "kind": "internal", "request": { "event": "engine.obs.command" } } }]}"#,
+                "action": { "kind": "internal", "request": { "event": "engine.obs.execute" } } }]}"#,
         );
         let err = validate(&m)
             .expect_err("a button is a form request too")
@@ -4212,7 +4181,7 @@ mod tests {
 
     #[test]
     fn the_system_modules_forms_may_read_engine_subjects() {
-        let mut m = action_with_field_source("engine.obs.options", r#"{ "list": "scenes" }"#);
+        let mut m = action_with_field_source("engine.obs_options.get", r#"{ "list": "scenes" }"#);
         m.id = SYSTEM_MODULE_ID.to_string();
         validate_with_provenance(&m, InstallProvenance::System)
             .expect("the system module's forms may read engine subjects");
@@ -4227,7 +4196,7 @@ mod tests {
 
     #[test]
     fn accepts_an_outbox_trigger_from_the_system_module() {
-        let m = system_module_with_trigger_event("db.workflow.created.*");
+        let m = system_module_with_trigger_event("db.workflow.created");
         validate_with_provenance(&m, InstallProvenance::System)
             .expect("the system module binds the outbox");
     }
@@ -6692,7 +6661,7 @@ mod tests {
     fn a_declared_step_id_is_kept() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "channel.follow" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f1.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [
@@ -6710,7 +6679,7 @@ mod tests {
     fn duplicate_step_ids_are_rejected() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "channel.follow" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f1.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [
@@ -6728,7 +6697,7 @@ mod tests {
     fn a_dangling_depends_on_is_rejected() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "channel.follow" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f1.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [
@@ -6748,7 +6717,7 @@ mod tests {
     fn a_satisfied_depends_on_validates() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "channel.follow" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f1.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [
@@ -6763,7 +6732,7 @@ mod tests {
     fn steps_without_ids_still_validate() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "channel.follow" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f1.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [
@@ -6956,11 +6925,11 @@ mod tests {
     fn a_dotted_unknown_trigger_binds_to_the_event() {
         let m = minimal(
             r#",
-            "workflows": [{ "id": "w1", "name": "W1", "trigger": "channel.follow", "steps": [] }]"#,
+            "workflows": [{ "id": "w1", "name": "W1", "trigger": "follow.received", "steps": [] }]"#,
         );
         let r = validate(&m).expect("ok");
         match &r.workflows[0].trigger {
-            WorkflowTriggerRef::Event(e) => assert_eq!(e, "channel.follow"),
+            WorkflowTriggerRef::Event(e) => assert_eq!(e, "follow.received"),
             other => panic!("expected an event binding, got {other:?}"),
         }
         assert!(
@@ -7055,7 +7024,7 @@ mod tests {
     fn rejects_accepted_events_on_a_widget() {
         let err = validate(&minimal(
             r#",
-            "widgets": [{ "id": "wd1", "name": "Wd1", "acceptedEvents": ["channel.follow"] }]"#,
+            "widgets": [{ "id": "wd1", "name": "Wd1", "acceptedEvents": ["follow.received"] }]"#,
         ))
         .unwrap_err()
         .to_string();

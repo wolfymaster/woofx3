@@ -58,7 +58,7 @@ describe("health", () => {
   test("answers 200 with a parked adapter, reporting why it is parked", async () => {
     const adapter = new FakeAdapter("twitch", [
       {
-        subject: "twitchapi",
+        subject: "platform.gateway.api.execute",
         budgetMs: 9_000,
         handle: async () => new Uint8Array(),
         unavailableReply: () => new Uint8Array(),
@@ -77,7 +77,7 @@ describe("health", () => {
       expect.objectContaining({ id: "twitch", state: "parked", reason: "could not connect", retryAt: null }),
     ]);
     expect(body.adapters[0].counts.failures).toBe(HOST_DEFAULTS.parkAfterFailures);
-    expect(body.counters.hostRequests.twitchapi).toEqual({
+    expect(body.counters.hostRequests["platform.gateway.api.execute"]).toEqual({
       received: 0,
       replied: 0,
       invalid: 0,

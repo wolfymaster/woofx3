@@ -18,14 +18,14 @@ func TestMatchesSubjects(t *testing.T) {
 		{"foo.bar.baz", "foo.bar", false},
 
 		// Single-token wildcard
-		{"channel.*", "channel.cheer", true},
-		{"channel.*", "channel.follow", true},
-		{"channel.*", "channel", false},
-		{"channel.*", "user.message", false},
+		{"bits.*", "bits.cheered", true},
+		{"bits.*", "bits.badge_tier.reached", false},
+		{"bits.*", "bits", false},
+		{"bits.*", "follow.received", false},
 		{"foo.*", "foo.bar", true},
 		{"foo.*", "foo", false},
 		{"foo.*", "foo.bar.baz", false},
-		{"*.*", "user.message", true},
+		{"*.*.*", "chat.message.posted", true},
 
 		// Multi-token tail
 		{"foo.>", "foo.bar", true},

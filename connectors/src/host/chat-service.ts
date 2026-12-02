@@ -3,7 +3,7 @@ import { builtinCommands } from "../chat/builtins";
 import { type DispatcherDb, dbProxyDispatcherDb } from "../chat/db-client";
 import { CHAT_DISPATCHER_GRANTS, ChatDispatcher, type DispatcherCounters } from "../chat/dispatcher";
 import { GatewayReplier, type ReplierCounters } from "../chat/replier";
-import { TwitchApiClient } from "../chat/twitchapi-client";
+import { TwitchApiClient } from "../chat/twitch-api-client";
 import type { ChatConfig } from "../config/chat";
 import { ModerationConfigStore } from "../moderation/config-store";
 import { MODERATION_TUNABLES } from "../moderation/defaults";

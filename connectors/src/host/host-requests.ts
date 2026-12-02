@@ -1,7 +1,6 @@
 import type { Clock, IdSource, Logger, Timers } from "./deps";
 import { errorMessage } from "./deps";
 import type { BusMessage, Delivery, ScopedBus } from "./scoped-bus";
-import { subscribeSpellings } from "./subject-spellings";
 
 /** The CloudEvent `source` of every reply the host wraps. */
 export const HOST_REQUEST_SOURCE = "connectors";
@@ -87,7 +86,7 @@ export class HostRequests {
 
   constructor(private readonly deps: HostRequestsDeps) {}
 
-  /** Subscribes `scope` to `spec.subject`, under every spelling it has, and answers each request on it until the scope closes. */
+  /** Subscribes `scope` to `spec.subject` and answers each request on it until the scope closes. */
   async serveRequest<Req, Rep>(scope: Pick<ScopedBus, "subscribe">, spec: ServeRequestSpec<Req, Rep>): Promise<void> {
     if (!(Number.isInteger(spec.budgetMs) && spec.budgetMs > 0)) {
       throw new Error(`${spec.subject}: budgetMs must be a whole number of milliseconds above 0, got ${spec.budgetMs}`);
@@ -104,7 +103,7 @@ export class HostRequests {
       noInbox: 0,
     };
     this.counters.set(spec.subject, counters);
-    await subscribeSpellings(scope, spec.subject, (msg, delivery) => this.answer(spec, counters, msg, delivery));
+    await scope.subscribe(spec.subject, (msg, delivery) => this.answer(spec, counters, msg, delivery));
   }
 
   /** Per-subject counts, for /health. */

@@ -52,7 +52,7 @@ export interface OverlayEventFrame {
   kind: "event";
   /** Originating CloudEvent id, when known. */
   id?: string;
-  /** Event type, e.g. `channel.follow`. */
+  /** Event type, e.g. `follow.received`. */
   type: string;
   /** CloudEvent source. */
   source: string;

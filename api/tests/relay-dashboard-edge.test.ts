@@ -99,9 +99,9 @@ describe("serveDashboardRelayCredential", () => {
     return { replies, warn, subjects };
   }
 
-  test("serves the canonical subject and the legacy one", async () => {
+  test("serves the credential subject", async () => {
     const { subjects } = await served({ relay: GRANT }, JSON.stringify({ clientId: "dash-client" }));
-    expect(subjects).toEqual(["engine.companion_credential.get", "engine.companion.dashboard_credential"]);
+    expect(subjects).toEqual(["engine.companion_credential.get"]);
   });
 
   test("replies with the dashboard's checked answer", async () => {

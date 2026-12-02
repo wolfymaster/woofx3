@@ -35,7 +35,7 @@ export interface ConditionConfig {
 /**
  * The trigger type of the workflow a chat command runs: nothing subscribes it,
  * and only its command starts it. `event` is the command's
- * `chat.command.<slug>`, which the run reads as its trigger event. Only the
+ * `command.<slug>.invoked`, which the run reads as its trigger event. Only the
  * command writes such a workflow. Must match types.TriggerTypeCommand in
  * workflow/internal/types/types.go.
  */

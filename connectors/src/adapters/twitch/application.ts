@@ -1,12 +1,11 @@
 import type { ApiClient, HelixUser } from "@twurple/api";
 import type { AuthProvider } from "@twurple/auth";
+import { PLATFORM_GATEWAY_SUBJECTS } from "@woofx3/api/platform-gateway";
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
 import {
   HELIX_COMMAND,
-  TWITCHAPI_ERROR_TYPE,
-  TWITCHAPI_SUBJECT,
+  type TwitchApiCommand,
   type TwitchApiReplyCode,
-  twitchApiResultType,
 } from "@woofx3/common/cloudevents/Twitch/commands";
 import { INTEGRATION_TOKEN_UPDATED_SUBJECT } from "@woofx3/common/integrations/integration-settings";
 import { type Span, SpanKind, withSpan } from "@woofx3/common/logging";
@@ -28,55 +27,29 @@ import type { PlatformConnectionMetrics } from "./lib/platformMetrics";
 import { type PublishTarget, publishEvent } from "./lib/publishEvent";
 import type { SelfSentRegistry } from "./lib/self-sent";
 import { enqueueShoutoutOverNats } from "./lib/shoutoutQueue";
-import TwitchApi, { isTwitchApiCommand, type TwitchApiCall, twitchApiErrorCodeOf } from "./lib/twitch";
-import { TWITCH_API_HANDLERS } from "./lib/twitchApiCommands";
 import { DirectEventTransport } from "./lib/transport/direct";
 import { TransportRegistry } from "./lib/transport/registry";
 import { type EventTransport, TRANSPORT_IDS } from "./lib/transport/types";
+import TwitchApi, { isTwitchApiCommand, type TwitchApiCall, twitchApiErrorCodeOf } from "./lib/twitch";
+import { TWITCH_API_HANDLERS } from "./lib/twitchApiCommands";
 import { TWITCH_DESIRED_SUBSCRIPTIONS } from "./lib/twitchEventBus";
 import { untilAborted } from "./lib/untilAborted";
 import type { EventPublisher } from "./types";
 
-/** Inbound request on the `twitchapi` subject: `{ command, args? }`. */
-interface TwitchApiRequest {
+/** One api.execute command and its arguments, as `readGatewayApiRequest` read them. */
+export interface TwitchApiRequest {
   command: string;
   args?: Record<string, unknown>;
 }
 
-export type ParsedTwitchApiRequest = { ok: true; request: TwitchApiRequest } | { ok: false; error: string };
-
 /**
- * The request carried by a `twitchapi` message. Two senders shape it
- * differently and both are served: the api wraps it in a CloudEvent
- * (`{ type, source, time, data: { command, args } }`), while the sandbox's
- * `ctx.twitch` and the chatbot's built-in commands send the bare
- * `{ command, args }`. `args`, when present, has to be an object: each
- * command reads its fields by name.
+ * What one api.execute command answered. `command` names the command whose
+ * result `value` is; a refusal carries a `code` when the caller can act on it
+ * (e.g. `missing_scope` means relink Twitch, `rate_limited` means wait).
  */
-export function parseTwitchApiRequest(body: unknown): ParsedTwitchApiRequest {
-  const envelope = asRecord(body);
-  if (!envelope) {
-    return { ok: false, error: "Missing command" };
-  }
-  const record = typeof envelope.command === "string" ? envelope : asRecord(envelope.data);
-  if (!record || typeof record.command !== "string" || record.command === "") {
-    return { ok: false, error: "Missing command" };
-  }
-  if (record.args === undefined) {
-    return { ok: true, request: { command: record.command } };
-  }
-  const args = asRecord(record.args);
-  if (!args) {
-    return { ok: false, error: `${record.command}: args must be an object` };
-  }
-  return { ok: true, request: { command: record.command, args } };
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
+export type TwitchApiAnswer =
+  | { ok: true; command: TwitchApiCommand; value: unknown }
+  | { ok: false; error: string; code?: TwitchApiReplyCode };
 
 /** Whether `err` is TwitchClient's refusal for a missing or blank stored token. */
 function isNotLinked(err: unknown): boolean {
@@ -106,7 +79,7 @@ export type TwitchAppContext = {
   twitchApi?: TwitchApi;
 };
 
-/** Stamps `twitchapi` replies. */
+/** Stamps api.execute replies. */
 export interface TwitchReplyDeps {
   clock: Clock;
   ids: IdSource;
@@ -168,11 +141,10 @@ async function closeConnection(connection: Connection): Promise<void> {
   }
 }
 
-const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 /**
- * Twitch for one adapter run: EventSub to bus events, and the `twitchapi`
+ * Twitch for one adapter run: EventSub to bus events, and the api.execute
  * commands. The adapter builds one per start and stops it on stop.
  */
 export default class TwitchApplication {
@@ -460,7 +432,7 @@ export default class TwitchApplication {
     await eventBus.start(TWITCH_DESIRED_SUBSCRIPTIONS, signal);
     signal.throwIfAborted();
     if (!eventBus.isReady()) {
-      // Deliberately not fatal: the `twitchapi` request/reply surface is
+      // Deliberately not fatal: the api.execute request/reply surface is
       // still worth serving, and Twurple keeps retrying refused
       // subscriptions. The adapter's /health detail shows the shortfall.
       ctx.logger.error("Twitch EventSub subscriptions incomplete; no events arrive for the missing ones", {
@@ -473,7 +445,7 @@ export default class TwitchApplication {
   }
 
   /**
-   * EventSub does not replay a stream.online that happened before this
+   * EventSub does not replay a stream.started that happened before this
    * adapter connected, so an adapter started mid-stream asks Helix. Until a read
    * succeeds the ad scheduler stays offline: a missed heads-up is better than
    * polling a stream that is not live. Stops waiting once `signal` aborts.
@@ -575,52 +547,45 @@ export default class TwitchApplication {
   }
 
   /**
-   * Answers one `twitchapi` request with the reply bytes. `deadline` is the
-   * clock time the reply is due by; a `helix` call gives up at it, or at its
-   * own deadline when that comes first.
+   * Answers one api.execute command. `deadline` is the clock time the reply is
+   * due by; a `helix` call gives up at it, or at its own deadline when that
+   * comes first.
    */
-  async handleTwitchApiRequest(ctx: TwitchAppContext, body: Uint8Array, deadline: number): Promise<Uint8Array> {
-    return withSpan("twitchapi.request", (span) => this.answer(ctx, body, deadline, span), {
-      attributes: { "messaging.destination.name": TWITCHAPI_SUBJECT, "messaging.system": "nats" },
+  async executeApi(ctx: TwitchAppContext, request: TwitchApiRequest, deadline: number): Promise<TwitchApiAnswer> {
+    return withSpan("twitch.api.request", (span) => this.answer(ctx, request, deadline, span), {
+      attributes: { "messaging.destination.name": PLATFORM_GATEWAY_SUBJECTS.apiExecute, "messaging.system": "nats" },
       kind: SpanKind.CONSUMER,
     });
   }
 
-  private async answer(ctx: TwitchAppContext, body: Uint8Array, deadline: number, span: Span): Promise<Uint8Array> {
-    let parsed: ParsedTwitchApiRequest;
-    try {
-      parsed = parseTwitchApiRequest(JSON.parse(decoder.decode(body)));
-    } catch (err) {
-      ctx.logger.error("twitchapi: failed to parse request", { err: errorMessage(err) });
-      return this.errorReply("Invalid request payload");
-    }
-
-    if (!parsed.ok) {
-      return this.errorReply(parsed.error);
-    }
-    const request = parsed.request;
-
+  private async answer(
+    ctx: TwitchAppContext,
+    request: TwitchApiRequest,
+    deadline: number,
+    span: Span
+  ): Promise<TwitchApiAnswer> {
     if (!ctx.twitchApi) {
       // A relink to another account reconnects in place; Twitch is linked, so
       // that window answers like the host's "starting" reply, for every command.
       if (this.link === "connecting") {
-        return this.errorReply("Twitch is still connecting", "integration_unavailable");
+        return { ok: false, error: "Twitch is still connecting", code: "integration_unavailable" };
       }
       // Only `helix` carries a code here: every other command's contract,
       // and `ctx.twitch`'s with it, documents this refusal as uncoded.
-      return this.errorReply(
-        "Twitch is not linked yet: the streamer has to connect Twitch first",
-        request.command === HELIX_COMMAND ? "not_linked" : undefined
-      );
+      return {
+        ok: false,
+        error: "Twitch is not linked yet: the streamer has to connect Twitch first",
+        ...(request.command === HELIX_COMMAND ? { code: "not_linked" as const } : {}),
+      };
     }
 
     if (!isTwitchApiCommand(request.command)) {
-      ctx.logger.warn("twitchapi: unknown command", { command: request.command });
-      return this.errorReply(`Unknown command: ${request.command}`);
+      ctx.logger.warn("twitch api: unknown command", { command: request.command });
+      return { ok: false, error: `Unknown command: ${request.command}` };
     }
     const command = request.command;
 
-    span.updateName(`twitchapi.${command}`);
+    span.updateName(`twitch.api.${command}`);
     span.setAttribute("rpc.method", command);
 
     const call: TwitchApiCall = {
@@ -630,46 +595,17 @@ export default class TwitchApplication {
     try {
       const outcome = await TWITCH_API_HANDLERS[command](ctx.twitchApi, request.args ?? {}, call);
       if (!outcome.ok) {
-        ctx.logger.warn("twitchapi: refused invalid args", { command, err: outcome.error });
-        return this.errorReply(`${command}: ${outcome.error}`, outcome.code);
+        ctx.logger.warn("twitch api: refused invalid args", { command, err: outcome.error });
+        return { ok: false, error: `${command}: ${outcome.error}`, code: outcome.code };
       }
-      return twitchApiReply(twitchApiResultType(command), outcome.value, this.deps);
+      return { ok: true, command, value: outcome.value };
     } catch (err) {
       const message = errorMessage(err);
-      ctx.logger.error("twitchapi: handler failed", { command, err: message });
-      return this.errorReply(message, twitchApiErrorCodeOf(err));
+      ctx.logger.error("twitch api: handler failed", { command, err: message });
+      const code = twitchApiErrorCodeOf(err);
+      return { ok: false, error: message, ...(code === undefined ? {} : { code }) };
     }
   }
-
-  private errorReply(error: string, code?: TwitchApiReplyCode): Uint8Array {
-    return twitchApiErrorReply(error, code, this.deps);
-  }
-}
-
-/**
- * A `twitchapi.error` reply. `code` is set when the failure is one a caller
- * can act on differently (e.g. `missing_scope` means relink Twitch,
- * `rate_limited` means wait); absent for everything else.
- */
-export function twitchApiErrorReply(
-  error: string,
-  code: TwitchApiReplyCode | undefined,
-  deps: TwitchReplyDeps
-): Uint8Array {
-  return twitchApiReply(TWITCHAPI_ERROR_TYPE, code ? { error, code } : { error }, deps);
-}
-
-/** A `twitchapi` reply: a CloudEvent of `type` around `data`, with source `twitchapi`. */
-function twitchApiReply(type: string, data: unknown, deps: TwitchReplyDeps): Uint8Array {
-  return encoder.encode(
-    JSON.stringify({
-      id: deps.ids.next(),
-      type,
-      source: TWITCHAPI_SUBJECT,
-      time: new Date(deps.clock.now()).toISOString(),
-      data,
-    })
-  );
 }
 
 /**

@@ -24,7 +24,6 @@ describe("loadAdapters", () => {
     );
     expect([...adapters.keys()]).toEqual(["twitch", "obs"]);
     expect(adapters.get("twitch")?.manifest.serves.map((served) => served.subject)).toEqual([
-      "twitchapi",
       "platform.gateway.api.execute",
     ]);
     expect(adapters.get("obs")?.manifest.serves.map((served) => served.subject)).toEqual([
@@ -56,22 +55,22 @@ describe("loadAdapters", () => {
   });
 
   const overlapping: Array<[name: string, subscribes: string[]]> = [
-    ["the served subject itself", ["twitchapi"]],
+    ["the served subject itself", ["platform.gateway.api.execute"]],
     ["a wildcard covering it", [">"]],
   ];
   for (const [name, subscribes] of overlapping) {
     test(`fails when the manifest subscribes to ${name}`, async () => {
-      const adapter = new FakeAdapter("twitch", [servedSubject("twitchapi", 1_000)]);
+      const adapter = new FakeAdapter("twitch", [servedSubject("platform.gateway.api.execute", 1_000)]);
       Object.assign(adapter.manifest, { subscribes });
       await expect(loadAdapters({ twitch: async () => ({ create: () => adapter }) })).rejects.toThrow(
-        'covers "twitchapi"'
+        'covers "platform.gateway.api.execute"'
       );
     });
   }
 
   test("accepts a manifest whose subscriptions miss what it serves", async () => {
-    const adapter = new FakeAdapter("twitch", [servedSubject("twitchapi", 1_000)]);
-    Object.assign(adapter.manifest, { subscribes: ["twitchapi.events", "fake.*"] });
+    const adapter = new FakeAdapter("twitch", [servedSubject("platform.gateway.api.execute", 1_000)]);
+    Object.assign(adapter.manifest, { subscribes: ["platform.gateway.api.events", "fake.*"] });
     expect((await loadAdapters({ twitch: async () => ({ create: () => adapter }) })).adapters.size).toBe(1);
   });
 

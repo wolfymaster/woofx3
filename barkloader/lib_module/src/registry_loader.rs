@@ -16,7 +16,7 @@ use lib_sandbox::protected_settings::{
 use lib_sandbox::{ModuleMetadata, ModuleRegistry, ModuleState, RegisteredModule};
 use std::collections::{HashMap, HashSet};
 use tracing::{error, info, warn};
-use woofx3_eventrules::{Publisher, canonical_name, may_publish};
+use woofx3_eventrules::{Publisher, may_publish};
 
 /// Everything a module declares for the scheduler: cron background tasks
 /// and the deadlines its functions may schedule.
@@ -435,7 +435,7 @@ fn function_actions(module: &ModuleRecord) -> HashMap<String, String> {
 /// manifest whose id is `SYSTEM_MODULE_ID` (uploads cannot claim it), is held
 /// to the system rules.
 ///
-/// A trigger on an engine-declared event (`channel.cheer`) is a subscription,
+/// A trigger on an engine-declared event (`bits.cheered`) is a subscription,
 /// not a licence to produce it: the event rules refuse a module's functions
 /// publishing it, so it is left out here. A user module's own `module.<id>.`
 /// events stay publishable, and the system module is exempt, as it is above.
@@ -474,7 +474,7 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
             }
             may_publish
         })
-        .map(|trigger| canonical_name(&trigger.event))
+        .map(|trigger| trigger.event.clone())
         .collect()
 }
 
@@ -669,9 +669,9 @@ mod tests {
     // What `ctx.resources.run` may run: the module's own function actions,
     // never a `systemOnly` one or another module's function.
     #[test]
-    fn a_legacy_manifest_announces_canonical_names_and_is_not_rewritten() {
+    fn a_manifest_announces_its_names_as_written_and_is_not_rewritten() {
         let manifest = r#"{ "id": "kofi", "name": "kofi", "triggers": [
-            { "id": "a", "name": "A", "type": "eventbus", "event": "kofi.donation" },
+            { "id": "a", "name": "A", "type": "eventbus", "event": "kofi.donation.received" },
             { "id": "b", "name": "B", "type": "eventbus", "event": "kofi.order.placed" }
         ] }"#;
         let module = module_with_manifest(Some(manifest));
@@ -688,14 +688,11 @@ mod tests {
         assert_eq!(module.manifest_json.as_deref(), Some(manifest));
     }
 
-    // Both spellings of a root stay out of a module's reach while the bus
-    // carries either: platform roots are subscriptions, engine roots are
-    // reserved, and neither may be announced by a module.
+    // Platform roots are subscriptions and engine roots are reserved, and
+    // neither may be announced by a module.
     #[test]
-    fn a_module_cannot_announce_under_a_legacy_or_a_new_root() {
+    fn a_module_cannot_announce_under_a_platform_or_an_engine_root() {
         let roots = [
-            "channel",
-            "channelpoints",
             "chat",
             "follow",
             "bits",
@@ -750,7 +747,7 @@ mod tests {
     #[test]
     fn a_stored_manifest_is_held_to_the_current_event_rules() {
         let manifest = r#"{ "id": "mymod", "name": "mymod", "triggers": [
-            { "id": "a", "name": "A", "type": "eventbus", "event": "command.created" },
+            { "id": "a", "name": "A", "type": "eventbus", "event": "db.command.created" },
             { "id": "b", "name": "B", "type": "eventbus", "event": "session.started" },
             { "id": "c", "name": "C", "type": "eventbus", "event": "module.other.x" },
             { "id": "d", "name": "D", "type": "eventbus", "event": "module.mymod.x" },
@@ -768,8 +765,8 @@ mod tests {
     #[test]
     fn listening_to_an_engine_event_does_not_license_publishing_it() {
         let manifest = r#"{ "id": "mymod", "name": "mymod", "triggers": [
-            { "id": "a", "name": "A", "type": "eventbus", "event": "channel.cheer" },
-            { "id": "b", "name": "B", "type": "eventbus", "event": "stream.online" },
+            { "id": "a", "name": "A", "type": "eventbus", "event": "bits.cheered" },
+            { "id": "b", "name": "B", "type": "eventbus", "event": "stream.started" },
             { "id": "c", "name": "C", "type": "eventbus", "event": "module.mymod.x" },
             { "id": "d", "name": "D", "type": "eventbus", "event": "mymod.order.created" }
         ] }"#;
@@ -788,10 +785,10 @@ mod tests {
     #[test]
     fn the_system_module_keeps_the_triggers_it_binds() {
         let manifest = r#"{ "id": "woofx3", "name": "woofx3", "triggers": [
-            { "id": "a", "name": "A", "type": "eventbus", "event": "chat.command.sr" }
+            { "id": "a", "name": "A", "type": "eventbus", "event": "command.sr.invoked" }
         ] }"#;
         let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
-        assert!(events.contains(&woofx3_eventrules::canonical_name("chat.command.sr")));
+        assert!(events.contains("command.sr.invoked"));
     }
 
     #[test]

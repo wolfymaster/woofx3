@@ -1,10 +1,10 @@
 {
-  "rulesVersion": 5,
+  "rulesVersion": 6,
   "cases": [
     {
-      "name": "user.message",
+      "name": "chat.message.posted",
       "envelope": {
-        "type": "user.message",
+        "type": "chat.message.posted",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -43,9 +43,9 @@
       "fresh": true
     },
     {
-      "name": "channel.cheer",
+      "name": "bits.cheered",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -84,9 +84,9 @@
       "fresh": true
     },
     {
-      "name": "channel.follow",
+      "name": "follow.received",
       "envelope": {
-        "type": "channel.follow",
+        "type": "follow.received",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -125,9 +125,9 @@
       "fresh": true
     },
     {
-      "name": "channel.hypetrain",
+      "name": "hype_train.started",
       "envelope": {
-        "type": "channel.hypetrain",
+        "type": "hype_train.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -166,9 +166,9 @@
       "fresh": true
     },
     {
-      "name": "channel.raid",
+      "name": "raid.received",
       "envelope": {
-        "type": "channel.raid",
+        "type": "raid.received",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -207,9 +207,9 @@
       "fresh": true
     },
     {
-      "name": "channelpoints.redeem",
+      "name": "reward.redeemed",
       "envelope": {
-        "type": "channelpoints.redeem",
+        "type": "reward.redeemed",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -248,9 +248,9 @@
       "fresh": true
     },
     {
-      "name": "stream.online",
+      "name": "stream.started",
       "envelope": {
-        "type": "stream.online",
+        "type": "stream.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -289,9 +289,9 @@
       "fresh": true
     },
     {
-      "name": "stream.offline",
+      "name": "stream.ended",
       "envelope": {
-        "type": "stream.offline",
+        "type": "stream.ended",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -330,9 +330,9 @@
       "fresh": true
     },
     {
-      "name": "channel.subscribe",
+      "name": "subscription.started",
       "envelope": {
-        "type": "channel.subscribe",
+        "type": "subscription.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -371,9 +371,9 @@
       "fresh": true
     },
     {
-      "name": "channel.subscribe a gift paid for is exempt from the metrics",
+      "name": "subscription.started a gift paid for is exempt from the metrics",
       "envelope": {
-        "type": "channel.subscribe",
+        "type": "subscription.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -413,9 +413,9 @@
       "fresh": true
     },
     {
-      "name": "channel.subscribe not paid for by a gift counts",
+      "name": "subscription.started not paid for by a gift counts",
       "envelope": {
-        "type": "channel.subscribe",
+        "type": "subscription.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -455,9 +455,9 @@
       "fresh": true
     },
     {
-      "name": "channel.subscriptionGift",
+      "name": "subscription.gifted",
       "envelope": {
-        "type": "channel.subscriptionGift",
+        "type": "subscription.gifted",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -496,9 +496,9 @@
       "fresh": true
     },
     {
-      "name": "channel.resub",
+      "name": "subscription.renewed",
       "envelope": {
-        "type": "channel.resub",
+        "type": "subscription.renewed",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -537,9 +537,9 @@
       "fresh": true
     },
     {
-      "name": "channel.giftPaidUpgrade",
+      "name": "subscription.gift_upgraded",
       "envelope": {
-        "type": "channel.giftPaidUpgrade",
+        "type": "subscription.gift_upgraded",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -578,9 +578,9 @@
       "fresh": true
     },
     {
-      "name": "channel.primePaidUpgrade",
+      "name": "subscription.prime_upgraded",
       "envelope": {
-        "type": "channel.primePaidUpgrade",
+        "type": "subscription.prime_upgraded",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -619,9 +619,9 @@
       "fresh": true
     },
     {
-      "name": "channel.unraid",
+      "name": "raid.cancelled",
       "envelope": {
-        "type": "channel.unraid",
+        "type": "raid.cancelled",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -660,9 +660,9 @@
       "fresh": true
     },
     {
-      "name": "channel.payItForward",
+      "name": "subscription.gift_forwarded",
       "envelope": {
-        "type": "channel.payItForward",
+        "type": "subscription.gift_forwarded",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -701,9 +701,9 @@
       "fresh": true
     },
     {
-      "name": "channel.announcement",
+      "name": "chat.announcement.posted",
       "envelope": {
-        "type": "channel.announcement",
+        "type": "chat.announcement.posted",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -742,9 +742,9 @@
       "fresh": true
     },
     {
-      "name": "channel.charityDonation",
+      "name": "charity.donation.received",
       "envelope": {
-        "type": "channel.charityDonation",
+        "type": "charity.donation.received",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -783,9 +783,9 @@
       "fresh": true
     },
     {
-      "name": "channel.bitsBadgeTier",
+      "name": "bits.badge_tier.reached",
       "envelope": {
-        "type": "channel.bitsBadgeTier",
+        "type": "bits.badge_tier.reached",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -824,9 +824,9 @@
       "fresh": true
     },
     {
-      "name": "channel.watchStreak",
+      "name": "watch_streak.shared",
       "envelope": {
-        "type": "channel.watchStreak",
+        "type": "watch_streak.shared",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -865,9 +865,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedSubscribe",
+      "name": "shared.subscription.started",
       "envelope": {
-        "type": "channel.sharedSubscribe",
+        "type": "shared.subscription.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -906,9 +906,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedSubscriptionGift",
+      "name": "shared.subscription.gifted",
       "envelope": {
-        "type": "channel.sharedSubscriptionGift",
+        "type": "shared.subscription.gifted",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -947,9 +947,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedRaid",
+      "name": "shared.raid.received",
       "envelope": {
-        "type": "channel.sharedRaid",
+        "type": "shared.raid.received",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -988,9 +988,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedResub",
+      "name": "shared.subscription.renewed",
       "envelope": {
-        "type": "channel.sharedResub",
+        "type": "shared.subscription.renewed",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1029,9 +1029,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedGiftPaidUpgrade",
+      "name": "shared.subscription.gift_upgraded",
       "envelope": {
-        "type": "channel.sharedGiftPaidUpgrade",
+        "type": "shared.subscription.gift_upgraded",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1070,9 +1070,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedPrimePaidUpgrade",
+      "name": "shared.subscription.prime_upgraded",
       "envelope": {
-        "type": "channel.sharedPrimePaidUpgrade",
+        "type": "shared.subscription.prime_upgraded",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1111,9 +1111,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedPayItForward",
+      "name": "shared.subscription.gift_forwarded",
       "envelope": {
-        "type": "channel.sharedPayItForward",
+        "type": "shared.subscription.gift_forwarded",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1152,9 +1152,9 @@
       "fresh": true
     },
     {
-      "name": "channel.sharedAnnouncement",
+      "name": "shared.chat.announcement.posted",
       "envelope": {
-        "type": "channel.sharedAnnouncement",
+        "type": "shared.chat.announcement.posted",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1193,9 +1193,9 @@
       "fresh": true
     },
     {
-      "name": "channel.ad_break.upcoming",
+      "name": "ad_break.scheduled",
       "envelope": {
-        "type": "channel.ad_break.upcoming",
+        "type": "ad_break.scheduled",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1234,9 +1234,9 @@
       "fresh": true
     },
     {
-      "name": "channel.ad_break.begin",
+      "name": "ad_break.started",
       "envelope": {
-        "type": "channel.ad_break.begin",
+        "type": "ad_break.started",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1275,9 +1275,9 @@
       "fresh": true
     },
     {
-      "name": "channel.ad_break.end",
+      "name": "ad_break.ended",
       "envelope": {
-        "type": "channel.ad_break.end",
+        "type": "ad_break.ended",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1356,10 +1356,12 @@
       "fresh": true
     },
     {
-      "name": "channel.cheer simulated from the dashboard",
+      "name": "bits.cheered simulated from the dashboard",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "api",
+        "origin": "dashboard",
+        "simulated": true,
         "platform": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1397,10 +1399,12 @@
       "fresh": true
     },
     {
-      "name": "channel.follow simulated from the dashboard",
+      "name": "follow.received simulated from the dashboard",
       "envelope": {
-        "type": "channel.follow",
+        "type": "follow.received",
         "source": "api",
+        "origin": "dashboard",
+        "simulated": true,
         "platform": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1438,10 +1442,12 @@
       "fresh": true
     },
     {
-      "name": "stream.online simulated from the dashboard",
+      "name": "stream.started simulated from the dashboard",
       "envelope": {
-        "type": "stream.online",
+        "type": "stream.started",
         "source": "api",
+        "origin": "dashboard",
+        "simulated": true,
         "platform": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1483,6 +1489,8 @@
       "envelope": {
         "type": "moderation.action.taken",
         "source": "api",
+        "origin": "dashboard",
+        "simulated": true,
         "platform": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1520,9 +1528,9 @@
       "fresh": true
     },
     {
-      "name": "channel.cheer with no platform is not tallied",
+      "name": "bits.cheered with no platform is not tallied",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1560,9 +1568,9 @@
       "fresh": true
     },
     {
-      "name": "channel.raid with no platform is not tallied",
+      "name": "raid.received with no platform is not tallied",
       "envelope": {
-        "type": "channel.raid",
+        "type": "raid.received",
         "source": "twitch",
         "time": "2026-01-02T03:04:05Z",
         "data": {
@@ -1694,7 +1702,7 @@
     {
       "name": "a platform event a minute old is fresh",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "platform": "twitch",
         "data": {
@@ -1735,7 +1743,7 @@
     {
       "name": "a platform event past a minute old is stale",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "platform": "twitch",
         "data": {
@@ -1776,7 +1784,7 @@
     {
       "name": "a caller may allow an older event",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "platform": "twitch",
         "data": {
@@ -1818,7 +1826,7 @@
     {
       "name": "a caller may allow less",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "platform": "twitch",
         "data": {
@@ -1860,7 +1868,7 @@
     {
       "name": "an event with no time is fresh",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "platform": "twitch",
         "data": {
@@ -1900,7 +1908,7 @@
     {
       "name": "an event from the future is fresh",
       "envelope": {
-        "type": "channel.cheer",
+        "type": "bits.cheered",
         "source": "twitch",
         "platform": "twitch",
         "data": {

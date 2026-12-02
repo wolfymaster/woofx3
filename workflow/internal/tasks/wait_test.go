@@ -17,8 +17,8 @@ func TestValidateWaitConfig(t *testing.T) {
 		wantErr string
 	}{
 		{name: "missing config", cfg: nil, wantErr: "requires a wait config"},
-		{name: "event", cfg: &types.WaitConfig{Type: WaitTypeEvent, Event: "channel.follow", Timeout: timeout, OnTimeout: OnTimeoutContinue}},
-		{name: "untyped event", cfg: &types.WaitConfig{Event: "channel.follow"}},
+		{name: "event", cfg: &types.WaitConfig{Type: WaitTypeEvent, Event: "follow.received", Timeout: timeout, OnTimeout: OnTimeoutContinue}},
+		{name: "untyped event", cfg: &types.WaitConfig{Event: "follow.received"}},
 		{name: "event without subject", cfg: &types.WaitConfig{Type: WaitTypeEvent}, wantErr: "requires an event"},
 		{name: "unknown type", cfg: &types.WaitConfig{Type: "sleep", Event: "x"}, wantErr: "unknown wait type"},
 		{name: "unknown onTimeout", cfg: &types.WaitConfig{Event: "x", OnTimeout: "retry"}, wantErr: "unknown onTimeout"},
@@ -109,9 +109,9 @@ func TestAWaitWithoutAnEventExportsEmptyData(t *testing.T) {
 	state := task.InitWaitState(&types.TaskDefinition{
 		ID:   "pause",
 		Type: "wait",
-		Wait: &types.WaitConfig{Event: "channel.follow", Timeout: &types.Duration{Duration: time.Minute}, OnTimeout: OnTimeoutContinue},
+		Wait: &types.WaitConfig{Event: "follow.received", Timeout: &types.Duration{Duration: time.Minute}, OnTimeout: OnTimeoutContinue},
 	}, nil)
-	task.Expire(&types.WaitConfig{Event: "channel.follow"}, state)
+	task.Expire(&types.WaitConfig{Event: "follow.received"}, state)
 
 	resolver := expression.NewResolver()
 	resolver.AddSource("pause", task.GetExports(state))

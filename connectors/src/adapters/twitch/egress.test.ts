@@ -11,7 +11,6 @@ import {
   TWITCH_ANNOUNCEMENT_COLORS,
 } from "@woofx3/api/platform-gateway";
 import type { HelixCommandArgs, HelixCommandResult } from "@woofx3/common/cloudevents/Twitch/commands";
-import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { GatewayEnvSchema, gatewayConfig } from "../../config/gateway";
 import { EgressRegistry } from "../../gateway/egress-registry";
 import { type GatewayAdapters, PlatformGateway } from "../../gateway/platform-gateway";
@@ -626,7 +625,7 @@ describe("twitch egress through the platform gateway", () => {
       client: bus,
       grants: {
         publishes: [],
-        subscribes: Object.values(PLATFORM_GATEWAY_SUBJECTS).flatMap(subjectSpellings),
+        subscribes: Object.values(PLATFORM_GATEWAY_SUBJECTS),
         requests: [],
       },
       limits: { concurrency: 16, queueCap: 16 },

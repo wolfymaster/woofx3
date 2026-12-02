@@ -27,17 +27,17 @@ func publishingWorkflow(eventType string) *types.WorkflowDefinition {
 // the engine commands itself with or the events it acts on.
 func TestRegisteringAWorkflowThatPublishesAReservedSubjectFails(t *testing.T) {
 	cases := map[string]string{
-		"widget.queue.clear":    `reserved for the engine ("widget.queue."); choose a name`,
-		"ui.notify.alert":       `reserved for the engine ("ui.notify.")`,
-		"db.workflow.deleted.x": `reserved for the engine ("db.")`,
-		"engine.obs.command":    `reserved for the engine ("engine.")`,
-		"workflow.cancel":       `reserved for the engine ("workflow.cancel")`,
-		"platform.gateway.send": `reserved for the engine ("platform.gateway.")`,
-		"channel.cheer":         `reserved for the engine ("channel."); to test a workflow against a platform event, fire it with the api's simulateTwitchEvent`,
-		"stream.online":         "simulateTwitchEvent",
-		"custom.*":              "wildcards, whitespace and control characters",
-		"custom.\u00a0event":    "wildcards, whitespace and control characters",
-		"custom.\x07event":      "wildcards, whitespace and control characters",
+		"engine.widget_queue.clear": `reserved for the engine ("engine."); choose a name`,
+		"engine.alert.enqueue":      `reserved for the engine ("engine.")`,
+		"db.workflow.deleted.x":     `reserved for the engine ("db.")`,
+		"engine.obs.execute":        `reserved for the engine ("engine.")`,
+		"workflow.run.cancel":       `reserved for the engine ("workflow.run.")`,
+		"platform.gateway.send":     `reserved for the engine ("platform.gateway.")`,
+		"bits.cheered":              `reserved for the engine ("bits."); to test a workflow against a platform event, fire it with the api's simulateTwitchEvent`,
+		"stream.started":            "simulateTwitchEvent",
+		"custom.*":                  "wildcards, whitespace and control characters",
+		"custom.\u00a0event":        "wildcards, whitespace and control characters",
+		"custom.\x07event":          "wildcards, whitespace and control characters",
 	}
 	for eventType, want := range cases {
 		engine := newExecEngine(t)
@@ -73,7 +73,7 @@ func TestPublishingAReservedSubjectFailsAtRunTime(t *testing.T) {
 		WorkflowID:   "wf-publish",
 		TriggerEvent: &types.Event{ID: "e1", Type: "thing.happened", Source: "test", Time: time.Now()},
 	}
-	_, err = action(ctx, map[string]any{"eventType": "widget.queue.skip"})
+	_, err = action(ctx, map[string]any{"eventType": "engine.widget_queue.skip"})
 	if err == nil || !strings.Contains(err.Error(), "reserved for the engine") {
 		t.Fatalf("err = %v, want a reserved-subject refusal", err)
 	}
@@ -96,7 +96,7 @@ func TestDryRunOfAReservedSubjectFails(t *testing.T) {
 	if spec.DryRun == nil {
 		t.Fatalf("publish_event has no dry-run description")
 	}
-	if _, err := spec.DryRun(map[string]any{"eventType": "widget.queue.skip"}); err == nil || !strings.Contains(err.Error(), "reserved for the engine") {
+	if _, err := spec.DryRun(map[string]any{"eventType": "engine.widget_queue.skip"}); err == nil || !strings.Contains(err.Error(), "reserved for the engine") {
 		t.Fatalf("err = %v, want a reserved-subject refusal", err)
 	}
 	if _, err := spec.DryRun(map[string]any{"eventType": "badge.awarded"}); err != nil {
@@ -114,7 +114,7 @@ func TestARefusedReplacementUnregistersTheWorkflow(t *testing.T) {
 	if err := engine.RegisterWorkflow(publishingWorkflow("badge.awarded")); err != nil {
 		t.Fatalf("RegisterWorkflow: %v", err)
 	}
-	if err := engine.RegisterWorkflow(publishingWorkflow("widget.queue.clear")); err == nil {
+	if err := engine.RegisterWorkflow(publishingWorkflow("engine.widget_queue.clear")); err == nil {
 		t.Fatal("the reserved replacement was accepted")
 	}
 	if _, err := engine.GetWorkflow("wf-publish"); err == nil {
@@ -134,8 +134,8 @@ func TestTheRegistryRefusesAReservedSubjectForEveryCaller(t *testing.T) {
 		t.Fatalf("register the allowed version: %v", err)
 	}
 
-	err := engine.Registry().Register(publishingWorkflow("widget.queue.clear"))
-	if err == nil || !strings.Contains(err.Error(), `reserved for the engine ("widget.queue.")`) {
+	err := engine.Registry().Register(publishingWorkflow("engine.widget_queue.clear"))
+	if err == nil || !strings.Contains(err.Error(), `reserved for the engine ("engine.")`) {
 		t.Fatalf("err = %v, want the reserved-subject refusal", err)
 	}
 	if _, getErr := engine.GetWorkflow("wf-publish"); getErr == nil {
