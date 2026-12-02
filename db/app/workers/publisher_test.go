@@ -210,7 +210,7 @@ func TestPublishCarriesTheCallersTraceOntoTheWire(t *testing.T) {
 	}
 }
 
-func TestStampEnvelopeNamesSurviveEncoding(t *testing.T) {
+func TestEncodeCloudEventStampsTheEnvelope(t *testing.T) {
 	edgeJSON, err := json.Marshal(validEdge())
 	if err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestStampEnvelopeNamesSurviveEncoding(t *testing.T) {
 	}
 	want := map[string]any{
 		"origin":      "engine",
-		"occurredAt":  envelope["time"],
+		"occurredat":  envelope["time"],
 		"dataschema":  "urn:woofx3:event:viewer.segment.entered@1",
 		"entityid":    "x",
 		"specversion": "1.0.0",
@@ -239,7 +239,7 @@ func TestStampEnvelopeNamesSurviveEncoding(t *testing.T) {
 			t.Errorf("envelope[%q] = %v, want %v\n%s", name, envelope[name], value, wire)
 		}
 	}
-	for _, absent := range []string{"simulated", "platformEventId"} {
+	for _, absent := range []string{"simulated", "platformeventid"} {
 		if _, ok := envelope[absent]; ok {
 			t.Errorf("%q must be absent on a db event", absent)
 		}

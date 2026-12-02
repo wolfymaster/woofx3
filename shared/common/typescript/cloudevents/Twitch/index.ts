@@ -166,7 +166,7 @@ const PLATFORM = "twitch";
 /**
  * What EventSub's message envelope says about the event: when Twitch sent it
  * and its `message_id`. Both come from the platform; an event built without one
- * carries the publish time as `occurredAt` and no `platformEventId`.
+ * carries the publish time as `occurredat` and no `platformeventid`.
  */
 export interface PlatformStamp {
   occurredAt: Date;
@@ -316,7 +316,7 @@ export default class TwitchEvents {
           ...attributes,
           ...(this.stamp === undefined
             ? {}
-            : { occurredAt: this.stamp.occurredAt, platformEventId: this.stamp.platformEventId }),
+            : { occurredat: this.stamp.occurredAt, platformeventid: this.stamp.platformEventId }),
           type,
           source: this.source,
           platform: PLATFORM,

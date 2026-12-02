@@ -51,7 +51,7 @@ func TestStaleEventStillProjectsFactsButStartsNoRun(t *testing.T) {
 
 	stale := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)
 	app.handleTriggerEvent([]byte(`{"id":"old-1","type":"bits.cheered","source":"twitch","platform":"twitch",`+
-		`"time":"`+stale+`","occurredAt":"`+stale+`","data":{"viewer":{"id":"42"}}}`), "bits.cheered")
+		`"time":"`+stale+`","occurredat":"`+stale+`","data":{"viewer":{"id":"42"}}}`), "bits.cheered")
 
 	select {
 	case <-ran:
@@ -64,7 +64,7 @@ func TestStaleEventStillProjectsFactsButStartsNoRun(t *testing.T) {
 
 	fresh := time.Now().UTC().Format(time.RFC3339Nano)
 	app.handleTriggerEvent([]byte(`{"id":"new-1","type":"bits.cheered","source":"twitch","platform":"twitch",`+
-		`"time":"`+fresh+`","occurredAt":"`+fresh+`","data":{"viewer":{"id":"42"}}}`), "bits.cheered")
+		`"time":"`+fresh+`","occurredat":"`+fresh+`","data":{"viewer":{"id":"42"}}}`), "bits.cheered")
 	select {
 	case <-ran:
 	case <-time.After(2 * time.Second):
