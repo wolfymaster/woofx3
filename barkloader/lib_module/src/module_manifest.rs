@@ -2239,9 +2239,13 @@ mod tests {
     #[test]
     fn test_event_subject_is_the_bus_spelling_for_either_declared_spelling() {
         let cases = [
-            ("legacy", "kofi.donation", "kofi.donation"),
-            ("canonical", "kofi.donation.received", "kofi.donation"),
-            ("family", "kofi.order.placed", "kofi.shop_order"),
+            ("legacy", "kofi.donation", "kofi.donation.received"),
+            (
+                "canonical",
+                "kofi.donation.received",
+                "kofi.donation.received",
+            ),
+            ("family", "kofi.shop_order", "kofi.order.placed"),
             ("unknown", "mymod.thing.happened", "mymod.thing.happened"),
             ("wildcard", "kofi.*", "kofi.*"),
         ];
@@ -2255,7 +2259,7 @@ mod tests {
     fn test_event_subject_falls_back_to_the_id_and_keeps_the_webhook_placeholder() {
         assert_eq!(
             eventbus_trigger("kofi.donation.received", "").event_subject("kofi"),
-            "kofi.donation"
+            "kofi.donation.received"
         );
         let webhook: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "hook", "name": "Hook", "type": "webhook", "handler": "h"
@@ -3058,7 +3062,7 @@ mod tests {
             {"id": "clientId", "label": "Spotify Client ID", "type": "text", "required": false}
         ]
     }"#;
-        let subject = woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType::BarkloaderModuleFieldOptions
+        let subject = woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType::BarkloaderFieldOptionsGet
             .to_string();
         let m: ModuleManifest =
             serde_json::from_str(&j.replace("$SUBJECT", &subject)).expect("parse");

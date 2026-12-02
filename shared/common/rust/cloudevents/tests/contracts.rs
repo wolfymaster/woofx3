@@ -127,12 +127,12 @@ fn test_module_storage_changed_event_fixtures() {
 #[test]
 fn test_request_type_is_the_subject() {
     assert_eq!(
-        messages_gen::ModuleFieldOptionsRequestType::BarkloaderModuleFieldOptions.to_string(),
-        "barkloader.module.field_options"
+        messages_gen::ModuleFieldOptionsRequestType::BarkloaderFieldOptionsGet.to_string(),
+        "barkloader.field_options.get"
     );
     assert_eq!(
-        messages_gen::HeartbeatEventType::ComWoofx3Heartbeat.to_string(),
-        "com.woofx3.heartbeat"
+        messages_gen::HeartbeatEventType::ServiceHeartbeatReported.to_string(),
+        "service.heartbeat.reported"
     );
     assert_eq!(
         messages_gen::SessionStartedEventType::SessionStarted.to_string(),

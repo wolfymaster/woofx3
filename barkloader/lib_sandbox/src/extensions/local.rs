@@ -647,7 +647,7 @@ mod tests {
         let sent = nats.sent();
         assert_eq!(sent.len(), 1);
         let (subject, request, timeout) = &sent[0];
-        assert_eq!(subject, "engine.companion.module.request");
+        assert_eq!(subject, "engine.companion_module.request");
         assert_eq!(*timeout, REQUEST_TIMEOUT);
         assert_eq!(
             *request,
