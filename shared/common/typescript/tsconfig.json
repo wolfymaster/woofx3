@@ -5,7 +5,7 @@
     "moduleResolution": "Bundler",
     "target": "ES2022",
     "baseUrl": ".",
-    "paths": { "@woofx3/common/*": ["./*"] },
+    "paths": { "@woofx3/common/*": ["./*"], "@woofx3/contracts/*": ["../contracts/*"] },
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
