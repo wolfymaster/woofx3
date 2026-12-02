@@ -1,6 +1,14 @@
-import { MODERATION_SUBJECTS } from "@woofx3/api/moderation-config";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { type ActorPaths, actorAt, Catalog, classify, fromLegacy, metric, staticTypes } from "@woofx3/contracts/eventrules";
+import {
+  type ActorPaths,
+  actorAt,
+  alwaysLogged,
+  Catalog,
+  classify,
+  fromLegacy,
+  metric,
+  staticTypes,
+} from "@woofx3/contracts/eventrules";
 import type { RecordUserEventRequest } from "@woofx3/db/user_event.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
@@ -35,14 +43,13 @@ const RULES = Catalog.static();
 export const ANALYTICS_EVENT_TYPES: readonly string[] = staticTypes(metric);
 
 /**
- * Every type recorded whatever the selection: the analytics types, and
- * moderation's "recent actions", which a dashboard page reads back from the
- * log but which are not viewer activity.
+ * Every type recorded whatever the selection: the event rules' always-logged
+ * types. They are the analytics types and moderation's "recent actions",
+ * which a dashboard page reads back from the log but which are not viewer
+ * activity. A module's own events are never among them; the streamer's
+ * selection records those.
  */
-export const ALWAYS_RECORDED_EVENT_TYPES: readonly string[] = [
-  ...ANALYTICS_EVENT_TYPES,
-  MODERATION_SUBJECTS.actionTaken,
-];
+export const ALWAYS_RECORDED_EVENT_TYPES: readonly string[] = staticTypes(alwaysLogged);
 
 /**
  * Column widths of `user_events`. Must match userEventUserIDMaxLen and
