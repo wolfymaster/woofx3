@@ -47,10 +47,10 @@ func (UserEvent) TableName() string {
 // in shared/common/typescript/cloudevents/Twitch/events.ts, which is what the
 // recorder stores as event_type.
 const (
-	UserEventTypeCheer            = "channel.cheer"
-	UserEventTypeFollow           = "channel.follow"
-	UserEventTypeRaid             = "channel.raid"
-	UserEventTypeSubscribe        = "channel.subscribe"
-	UserEventTypeSubscriptionGift = "channel.subscriptionGift"
-	UserEventTypeResub            = "channel.resub"
+	UserEventTypeCheer            = "bits.cheered"
+	UserEventTypeFollow           = "follow.received"
+	UserEventTypeRaid             = "raid.received"
+	UserEventTypeSubscribe        = "subscription.started"
+	UserEventTypeSubscriptionGift = "subscription.gifted"
+	UserEventTypeResub            = "subscription.renewed"
 )

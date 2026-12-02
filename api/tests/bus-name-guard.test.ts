@@ -1,12 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { canonicalName } from "@woofx3/contracts/eventrules";
 
 const REPO_ROOT = join(import.meta.dir, "..", "..");
 const SKIPPED_DIRS = new Set(["node_modules", "target", ".git", ".stylegate", "docs", "gen", "dist"]);
 const SOURCE_FILE = /\.(ts|go|rs)$/;
 const TEST_OR_GENERATED = /(_test\.go|\.test\.ts|\.gen\.ts|_gen\.go|_gen\.rs|\.pb\.go|\/tests\/|\/testdata\/)/;
 const PUBLISH_CALL = /\.(publish|Publish|publishBytes|publish_with_reply)\(/;
+const LITERAL_SUBJECT_CALL =
+  /\b(?:publish|Publish|PublishContext|publishEvent|publishBytes|request|requestEvent|requestJson)\(\s*"([^"]+)"/g;
 const BUS_NAME_FUNCTION = /\b(busName|bus_name|BusName|busSubject|busSubjectFor)\(/;
 
 interface Route {
@@ -121,5 +124,20 @@ describe("no publisher bypasses the bus-name choice", () => {
     for (const route of ROUTES) {
       expect(route.routedBy !== undefined || (route.reason ?? "") !== "").toBe(true);
     }
+  });
+});
+
+describe("no source names a legacy spelling as the subject it publishes or requests", () => {
+  test("a literal subject is already canonical", () => {
+    const legacy: string[] = [];
+    for (const path of sourceFiles(REPO_ROOT).filter((file) => !TEST_OR_GENERATED.test(file))) {
+      for (const match of read(path).matchAll(LITERAL_SUBJECT_CALL)) {
+        const subject = match[1] as string;
+        if (canonicalName(subject) !== subject) {
+          legacy.push(`${path}: ${subject}`);
+        }
+      }
+    }
+    expect(legacy).toEqual([]);
   });
 });

@@ -298,9 +298,11 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
     await closeDeliveriesToRemovedPlacements(sceneId, { host, deliveryStore, logger });
   });
 
-  await nats.subscribe("db.overlay_token.updated.*", () => {
-    resolver.invalidateAll();
-  });
+  for (const spelling of subjectSpellings("db.overlay_token.updated.*")) {
+    await nats.subscribe(spelling, () => {
+      resolver.invalidateAll();
+    });
+  }
   logger.info("Subscribed to db.overlay_token.updated.*");
 }
 
@@ -316,18 +318,20 @@ export async function subscribeJson<T>(
   subject: string,
   handle: (body: T, msg: Msg) => void | Promise<void>
 ): Promise<void> {
-  await nats.subscribe(subject, (msg) => {
-    let body: T;
-    try {
-      body = msg.json<T>();
-    } catch (err) {
-      logger.error(`${subject}: malformed JSON body; dropped`, {
-        subject: msg.subject,
-        error: err instanceof Error ? err.message : String(err),
-      });
-      return;
-    }
-    return handle(body, msg);
-  });
+  for (const spelling of subjectSpellings(subject)) {
+    await nats.subscribe(spelling, (msg) => {
+      let body: T;
+      try {
+        body = msg.json<T>();
+      } catch (err) {
+        logger.error(`${subject}: malformed JSON body; dropped`, {
+          subject: msg.subject,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        return;
+      }
+      return handle(body, msg);
+    });
+  }
   logger.info(`Subscribed to ${subject}`);
 }
