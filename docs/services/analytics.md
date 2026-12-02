@@ -243,8 +243,9 @@ either logged or not, and the streamer decides.
 
 `EventLogSelectionSource` (`api/src/event-log-selection.ts`) recomputes the
 settings whenever the catalog or the selection changes, and the recorder
-rebinds its subjects to `enabled ∪ analytics types`. Events the api publishes
-itself are dashboard simulations and are skipped.
+rebinds its subjects to `enabled ∪ analytics types`. A simulated event (the
+envelope's `simulated` stamp, inferred for an engine that does not stamp; see
+[CloudEvents](./cloudevents.md#envelope-extensions)) is skipped.
 
 `listEvents` reads the log back a page at a time, so a dashboard feed merges
 history and live events by CloudEvent id. A page is not counted

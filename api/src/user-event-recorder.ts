@@ -1,6 +1,7 @@
 import { MODERATION_SUBJECTS } from "@woofx3/api/moderation-config";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { fromLegacy } from "@woofx3/contracts/eventrules";
 import type { RecordUserEventRequest } from "@woofx3/db/user_event.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
@@ -83,13 +84,6 @@ const ALWAYS_RECORDED: Readonly<Record<string, (data: Payload) => Attribution>> 
 export const ALWAYS_RECORDED_EVENT_TYPES: readonly string[] = Object.keys(ALWAYS_RECORDED);
 
 /**
- * The api republishes dashboard simulations under this source with the real
- * platform stamped, byte-identical to a platform event otherwise. A simulated
- * cheer is not a fact, so nothing it publishes is recorded.
- */
-const API_SOURCE = "api";
-
-/**
  * Column widths of `user_events`. Must match userEventUserIDMaxLen and
  * userEventUserNameMaxLen in db/app/services/user_event_service.go.
  */
@@ -105,6 +99,8 @@ const DEFAULT_RETRY_DELAYS_MS: readonly number[] = [250, 1_000, 4_000];
 
 interface CloudEventEnvelope {
   id?: unknown;
+  origin?: unknown;
+  simulated?: unknown;
   source?: unknown;
   type?: unknown;
   time?: unknown;
@@ -211,8 +207,9 @@ export class UserEventRecorder {
 }
 
 /**
- * The write for one bus message, or null when it is not an event to record.
- * Exported for tests.
+ * The write for one bus message, or null when it is not an event to record:
+ * one with no identity, or a simulation. Throws on an envelope whose stamp the
+ * event rules cannot read. Exported for tests.
  *
  * `platform` is the CloudEvent's `platform` extension, which every platform
  * integration stamps. A module's own events (a goal reached, a Ko-fi tip
@@ -227,7 +224,16 @@ export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUs
   const source = text(ce.source);
   const platform = text(ce.platform) ?? text(logged.moduleId);
   // An event without an identity cannot be deduplicated.
-  if (eventId === undefined || source === undefined || platform === undefined || source === API_SOURCE) {
+  if (eventId === undefined || source === undefined || platform === undefined) {
+    return null;
+  }
+  // The stamp alone, not the whole classification, decides this: classify also
+  // refuses a time or data the log tolerates. A simulated cheer is not a fact.
+  const stamp = fromLegacy(ce);
+  if (!stamp.ok) {
+    throw new Error(stamp.error.message);
+  }
+  if (stamp.value.simulated) {
     return null;
   }
   const data = isPayload(ce.data) ? ce.data : {};
