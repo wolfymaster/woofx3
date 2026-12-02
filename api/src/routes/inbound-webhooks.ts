@@ -108,7 +108,7 @@ export const inboundWebhooksRoutes = routeModule({
       try {
         await this.publishEvent(event.type, event.data, undefined, undefined, `module/${ids.moduleId}`, undefined, {
           origin: EventOrigin.Module,
-          occurredAt: receivedAt,
+          occurredat: receivedAt,
         });
       } catch {
         return finish(emptyResponse(503), `publishing ${event.type} failed`);
