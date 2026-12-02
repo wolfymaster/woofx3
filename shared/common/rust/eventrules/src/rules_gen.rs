@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 2;
+pub const RULES_VERSION: u32 = 3;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -1261,30 +1261,6 @@ fn freshness_applies(f: &Facts) -> bool {
     matches!(e.origin, Origin::Platform | Origin::Module)
 }
 
-/// Whether the event drives an alert unless the streamer turns it off.
-/// False for a type the catalog does not hold.
-pub fn alert_default_on(f: &Facts) -> bool {
-    let Some(e) = &f.entry else {
-        return false;
-    };
-    let p1 = alertable(f);
-    let p2 = matches!(e.unit, Unit::Bits | Unit::Subs | Unit::Viewers | Unit::None);
-    p1 && p2
-}
-
-/// Whether the event may drive an alert.
-/// False for a type the catalog does not hold.
-pub fn alertable(f: &Facts) -> bool {
-    let Some(e) = &f.entry else {
-        return false;
-    };
-    let p1 = matches!(e.origin, Origin::Platform | Origin::Module);
-    let p2 = e.audience == Audience::SelfAudience;
-    let p3 = e.kind == Kind::Fact;
-    let p4 = matches!(e.domain, Domain::Activity | Domain::Monetization);
-    p1 && p2 && p3 && p4
-}
-
 /// Whether the event is written to the event log whatever the streamer selected.
 /// False for a type the catalog does not hold.
 pub fn always_logged(f: &Facts) -> bool {
@@ -1312,17 +1288,6 @@ pub fn browser_default(f: &Facts) -> bool {
     let p3 = p1 && p2;
     let p4 = e.tally_platform.is_some();
     p3 || p4
-}
-
-/// Whether the event is offered to the streamer for the event log.
-/// False for a type the catalog does not hold.
-pub fn log_offered(f: &Facts) -> bool {
-    let Some(e) = &f.entry else {
-        return false;
-    };
-    let p1 = matches!(e.origin, Origin::Platform | Origin::Module);
-    let p2 = matches!(e.kind, Kind::Fact | Kind::Lifecycle);
-    p1 && p2
 }
 
 /// Whether the event counts toward a metric: viewer activity totals add it up.

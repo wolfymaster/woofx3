@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 2;
+export const RULES_VERSION = 3;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -866,30 +866,6 @@ export function freshnessApplies(f: Facts): boolean {
   return (e.origin === "platform" || e.origin === "module");
 }
 
-/** Whether the event drives an alert unless the streamer turns it off. False for a type the catalog does not hold. */
-export function alertDefaultOn(f: Facts): boolean {
-  const e = f.entry;
-  if (e === null) {
-    return false;
-  }
-  const p1 = alertable(f);
-  const p2 = (e.unit === "bits" || e.unit === "subs" || e.unit === "viewers" || e.unit === "none");
-  return p1 && p2;
-}
-
-/** Whether the event may drive an alert. False for a type the catalog does not hold. */
-export function alertable(f: Facts): boolean {
-  const e = f.entry;
-  if (e === null) {
-    return false;
-  }
-  const p1 = (e.origin === "platform" || e.origin === "module");
-  const p2 = e.audience === "self";
-  const p3 = e.kind === "fact";
-  const p4 = (e.domain === "activity" || e.domain === "monetization");
-  return p1 && p2 && p3 && p4;
-}
-
 /** Whether the event is written to the event log whatever the streamer selected. False for a type the catalog does not hold. */
 export function alwaysLogged(f: Facts): boolean {
   const e = f.entry;
@@ -917,17 +893,6 @@ export function browserDefault(f: Facts): boolean {
   const p3 = p1 && p2;
   const p4 = e.tallyPlatform !== null;
   return p3 || p4;
-}
-
-/** Whether the event is offered to the streamer for the event log. False for a type the catalog does not hold. */
-export function logOffered(f: Facts): boolean {
-  const e = f.entry;
-  if (e === null) {
-    return false;
-  }
-  const p1 = (e.origin === "platform" || e.origin === "module");
-  const p2 = (e.kind === "fact" || e.kind === "lifecycle");
-  return p1 && p2;
 }
 
 /** Whether the event counts toward a metric: viewer activity totals add it up. False for a type the catalog does not hold. */
