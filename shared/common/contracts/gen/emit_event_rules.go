@@ -327,6 +327,7 @@ func templateFuncs(lookup func(string, string) (rulesEnumValue, error)) template
 			return "[" + strings.Join(quoted, ", ") + "]"
 		},
 		"rustPacked":   rustPacked,
+		"rustPair":     rustPair,
 		"snakeEntity":  func(entity string) string { return strings.ReplaceAll(entity, ".", "_") },
 		"hasDotSuffix": func(prefix string) bool { return strings.HasSuffix(prefix, ".") },
 	}
@@ -373,7 +374,15 @@ func emitEventRulesTS(r eventRules) ([]byte, error) {
 func emitEventRulesRust(r eventRules) ([]byte, error) {
 	lookup := enumLookup(r.enums())
 	data := r.data("", rustDialect(lookup), func(p *rulesPolicy) *lowered { return &p.Rust })
-	return executeRulesTemplate("rust", eventRulesRustTemplate, lookup, data)
+	rules, err := executeRulesTemplate("rust", eventRulesRustTemplate, lookup, data)
+	if err != nil {
+		return nil, err
+	}
+	renames, err := executeRulesTemplate("rust renames", eventRulesRenamesRustTemplate, lookup, data)
+	if err != nil {
+		return nil, err
+	}
+	return append(rules, renames...), nil
 }
 
 // rustPacked lays out the quoted words as rustfmt packs the short elements of
