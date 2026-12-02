@@ -4,8 +4,7 @@ import {
   PLATFORM_GATEWAY_REPLY_TYPES,
   PLATFORM_GATEWAY_SUBJECTS,
 } from "@woofx3/api/platform-gateway";
-import { TWITCHAPI_ERROR_TYPE, type TwitchApiReplyCode } from "@woofx3/common/cloudevents/Twitch/commands";
-import type { TwitchReplyDeps } from "./application";
+import type { TwitchApiAnswer, TwitchApiRequest, TwitchReplyDeps } from "./application";
 import { isTwitchApiCommand } from "./lib/twitch";
 
 const TWITCH_PLATFORM = "twitch";
@@ -15,14 +14,14 @@ const encoder = new TextEncoder();
 
 /** A request read off `platform.gateway.api.execute`, or why it cannot be answered. */
 export type GatewayApiRequest =
-  | { kind: "twitch"; legacyBody: Uint8Array; command: string }
+  | { kind: "twitch"; request: TwitchApiRequest }
   | { kind: "refused"; reply: ApiExecuteReply };
 
 /**
- * Reads an api.execute request and turns it into the body the `twitchapi`
- * handler takes, so both subjects run one handler. Like `field_options`, the
- * api relays a module field's request wrapped in a CloudEvent, so
- * `{ data: { platform, command, args } }` is read the same way.
+ * Reads an api.execute request. Like `field_options`, the api relays a module
+ * field's request wrapped in a CloudEvent, so `{ data: { platform, command,
+ * args } }` is read the same way. `args`, when present, has to be an object:
+ * each command reads its fields by name.
  */
 export function readGatewayApiRequest(raw: Uint8Array): GatewayApiRequest {
   let value: unknown;
@@ -48,31 +47,30 @@ export function readGatewayApiRequest(raw: Uint8Array): GatewayApiRequest {
   if (!isTwitchApiCommand(command)) {
     return refused(`Unsupported command: ${command}`, "unsupported_command", platform);
   }
-  return { kind: "twitch", command, legacyBody: encoder.encode(JSON.stringify({ command, args })) };
+  if (args === undefined) {
+    return { kind: "twitch", request: { command } };
+  }
+  const argsRecord = asRecord(args);
+  if (argsRecord === undefined) {
+    return refused(`${command}: args must be an object`, "invalid_arguments", platform);
+  }
+  return { kind: "twitch", request: { command, args: argsRecord } };
 }
 
-/**
- * Re-wraps what the `twitchapi` handler answered as an api.execute reply:
- * a `twitchapi.error` becomes `{ ok: false }`, any other type is the
- * command's result. `command` is absent for the host's own unavailable reply.
- */
-export function toGatewayApiReply(legacy: Uint8Array, command: string | undefined, deps: TwitchReplyDeps): Uint8Array {
-  const { type, data } = JSON.parse(decoder.decode(legacy)) as { type: string; data: Record<string, unknown> };
-  if (type === TWITCHAPI_ERROR_TYPE) {
+/** An api.execute reply for what the adapter answered. */
+export function toGatewayApiReply(answer: TwitchApiAnswer, deps: TwitchReplyDeps): Uint8Array {
+  if (!answer.ok) {
     return reply(
       {
         ok: false,
         platform: TWITCH_PLATFORM,
-        error: String(data.error),
-        code: data.code as TwitchApiReplyCode | undefined,
+        error: answer.error,
+        ...(answer.code === undefined ? {} : { code: answer.code }),
       },
       deps
     );
   }
-  if (command === undefined) {
-    throw new Error(`api.execute: a ${type} reply needs the command it answers`);
-  }
-  return reply({ ok: true, platform: TWITCH_PLATFORM, command, result: data }, deps);
+  return reply({ ok: true, platform: TWITCH_PLATFORM, command: answer.command, result: answer.value }, deps);
 }
 
 /** The reply for a request `readGatewayApiRequest` refused. */

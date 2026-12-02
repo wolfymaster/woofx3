@@ -13,7 +13,7 @@ func hugCommandWorkflow(conditions ...types.ConditionConfig) *types.WorkflowDefi
 		Name: "!hug",
 		Trigger: &types.TriggerConfig{
 			Type:       types.TriggerTypeCommand,
-			Event:      "chat.command.hug",
+			Event:      "command.hug.invoked",
 			Conditions: conditions,
 		},
 		Tasks: []types.TaskDefinition{{
@@ -28,7 +28,7 @@ func hugCommandWorkflow(conditions ...types.ConditionConfig) *types.WorkflowDefi
 func hugEvent() *types.Event {
 	return &types.Event{
 		ID:       "evt-1",
-		Type:     "chat.command.hug",
+		Type:     "command.hug.invoked",
 		Source:   "connectors",
 		Time:     time.Now(),
 		Platform: "twitch",
@@ -53,7 +53,7 @@ func TestRunCommandRunsTheWorkflowFromTheCommandEvent(t *testing.T) {
 	if params["who"] != "wolfy" {
 		t.Errorf("resolved params = %v", params)
 	}
-	if event.ID != "evt-1" || event.Type != "chat.command.hug" {
+	if event.ID != "evt-1" || event.Type != "command.hug.invoked" {
 		t.Errorf("the run read %s/%s, want the command's own event", event.ID, event.Type)
 	}
 }
@@ -65,14 +65,14 @@ func TestCommandWorkflowIsNotStartedByItsCommandEvent(t *testing.T) {
 	listener := &types.WorkflowDefinition{
 		ID:      "wf-listener",
 		Name:    "reacts to !hug",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "chat.command.hug"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "command.hug.invoked"},
 		Tasks:   []types.TaskDefinition{{ID: "say", Type: "action", Action: "echo"}},
 	}
 	if err := h.engine.RegisterWorkflow(listener); err != nil {
 		t.Fatalf("RegisterWorkflow: %v", err)
 	}
 
-	if matched := h.engine.Registry().GetByEvent("chat.command.hug"); len(matched) != 1 || matched[0].ID != "wf-listener" {
+	if matched := h.engine.Registry().GetByEvent("command.hug.invoked"); len(matched) != 1 || matched[0].ID != "wf-listener" {
 		ids := make([]string, len(matched))
 		for i, wf := range matched {
 			ids[i] = wf.ID
@@ -110,7 +110,7 @@ func TestRunCommandRefusesAWorkflowThatIsNotACommands(t *testing.T) {
 func TestRunCommandRefusesAnotherCommandsEvent(t *testing.T) {
 	h := newManualHarness(t, hugCommandWorkflow())
 	event := hugEvent()
-	event.Type = "chat.command.lurk"
+	event.Type = "command.lurk.invoked"
 	if _, _, err := h.engine.RunCommand(CommandRun{WorkflowID: "wf-hug", Event: event}); err == nil {
 		t.Fatal("the !hug workflow ran on the !lurk event")
 	}

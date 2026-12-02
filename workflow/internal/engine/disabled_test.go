@@ -64,7 +64,7 @@ func (h *disabledHarness) run(order []*types.TaskDefinition) *types.WorkflowExec
 		Tasks:      make(map[string]*types.TaskExecution),
 		StartedAt:  time.Now(),
 	}
-	event := &types.Event{ID: "e1", Type: "channel.cheer", Source: "test", Time: time.Now(), Data: map[string]any{"bits": 500}}
+	event := &types.Event{ID: "e1", Type: "bits.cheered", Source: "test", Time: time.Now(), Data: map[string]any{"bits": 500}}
 	h.engine.executeTasksFromIndex(execution, order, 0, make(map[string]map[string]any), event)
 	return execution
 }

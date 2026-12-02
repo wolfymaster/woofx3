@@ -17,7 +17,7 @@
 export interface StreamEventFrame {
   /** Originating CloudEvent id, when the publisher set one. */
   id?: string;
-  /** Event type, e.g. `channel.follow`. Also the NATS subject it arrived on. */
+  /** Event type, e.g. `follow.received`. Also the NATS subject it arrived on. */
   type: string;
   /** CloudEvent source. */
   source: string;
@@ -93,7 +93,7 @@ export interface EventLogSettings {
   defaults: string[];
   /**
    * Every type the streamer may select: the subjects of installed `eventbus`
-   * triggers, without wildcards, without chat messages (`user.message`, which
+   * triggers, without wildcards, without chat messages (`chat.message.posted`, which
    * has its own channel) and without the `channel.shared*` events.
    */
   offered: string[];

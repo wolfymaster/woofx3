@@ -16,7 +16,6 @@ import (
 	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
-	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 	"go.opentelemetry.io/otel/codes"
 )
@@ -704,7 +703,7 @@ func (e *Engine[TServices]) FireByWorkflowID(workflowID string, event *types.Eve
 
 func (e *Engine[TServices]) processWaitingExecutions(event *types.Event) {
 	e.waitingMu.Lock()
-	key := eventrules.CanonicalName(event.Type)
+	key := event.Type
 	waiting := e.waitingExecutions[key]
 	if len(waiting) == 0 {
 		e.waitingMu.Unlock()
@@ -799,7 +798,7 @@ func (e *Engine[TServices]) armWaitLocked(w *WaitingExecution, deadline time.Tim
 	}
 	e.armedWaits[w] = struct{}{}
 	if !tasks.IsDelay(w.TaskDef.Wait) {
-		event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
+		event := w.TaskDef.Wait.Event
 		e.waitingExecutions[event] = append(e.waitingExecutions[event], w)
 	}
 	if !deadline.IsZero() {
@@ -834,7 +833,7 @@ func (e *Engine[TServices]) expireWait(w *WaitingExecution) {
 	}
 	e.disarmWaitLocked(w)
 	if !tasks.IsDelay(w.TaskDef.Wait) {
-		event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
+		event := w.TaskDef.Wait.Event
 		e.waitingExecutions[event] = removeWaitingExecution(e.waitingExecutions[event], w)
 		if len(e.waitingExecutions[event]) == 0 {
 			delete(e.waitingExecutions, event)
@@ -876,10 +875,9 @@ func (e *Engine[TServices]) evaluateTrigger(wf *types.WorkflowDefinition, event 
 		return fmt.Errorf("only event triggers supported in MVP")
 	}
 
-	// `event` may be an exact subject ("twitch.channel.cheer") or a
-	// NATS-style pattern ("channel.*", "workflow.>").
-	// triggers.MatchesEvent handles both, in either spelling of the name.
-	if !triggers.MatchesEvent(wf.Trigger.Event, event.Type) {
+	// `event` may be an exact subject ("bits.cheered") or a
+	// NATS-style pattern ("subscription.>", "workflow.>").
+	if !eventrules.Matches(wf.Trigger.Event, event.Type) {
 		return fmt.Errorf("trigger event mismatch: pattern=%q event=%q", wf.Trigger.Event, event.Type)
 	}
 

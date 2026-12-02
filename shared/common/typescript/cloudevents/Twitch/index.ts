@@ -1,4 +1,3 @@
-import { busName } from "@woofx3/contracts/eventrules";
 import Event, { EventOrigin } from "../BaseEvent";
 import {
   validateChannelAdBreakBeginEvent,
@@ -311,7 +310,6 @@ export default class TwitchEvents {
     attributes: TwitchEvent.ChatMessageAttributes = {}
   ): EventTuple {
     assertPlainPayload(event);
-    const busType = busName(type);
     const wire = JSON.stringify(
       Event(
         {
@@ -319,7 +317,7 @@ export default class TwitchEvents {
           ...(this.stamp === undefined
             ? {}
             : { occurredAt: this.stamp.occurredAt, platformEventId: this.stamp.platformEventId }),
-          type: busType,
+          type,
           source: this.source,
           platform: PLATFORM,
           origin: EventOrigin.Platform,
@@ -334,6 +332,6 @@ export default class TwitchEvents {
         `${type} event does not match its contract: ${problem?.instancePath ?? ""} ${problem?.message ?? ""}`.trim()
       );
     }
-    return [busType, new TextEncoder().encode(wire)];
+    return [type, new TextEncoder().encode(wire)];
   }
 }

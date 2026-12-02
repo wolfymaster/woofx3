@@ -20,7 +20,7 @@ import (
 // Scene-overlay widgets call `widgetHost.reportStatus(key, value)`;
 // sceneManager calls `UpsertWidgetStatus` here. The dashboard sees the change
 // via the `WIDGET_STATUS_CHANGED` webhook (driven by the api's
-// outbox subscription on `db.widget_status.updated.*`).
+// outbox subscription on `db.widget_status.updated`).
 type widgetStatusService struct {
 	repo      *repo.WidgetStatusRepository
 	publisher *workers.EventPublisher

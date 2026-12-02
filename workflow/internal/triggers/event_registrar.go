@@ -4,10 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"sync"
 
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -39,15 +37,12 @@ type Logger interface {
 // EventTriggerRegistrar maintains one NATS subscription per distinct event subject,
 // ref-counted by the set of workflow IDs that reference it. Safe for concurrent use.
 //
-// A trigger is stored in either spelling of an event name, and the bus carries
-// the spelling of its era, so a trigger subscribes to the era's spelling of
-// every name its pattern covers (see SubjectsFor).
+// A trigger subscribes to its event name or pattern as stored.
 type EventTriggerRegistrar struct {
 	mu        sync.Mutex
 	sub       Subscriber
 	onEvent   EventHandler
 	logger    Logger
-	era       eventrules.BusNames
 	subjects  map[string]*subjectEntry // subject -> entry
 	workflows map[string][]string      // workflowID -> last-registered subjects
 }
@@ -62,73 +57,14 @@ type subjectEntry struct {
 // event-handling path (see `workflow/app.go:handleTriggerEvent`). `logger` may be
 // nil; when non-nil it records non-fatal errors encountered during bookkeeping
 // (e.g. failed Unsubscribe during an update).
-func NewEventTriggerRegistrar(sub Subscriber, onEvent EventHandler, logger Logger, era eventrules.BusNames) *EventTriggerRegistrar {
+func NewEventTriggerRegistrar(sub Subscriber, onEvent EventHandler, logger Logger) *EventTriggerRegistrar {
 	return &EventTriggerRegistrar{
 		sub:       sub,
 		onEvent:   onEvent,
 		logger:    logger,
-		era:       era,
 		subjects:  make(map[string]*subjectEntry),
 		workflows: make(map[string][]string),
 	}
-}
-
-// SubjectsFor is the set of bus subjects that carry every event the pattern
-// covers in the era: the era's spelling of each canonical name the pattern
-// maps to. A subject another one in the set already covers is dropped, so a
-// pattern such as channel.* subscribes once. Names the rules do not know, and
-// patterns like ">" that may match them, are kept as written.
-func SubjectsFor(pattern string, era eventrules.BusNames) []string {
-	var subjects []string
-	for _, canonical := range eventrules.CanonicalPattern(pattern) {
-		subject := busSubject(canonical, era)
-		if !slices.Contains(subjects, subject) {
-			subjects = append(subjects, subject)
-		}
-	}
-	return slices.DeleteFunc(subjects, func(subject string) bool {
-		return slices.ContainsFunc(subjects, func(other string) bool {
-			return other != subject && eventrules.Matches(other, subject)
-		})
-	})
-}
-
-// wildcardProbe stands in for a `*` token while a family pattern such as
-// command.*.invoked is mapped to the era's spelling: the rules map a family
-// member only when its parameter is a plain slug.
-const wildcardProbe = "wildcardprobe"
-
-// busSubject is the era's spelling of a canonical name or pattern. The rules
-// library spells a name, not a pattern, so a pattern is mapped through a
-// member of its family and its wildcard put back.
-func busSubject(canonical string, era eventrules.BusNames) string {
-	if !eventrules.IsPattern(canonical) {
-		return eventrules.BusName(canonical, era)
-	}
-	if era == eventrules.BusNamesCanonical {
-		return canonical
-	}
-	probe := strings.ReplaceAll(canonical, "*", wildcardProbe)
-	mapped := eventrules.BusName(probe, era)
-	if mapped == probe {
-		return canonical
-	}
-	return strings.ReplaceAll(mapped, wildcardProbe, "*")
-}
-
-// MatchesEvent reports whether an event of the given type is one the stored
-// trigger pattern covers, whichever spelling each side is in.
-func MatchesEvent(pattern, eventType string) bool {
-	if eventrules.Matches(pattern, eventType) {
-		return true
-	}
-	canonical := eventrules.CanonicalName(eventType)
-	if !eventrules.IsPattern(pattern) {
-		return eventrules.CanonicalName(pattern) == canonical
-	}
-	return slices.ContainsFunc(eventrules.CanonicalPattern(pattern), func(covered string) bool {
-		return eventrules.Matches(covered, canonical)
-	})
 }
 
 func (r *EventTriggerRegistrar) Register(workflowID string, trigger *types.TriggerConfig) error {
@@ -151,7 +87,7 @@ func (r *EventTriggerRegistrar) Register(workflowID string, trigger *types.Trigg
 	if trigger.Event == "" {
 		return errors.New("event trigger names no event")
 	}
-	subjects := SubjectsFor(trigger.Event, r.era)
+	subjects := []string{trigger.Event}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 

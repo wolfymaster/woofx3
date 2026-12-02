@@ -4,7 +4,7 @@ import type { TwitchTokenGrant } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
-import { serveTwitchToken, TWITCH_TOKEN_SUBJECT, type TwitchTokenSource } from "../src/twitch-token-source";
+import { serveTwitchToken, type TwitchTokenSource } from "../src/twitch-token-source";
 
 const GRANT: TwitchTokenGrant = {
   userId: "42",
@@ -43,18 +43,17 @@ async function serve(servedToken: (force: boolean) => Promise<TwitchTokenGrant>)
 }
 
 describe("serveTwitchToken", () => {
-  test("answers the engine subject and the gateway's token.get", async () => {
+  test("answers the gateway's token.get", async () => {
     const forces: boolean[] = [];
     const bus = await serve(async (force) => {
       forces.push(force);
       return GRANT;
     });
-    expect(bus.subjects).toEqual([TWITCH_TOKEN_SUBJECT, PLATFORM_GATEWAY_SUBJECTS.tokenGet]);
-    expect(await bus.ask(TWITCH_TOKEN_SUBJECT, JSON.stringify({ force: true }))).toEqual({ token: GRANT });
+    expect(bus.subjects).toEqual([PLATFORM_GATEWAY_SUBJECTS.tokenGet]);
     expect(
       await bus.ask(PLATFORM_GATEWAY_SUBJECTS.tokenGet, JSON.stringify({ platform: "twitch", force: true }))
     ).toEqual({ token: GRANT });
-    expect(forces).toEqual([true, true]);
+    expect(forces).toEqual([true]);
   });
 
   test("answers a platform other than twitch without asking for a token", async () => {
@@ -66,11 +65,10 @@ describe("serveTwitchToken", () => {
     expect(servedToken).not.toHaveBeenCalled();
   });
 
-  test("answers a failure to get a token with its message on both subjects", async () => {
+  test("answers a failure to get a token with its message", async () => {
     const bus = await serve(async () => {
       throw new Error("relink_required");
     });
-    expect(await bus.ask(TWITCH_TOKEN_SUBJECT, "{}")).toEqual({ error: "relink_required" });
     expect(await bus.ask(PLATFORM_GATEWAY_SUBJECTS.tokenGet, JSON.stringify({ platform: "twitch" }))).toEqual({
       error: "relink_required",
     });

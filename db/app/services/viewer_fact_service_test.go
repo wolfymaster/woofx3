@@ -263,14 +263,14 @@ func TestOnlyAModuleMaySaveAFactOverAnUnregisteredTrigger(t *testing.T) {
 			t.Fatalf("saved = %s (%s) %+v, want unresolved naming the trigger", saved.Status, saved.Reason, saved.Sources[0])
 		}
 
-		registerTrigger(t, db, "kofi", "donation", "kofi.donation",
+		registerTrigger(t, db, "kofi", "donation", "kofi.donation.received",
 			`{"fields": [{"path": "donorId", "type": "string", "identity": "viewer"}]}`)
 		listed, err := svc.ListFactDefinitions(context.Background(), &client.ListFactDefinitionsRequest{})
 		if err != nil {
 			t.Fatalf("ListFactDefinitions: %v", err)
 		}
-		if got := listed.Definitions[0]; got.Status != "active" || got.Sources[0].Event != "kofi.donation" {
-			t.Fatalf("listed after install = %s (%s), want active on kofi.donation", got.Status, got.Reason)
+		if got := listed.Definitions[0]; got.Status != "active" || got.Sources[0].Event != "kofi.donation.received" {
+			t.Fatalf("listed after install = %s (%s), want active on kofi.donation.received", got.Status, got.Reason)
 		}
 	})
 }

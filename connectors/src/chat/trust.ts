@@ -58,7 +58,7 @@ export type LineReading =
   | { kind: "refused"; problem: string };
 
 /**
- * Reads a `user.message` CloudEvent. A line with no platform, no speaker id
+ * Reads a `chat.message.posted` CloudEvent. A line with no platform, no speaker id
  * or no text is refused rather than guessed at: every per-viewer decision
  * after this keys on the speaker's id. A trusted line with no login is
  * refused too, since its login names the groups it writes and the grants it

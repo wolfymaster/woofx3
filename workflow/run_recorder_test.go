@@ -63,7 +63,7 @@ func runWith(triggeredBy string) *types.WorkflowExecution {
 		StartedAt:  time.Now(),
 		TriggerEvent: &types.Event{
 			ID:          "ev-1",
-			Type:        "channel.follow",
+			Type:        "follow.received",
 			Source:      "twitch",
 			TriggeredBy: triggeredBy,
 		},
@@ -112,7 +112,7 @@ func TestRecorderRecordsSystemRuns(t *testing.T) {
 	if err := json.Unmarshal([]byte(got.TriggerEventJson), &decoded); err != nil {
 		t.Fatalf("trigger event not valid JSON: %v", err)
 	}
-	if decoded.ID != "ev-1" || decoded.Type != "channel.follow" {
+	if decoded.ID != "ev-1" || decoded.Type != "follow.received" {
 		t.Errorf("trigger event did not round-trip: %+v", decoded)
 	}
 }

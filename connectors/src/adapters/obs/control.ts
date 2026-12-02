@@ -1,4 +1,4 @@
-// The `engine.obs.command` request/reply handler: the engine asks, the obs
+// The `engine.obs.execute` request/reply handler: the engine asks, the obs
 // adapter carries the request to OBS over the WebSocket it holds, and answers
 // with whether OBS did it.
 //
@@ -35,7 +35,7 @@ const OBS_REQUEST_SUCCESS = 100;
 
 export type ParsedObsCommand = { ok: true; command: ObsControlCommand } | { ok: false; error: string };
 
-/** Validate the `data` of an `engine.obs.command` CloudEvent. */
+/** Validate the `data` of an `engine.obs.execute` CloudEvent. */
 export function parseObsControlCommand(data: unknown): ParsedObsCommand {
   const parsed = OBS_CONTROL_COMMAND_SCHEMA.safeParse(data);
   if (!parsed.success) {
@@ -334,7 +334,7 @@ function describeObsError(command: ObsControlCommand, err: unknown): string {
 }
 
 /**
- * Decode an `engine.obs.command` CloudEvent, run its command, and produce the
+ * Decode an `engine.obs.execute` CloudEvent, run its command, and produce the
  * reply. Never throws: every outcome, including a malformed request, is a reply
  * the requester is waiting for.
  */
@@ -348,21 +348,21 @@ export async function handleObsControlRequest(
   try {
     envelope = JSON.parse(new TextDecoder().decode(raw)) as { data?: unknown };
   } catch (err) {
-    logger.warn("engine.obs.command: malformed JSON payload", {
+    logger.warn("engine.obs.execute: malformed JSON payload", {
       error: errorMessage(err),
     });
     return { ok: false, error: "invalid OBS command: payload is not JSON" };
   }
   const parsed = parseObsControlCommand(envelope?.data);
   if (!parsed.ok) {
-    logger.warn("engine.obs.command: refused", { error: parsed.error });
+    logger.warn("engine.obs.execute: refused", { error: parsed.error });
     return parsed;
   }
   const reply = await executeObsControlCommand(obs, parsed.command, options);
   if (reply.ok) {
-    logger.info("engine.obs.command: applied", { command: parsed.command.command });
+    logger.info("engine.obs.execute: applied", { command: parsed.command.command });
   } else {
-    logger.warn("engine.obs.command: failed", { command: parsed.command.command, error: reply.error });
+    logger.warn("engine.obs.execute: failed", { command: parsed.command.command, error: reply.error });
   }
   return reply;
 }

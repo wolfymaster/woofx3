@@ -6,13 +6,13 @@ import { validateWorkflowDefinition } from "../../src/workflow/validate-definiti
 
 describe("publishedEventTypeProblem", () => {
   test("name the prefix a subject falls under", () => {
-    expect(publishedEventTypeProblem("widget.queue.clear")).toBe('is reserved for the engine ("widget.queue.")');
-    expect(publishedEventTypeProblem("workflow.cancel")).toBe('is reserved for the engine ("workflow.cancel")');
-    expect(publishedEventTypeProblem("channel.cheer")).toContain("simulateTwitchEvent");
+    expect(publishedEventTypeProblem("engine.widget_queue.clear")).toBe('is reserved for the engine ("engine.")');
+    expect(publishedEventTypeProblem("workflow.run.cancel")).toBe('is reserved for the engine ("workflow.run.")');
+    expect(publishedEventTypeProblem("bits.cheered")).toContain("simulateTwitchEvent");
     expect(publishedEventTypeProblem("custom.*")).toContain("wildcard");
     expect(publishedEventTypeProblem("custom.\u00a0event")).toContain("whitespace");
     expect(publishedEventTypeProblem("custom.\u0007event")).toContain("control character");
-    expect(publishedEventTypeProblem("command.created")).toBe('is reserved for the engine ("command.")');
+    expect(publishedEventTypeProblem("db.command.created")).toBe('is reserved for the engine ("db.")');
     expect(publishedEventTypeProblem("platform.gateway.send")).toBe('is reserved for the engine ("platform.gateway.")');
     expect(publishedEventTypeProblem("platform.gatewayx")).toBeNull();
     expect(publishedEventTypeProblem("platform.other")).toBeNull();
@@ -32,13 +32,13 @@ describe("validateWorkflowDefinition publish_event", () => {
   }
 
   test("refuses a reserved subject at save time", () => {
-    const r = publishing("ui.notify.alert");
+    const r = publishing("engine.alert.enqueue");
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.errors).toEqual([
         {
           path: "tasks[0].parameters.eventType",
-          message: '"ui.notify.alert" is reserved for the engine ("ui.notify.")',
+          message: '"engine.alert.enqueue" is reserved for the engine ("engine.")',
         },
       ]);
     }
@@ -52,12 +52,12 @@ describe("validateWorkflowDefinition publish_event", () => {
 
 describe("producibleEventTypes", () => {
   test("keeps a module's own events and drops engine-declared ones it only listens to", () => {
-    const declared = ["store.order.created", "module.shop.sold", "channel.cheer", "stream.online", "module.other.x"];
+    const declared = ["store.order.created", "module.shop.sold", "bits.cheered", "stream.started", "module.other.x"];
     expect([...producibleEventTypes(declared, "shop")].sort()).toEqual(["module.shop.sold", "store.order.created"]);
   });
 
-  test("holds canonical names, whichever spelling was declared", () => {
-    expect([...producibleEventTypes(["kofi.donation", "kofi.donation.received"], "kofi")]).toEqual([
+  test("holds each declared name once", () => {
+    expect([...producibleEventTypes(["kofi.donation.received", "kofi.donation.received"], "kofi")]).toEqual([
       "kofi.donation.received",
     ]);
   });

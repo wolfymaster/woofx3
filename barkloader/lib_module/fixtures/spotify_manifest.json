@@ -46,7 +46,7 @@
           "source": {
             "kind": "internal",
             "request": {
-              "event": "barkloader.module.field_options",
+              "event": "barkloader.field_options.get",
               "payload": {
                 "moduleId": "woofx3_spotify",
                 "functionId": "get_devices"

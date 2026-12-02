@@ -7,12 +7,12 @@ import (
 )
 
 // Event types are platform-agnostic, so `platform` is the only thing that
-// tells a workflow where a `channel.follow` came from. If it did not survive
+// tells a workflow where a `follow.received` came from. If it did not survive
 // decoding, every platform filter would silently match nothing.
 func TestValidateCloudEventCarriesPlatform(t *testing.T) {
 	app := &WorkflowApp{}
 	event, err := app.validateCloudEvent([]byte(
-		`{"id":"1","type":"channel.follow","source":"twitch","platform":"twitch","data":{"userName":"alice"}}`,
+		`{"id":"1","type":"follow.received","source":"twitch","platform":"twitch","data":{"userName":"alice"}}`,
 	))
 	if err != nil {
 		t.Fatalf("validateCloudEvent: %v", err)
@@ -41,7 +41,7 @@ func TestValidateCloudEventAllowsAbsentPlatform(t *testing.T) {
 // fields; they are built from one helper so a field cannot reach one and not
 // the other.
 func TestTriggerFieldsExposesPlatform(t *testing.T) {
-	event := &types.Event{ID: "1", Type: "channel.follow", Source: "twitch", Platform: "twitch"}
+	event := &types.Event{ID: "1", Type: "follow.received", Source: "twitch", Platform: "twitch"}
 	fields := event.TriggerFields()
 
 	got, ok := fields["platform"]

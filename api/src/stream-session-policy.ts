@@ -42,7 +42,7 @@ export interface OpenSessionState {
 }
 
 /**
- * Decide what a `stream.online` means for the currently open session.
+ * Decide what a `stream.started` means for the currently open session.
  *
  * `extend` continues it and opens a new segment; `split` closes it and opens a
  * fresh session for the broadcast. Both are decisions about the *open* session

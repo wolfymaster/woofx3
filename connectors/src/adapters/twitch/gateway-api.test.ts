@@ -23,17 +23,27 @@ describe("readGatewayApiRequest", () => {
     [
       "a bare request",
       bytesOf({ platform: "twitch", command: "getUser", args: { userName: "pup" } }),
-      { kind: "twitch", command: "getUser", legacy: { command: "getUser", args: { userName: "pup" } } },
+      { kind: "twitch", request: { command: "getUser", args: { userName: "pup" } } },
     ],
     [
       "a CloudEvent-wrapped request",
       bytesOf({ type: "x", data: { platform: "twitch", command: "listChannelPointRewards", args: {} } }),
-      { kind: "twitch", command: "listChannelPointRewards", legacy: { command: "listChannelPointRewards", args: {} } },
+      { kind: "twitch", request: { command: "listChannelPointRewards", args: {} } },
     ],
     [
       "a request without args",
       bytesOf({ platform: "twitch", command: "getStreamInfo" }),
-      { kind: "twitch", command: "getStreamInfo", legacy: { command: "getStreamInfo" } },
+      { kind: "twitch", request: { command: "getStreamInfo" } },
+    ],
+    [
+      "args that are not an object",
+      bytesOf({ platform: "twitch", command: "getUser", args: "pup" }),
+      { kind: "refused", code: "invalid_arguments", platform: "twitch" },
+    ],
+    [
+      "args that are an array",
+      bytesOf({ platform: "twitch", command: "getUser", args: ["pup"] }),
+      { kind: "refused", code: "invalid_arguments", platform: "twitch" },
     ],
     [
       "an unknown platform",
@@ -55,7 +65,7 @@ describe("readGatewayApiRequest", () => {
       const read = readGatewayApiRequest(body);
       const got: unknown =
         read.kind === "twitch"
-          ? { kind: read.kind, command: read.command, legacy: JSON.parse(decoder.decode(read.legacyBody)) }
+          ? { kind: read.kind, request: read.request }
           : {
               kind: read.kind,
               code: read.reply.ok ? undefined : read.reply.code,
@@ -67,9 +77,6 @@ describe("readGatewayApiRequest", () => {
 });
 
 describe("toGatewayApiReply", () => {
-  function legacy(type: string, data: unknown): Uint8Array {
-    return bytesOf({ id: "1", type, source: "twitchapi", time: "t", data });
-  }
   function dataOf(reply: Uint8Array): unknown {
     const event = JSON.parse(decoder.decode(reply)) as { type: string; source: string; data: unknown };
     expect(event.type).toBe("platform.gateway.api.execute.result");
@@ -78,34 +85,24 @@ describe("toGatewayApiReply", () => {
   }
 
   test("wraps a command result", () => {
-    const reply = toGatewayApiReply(legacy("twitchapi.getUser.result", { id: "7" }), "getUser", deps);
+    const reply = toGatewayApiReply({ ok: true, command: "getUser", value: { id: "7" } }, deps);
     expect(dataOf(reply)).toEqual({ ok: true, platform: "twitch", command: "getUser", result: { id: "7" } });
   });
 
   test("keeps a non-2xx Helix answer a result, apart from a refusal", () => {
     const helix = { ok: false, status: 404, body: { message: "gone" } };
-    const reply = toGatewayApiReply(legacy("twitchapi.helix.result", helix), "helix", deps);
+    const reply = toGatewayApiReply({ ok: true, command: "helix", value: helix }, deps);
     expect(dataOf(reply)).toEqual({ ok: true, platform: "twitch", command: "helix", result: helix });
   });
 
-  test("turns a twitchapi.error into a coded refusal", () => {
-    const reply = toGatewayApiReply(
-      legacy("twitchapi.error", { error: "relink", code: "missing_scope" }),
-      undefined,
-      deps
-    );
+  test("turns a coded refusal into a coded reply", () => {
+    const reply = toGatewayApiReply({ ok: false, error: "relink", code: "missing_scope" }, deps);
     expect(dataOf(reply)).toEqual({ ok: false, platform: "twitch", error: "relink", code: "missing_scope" });
   });
 
   test("leaves the code off an uncoded refusal", () => {
-    const reply = toGatewayApiReply(legacy("twitchapi.error", { error: "boom" }), "getUser", deps);
+    const reply = toGatewayApiReply({ ok: false, error: "boom" }, deps);
     expect(dataOf(reply)).toEqual({ ok: false, platform: "twitch", error: "boom" });
-  });
-
-  test("refuses to guess the command of a result", () => {
-    expect(() => toGatewayApiReply(legacy("twitchapi.getUser.result", {}), undefined, deps)).toThrow(
-      "needs the command"
-    );
   });
 
   test("answers a refused request", () => {

@@ -104,7 +104,7 @@ class FakeWebhookClient {
 }
 
 describe("initWidgetStatusHandlers", () => {
-  it("db.widget_status.updated.* dispatches a WIDGET_STATUS_CHANGED webhook", async () => {
+  it("db.widget_status.updated dispatches a WIDGET_STATUS_CHANGED webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initWidgetStatusHandlers(nats as any, webhook as any, noopLogger);

@@ -320,7 +320,7 @@ class FakeWebhookClient {
 }
 
 describe("initWorkflowHandlers", () => {
-  test("db.workflow.created.* dispatches a workflow.created webhook", async () => {
+  test("db.workflow.created dispatches a workflow.created webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initWorkflowHandlers(nats as any, webhook as any, noopLogger);
@@ -333,7 +333,7 @@ describe("initWorkflowHandlers", () => {
     expect(webhook.sentEvents[0]?.type).toBe("workflow.created");
   });
 
-  test("db.workflow.deleted.* dispatches a workflow.deleted webhook", async () => {
+  test("db.workflow.deleted dispatches a workflow.deleted webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initWorkflowHandlers(nats as any, webhook as any, noopLogger);

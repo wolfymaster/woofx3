@@ -98,7 +98,7 @@ func (h *orderHarness) register(t *testing.T, id string, order *int, steps ...ma
 	if err := h.engine.RegisterWorkflow(&types.WorkflowDefinition{
 		ID:      id,
 		Name:    id,
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer", Order: order},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered", Order: order},
 		Tasks:   tasksList,
 	}); err != nil {
 		t.Fatalf("RegisterWorkflow %s: %v", id, err)
@@ -125,7 +125,7 @@ func (h *orderHarness) snapshot() []string {
 }
 
 func cheer() *types.Event {
-	return &types.Event{ID: "e1", Type: "channel.cheer", Source: "test", Time: time.Now(), Data: map[string]any{"bits": 500}}
+	return &types.Event{ID: "e1", Type: "bits.cheered", Source: "test", Time: time.Now(), Data: map[string]any{"bits": 500}}
 }
 
 func orderOf(n int) *int {
@@ -203,7 +203,7 @@ func TestOrderedWorkflowWhoseConditionsFailIsPassedOver(t *testing.T) {
 		Name: "wf-big",
 		Trigger: &types.TriggerConfig{
 			Type:       "event",
-			Event:      "channel.cheer",
+			Event:      "bits.cheered",
 			Order:      orderOf(0),
 			Conditions: []types.ConditionConfig{{Field: "${trigger.data.bits}", Operator: "gte", Value: 1000}},
 		},
@@ -228,7 +228,7 @@ func TestOrderedWorkflowPausedAtAWaitDoesNotHoldTheRestBack(t *testing.T) {
 	paused := &types.WorkflowDefinition{
 		ID:      "wf-paused",
 		Name:    "wf-paused",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer", Order: orderOf(0)},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered", Order: orderOf(0)},
 		Tasks: []types.TaskDefinition{
 			{ID: "hold", Type: "wait", Wait: &types.WaitConfig{Type: "event", Event: "test.never"}},
 			{ID: "after", Type: "action", Action: "note", DependsOn: []string{"hold"}, Parameters: map[string]any{"name": "after"}},
@@ -253,7 +253,7 @@ func TestFailedOrderedRunLetsTheNextStart(t *testing.T) {
 	failing := &types.WorkflowDefinition{
 		ID:      "wf-failing",
 		Name:    "wf-failing",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer", Order: orderOf(0)},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered", Order: orderOf(0)},
 		Tasks:   []types.TaskDefinition{{ID: "explode", Type: "action", Action: "boom"}},
 	}
 	if err := h.engine.RegisterWorkflow(failing); err != nil {
@@ -374,7 +374,7 @@ func TestOrderedRunWaitingOnASubWorkflowYieldsItsTurn(t *testing.T) {
 	parent := &types.WorkflowDefinition{
 		ID:      "wf-parent",
 		Name:    "wf-parent",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer", Order: orderOf(0)},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered", Order: orderOf(0)},
 		Tasks: []types.TaskDefinition{
 			{ID: "call", Type: "workflow", Workflow: &types.WorkflowConfig{WorkflowID: "wf-child", WaitUntilCompletion: true}},
 			{ID: "after", Type: "action", Action: "note", DependsOn: []string{"call"}, Parameters: map[string]any{"name": "after"}},

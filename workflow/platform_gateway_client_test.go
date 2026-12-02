@@ -126,10 +126,10 @@ func TestNATSPlatformGatewaySend(t *testing.T) {
 		{
 			name: "a reply of another type is refused",
 			answer: func(platformgateway.GatewayRequest) []byte {
-				return sendReplyEvent("platform.gateway.capabilities.result", `{"ok":true,"results":{}}`)
+				return sendReplyEvent("platform.capabilities.get.result", `{"ok":true,"results":{}}`)
 			},
 			request:  validChatSendRequest,
-			errText:  `reply of type "platform.gateway.capabilities.result"`,
+			errText:  `reply of type "platform.capabilities.get.result"`,
 			wantSent: true,
 		},
 		{

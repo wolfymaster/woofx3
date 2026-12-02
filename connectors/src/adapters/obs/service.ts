@@ -34,7 +34,7 @@ export interface ObsServiceDeps {
 export interface ObsService {
   /** The connection to OBS: its current session, and the controls the adapter uses. */
   readonly connection: ObsConnection<Manager>;
-  /** The connection's state for `engine.obs.status`, without touching OBS. */
+  /** The connection's state for `engine.obs_status.get`, without touching OBS. */
   status(): ObsStatusReply;
   /**
    * Starts connecting in the background and acts on the latched refresh on

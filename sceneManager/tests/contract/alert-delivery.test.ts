@@ -46,8 +46,8 @@ describe("parseAlertDelivery", () => {
   });
 
   it("reads the triggering event, and null for anything that is not one", () => {
-    expect(parseAlertDelivery(delivery({ event: { type: "channel.follow", data: { user: "sam" } } }))?.event).toEqual({
-      type: "channel.follow",
+    expect(parseAlertDelivery(delivery({ event: { type: "follow.received", data: { user: "sam" } } }))?.event).toEqual({
+      type: "follow.received",
       data: { user: "sam" },
     });
     expect(parseAlertDelivery(delivery({ event: { data: {} } }))?.event).toBeNull();

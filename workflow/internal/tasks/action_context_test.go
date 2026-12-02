@@ -25,7 +25,7 @@ func TestActionTaskForwardsTheWholeTaskContext(t *testing.T) {
 		t.Fatalf("factory: %v", err)
 	}
 
-	trigger := &types.Event{ID: "evt-1", Type: "channel.follow"}
+	trigger := &types.Event{ID: "evt-1", Type: "follow.received"}
 	if _, err := task.Execute(&TaskContext{
 		WorkflowID:   "wf-1",
 		ExecutionID:  "exec-1",

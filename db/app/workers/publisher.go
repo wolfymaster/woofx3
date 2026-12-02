@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"github.com/wolfymaster/woofx3/db/database/repository"
 	"go.opentelemetry.io/otel"
@@ -27,9 +26,6 @@ func NewEventPublisher(repo *repository.DbEventRepository, logger *slog.Logger) 
 		logger: logger,
 	}
 }
-
-// subjectScope is the fourth token of every outbox subject.
-const subjectScope = "system"
 
 // ContractData is the data of an event with a generated contract: a type
 // generated from shared/contracts, which checks itself.
@@ -55,14 +51,14 @@ type PublishOptions struct {
 }
 
 func (p *EventPublisher) Publish(opts PublishOptions) error {
-	return p.publishWith(p.repo, opts, outboxSubject(opts), outboxType(opts))
+	return p.publishWith(p.repo, opts, outboxSubject(opts), outboxSubject(opts))
 }
 
 // PublishIn writes the event inside the caller's transaction `tx`, so the
 // event is published if and only if the change it describes commits: the
 // transactional outbox. The worker publishes it once the transaction commits.
 func (p *EventPublisher) PublishIn(tx *gorm.DB, opts PublishOptions) error {
-	return p.publishWith(p.repo.WithDB(tx), opts, outboxSubject(opts), outboxType(opts))
+	return p.publishWith(p.repo.WithDB(tx), opts, outboxSubject(opts), outboxSubject(opts))
 }
 
 // PublishEventIn writes, inside `tx`, an event whose NATS subject and
@@ -121,30 +117,11 @@ func validExtensionName(name string) bool {
 	return true
 }
 
-// outboxSubject is the subject a change to an entity is published on, in the
-// spelling the bus carries (eventrules.CurrentBusNames). The legacy spelling
-// is `db.<entity>.<operation>.system`, which subscribers match as
-// `db.<entity>.<operation>.*`; the canonical one is `db.<entity_snake>.<operation>`.
+// outboxSubject is the subject a change to an entity is published on, and the
+// CloudEvent type it carries: `db.<entity_snake>.<operation>`, with the dots
+// of a dotted entity folded to underscores.
 func outboxSubject(opts PublishOptions) string {
-	return busSubjectFor(opts, eventrules.CurrentBusNames)
-}
-
-// outboxType is the CloudEvent type: `<entity>.<operation>` in the legacy
-// spelling, the subject itself in the canonical one.
-func outboxType(opts PublishOptions) string {
-	return outboxTypeFor(opts, eventrules.CurrentBusNames)
-}
-
-func busSubjectFor(opts PublishOptions, era eventrules.BusNames) string {
-	legacy := fmt.Sprintf("db.%s.%s.%s", opts.EntityType, opts.Operation, subjectScope)
-	return eventrules.BusName(legacy, era)
-}
-
-func outboxTypeFor(opts PublishOptions, era eventrules.BusNames) string {
-	if era == eventrules.BusNamesCanonical {
-		return busSubjectFor(opts, era)
-	}
-	return fmt.Sprintf("%s.%s", opts.EntityType, opts.Operation)
+	return fmt.Sprintf("db.%s.%s", strings.ReplaceAll(opts.EntityType, ".", "_"), opts.Operation)
 }
 
 func (p *EventPublisher) publishWith(repo *repository.DbEventRepository, opts PublishOptions, subject, eventType string) error {

@@ -23,7 +23,7 @@ type StreamSessionSegment struct {
 	StartedAt       time.Time `gorm:"column:started_at;not null;index:idx_stream_session_segments_session_started_at,priority:2,sort:desc"`
 	// Nil while the stream is live. At most one segment may be open,
 	// enforced by a partial unique index over rows `WHERE ended_at IS NULL`:
-	// a redelivered `stream.online` must not leave two open, or "when did the
+	// a redelivered `stream.started` must not leave two open, or "when did the
 	// stream last go down" has two answers.
 	EndedAt   *time.Time `gorm:"column:ended_at"`
 	CreatedAt time.Time  `gorm:"column:created_at"`

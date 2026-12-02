@@ -233,7 +233,7 @@ func (s *streamSessionService) isSegmentOpen() (bool, error) {
 // lastSegmentEndedAt is nil when the session has never been live. That is a
 // different state from "went offline long ago", and the two must not be
 // conflated: a zero timestamp would read as 1970 and split every session on the
-// first `stream.online`.
+// first `stream.started`.
 func (s *streamSessionService) lastSegmentEndedAt(streamSessionID uuid.UUID) (*timestamppb.Timestamp, error) {
 	segment, err := s.repo.LastEndedSegment(streamSessionID)
 	if err != nil {

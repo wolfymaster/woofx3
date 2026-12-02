@@ -22,7 +22,7 @@ func envProbeWorkflow() *types.WorkflowDefinition {
 	return &types.WorkflowDefinition{
 		ID:      "wf-env",
 		Name:    "env probe",
-		Trigger: &types.TriggerConfig{Type: types.TriggerTypeEvent, Event: "channel.cheer"},
+		Trigger: &types.TriggerConfig{Type: types.TriggerTypeEvent, Event: "bits.cheered"},
 		Tasks: []types.TaskDefinition{
 			{ID: "s1", Type: types.TaskTypeAction, Action: "noop", Parameters: map[string]any{"message": "${trigger.data.userName}"}},
 		},
@@ -68,7 +68,7 @@ func TestRegisterWorkflowRefusesEnvReferences(t *testing.T) {
 					Type: types.TaskTypeWait,
 					Wait: &types.WaitConfig{
 						Type:       "event",
-						Event:      "channel.follow",
+						Event:      "follow.received",
 						Conditions: []types.ConditionConfig{{Field: "${event.data.user}", Operator: "eq", Value: "${env.OWNER}"}},
 					},
 				})

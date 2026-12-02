@@ -34,7 +34,7 @@ const (
 	// TriggerTypeCommand is the trigger type of a workflow a chat command
 	// runs. No registrar subscribes it: the command's commander starts it by
 	// id (Engine.RunCommand) once the command has matched and passed its
-	// checks, so the `chat.command.<slug>` event the same invocation
+	// checks, so the `command.<slug>.invoked` event the same invocation
 	// announces cannot start it a second time. Event names that subject, for
 	// the run's `${trigger.data...}`. Must match commandTriggerType in
 	// db/app/services/command_workflow.go.
@@ -192,14 +192,12 @@ type Event struct {
 	OccurredAt *time.Time `json:"occurredAt,omitempty"`
 	// Platform is the CloudEvents extension attribute naming where the
 	// event came from ("twitch", ...). Event types are platform-agnostic,
-	// so this is how a workflow subscribed to `channel.follow` narrows to
+	// so this is how a workflow subscribed to `follow.received` narrows to
 	// one platform. Empty for events with no originating platform (module
 	// lifecycle, db outbox, scheduler).
 	Platform string `json:"platform,omitempty"`
 	// Origin and Simulated are the CloudEvents extension attributes saying who
-	// produced the event and whether it was a simulation. Empty and false on
-	// an event from an engine that does not stamp them; read them through
-	// eventrules.FromLegacy, which infers them for such an event.
+	// produced the event and whether it was a simulation.
 	Origin    string `json:"origin,omitempty"`
 	Simulated bool   `json:"simulated,omitempty"`
 	// SessionID is the CloudEvents extension attribute naming the stream

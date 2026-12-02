@@ -3,7 +3,7 @@ package engine
 import (
 	"fmt"
 
-	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -11,7 +11,7 @@ import (
 // invocation of the command.
 type CommandRun struct {
 	WorkflowID string
-	// Event is the invocation's `chat.command.<slug>` event, which the run's
+	// Event is the invocation's `command.<slug>.invoked` event, which the run's
 	// `${trigger.data...}` resolves against.
 	Event *types.Event
 }
@@ -37,7 +37,7 @@ const (
 //
 // Only a workflow whose trigger has type "command" runs this way. Such a
 // workflow is never offered events (WorkflowRegistry.GetByEvent), which is what
-// keeps the `chat.command.<slug>` event of the same invocation from running it
+// keeps the `command.<slug>.invoked` event of the same invocation from running it
 // a second time.
 func (e *Engine[TServices]) RunCommand(run CommandRun) (CommandRunOutcome, string, error) {
 	if e.ctx.Err() != nil {
@@ -53,7 +53,7 @@ func (e *Engine[TServices]) RunCommand(run CommandRun) (CommandRunOutcome, strin
 	if def.Trigger == nil || def.Trigger.Type != types.TriggerTypeCommand {
 		return "", "", fmt.Errorf("RunCommand: workflow %s is not a command's workflow", def.ID)
 	}
-	if !triggers.MatchesEvent(def.Trigger.Event, run.Event.Type) {
+	if !eventrules.Matches(def.Trigger.Event, run.Event.Type) {
 		return "", "", fmt.Errorf("RunCommand: workflow %s runs on %q, not on %q", def.ID, def.Trigger.Event, run.Event.Type)
 	}
 

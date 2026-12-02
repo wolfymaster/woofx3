@@ -13,7 +13,7 @@ func TestRegisteringATriggerWithAnUnusableMaxEventAgeIsRefused(t *testing.T) {
 			err := engine.RegisterWorkflow(&types.WorkflowDefinition{
 				ID:      "wf",
 				Name:    "wf",
-				Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer", MaxEventAge: text},
+				Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered", MaxEventAge: text},
 			})
 			if err == nil {
 				t.Fatalf("a trigger with maxEventAge %q was accepted", text)

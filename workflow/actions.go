@@ -595,13 +595,13 @@ func NewAlertAction() tasks.ActionFunc[AppServices] {
 			return nil, err
 		}
 		if err := bus.PublishContext(ctx.Context, "engine.alert.enqueue", message); err != nil {
-			return nil, fmt.Errorf("publish ui.notify.alert: %w", err)
+			return nil, fmt.Errorf("publish engine.alert.enqueue: %w", err)
 		}
 		return map[string]any{"published": true}, nil
 	}
 }
 
-// buildAlertEnvelope constructs the ui.notify.alert payload. Pure for
+// buildAlertEnvelope constructs the engine.alert.enqueue payload. Pure for
 // testing — given the same args it always produces the same JSON bytes
 // (modulo Go's map iteration order, which json.Marshal sorts).
 //

@@ -1,6 +1,6 @@
 import type { StreamEventFrame, StreamEventSubscriber } from "@woofx3/api";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { browserDefault, busName, canonicalName, staticTypes } from "@woofx3/contracts/eventrules";
+import { browserDefault, staticTypes } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type EventCatalog, SubjectSubscriptions } from "./event-catalog";
@@ -10,7 +10,7 @@ import { holdStub, onStubBroken, releaseStub } from "./held-stub";
  * What a subscriber that names no types receives: the event rules'
  * browserDefault types, pushed whether or not a trigger offers them.
  */
-export const DEFAULT_STREAM_EVENT_TYPES: readonly string[] = staticTypes(browserDefault).map(canonicalName);
+export const DEFAULT_STREAM_EVENT_TYPES: readonly string[] = staticTypes(browserDefault);
 
 /** capnweb stubs carry this; the contract types the argument as a plain object. */
 interface Registration {
@@ -80,7 +80,7 @@ export class StreamEventBroadcaster {
     const registration: Registration = {
       subscriber: held,
       clientId,
-      requested: types === undefined ? null : new Set(types.map(canonicalName)),
+      requested: types === undefined ? null : new Set(types),
     };
     const replaced = this.registrations.get(session);
     this.registrations.set(session, registration);
@@ -214,7 +214,7 @@ export class StreamEventBroadcaster {
 export function toFrame(subject: string, ce: Record<string, unknown>, moduleId: string | undefined): StreamEventFrame {
   return {
     id: typeof ce.id === "string" ? ce.id : undefined,
-    type: typeof ce.type === "string" ? ce.type : busName(subject),
+    type: typeof ce.type === "string" ? ce.type : subject,
     source: typeof ce.source === "string" ? ce.source : "engine",
     time: typeof ce.time === "string" ? ce.time : new Date().toISOString(),
     platform: typeof ce.platform === "string" ? ce.platform : moduleId || undefined,

@@ -1,30 +1,10 @@
 {
-  "rulesVersion": 5,
+  "rulesVersion": 6,
   "declare": [
     {
       "name": "user module store declares platform.gateway.send",
       "moduleId": "store",
       "trigger": "platform.gateway.send",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "platform.gateway."
-      }
-    },
-    {
-      "name": "user module store declares platform.gateway.capabilities",
-      "moduleId": "store",
-      "trigger": "platform.gateway.capabilities",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "platform.gateway."
-      }
-    },
-    {
-      "name": "user module store declares platform.gateway.field_options",
-      "moduleId": "store",
-      "trigger": "platform.gateway.field_options",
       "provenance": "user",
       "verdict": {
         "code": "command",
@@ -127,16 +107,6 @@
       }
     },
     {
-      "name": "user module change declares module.change.add",
-      "moduleId": "change",
-      "trigger": "module.change.add",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "module."
-      }
-    },
-    {
       "name": "user module storage declares module.storage.x.changed",
       "moduleId": "storage",
       "trigger": "module.storage.x.changed",
@@ -167,36 +137,6 @@
       }
     },
     {
-      "name": "user module store declares command.created",
-      "moduleId": "store",
-      "trigger": "command.created",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "command."
-      }
-    },
-    {
-      "name": "user module store declares command.deleted",
-      "moduleId": "store",
-      "trigger": "command.deleted",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "command."
-      }
-    },
-    {
-      "name": "user module store declares chat.command.sr",
-      "moduleId": "store",
-      "trigger": "chat.command.sr",
-      "provenance": "user",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "chat.command."
-      }
-    },
-    {
       "name": "user module store declares session.started",
       "moduleId": "store",
       "trigger": "session.started",
@@ -214,16 +154,6 @@
       "verdict": {
         "code": "reserved",
         "namespace": "setting."
-      }
-    },
-    {
-      "name": "user module store declares barkloader.module.field_options",
-      "moduleId": "store",
-      "trigger": "barkloader.module.field_options",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "barkloader."
       }
     },
     {
@@ -267,36 +197,6 @@
       }
     },
     {
-      "name": "user module store declares engine.obs.command",
-      "moduleId": "store",
-      "trigger": "engine.obs.command",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "user module store declares engine.obs.options",
-      "moduleId": "store",
-      "trigger": "engine.obs.options",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "user module store declares workflow.execute",
-      "moduleId": "store",
-      "trigger": "workflow.execute",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.execute"
-      }
-    },
-    {
       "name": "user module store declares webhook.sneaky",
       "moduleId": "store",
       "trigger": "webhook.sneaky",
@@ -304,71 +204,6 @@
       "verdict": {
         "code": "command",
         "namespace": "webhook."
-      }
-    },
-    {
-      "name": "user module store declares twitchapix",
-      "moduleId": "store",
-      "trigger": "twitchapix",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "twitchapi"
-      }
-    },
-    {
-      "name": "user module store declares HEARTBEAT",
-      "moduleId": "store",
-      "trigger": "HEARTBEAT",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "HEARTBEAT"
-      }
-    },
-    {
-      "name": "user module store declares channel.follow",
-      "moduleId": "store",
-      "trigger": "channel.follow",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares channelpoints.redeem",
-      "moduleId": "store",
-      "trigger": "channelpoints.redeem",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares user.message",
-      "moduleId": "store",
-      "trigger": "user.message",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares stream.online",
-      "moduleId": "store",
-      "trigger": "stream.online",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares stream.offline",
-      "moduleId": "store",
-      "trigger": "stream.offline",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
       }
     },
     {
@@ -399,15 +234,6 @@
       }
     },
     {
-      "name": "user module store declares stream.onlinex",
-      "moduleId": "store",
-      "trigger": "stream.onlinex",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "system module system declares viewer.segment.entered",
       "moduleId": "system",
       "trigger": "viewer.segment.entered",
@@ -426,36 +252,9 @@
       }
     },
     {
-      "name": "system module system declares chat.command.sr",
-      "moduleId": "system",
-      "trigger": "chat.command.sr",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "system module system declares workflow.run.completed",
       "moduleId": "system",
       "trigger": "workflow.run.completed",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares module.change.add",
-      "moduleId": "system",
-      "trigger": "module.change.add",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares engine.obs.command",
-      "moduleId": "system",
-      "trigger": "engine.obs.command",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -524,53 +323,6 @@
       "name": "system module system declares engine.x",
       "moduleId": "system",
       "trigger": "engine.x",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares twitchapi",
-      "moduleId": "store",
-      "trigger": "twitchapi",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "twitchapi"
-      }
-    },
-    {
-      "name": "system module system declares twitchapi",
-      "moduleId": "system",
-      "trigger": "twitchapi",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares twitchapix",
-      "moduleId": "system",
-      "trigger": "twitchapix",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares twitchapi.later",
-      "moduleId": "store",
-      "trigger": "twitchapi.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "twitchapi"
-      }
-    },
-    {
-      "name": "system module system declares twitchapi.later",
-      "moduleId": "system",
-      "trigger": "twitchapi.later",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -653,167 +405,6 @@
       }
     },
     {
-      "name": "system module system declares workflow.execute",
-      "moduleId": "system",
-      "trigger": "workflow.execute",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.executex",
-      "moduleId": "store",
-      "trigger": "workflow.executex",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.execute"
-      }
-    },
-    {
-      "name": "system module system declares workflow.executex",
-      "moduleId": "system",
-      "trigger": "workflow.executex",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.execute.later",
-      "moduleId": "store",
-      "trigger": "workflow.execute.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.execute"
-      }
-    },
-    {
-      "name": "system module system declares workflow.execute.later",
-      "moduleId": "system",
-      "trigger": "workflow.execute.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.replay",
-      "moduleId": "store",
-      "trigger": "workflow.replay",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.replay"
-      }
-    },
-    {
-      "name": "system module system declares workflow.replay",
-      "moduleId": "system",
-      "trigger": "workflow.replay",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.replayx",
-      "moduleId": "store",
-      "trigger": "workflow.replayx",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.replay"
-      }
-    },
-    {
-      "name": "system module system declares workflow.replayx",
-      "moduleId": "system",
-      "trigger": "workflow.replayx",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.replay.later",
-      "moduleId": "store",
-      "trigger": "workflow.replay.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.replay"
-      }
-    },
-    {
-      "name": "system module system declares workflow.replay.later",
-      "moduleId": "system",
-      "trigger": "workflow.replay.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.cancel",
-      "moduleId": "store",
-      "trigger": "workflow.cancel",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.cancel"
-      }
-    },
-    {
-      "name": "system module system declares workflow.cancel",
-      "moduleId": "system",
-      "trigger": "workflow.cancel",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.cancelx",
-      "moduleId": "store",
-      "trigger": "workflow.cancelx",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.cancel"
-      }
-    },
-    {
-      "name": "system module system declares workflow.cancelx",
-      "moduleId": "system",
-      "trigger": "workflow.cancelx",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares workflow.cancel.later",
-      "moduleId": "store",
-      "trigger": "workflow.cancel.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.cancel"
-      }
-    },
-    {
-      "name": "system module system declares workflow.cancel.later",
-      "moduleId": "system",
-      "trigger": "workflow.cancel.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "user module store declares workflow.command.execute",
       "moduleId": "store",
       "trigger": "workflow.command.execute",
@@ -865,110 +456,6 @@
       "name": "system module system declares workflow.command.execute.later",
       "moduleId": "system",
       "trigger": "workflow.command.execute.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares action.execute",
-      "moduleId": "store",
-      "trigger": "action.execute",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "action.execute"
-      }
-    },
-    {
-      "name": "system module system declares action.execute",
-      "moduleId": "system",
-      "trigger": "action.execute",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares action.executex",
-      "moduleId": "store",
-      "trigger": "action.executex",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "action.execute"
-      }
-    },
-    {
-      "name": "system module system declares action.executex",
-      "moduleId": "system",
-      "trigger": "action.executex",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares action.execute.later",
-      "moduleId": "store",
-      "trigger": "action.execute.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "action.execute"
-      }
-    },
-    {
-      "name": "system module system declares action.execute.later",
-      "moduleId": "system",
-      "trigger": "action.execute.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares HEARTBEAT",
-      "moduleId": "system",
-      "trigger": "HEARTBEAT",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares HEARTBEATx",
-      "moduleId": "store",
-      "trigger": "HEARTBEATx",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "HEARTBEAT"
-      }
-    },
-    {
-      "name": "system module system declares HEARTBEATx",
-      "moduleId": "system",
-      "trigger": "HEARTBEATx",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares HEARTBEAT.later",
-      "moduleId": "store",
-      "trigger": "HEARTBEAT.later",
-      "provenance": "user",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "HEARTBEAT"
-      }
-    },
-    {
-      "name": "system module system declares HEARTBEAT.later",
-      "moduleId": "system",
-      "trigger": "HEARTBEAT.later",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -1045,61 +532,6 @@
       "name": "system module system declares barkloader.x",
       "moduleId": "system",
       "trigger": "barkloader.x",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares channel.x",
-      "moduleId": "store",
-      "trigger": "channel.x",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares channel.x",
-      "moduleId": "system",
-      "trigger": "channel.x",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares channelpoints.x",
-      "moduleId": "store",
-      "trigger": "channelpoints.x",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares channelpoints.x",
-      "moduleId": "system",
-      "trigger": "channelpoints.x",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares chat.command.x",
-      "moduleId": "store",
-      "trigger": "chat.command.x",
-      "provenance": "user",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "chat.command."
-      }
-    },
-    {
-      "name": "system module system declares chat.command.x",
-      "moduleId": "system",
-      "trigger": "chat.command.x",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -1201,87 +633,6 @@
       }
     },
     {
-      "name": "system module system declares stream.offline",
-      "moduleId": "system",
-      "trigger": "stream.offline",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares stream.offlinex",
-      "moduleId": "store",
-      "trigger": "stream.offlinex",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares stream.offlinex",
-      "moduleId": "system",
-      "trigger": "stream.offlinex",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares stream.offline.later",
-      "moduleId": "store",
-      "trigger": "stream.offline.later",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares stream.offline.later",
-      "moduleId": "system",
-      "trigger": "stream.offline.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares stream.online",
-      "moduleId": "system",
-      "trigger": "stream.online",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares stream.onlinex",
-      "moduleId": "system",
-      "trigger": "stream.onlinex",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares stream.online.later",
-      "moduleId": "store",
-      "trigger": "stream.online.later",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares stream.online.later",
-      "moduleId": "system",
-      "trigger": "stream.online.later",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "user module store declares stream.status.x",
       "moduleId": "store",
       "trigger": "stream.status.x",
@@ -1295,51 +646,6 @@
       "name": "system module system declares stream.status.x",
       "moduleId": "system",
       "trigger": "stream.status.x",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares user.message",
-      "moduleId": "system",
-      "trigger": "user.message",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares user.messagex",
-      "moduleId": "store",
-      "trigger": "user.messagex",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares user.messagex",
-      "moduleId": "system",
-      "trigger": "user.messagex",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares user.message.later",
-      "moduleId": "store",
-      "trigger": "user.message.later",
-      "provenance": "user",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "system module system declares user.message.later",
-      "moduleId": "system",
-      "trigger": "user.message.later",
       "provenance": "system",
       "verdict": {
         "ok": true
@@ -1441,25 +747,6 @@
       }
     },
     {
-      "name": "user module store declares ui.notify.alert",
-      "moduleId": "store",
-      "trigger": "ui.notify.alert",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "ui.notify."
-      }
-    },
-    {
-      "name": "system module system declares ui.notify.alert",
-      "moduleId": "system",
-      "trigger": "ui.notify.alert",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "user module store declares widget.queue.state",
       "moduleId": "store",
       "trigger": "widget.queue.state",
@@ -1553,44 +840,6 @@
       "verdict": {
         "code": "command",
         "namespace": "webhook."
-      }
-    },
-    {
-      "name": "user module store declares engine.companion.dashboard_credential",
-      "moduleId": "store",
-      "trigger": "engine.companion.dashboard_credential",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "system module system declares engine.companion.dashboard_credential",
-      "moduleId": "system",
-      "trigger": "engine.companion.dashboard_credential",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "user module store declares engine.companion.relay_config.set",
-      "moduleId": "store",
-      "trigger": "engine.companion.relay_config.set",
-      "provenance": "user",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "system module system declares engine.companion.relay_config.set",
-      "moduleId": "system",
-      "trigger": "engine.companion.relay_config.set",
-      "provenance": "system",
-      "verdict": {
-        "ok": true
       }
     },
     {
@@ -1837,57 +1086,12 @@
       }
     },
     {
-      "name": "workflow publishes 'widget.queue.clear'",
-      "publisher": "workflow",
-      "type": "widget.queue.clear",
-      "verdict": {
-        "code": "command",
-        "namespace": "widget.queue."
-      }
-    },
-    {
-      "name": "workflow publishes 'engine.obs.command'",
-      "publisher": "workflow",
-      "type": "engine.obs.command",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.cancel'",
-      "publisher": "workflow",
-      "type": "workflow.cancel",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.cancel"
-      }
-    },
-    {
       "name": "workflow publishes 'workflow.run.cancelled'",
       "publisher": "workflow",
       "type": "workflow.run.cancelled",
       "verdict": {
         "code": "reserved",
         "namespace": "workflow.run."
-      }
-    },
-    {
-      "name": "workflow publishes 'stream.online'",
-      "publisher": "workflow",
-      "type": "stream.online",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "stream.online"
-      }
-    },
-    {
-      "name": "workflow publishes 'channel.cheer'",
-      "publisher": "workflow",
-      "type": "channel.cheer",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "channel."
       }
     },
     {
@@ -1906,33 +1110,6 @@
       "verdict": {
         "code": "command",
         "namespace": "platform.gateway."
-      }
-    },
-    {
-      "name": "workflow publishes 'platform.gateway.field_options'",
-      "publisher": "workflow",
-      "type": "platform.gateway.field_options",
-      "verdict": {
-        "code": "command",
-        "namespace": "platform.gateway."
-      }
-    },
-    {
-      "name": "workflow publishes 'command.created'",
-      "publisher": "workflow",
-      "type": "command.created",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "command."
-      }
-    },
-    {
-      "name": "workflow publishes 'ui.notify.alert'",
-      "publisher": "workflow",
-      "type": "ui.notify.alert",
-      "verdict": {
-        "code": "command",
-        "namespace": "ui.notify."
       }
     },
     {
@@ -1972,57 +1149,12 @@
       }
     },
     {
-      "name": "workflow publishes 'barkloader.module.field_options'",
-      "publisher": "workflow",
-      "type": "barkloader.module.field_options",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "barkloader."
-      }
-    },
-    {
       "name": "workflow publishes 'webhook.woofx3_throne.throne_webhook'",
       "publisher": "workflow",
       "type": "webhook.woofx3_throne.throne_webhook",
       "verdict": {
         "code": "command",
         "namespace": "webhook."
-      }
-    },
-    {
-      "name": "workflow publishes 'engine.companion.dashboard_credential'",
-      "publisher": "workflow",
-      "type": "engine.companion.dashboard_credential",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "workflow publishes 'engine.companion.relay_config.set'",
-      "publisher": "workflow",
-      "type": "engine.companion.relay_config.set",
-      "verdict": {
-        "code": "command",
-        "namespace": "engine."
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.queue.skip'",
-      "publisher": "workflow",
-      "type": "widget.queue.skip",
-      "verdict": {
-        "code": "command",
-        "namespace": "widget.queue."
-      }
-    },
-    {
-      "name": "workflow publishes 'widget.queue.replay'",
-      "publisher": "workflow",
-      "type": "widget.queue.replay",
-      "verdict": {
-        "code": "command",
-        "namespace": "widget.queue."
       }
     },
     {
@@ -2041,33 +1173,6 @@
       "verdict": {
         "code": "reserved",
         "namespace": "workflow.health."
-      }
-    },
-    {
-      "name": "workflow publishes 'chat.command.sr'",
-      "publisher": "workflow",
-      "type": "chat.command.sr",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "chat.command."
-      }
-    },
-    {
-      "name": "workflow publishes 'user.message'",
-      "publisher": "workflow",
-      "type": "user.message",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "user.message"
-      }
-    },
-    {
-      "name": "workflow publishes 'channelpoints.redeem'",
-      "publisher": "workflow",
-      "type": "channelpoints.redeem",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "channelpoints."
       }
     },
     {
@@ -2229,22 +1334,6 @@
       }
     },
     {
-      "name": "engine publishes 'channel.cheer'",
-      "publisher": "engine",
-      "type": "channel.cheer",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "engine publishes 'workflow.cancel'",
-      "publisher": "engine",
-      "type": "workflow.cancel",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "engine publishes 'db.workflow.created'",
       "publisher": "engine",
       "type": "db.workflow.created",
@@ -2277,31 +1366,6 @@
       "verdict": {
         "code": "command",
         "namespace": "engine."
-      }
-    },
-    {
-      "name": "workflow publishes 'twitchapi'",
-      "publisher": "workflow",
-      "type": "twitchapi",
-      "verdict": {
-        "code": "command",
-        "namespace": "twitchapi"
-      }
-    },
-    {
-      "name": "workflow publishes 'twitchapix'",
-      "publisher": "workflow",
-      "type": "twitchapix",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'twitchapi.later'",
-      "publisher": "workflow",
-      "type": "twitchapi.later",
-      "verdict": {
-        "ok": true
       }
     },
     {
@@ -2341,72 +1405,6 @@
       }
     },
     {
-      "name": "workflow publishes 'workflow.execute'",
-      "publisher": "workflow",
-      "type": "workflow.execute",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.execute"
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.executex'",
-      "publisher": "workflow",
-      "type": "workflow.executex",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.execute.later'",
-      "publisher": "workflow",
-      "type": "workflow.execute.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.replay'",
-      "publisher": "workflow",
-      "type": "workflow.replay",
-      "verdict": {
-        "code": "command",
-        "namespace": "workflow.replay"
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.replayx'",
-      "publisher": "workflow",
-      "type": "workflow.replayx",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.replay.later'",
-      "publisher": "workflow",
-      "type": "workflow.replay.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.cancelx'",
-      "publisher": "workflow",
-      "type": "workflow.cancelx",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'workflow.cancel.later'",
-      "publisher": "workflow",
-      "type": "workflow.cancel.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "workflow publishes 'workflow.command.execute'",
       "publisher": "workflow",
       "type": "workflow.command.execute",
@@ -2427,56 +1425,6 @@
       "name": "workflow publishes 'workflow.command.execute.later'",
       "publisher": "workflow",
       "type": "workflow.command.execute.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'action.execute'",
-      "publisher": "workflow",
-      "type": "action.execute",
-      "verdict": {
-        "code": "command",
-        "namespace": "action.execute"
-      }
-    },
-    {
-      "name": "workflow publishes 'action.executex'",
-      "publisher": "workflow",
-      "type": "action.executex",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'action.execute.later'",
-      "publisher": "workflow",
-      "type": "action.execute.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'HEARTBEAT'",
-      "publisher": "workflow",
-      "type": "HEARTBEAT",
-      "verdict": {
-        "code": "reserved",
-        "namespace": "HEARTBEAT"
-      }
-    },
-    {
-      "name": "workflow publishes 'HEARTBEATx'",
-      "publisher": "workflow",
-      "type": "HEARTBEATx",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'HEARTBEAT.later'",
-      "publisher": "workflow",
-      "type": "HEARTBEAT.later",
       "verdict": {
         "ok": true
       }
@@ -2513,33 +1461,6 @@
       "verdict": {
         "code": "reserved",
         "namespace": "barkloader."
-      }
-    },
-    {
-      "name": "workflow publishes 'channel.x'",
-      "publisher": "workflow",
-      "type": "channel.x",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "channel."
-      }
-    },
-    {
-      "name": "workflow publishes 'channelpoints.x'",
-      "publisher": "workflow",
-      "type": "channelpoints.x",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "channelpoints."
-      }
-    },
-    {
-      "name": "workflow publishes 'chat.command.x'",
-      "publisher": "workflow",
-      "type": "chat.command.x",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "chat.command."
       }
     },
     {
@@ -2588,69 +1509,12 @@
       }
     },
     {
-      "name": "workflow publishes 'stream.offline'",
-      "publisher": "workflow",
-      "type": "stream.offline",
-      "verdict": {
-        "code": "platformEvent",
-        "namespace": "stream.offline"
-      }
-    },
-    {
-      "name": "workflow publishes 'stream.offlinex'",
-      "publisher": "workflow",
-      "type": "stream.offlinex",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'stream.offline.later'",
-      "publisher": "workflow",
-      "type": "stream.offline.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'stream.onlinex'",
-      "publisher": "workflow",
-      "type": "stream.onlinex",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'stream.online.later'",
-      "publisher": "workflow",
-      "type": "stream.online.later",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
       "name": "workflow publishes 'stream.status.x'",
       "publisher": "workflow",
       "type": "stream.status.x",
       "verdict": {
         "code": "reserved",
         "namespace": "stream.status."
-      }
-    },
-    {
-      "name": "workflow publishes 'user.messagex'",
-      "publisher": "workflow",
-      "type": "user.messagex",
-      "verdict": {
-        "ok": true
-      }
-    },
-    {
-      "name": "workflow publishes 'user.message.later'",
-      "publisher": "workflow",
-      "type": "user.message.later",
-      "verdict": {
-        "ok": true
       }
     },
     {
@@ -2788,11 +1652,11 @@
       "pattern": true
     },
     {
-      "subject": "channel.cheer",
+      "subject": "bits.cheered",
       "pattern": false
     },
     {
-      "subject": "channel.ch*er",
+      "subject": "bits.ch*er",
       "pattern": false
     },
     {

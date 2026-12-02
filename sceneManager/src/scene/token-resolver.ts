@@ -52,7 +52,7 @@ export const OVERLAY_TOKEN_CACHE_MAX = 1024;
  * negatively cached for the TTL; transport errors are NOT cached so a
  * recovering db-proxy is retried on the next request.
  *
- * The NATS subscription on `db.overlay_token.updated.*` calls
+ * The NATS subscription on `db.overlay_token.updated` calls
  * `invalidateAll()` to poison the cache ahead of TTL expiry.
  */
 export class OverlayTokenResolver {
@@ -135,7 +135,7 @@ export class OverlayTokenResolver {
 
   /**
    * Poison the entire cache. Called from the NATS subscription on
-   * `db.overlay_token.updated.*` — outbox events deliberately omit
+   * `db.overlay_token.updated` — outbox events deliberately omit
    * the plaintext token, so per-token invalidation is impossible and
    * a full poison is the correct (and cheap) response.
    */

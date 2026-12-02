@@ -4,7 +4,7 @@ import type TwitchApi from "./twitch";
 import type { TwitchApiCall } from "./twitch";
 
 /**
- * What one `twitchapi` command answered. `invalid_arguments` is args of the
+ * What one api.execute command answered. `invalid_arguments` is args of the
  * wrong shape, refused before the command runs; a refusal from the command
  * itself (Twitch's, or a value out of Twitch's range) is thrown instead.
  */
@@ -47,7 +47,7 @@ const noArgs = z.object({});
 const userRef = z.object({ userId: z.string().optional(), userName: z.string().optional() });
 
 /**
- * Every `twitchapi` command, keyed by name, so a new command cannot be listed
+ * Every api.execute command, keyed by name, so a new command cannot be listed
  * without a handler and a request can only ever reach these.
  */
 export const TWITCH_API_HANDLERS: Record<TwitchApiCommand, TwitchApiHandler> = {

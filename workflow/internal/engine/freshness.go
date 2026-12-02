@@ -35,8 +35,7 @@ func (e *Engine[TServices]) isStale(wf *types.WorkflowDefinition, event *types.E
 	if event.OccurredAt != nil {
 		occurredAt = *event.OccurredAt
 	}
-	// The catalog holds names in the bus spelling of this release.
-	envelope := eventrules.Envelope{Type: eventrules.BusName(event.Type, eventrules.CurrentBusNames), Source: event.Source, Platform: event.Platform}
+	envelope := eventrules.Envelope{Type: event.Type, Source: event.Source, Platform: event.Platform}
 	if !occurredAt.IsZero() {
 		envelope.Time = occurredAt.Format(time.RFC3339Nano)
 	}

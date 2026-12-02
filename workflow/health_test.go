@@ -337,7 +337,7 @@ func storedWorkflow(id string) *dbv1.Workflow {
 		Id:          id,
 		Name:        id,
 		Enabled:     true,
-		TriggerJson: `{"type":"event","event":"channel.follow"}`,
+		TriggerJson: `{"type":"event","event":"follow.received"}`,
 		StepsJson:   `[{"id":"t1","type":"action","action":"print"}]`,
 	}
 }
@@ -457,7 +457,7 @@ func TestReconcile_RetriesAStoredWorkflowWhoseTriggerWasRefused(t *testing.T) {
 	manager.Health().SetPublisher(publisher)
 	registry := newRefusingRegistry()
 	registry.storeRefused = true
-	registry.setRefusal("wf-1", errors.New(`cannot subscribe to event "channel.follow": nats: connection closed`))
+	registry.setRefusal("wf-1", errors.New(`cannot subscribe to event "follow.received": nats: connection closed`))
 	db := &fakeWorkflowDB{workflows: []*dbv1.Workflow{storedWorkflow("wf-1")}}
 	reconciler := newReconciler(manager, registry, db, logger, time.Minute)
 

@@ -1,7 +1,6 @@
 import type { CallbackEvent } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
-import { subscribeBus } from "./bus-subject";
 import type { WebhookClient } from "./webhook-client";
 
 /**
@@ -24,7 +23,7 @@ export interface ParsedProjection {
  * older schema versions still arrive.
  */
 export interface Projection {
-  /** NATS subject, e.g. "db.scene.created.*". */
+  /** NATS subject, e.g. "db.scene.created". */
   subject: string;
   /** Used in logs. Conventionally the subject without the `db.` or wildcard. */
   name: string;
@@ -77,7 +76,7 @@ export async function subscribeProjections(deps: ProjectionDeps, projections: Pr
   const { nats, webhookClient, logger } = deps;
 
   for (const projection of projections) {
-    await subscribeBus(nats, projection.subject, async (msg) => {
+    await nats.subscribe(projection.subject, async (msg) => {
       try {
         const ce = msg.json() as Record<string, unknown>;
         if (projection.interested !== undefined && !projection.interested(ce)) {

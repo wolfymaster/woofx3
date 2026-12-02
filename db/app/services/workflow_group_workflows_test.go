@@ -308,7 +308,7 @@ func TestHeldDuplicatesMergeOnlyOnceReleased(t *testing.T) {
 func TestModuleUpgradeLeavesTheHeldState(t *testing.T) {
 	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
 		f := newHeldFixture(t, db)
-		install := moduleWorkflowRequest("mod", "wf", "channel.follow")
+		install := moduleWorkflowRequest("mod", "wf", "follow.received")
 		install.Enabled = false
 		created, err := f.workflows.CreateWorkflow(context.Background(), install)
 		if err != nil {
@@ -318,7 +318,7 @@ func TestModuleUpgradeLeavesTheHeldState(t *testing.T) {
 		a := f.group("A", x)
 		f.setEnabled(a, true)
 
-		upgraded, err := f.workflows.CreateWorkflow(context.Background(), moduleWorkflowRequest("mod", "wf", "channel.follow"))
+		upgraded, err := f.workflows.CreateWorkflow(context.Background(), moduleWorkflowRequest("mod", "wf", "follow.received"))
 		if err != nil {
 			t.Fatalf("upgrade: %v", err)
 		}

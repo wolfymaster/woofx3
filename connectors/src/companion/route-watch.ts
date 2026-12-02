@@ -13,7 +13,7 @@ import { endpointKey } from "./claims";
 import type { EndpointRoute, LocalEndpointRef, RouteChangeListener } from "./types";
 
 /** db-proxy announces every module setting write here, naming the module and key but never the value. */
-export const MODULE_SETTING_UPDATED_SUBJECT = "db.module.setting.updated.*";
+export const MODULE_SETTING_UPDATED_SUBJECT = "db.module_setting.updated";
 
 /** What the route watch subscribes to on the host scope. */
 export const ROUTE_WATCH_SUBJECTS = [MODULE_SETTING_UPDATED_SUBJECT] as const;

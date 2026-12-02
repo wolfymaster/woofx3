@@ -22,7 +22,6 @@ import type * as storage from "@woofx3/db/storage.pb";
 import type * as stream_session from "@woofx3/db/stream_session.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
-import { subscribeBus } from "./bus-subject";
 import { type DbClient, DbError } from "./db-client";
 import { timestampFromDate, timestampToIso } from "./routes/helpers";
 import { decideOnStreamOnline, isBroadcastOver, type OpenSessionState } from "./stream-session-policy";
@@ -38,7 +37,7 @@ const BROADCAST_END_CHECK_INTERVAL_MS = 60_000;
 /**
  * Owns which stream session the system is in.
  *
- * `stream.online` and `stream.offline` are inputs to a decision rather than
+ * `stream.started` and `stream.ended` are inputs to a decision rather than
  * boundaries: going live asks whether to extend the open session or start a new
  * one, and going offline only closes a segment within whichever session is
  * open. A session ends at its last segment's end once the stream has stayed down
@@ -57,7 +56,7 @@ export class StreamSessionResolver {
   private live: boolean | null = null;
   /**
    * The tail of the running decisions. Each reads the session's state and then
-   * writes, so a broadcast-end check overlapping a `stream.online` could close
+   * writes, so a broadcast-end check overlapping a `stream.started` could close
    * the session the stream just went live in.
    */
   private decisions: Promise<void> = Promise.resolve();
@@ -86,9 +85,9 @@ export class StreamSessionResolver {
     // swallow their own failures, so nothing can reject here; what this buys is
     // an observable completion instead of work that continues after the
     // subscription callback has already returned.
-    await subscribeBus(this.nats, EventType.StreamOnline, (msg: Msg) => this.handleStreamOnline(msg));
-    await subscribeBus(this.nats, EventType.StreamOffline, (msg: Msg) => this.handleStreamOffline(msg));
-    await subscribeBus(this.nats, StreamStatusObservedEventType.stream_status_observed, (msg: Msg) =>
+    await this.nats.subscribe(EventType.StreamOnline, (msg: Msg) => this.handleStreamOnline(msg));
+    await this.nats.subscribe(EventType.StreamOffline, (msg: Msg) => this.handleStreamOffline(msg));
+    await this.nats.subscribe(StreamStatusObservedEventType.stream_status_observed, (msg: Msg) =>
       this.handleStreamStatusObserved(msg)
     );
 
@@ -210,7 +209,7 @@ export class StreamSessionResolver {
    * Brings the session in line with what a platform says is true now, for the
    * changes this process was not running to hear. The same decisions as the two
    * events above, and as safe to repeat, so a state that already matches changes
-   * nothing. `stream.online` itself is not published: that is what would replay
+   * nothing. `stream.started` itself is not published: that is what would replay
    * what going live does.
    */
   private async handleStreamStatusObserved(msg: Msg): Promise<void> {
@@ -302,7 +301,7 @@ export class StreamSessionResolver {
     } catch (err) {
       if (err instanceof DbError && err.code === "not_found") {
         this.live = false;
-        // A redelivered `stream.offline` finds no open segment because the
+        // A redelivered `stream.ended` finds no open segment because the
         // first one closed it. Not a fault.
         this.logger.debug(`${EventType.StreamOffline}: no open segment to close`);
         return;
@@ -328,7 +327,7 @@ export class StreamSessionResolver {
   /**
    * Tell the UI which session it is in.
    *
-   * Sent from here rather than folded into the `stream.online` webhook because
+   * Sent from here rather than folded into the `stream.started` webhook because
    * that handler and this resolver are separate subscribers to the same bus
    * subject with no ordering between them — on a split, the stream handler can
    * still be holding the session this one just replaced.
@@ -469,7 +468,7 @@ function readStreamStatus(msg: Msg): StreamStatusObserved | null {
  * same `seconds || nanos` test to decide a timestamp is unset.
  *
  * The distinction is load-bearing. Undefined means "this session has never been
- * live"; reading it as epoch zero instead would make every `stream.online` look
+ * live"; reading it as epoch zero instead would make every `stream.started` look
  * like a return after fifty years and split the session every time.
  */
 export function timestampToEpochMs(ts: { seconds?: bigint; nanos?: number } | undefined): number | undefined {

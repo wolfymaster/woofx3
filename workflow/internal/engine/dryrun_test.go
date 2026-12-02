@@ -87,7 +87,7 @@ func (h *dryRunHarness) run(t *testing.T, wf *types.WorkflowDefinition, dryRun b
 	}
 	result, err := h.engine.RunManual(ManualRun{
 		WorkflowID: wf.ID,
-		Request:    &types.Event{ID: "req", Type: "workflow.execute", Time: time.Now(), TriggeredBy: "test"},
+		Request:    &types.Event{ID: "req", Type: "workflow.run.start", Time: time.Now(), TriggeredBy: "test"},
 		DryRun:     dryRun,
 	})
 	if err != nil {
@@ -176,7 +176,7 @@ func TestDryRunCompletesWaitsAtOnce(t *testing.T) {
 		ID:   "wf-wait",
 		Name: "wait",
 		Tasks: []types.TaskDefinition{
-			{ID: "hold", Type: "wait", Wait: &types.WaitConfig{Type: "event", Event: "channel.follow", Timeout: &types.Duration{Duration: time.Minute}}},
+			{ID: "hold", Type: "wait", Wait: &types.WaitConfig{Type: "event", Event: "follow.received", Timeout: &types.Duration{Duration: time.Minute}}},
 			{ID: "after", Type: "action", Action: "pure", DependsOn: []string{"hold"}},
 		},
 	}, true)
@@ -199,8 +199,8 @@ func TestDryRunCompletesWaitsAtOnce(t *testing.T) {
 }
 
 func TestDryRunWaitDescribesItself(t *testing.T) {
-	got := describeWait(&types.WaitConfig{Event: "channel.follow", Timeout: &types.Duration{Duration: 2 * time.Minute}})
-	if got != "would wait for a channel.follow event for up to 2m0s" {
+	got := describeWait(&types.WaitConfig{Event: "follow.received", Timeout: &types.Duration{Duration: 2 * time.Minute}})
+	if got != "would wait for a follow.received event for up to 2m0s" {
 		t.Errorf("describeWait = %q", got)
 	}
 }

@@ -77,7 +77,7 @@ func TestHealthTrackerOutputMeetsItsContract(t *testing.T) {
 func TestRepliesMeetTheirContracts(t *testing.T) {
 	t.Run("execute replies", func(t *testing.T) {
 		for _, reply := range []executeReply{
-			{Outcome: "started", ExecutionID: "r1", EventType: "channel.follow"},
+			{Outcome: "started", ExecutionID: "r1", EventType: "follow.received"},
 			{Outcome: "conditions_not_met", Unmet: []engine.UnmetCondition{{Field: "data.amount", Operator: "gte", Value: 5}}},
 			{Outcome: "refused", Error: "no workflowId"},
 		} {
@@ -108,7 +108,7 @@ func TestHandleWorkflowCancelRequestRefusesWhatBreaksTheContract(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			var reply cancelReply
-			if err := json.Unmarshal(app.handleWorkflowCancelRequest(fakeMsg{subject: "workflow.cancel", data: []byte(body)}), &reply); err != nil {
+			if err := json.Unmarshal(app.handleWorkflowCancelRequest(fakeMsg{subject: "workflow.run.cancel", data: []byte(body)}), &reply); err != nil {
 				t.Fatal(err)
 			}
 			if reply.Outcome != "refused" {

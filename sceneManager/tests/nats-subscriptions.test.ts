@@ -175,17 +175,17 @@ describe("alert queue control subjects", () => {
   it("answers skip, clear, replay and state with a refusal when no overlay is open", async () => {
     const handlers = await wire({ connectedSceneIds: () => [] });
 
-    expect(await request(handlers, "widget.queue.skip", {})).toEqual({
+    expect(await request(handlers, "engine.widget_queue.skip", {})).toEqual({
       ok: false,
       skipped: 0,
       reason: "no overlay is open",
     });
-    expect(await request(handlers, "widget.queue.clear", {})).toEqual({
+    expect(await request(handlers, "engine.widget_queue.clear", {})).toEqual({
       ok: false,
       cleared: 0,
       reason: "no overlay is open",
     });
-    expect(await request(handlers, "widget.queue.replay", { id: "row-1" })).toEqual({
+    expect(await request(handlers, "engine.widget_queue.replay", { id: "row-1" })).toEqual({
       ok: false,
       reason: "no overlay is open",
     });
@@ -227,9 +227,9 @@ describe("alert queue control subjects", () => {
     const handlers = await wire({ connectedSceneIds: () => [] });
 
     for (const subject of [
-      "ui.notify.alert",
       "engine.alert.enqueue",
-      "engine.scene.command",
+      "engine.alert.enqueue",
+      "engine.scene.apply",
       "engine.scene.apply",
       "engine.scene.repair",
     ]) {
@@ -263,7 +263,7 @@ describe("alert queue control subjects", () => {
       },
     });
 
-    expect(await request(handlers, "widget.queue.skip", {})).toEqual({ ok: false, reason: "store unavailable" });
+    expect(await request(handlers, "engine.widget_queue.skip", {})).toEqual({ ok: false, reason: "store unavailable" });
   });
 
   // Workflows can publish to arbitrary subjects; a plain publish must not be
@@ -277,7 +277,12 @@ describe("alert queue control subjects", () => {
       },
     });
     let responded = false;
-    for (const subject of ["widget.queue.skip", "widget.queue.clear", "widget.queue.replay", "widget.queue.state"]) {
+    for (const subject of [
+      "engine.widget_queue.skip",
+      "engine.widget_queue.clear",
+      "engine.widget_queue.replay",
+      "widget.queue.state",
+    ]) {
       await handlers.get(subject)!({
         subject,
         json: () => ({ id: "row-1" }),
@@ -311,7 +316,10 @@ describe("alert queue control subjects", () => {
   it("refuses a replay without an id", async () => {
     const handlers = await wire({ connectedSceneIds: () => ["scene-1"] });
 
-    expect(await request(handlers, "widget.queue.replay", null)).toEqual({ ok: false, reason: "alert id is required" });
+    expect(await request(handlers, "engine.widget_queue.replay", null)).toEqual({
+      ok: false,
+      reason: "alert id is required",
+    });
   });
 });
 
@@ -348,11 +356,11 @@ describe("module setting changes", () => {
       logger: fakeLogger(),
     });
     const deliver = (data: unknown) => {
-      const handler = handlers.get("db.module.setting.updated.*");
+      const handler = handlers.get("db.module_setting.updated");
       if (!handler) {
-        throw new Error("db.module.setting.updated.* is not subscribed");
+        throw new Error("db.module_setting.updated is not subscribed");
       }
-      return handler({ subject: "db.module.setting.updated.system", json: () => ({ data }) });
+      return handler({ subject: "db.module_setting.updated", json: () => ({ data }) });
     };
     return { deliver, settingsUpdated };
   }
