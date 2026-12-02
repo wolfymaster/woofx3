@@ -71,7 +71,7 @@ tells the engine with `setRelayConfig`:
 The api checks it (an `https:` origin with no path, query or credentials; at
 most 50 endpoints; manifest ids and endpoint ids of the right shape) and
 forwards it, with the engine client id of the dashboard that sent it, to the
-connectors host's companion gateway on NATS `engine.companion.relay_config.set`
+connectors host's companion gateway on NATS `engine.relay_config.set`
 (request `{ "config": <configuration> | null }`, reply `{ "status": "stored" }`
 or `{ "status": "failed", "error": "…" }`). The companion gateway is the one
 writer of engine setting `relay.config`: it checks the configuration again,
@@ -103,7 +103,7 @@ database to use the bridge.
 The credential that opens the bridge lasts five minutes and is never pushed or
 stored. The companion gateway caches it until a minute before it expires.
 When it needs a new one, it asks the api on NATS
-`engine.companion.dashboard_credential` (request `{ "clientId": "…" }`, the
+`engine.companion_credential.get` (request `{ "clientId": "…" }`, the
 client id stored with the configuration; 6 second timeout, longer than the
 api's own 5 second wait for the dashboard). The api asks the dashboard with the
 `relay.credential.requested` request (the same URL, Bearer token and envelope
@@ -259,7 +259,7 @@ to a reconnect.
 The refresh is a request on the bus, not a call made when OBS connects:
 
 ```
-sceneManager ──engine.obs.browser_source.refresh {overlayPort, bootId}──▶ connectors host (obs adapter)
+sceneManager ──engine.browser_source.refresh {overlayPort, bootId}──▶ connectors host (obs adapter)
              ◀──{status: "accepted", bootId} | {status: "invalid", error}──┘
 ```
 

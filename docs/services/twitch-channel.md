@@ -127,7 +127,7 @@ so a bad tag never lets the title through on its own.
 
 A manifest field can list options from the connectors Twitch adapter with an
 [`internal` source](../barkloader/modules.md#dynamic-source-select-fields-source-kind),
-as `channelpoints.redeem`'s reward picker does with
+as `reward.redeemed`'s reward picker does with
 `listChannelPointRewards`. The descriptor's `payload` is static: it is sent
 as written, and nothing the streamer types reaches it. That rules out
 search-as-you-type over `searchCategories`, so a module action that sets the
@@ -471,10 +471,10 @@ engine only carries the resulting events.
 
 | Piece | Where | What it does |
 |-------|-------|--------------|
-| Heads-up scheduler | Twitch adapter (`connectors/src/adapters/twitch/lib/adBreakScheduler.ts`) | Polls the Helix ad schedule while the stream is live and publishes `channel.ad_break.upcoming` |
-| Begin / end events | Twitch adapter (`connectors/src/adapters/twitch/lib/subscriptions/onChannelAdBreakBegin.ts`) | Publishes `channel.ad_break.begin` from EventSub and synthesizes `channel.ad_break.end` |
+| Heads-up scheduler | Twitch adapter (`connectors/src/adapters/twitch/lib/adBreakScheduler.ts`) | Polls the Helix ad schedule while the stream is live and publishes `ad_break.scheduled` |
+| Begin / end events | Twitch adapter (`connectors/src/adapters/twitch/lib/subscriptions/onChannelAdBreakBegin.ts`) | Publishes `ad_break.started` from EventSub and synthesizes `ad_break.ended` |
 | `getAdSchedule` / `snoozeNextAd` | Twitch adapter, `api.execute` commands (`connectors/src/adapters/twitch/lib/twitch.ts`) | Helix reads and snoozes on request over NATS |
-| Browser delivery | api (`StreamEventBroadcaster`) | Forwards the three `channel.ad_break.*` events to `subscribeStreamEvents` clients that ask for them, and to every client that names no types |
+| Browser delivery | api (`StreamEventBroadcaster`) | Forwards the three `ad_break.*` events to `subscribeStreamEvents` clients that ask for them, and to every client that names no types |
 | Triggers | `woofx3_twitch` platform module (woofx3-modules) | Declares the three events as workflow triggers |
 | Dashboard widget | woofx3-ui | Reads the schedule and snoozes from Convex actions, through the engine's `twitchGetAdSchedule` and `twitchSnoozeNextAd` (see [Dashboard Helix calls](#dashboard-helix-calls)), or straight to Helix for an instance with no engine |
 
@@ -487,13 +487,13 @@ Ad features need two scopes a Twitch link may not carry:
 
 | Scope | Needed for |
 |-------|------------|
-| `channel:read:ads` | `channel.ad_break.begin` / `.end`, `channel.ad_break.upcoming`, `getAdSchedule` |
+| `channel:read:ads` | `ad_break.started` / `.ended`, `ad_break.scheduled`, `getAdSchedule` |
 | `channel:manage:ads` | `snoozeNextAd` |
 
 Both are **optional**. A link without them loses the ad features and nothing
 else:
 
-- The `channel.ad_break.begin` EventSub subscription is attempted at connect
+- The ad break begin EventSub subscription is attempted at connect
   like every other, but it is outside the readiness set. The adapter's
   `/health` detail reports EventSub ready once every *required* subscription
   is confirmed; a refused ad subscription logs one warning naming the scope
@@ -623,7 +623,7 @@ All three carry `platform: "twitch"`, and all three are forwarded to browser
 clients by `subscribeStreamEvents`, to clients that ask for them or name no
 types.
 
-#### `channel.ad_break.upcoming`
+#### `ad_break.scheduled`
 
 ```json
 { "nextAdAt": "2026-09-28T18:10:00.000Z", "secondsUntil": 60, "durationSeconds": 90 }
@@ -634,8 +634,8 @@ service makes one. `AdBreakScheduler` reads the ad schedule from Helix once a
 minute while the stream is live and arms a timer for the lead time before
 `nextAdAt`. Offline, it does not call Twitch at all.
 
-- **Live state** comes from the service's own `stream.online` and
-  `stream.offline` subscriptions. EventSub does not replay an online event
+- **Live state** comes from the service's own stream online and
+  offline EventSub subscriptions. EventSub does not replay an online event
   from before the service connected, so at connect it also asks Helix once
   whether the stream is live; an EventSub event that arrives first wins.
 - **Lead time** is the Twitch module's `adBreakLeadSeconds` setting
@@ -657,7 +657,7 @@ minute while the stream is live and arms a timer for the lead time before
   scheduler assumes one Twitch adapter per engine. A restart inside a lead
   window announces that ad again.
 
-#### `channel.ad_break.begin`
+#### `ad_break.started`
 
 ```json
 {
@@ -668,10 +668,10 @@ minute while the stream is live and arms a timer for the lead time before
 }
 ```
 
-From the EventSub `channel.ad_break.begin` topic. `isAutomatic` is false when
+From the EventSub ad break begin topic. `isAutomatic` is false when
 the broadcaster or an editor started the ad by hand.
 
-#### `channel.ad_break.end`
+#### `ad_break.ended`
 
 ```json
 {
@@ -743,6 +743,6 @@ delay an ad is the streamer's call, not a module's
 Workflow triggers for Twitch events are declared by the `woofx3_twitch`
 platform module, which lives in the woofx3-modules repository
 (`modules/platform/twitch/manifest.json`), not here. Its entries for
-`channel.ad_break.upcoming`, `channel.ad_break.begin` and
-`channel.ad_break.end` are what make the events selectable in the UI; the
+`ad_break.scheduled`, `ad_break.started` and
+`ad_break.ended` are what make the events selectable in the UI; the
 events are on the bus either way.

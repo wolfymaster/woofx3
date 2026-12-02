@@ -6,9 +6,23 @@ CloudEvents is the inter-service messaging format used throughout WoofX3. All ev
 
 - **Format**: CloudEvents 1.0 over NATS
 - **Transport encoding**: JSON serialized to `Uint8Array`
-- **Subject routing**: The NATS subject is the CloudEvents `type` field (e.g. `user.message`)
+- **Subject routing**: The NATS subject is the CloudEvents `type` field (e.g. `chat.message.posted`)
 - **Source identification**: Each service sets a `source` string when constructing its `EventFactory`
 - **Command pattern**: Some integrations (TwitchApi) use a lightweight command envelope instead of CloudEvents for imperative operations
+
+## Event names
+
+Every event, command and request/reply subject on the bus has one name, built from 2 to 4 dot-separated segments. Each segment matches `^[a-z][a-z0-9_]*$`, and the name never carries a platform: `platform` is an envelope attribute (see below), so `follow.received` is the same event from every platform.
+
+- **Facts and lifecycle events** end in a participle that says what happened: `<root>.<noun>.<participle>`, or `<root>.<participle>` where the root is the noun (`follow.received`, `subscription.gift_upgraded`, `chat.message.posted`, `stream.started`).
+- **Commands and requests** end in an imperative that says what is asked: `<root>.<noun>.<imperative>` (`workflow.run.start`, `engine.scene.apply`, `platform.capabilities.get`).
+- **Parameter segments** carry data and are exempt from the segment pattern, because a user chose them: the slug in `command.<slug>.invoked` (`!1up` is a valid command), the module id in `webhook.<moduleId>.<triggerId>` and `module.storage.<moduleId>.changed`. They are declared as families with a placeholder and validated by the slug function instead.
+- **Other channels.** Events that happened in another channel during shared chat take the `shared.` prefix and the name of the event on this channel (`shared.subscription.started`), so a trigger on `subscription.started` never fires for another streamer's subscriber.
+- **Outbox events.** A change the db service records publishes `db.<entity_snake>.<operation>`: the dots of a multi-word entity become underscores (`db.module_trigger.registered`, `db.workflow.created`), and the subject equals the CloudEvents `type`.
+- **Module namespaces.** A module may publish and declare events under `module.<its id>.` only. The roots the engine owns (the namespaces in `shared/common/contracts/event-rules.json`) are reserved: a module's manifest may not declare an event under them, and a module's functions may not publish them. See [Engine integrity](./engine-integrity.md#reserved-subjects).
+- **Not events.** Bus plumbing (`db.ack.<id>`, `_HEALTH.<app>.ping`, `_INBOX.*`) is outside the grammar.
+
+Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar, its allowed participles and imperatives, and the rename data are in the rules file; [Event rules](./contracts.md#event-rules) describes the library that reads it. The names an engine published before the grammar are listed in [Renamed events](./renamed-events.md), and [Canonical event names rollout](../operations/canonical-event-names.md) covers how an engine moves from one spelling to the other.
 
 ## Base Event Structure
 
@@ -31,7 +45,7 @@ interface BaseEvent<T> {
 ```
 
 `platform` is provenance rather than payload: `type` says what happened,
-`platform` says where, so a subscriber can take `channel.follow` from every
+`platform` says where, so a subscriber can take `follow.received` from every
 platform and narrow only when it cares. It is absent on events with no
 originating platform — module lifecycle, db outbox, scheduler — and, today, also
 absent from every family except Twitch, because only that factory stamps it
@@ -41,7 +55,7 @@ the next extension attribute is stamped centrally instead.
 `workflowChain` names the workflow runs that led to the event, oldest first, as
 comma-joined workflow ids. The workflow engine refuses a run whose chain is too
 long, which stops a workflow that keeps triggering itself. Absent on an event
-nothing in a workflow caused; a `user.message` carries it when the line is one
+nothing in a workflow caused; a `chat.message.posted` carries it when the line is one
 a workflow said through the platform gateway.
 
 `traceparent` and `tracestate` are the CloudEvents
@@ -141,15 +155,15 @@ an enum list, not a second validator. This is the message half of the [contracts
 
 | Contract | Messages | Producer | Consumer |
 | --- | --- | --- | --- |
-| `shared/contracts/scene/openapi.yaml` | `engine.scene.command` request and reply | workflow engine (Go) | scene manager (TypeScript) |
-| `shared/contracts/barkloader/openapi.yaml` | `barkloader.module.field_options` request | api (TypeScript) | barkloader (Rust) |
-| `shared/contracts/heartbeat/openapi.yaml` | `com.woofx3.heartbeat`, published on `HEARTBEAT` | every service (Go, TypeScript, Rust) | the runtime health monitors (Go, TypeScript) and the api's readiness probe |
+| `shared/contracts/scene/openapi.yaml` | `engine.scene.apply` request and reply | workflow engine (Go) | scene manager (TypeScript) |
+| `shared/contracts/barkloader/openapi.yaml` | `barkloader.field_options.get` request | api (TypeScript) | barkloader (Rust) |
+| `shared/contracts/heartbeat/openapi.yaml` | `com.woofx3.heartbeat`, published on `service.heartbeat.reported` | every service (Go, TypeScript, Rust) | the runtime health monitors (Go, TypeScript) and the api's readiness probe |
 | `shared/contracts/session/openapi.yaml` | `session.started`, `session.ended` | api (TypeScript) | every publishing process (TypeScript, Rust), the api's session summary emitter |
-| `shared/contracts/streamstatus/openapi.yaml` | `stream.status.observed`, `stream.status.requested` | connectors host, api (TypeScript) | api, connectors host |
+| `shared/contracts/streamstatus/openapi.yaml` | `stream.status.observed`, `connectors.stream_status.refresh` | connectors host, api (TypeScript) | api, connectors host |
 | `shared/contracts/stream/openapi.yaml` | the [streaming platform events](#streaming-platform-events) | connectors (TypeScript) | workflow engine (Go), api (TypeScript) |
 | `shared/contracts/module/openapi.yaml` | `module.storage.changed` | barkloader (Rust), api (TypeScript) | api, scene manager (TypeScript) |
 | `shared/contracts/outbox/openapi.yaml` | `database.record.changed`, `userpage.form.submitted`, `viewer.segment.entered`, `viewer.segment.left` | db service (Go) | api (TypeScript), workflow engine (Go) |
-| `shared/contracts/workflow/openapi.yaml` | `workflow.execute`, `workflow.cancel` (request and reply), `workflow.replay`, `workflow.command.execute`, `workflow.run.started`, `.completed`, `.failed` and `.cancelled`, `workflow.health.snapshot`, `.changed` and `.get` | api and connectors (TypeScript) for the requests, workflow engine (Go) for the replies and events | workflow engine, api |
+| `shared/contracts/workflow/openapi.yaml` | `workflow.run.start`, `workflow.run.cancel` (request and reply), `workflow.run.replay`, `workflow.command.execute`, `workflow.run.started`, `.completed`, `.failed` and `.cancelled`, `workflow.health.reported`, `.changed` and `.get` | api and connectors (TypeScript) for the requests, workflow engine (Go) for the replies and events | workflow engine, api |
 
 All the documents take their CloudEvents attributes (`specversion`, `id`, `source`, `time`) and the
 opaque id type from `shared/contracts/common/cloudevents.yaml`, a document with no operations of its
@@ -165,7 +179,7 @@ itself, and the db service's outbox encoder replaces the SDK's `specversion` on 
 
 - Each message is a schema in `components.schemas`, and an operation under `paths` references it.
   The operation exists so the generators reach the schema; its path is the message's `type` (the
-  NATS subject, except for the heartbeat, which is published on `HEARTBEAT`), and its request body
+  NATS subject, except for the heartbeat, which is published on `service.heartbeat.reported`), and its request body
   and `200` response are the message's request and reply. A message nobody replies to, an event, has
   only a `202` response with no body.
 - A request is the whole CloudEvent: `additionalProperties: false`, every attribute listed, `type`
@@ -197,15 +211,15 @@ These are published events with no reply, so each document holds the producer's 
 closed, and every reader checks what it receives against the same schema.
 
 - **`com.woofx3.heartbeat`** carries a fresh `id`, `source`, `subject`
-  `HEARTBEAT`, `time` and `data: { application, ready }`. A reader takes `application` as the
-  service's runtime name. A message on `HEARTBEAT` that does not fit, such as a bare ping, is not a
+  `service.heartbeat.reported`, `time` and `data: { application, ready }`. A reader takes `application` as the
+  service's runtime name. A message on `service.heartbeat.reported` that does not fit, such as a bare ping, is not a
   heartbeat and is ignored. The runtime monitors' liveness ping is not published there: it goes to
   `_HEALTH.<application>.ping`.
 - **`session.started`** and **`session.ended`** carry no `sessionId` attribute, since they are what
   establishes the session. **`stream.status.observed`** carries the `platform` attribute and, when
   its publisher knows a session, the `sessionId` attribute; `data` is `{ live, startedAt? }` and
   `startedAt` is present only for a live stream whose platform says when it began.
-  **`stream.status.requested`** has no `data`.
+  **`connectors.stream_status.refresh`** has no `data`.
 
 ### Generating
 
@@ -268,7 +282,7 @@ the wire, extension attributes included.
 
 The `outbox` document describes events the db service writes to its outbox inside the transaction
 that changed the data. They are published on the subject equal to their `type`, because workflows
-trigger on the type, and not on the `db.<entity>.<operation>.system` subjects of the other outbox
+trigger on the type, and not on the `db.<entity_snake>.<operation>` subjects of the other outbox
 rows. `EventPublisher.PublishEventIn` takes the generated data type and calls its `Validate()`
 before it writes the row, so data that breaks the contract fails the transaction that produced it
 and never reaches the outbox; the worker does no validation of its own, which keeps the publish
@@ -285,14 +299,14 @@ present.
 
 ### Workflow messages
 
-The `workflow` document covers what the engine receives and announces, except `action.execute`
+The `workflow` document covers what the engine receives and announces, except `workflow.action.execute`
 (whose actions are workflow task definitions, a contract of their own) and the `db.workflow.*`
 change events. Two things set it apart from the other documents:
 
 - The engine's own events carry no `specversion`, because its publisher writes only the attributes it
   has. Requests from the api and the connectors carry `1.0.0`. The contract describes what each side
   sends; it does not change either.
-- `workflow.cancel` is a plain JSON request and `workflow.health.get` has no body, so only a request
+- `workflow.run.cancel` is a plain JSON request and `workflow.health.get` has no body, so only a request
   that is a CloudEvent fixes its `type` to the operation path.
 
 The engine validates every request it reads and every run or health event it publishes
@@ -307,9 +321,9 @@ A consumer validates what it receives against the same document that typed it:
 - **Go**: `json.Unmarshal` into the generated type, then its `Validate()`. The workflow engine
   validates its own request before publishing, and the reply it receives. The runtime's NATS monitor
   builds each heartbeat from the generated type, validates it before publishing, and ignores a message
-  on `HEARTBEAT` that does not validate.
+  on `service.heartbeat.reported` that does not validate.
 - **TypeScript**: the `validate<Schema>` type guard from `messages.validate.gen.ts`. The scene manager
-  validates every `engine.scene.command` request; the api validates a `barkloader.module.field_options`
+  validates every `engine.scene.apply` request; the api validates a `barkloader.field_options.get`
   request before sending it. The api's resolver and the connectors host check each `session.*` and
   `stream.status.*` event they publish with `encodeContract` (`cloudevents/utils.ts`), which throws when
   the serialised event does not fit; every reader checks what it receives with `parseContract`, as the
@@ -327,20 +341,20 @@ A consumer validates what it receives against the same document that typed it:
 
 The connectors publish what happens on a streaming platform as CloudEvents whose NATS subject is the
 CloudEvents `type`. The platform is the `platform` attribute (`twitch`), not part of the subject, so a
-workflow subscribes to `channel.follow` once and narrows by platform only when it cares. The contract is
+workflow subscribes to `follow.received` once and narrows by platform only when it cares. The contract is
 `shared/contracts/stream/openapi.yaml`; its payload schemas are the only description of each payload, so
 read them there.
 
 | Subject | Schema (envelope) | Payload |
 |---------|-------------------|---------|
-| `user.message` | `UserMessageEvent` | `UserMessage` |
-| `channel.cheer`, `channel.follow`, `channel.raid`, `channel.hypetrain` | `Channel<Name>Event` | `ChannelCheer`, `ChannelFollow`, `ChannelRaid`, `ChannelHypeTrain` |
-| `chat.command.<slug>` | `ChatCommandEvent` | `ChatCommand` |
-| `channelpoints.redeem` | `ChannelPointsRedeemEvent` | `ChannelPointsRedeem` |
-| `stream.online`, `stream.offline` | `StreamOnlineEvent`, `StreamOfflineEvent` | `StreamOnline`, `StreamOffline` |
-| `channel.subscribe`, `channel.subscriptionGift`, `channel.resub`, `channel.giftPaidUpgrade`, `channel.primePaidUpgrade`, `channel.unraid`, `channel.payItForward`, `channel.announcement`, `channel.charityDonation`, `channel.bitsBadgeTier`, `channel.watchStreak` | `Channel<Name>Event` | `Channel<Name>` |
-| `channel.shared*` (see [Shared chat](#shared-chat)) | `ChannelShared<Name>Event` | the plain event's payload, except `Subscribe`, `SubscriptionGift` and `Raid`, whose shared payloads add the chat notification fields |
-| `channel.ad_break.upcoming`, `.begin`, `.end` | `ChannelAdBreak<Name>Event` | `ChannelAdBreak<Name>` (see [Twitch ad breaks](/services/twitch-channel)); `end` is synthesized by the adapter, not sent by Twitch |
+| `chat.message.posted` | `UserMessageEvent` | `UserMessage` |
+| `bits.cheered`, `follow.received`, `raid.received`, `hype_train.started` | `Channel<Name>Event` | `ChannelCheer`, `ChannelFollow`, `ChannelRaid`, `ChannelHypeTrain` |
+| `command.<slug>.invoked` | `ChatCommandEvent` | `ChatCommand` |
+| `reward.redeemed` | `ChannelPointsRedeemEvent` | `ChannelPointsRedeem` |
+| `stream.started`, `stream.ended` | `StreamOnlineEvent`, `StreamOfflineEvent` | `StreamOnline`, `StreamOffline` |
+| `subscription.started`, `subscription.gifted`, `subscription.renewed`, `subscription.gift_upgraded`, `subscription.prime_upgraded`, `raid.cancelled`, `subscription.gift_forwarded`, `chat.announcement.posted`, `charity.donation.received`, `bits.badge_tier.reached`, `watch_streak.shared` | `Channel<Name>Event` | `Channel<Name>` |
+| `shared.*` (see [Shared chat](#shared-chat)) | `ChannelShared<Name>Event` | the plain event's payload, except `Subscribe`, `SubscriptionGift` and `Raid`, whose shared payloads add the chat notification fields |
+| `ad_break.scheduled`, `.started`, `.ended` | `ChannelAdBreak<Name>Event` | `ChannelAdBreak<Name>` (see [Twitch ad breaks](/services/twitch-channel)); `end` is synthesized by the adapter, not sent by Twitch |
 
 Rules the contract fixes:
 
@@ -350,8 +364,8 @@ Rules the contract fixes:
   instead of failing on a missing key. Only `ChannelPointsRedeem.message`, `ChatterMembership.isFollower`
   and `ChatterMembership.subscriberTier` are omitted when absent; absent is never `false` or a default tier.
 - `specversion` is `1.0.0`, what `BaseEvent` stamps on every TypeScript event; `sessionId` is present once the
-  publisher knows a session; `workflowChain` is present only on a `user.message` the engine said itself.
-- `chat.command.<slug>` is one subject per command name, so its operation path is `/chat.command.{slug}` and
+  publisher knows a session; `workflowChain` is present only on a `chat.message.posted` the engine said itself.
+- `command.<slug>.invoked` is one subject per command name, so its operation path is `/command.{slug}.invoked` and
   its `type` is a pattern, not a fixed value. Three publishers build it: the connectors when a viewer types the
   command, the api when the dashboard runs it, and the workflow engine's `command.run` step. `specversion` is
   optional on it because the engine does not stamp one, and `data.platform` is `null` on a run no chat caused,
@@ -378,16 +392,16 @@ Those notices are published as separate `shared*` events, never as the plain eve
 
 | Method | NATS Subject / Type | Twitch notice types |
 |--------|---------------------|---------------------|
-| `sharedSubscribe` | `channel.sharedSubscribe` | `shared_chat_sub`, `shared_chat_sub_gift` |
-| `sharedSubscriptionGift` | `channel.sharedSubscriptionGift` | `shared_chat_community_sub_gift` |
-| `sharedRaid` | `channel.sharedRaid` | `shared_chat_raid` |
-| `sharedResub` | `channel.sharedResub` | `shared_chat_resub` |
-| `sharedGiftPaidUpgrade` | `channel.sharedGiftPaidUpgrade` | `shared_chat_gift_paid_upgrade` |
-| `sharedPrimePaidUpgrade` | `channel.sharedPrimePaidUpgrade` | `shared_chat_prime_paid_upgrade` |
-| `sharedPayItForward` | `channel.sharedPayItForward` | `shared_chat_pay_it_forward` |
-| `sharedAnnouncement` | `channel.sharedAnnouncement` | `shared_chat_announcement` |
+| `sharedSubscribe` | `shared.subscription.started` | `shared_chat_sub`, `shared_chat_sub_gift` |
+| `sharedSubscriptionGift` | `shared.subscription.gifted` | `shared_chat_community_sub_gift` |
+| `sharedRaid` | `shared.raid.received` | `shared_chat_raid` |
+| `sharedResub` | `shared.subscription.renewed` | `shared_chat_resub` |
+| `sharedGiftPaidUpgrade` | `shared.subscription.gift_upgraded` | `shared_chat_gift_paid_upgrade` |
+| `sharedPrimePaidUpgrade` | `shared.subscription.prime_upgraded` | `shared_chat_prime_paid_upgrade` |
+| `sharedPayItForward` | `shared.subscription.gift_forwarded` | `shared_chat_pay_it_forward` |
+| `sharedAnnouncement` | `shared.chat.announcement.posted` | `shared_chat_announcement` |
 
-A raid on this channel is published once, as `channel.raid`, from the `channel.raid` EventSub subscription. The matching `raid` chat notice is not published.
+A raid on this channel is published once, as `raid.received`, from Twitch's raid EventSub subscription. The matching `raid` chat notice is not published.
 
 ---
 
@@ -396,9 +410,9 @@ A raid on this channel is published once, as `channel.raid`, from the `channel.r
 `workflow.command.execute` asks the workflow engine to run the workflow a chat
 command is linked to, for one invocation. Published by the connectors chat dispatcher once a
 command has matched and passed its permission and cooldown checks, after it
-has announced the match on `chat.command.<slug>`, and by the engine api's
+has announced the match on `command.<slug>.invoked`, and by the engine api's
 `executeCommand` (which publishes it first, then the announcement). `event` is
-the announced `chat.command.<slug>` CloudEvent itself, not a copy: the same
+the announced `command.<slug>.invoked` CloudEvent itself, not a copy: the same
 `id`, `time` and `sessionId`, with the command's slug as `data.command`. The
 workflow service runs that one workflow (`Engine.RunCommand`), which must have
 a trigger of type `"command"` whose `event` matches `event.type`; its trigger
@@ -413,7 +427,7 @@ today).
 {
   "workflowId": "3f1c…",
   "event": {                     // the invocation; the run's ${trigger...}
-    "specversion": "1.0.0", "id": "...", "type": "chat.command.hug", "source": "connectors", "time": "...",
+    "specversion": "1.0.0", "id": "...", "type": "command.hug.invoked", "source": "connectors", "time": "...",
     "sessionId": "...", "platform": "twitch", "triggeredBy": "twitch",
     "data": { "command": "hug", "chatter": "wolfy", "text": "", "args": [], "variables": {}, "rawMessage": "!hug", "platform": "twitch" }
   }
@@ -421,12 +435,12 @@ today).
 ```
 
 A workflow with a `"command"` trigger is never offered events, so the
-`chat.command.<slug>` event of the same invocation does not run it a second
+`command.<slug>.invoked` event of the same invocation does not run it a second
 time. The subject is reserved: no workflow or module may publish it.
 
 ## Running actions without a workflow
 
-`action.execute` asks the workflow engine to run a list of actions that
+`workflow.action.execute` asks the workflow engine to run a list of actions that
 belongs to no workflow — the actions of a chat command that has no workflow,
 or anything else with actions to run and nothing to hang them on. Published
 by the engine api's `runActions(input)` RPC and by the connectors chat dispatcher when such a
@@ -435,13 +449,13 @@ consumed by the workflow service, which runs them through the same executor,
 resolver and action handlers a workflow run uses.
 
 ```jsonc
-// subject: "action.execute"
+// subject: "workflow.action.execute"
 {
   "label": "command:hug",        // names the run in the engine's logs
   "actions": [                   // run in order; a step may declare dependsOn
     { "id": "action-1", "action": "chat.reply", "parameters": { "message": "hugs ${trigger.data.chatter}" } }
   ],
-  "event": { "id": "...", "type": "chat.command.hug", "source": "connectors", "time": "...", "data": { } }
+  "event": { "id": "...", "type": "command.hug.invoked", "source": "connectors", "time": "...", "data": { } }
 }
 ```
 
@@ -500,17 +514,17 @@ nats.publish(subject, payload);
 
 ## Engine control
 
-### OBS control (`engine.obs.command`)
+### OBS control (`engine.obs.execute`)
 
 barkloader's `ctx.obs` host extension controls OBS through the connectors host's obs adapter
-with a request/reply CloudEvent on `engine.obs.command`, on behalf of module
+with a request/reply CloudEvent on `engine.obs.execute`, on behalf of module
 code holding the `obs.control` permission. Every request is answered with `{ ok, error? }`. `ctx.obs.listScenes` and its siblings read OBS
-over the separate, read-only `engine.obs.options`. See [OBS control](./obs.md).
+over the separate, read-only `engine.obs_options.get`. See [OBS control](./obs.md).
 
-### Scene control (`engine.scene.command`)
+### Scene control (`engine.scene.apply`)
 
 The workflow engine's `scene.widget.visibility` action changes a scene with a
-request/reply CloudEvent on `engine.scene.command`, answered by the scene
+request/reply CloudEvent on `engine.scene.apply`, answered by the scene
 manager with `{ "status": "ok" }` or `{ "status": "failed", "error": "<reason>" }`.
 Its `data` is
 `{ command: "set_placement_visibility", sceneId, placementId, visible }`
@@ -529,25 +543,25 @@ The scene manager takes alert intents from the workflow engine and answers the o
 
 | Subject | Direction | Payload | Pattern |
 |---------|-----------|---------|---------|
-| `ui.notify.alert` | workflow → sceneManager | `AlertEnvelope` JSON: `{ id, parameters, event, rowId }` (`rowId` absent when the alert log row could not be recorded) | publish/subscribe |
-| `widget.queue.skip` | api → sceneManager | `{}`; reply `{ ok, skipped, reason? }` | NATS request/reply |
-| `widget.queue.clear` | api → sceneManager | `{}`; reply `{ ok, cleared, reason? }` | NATS request/reply |
-| `widget.queue.replay` | api → sceneManager | `{ id }` (alert row id); reply `{ ok, replayEnvelopeId?, reason? }` | NATS request/reply |
+| `engine.alert.enqueue` | workflow → sceneManager | `AlertEnvelope` JSON: `{ id, parameters, event, rowId }` (`rowId` absent when the alert log row could not be recorded) | publish/subscribe |
+| `engine.widget_queue.skip` | api → sceneManager | `{}`; reply `{ ok, skipped, reason? }` | NATS request/reply |
+| `engine.widget_queue.clear` | api → sceneManager | `{}`; reply `{ ok, cleared, reason? }` | NATS request/reply |
+| `engine.widget_queue.replay` | api → sceneManager | `{ id }` (alert row id); reply `{ ok, replayEnvelopeId?, reason? }` | NATS request/reply |
 
 See [Widget status reports](./widget-events.md) for the report shape, queue semantics, and host API contract, and [Skip, clear and replay](./widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
 
 ## Go — DB-Outbox Subjects (engine → api)
 
-The api/ boundary projects db-proxy outbox events to outbound HTTPS webhooks. Every db.proxy CRUD operation publishes a CloudEvent on `db.{entityType}.{operation}.{appId}`. The api subscribes to the wildcards and forwards typed events to the registered callback URL. This used to be centralized in `api/src/api.ts`; since the `api.ts` → per-domain module split, each entity type wires its own outbox subscription — see `api/src/alert-emitter.ts` (alerts), `api/src/overlay-token-handlers.ts` (overlay tokens), `api/src/module-event-handlers.ts` (modules), `api/src/storage-change-emitter.ts` (module storage), all wired up in `api/src/server.ts`, plus `shared/clients/typescript/api/webhooks.ts` for the event shapes.
+The api/ boundary projects db-proxy outbox events to outbound HTTPS webhooks. Every db.proxy CRUD operation publishes a CloudEvent on `db.{entity_snake}.{operation}`. The api subscribes to the wildcards and forwards typed events to the registered callback URL. This used to be centralized in `api/src/api.ts`; since the `api.ts` → per-domain module split, each entity type wires its own outbox subscription — see `api/src/alert-emitter.ts` (alerts), `api/src/overlay-token-handlers.ts` (overlay tokens), `api/src/module-event-handlers.ts` (modules), `api/src/storage-change-emitter.ts` (module storage), all wired up in `api/src/server.ts`, plus `shared/clients/typescript/api/webhooks.ts` for the event shapes.
 
 Alert-related outbox subjects:
 
 | Subject (wildcard) | Fired when | Webhook event |
 |---------------------|------------|----------------|
-| `db.alert.created.*` | streamware records a fresh alert envelope (`db.createAlert`) | `ALERT_RECORDED` |
-| `db.alert.updated.*` | the lifecycle of the newest alert row for an envelope moves forward (`dispatched` / `playing` / `completed` / `failed` / `timed_out` / `skipped` / `replayed`); a refused transition publishes nothing | `ALERT_PLAYING` / `ALERT_COMPLETED` / `ALERT_FAILED` / `ALERT_TIMED_OUT` / `ALERT_SKIPPED` / `ALERT_REPLAYED` (chosen by `alert.status`); `dispatched` has no webhook |
-| `db.alert.deleted.*` | an alert row is deleted; its snapshot carries the version after the row's last write | none |
-| `db.widget_status.updated.*` | streamware upserts a non-alert widget event (`db.upsertWidgetStatus`) | `WIDGET_STATUS_CHANGED` |
+| `db.alert.created` | streamware records a fresh alert envelope (`db.createAlert`) | `ALERT_RECORDED` |
+| `db.alert.updated` | the lifecycle of the newest alert row for an envelope moves forward (`dispatched` / `playing` / `completed` / `failed` / `timed_out` / `skipped` / `replayed`); a refused transition publishes nothing | `ALERT_PLAYING` / `ALERT_COMPLETED` / `ALERT_FAILED` / `ALERT_TIMED_OUT` / `ALERT_SKIPPED` / `ALERT_REPLAYED` (chosen by `alert.status`); `dispatched` has no webhook |
+| `db.alert.deleted` | an alert row is deleted; its snapshot carries the version after the row's last write | none |
+| `db.widget_status.updated` | streamware upserts a non-alert widget event (`db.upsertWidgetStatus`) | `WIDGET_STATUS_CHANGED` |
 
 Every alert snapshot carries the row's `version`, which the database increments with each write it publishes. The db proxy alone enforces the lifecycle rule; a receiver keeps the snapshot with the highest version of each row and does not re-check it.
 
@@ -568,9 +582,9 @@ const (
     SubjectWorkflowAdd     Subject = "workflow.change.add"
     SubjectWorkflowUpdate  Subject = "workflow.change.update"
     SubjectWorkflowDelete  Subject = "workflow.change.delete"
-    SubjectWorkflowExecute Subject = "workflow.execute"
+    SubjectWorkflowExecute Subject = "workflow.run.start"
 
-    SubjectWorkflowHealthSnapshot Subject = "workflow.health.snapshot"
+    SubjectWorkflowHealthSnapshot Subject = "workflow.health.reported"
     SubjectWorkflowHealthChanged  Subject = "workflow.health.changed"
     SubjectWorkflowHealthGet      Subject = "workflow.health.get"
 )
@@ -582,8 +596,8 @@ const (
 | `workflow.change.add` | A new workflow was added |
 | `workflow.change.update` | An existing workflow was updated |
 | `workflow.change.delete` | A workflow was deleted |
-| `workflow.execute` | A workflow execution was triggered |
-| `workflow.health.snapshot` | Every workflow in error, once the engine's first complete load finishes |
+| `workflow.run.start` | A workflow execution was triggered |
+| `workflow.health.reported` | Every workflow in error, once the engine's first complete load finishes |
 | `workflow.health.changed` | One workflow's health changed after the snapshot |
 | `workflow.health.get` | Request/reply: the health of every workflow the engine has tried to load |
 
@@ -600,7 +614,7 @@ one entry shape:
 `status` is `"ok"` or `"error"`; `reason` is present only on an error; `since` is
 RFC 3339 and marks when the current status and reason began.
 
-`workflow.health.snapshot`, once per engine start, is authoritative: replace everything
+`workflow.health.reported`, once per engine start, is authoritative: replace everything
 with it; any workflow not listed is ok. Its `data`:
 
 ```json
@@ -619,7 +633,7 @@ must not replace anything:
 ```
 
 The api forwards both events to registered clients as webhooks:
-`workflow.health.snapshot` (`WorkflowHealthSnapshotEvent`: `{ type, workflows, at }`,
+`workflow.health.reported` (`WorkflowHealthSnapshotEvent`: `{ type, workflows, at }`,
 errors only) and `workflow.health.changed` (`WorkflowHealthChangedEvent`: the entry plus
 `type`). It also sends a snapshot webhook of its own, built from `workflow.health.get`,
 when it starts and whenever its bus connection comes back. It serves the request as the
@@ -629,43 +643,24 @@ when it starts and whenever its bus connection comes back. It serves the request
 
 ## Go -- Module Subjects
 
-The Go shared package defines NATS subjects for module lifecycle events, published by barkloader when modules are registered, updated, or removed:
-
-```go
-// shared/common/golang/cloudevents/subjects.go
-const (
-    SubjectModuleAdd     Subject = "module.change.add"
-    SubjectModuleUpdate  Subject = "module.change.update"
-    SubjectModuleDelete  Subject = "module.change.delete"
-    SubjectModuleState   Subject = "module.change.state"
-)
-```
-
-| Subject | Description |
-|---------|-------------|
-| `module.change.add` | A new module was registered |
-| `module.change.update` | An existing module was updated or reloaded |
-| `module.change.delete` | A module was unregistered |
-| `module.change.state` | A module was enabled or disabled |
-
 ### Module resource-instance lifecycle
 
-Runtime-created instances of module-declared kinds (counters, future timers/polls/etc. — see [`docs/barkloader/modules.md` § Runtime resource instances](../barkloader/modules.md#runtime-resource-instances)). The db-proxy emits these on the standard `db.{entityType}.{operation}.{appId}` outbox shape; the api/ service forwards them to the registered Convex webhook.
+Runtime-created instances of module-declared kinds (counters, future timers/polls/etc. — see [`docs/barkloader/modules.md` § Runtime resource instances](../barkloader/modules.md#runtime-resource-instances)). The db-proxy emits these on the standard `db.{entity_snake}.{operation}` outbox shape; the api/ service forwards them to the registered Convex webhook.
 
 ```go
 // shared/common/golang/cloudevents/subjects.go
 const (
     SubjectModuleResourceInstanceCreated         Subject = "module.resource.instance.created"
     SubjectModuleResourceInstanceDeleted         Subject = "module.resource.instance.deleted"
-    SubjectDbModuleResourceInstanceCreatedPattern Subject = "db.module.resource.instance.created.*"
-    SubjectDbModuleResourceInstanceDeletedPattern Subject = "db.module.resource.instance.deleted.*"
+    SubjectDbModuleResourceInstanceCreatedPattern Subject = "db.module_resource_instance.created"
+    SubjectDbModuleResourceInstanceDeletedPattern Subject = "db.module_resource_instance.deleted"
 )
 ```
 
 | Subject (wildcard) | Fired when | Payload |
 |---------------------|------------|---------|
-| `db.module.resource.instance.created.*` | A module function calls `ctx.resources.create()` (db-proxy persists the row before publishing). | `{ id, module_id, module_name, kind, instance_id, display_name, canonical_id }` |
-| `db.module.resource.instance.deleted.*` | A module function calls `ctx.resources.delete()`, or a future cascade path runs. | Same shape as above. |
+| `db.module_resource_instance.created` | A module function calls `ctx.resources.create()` (db-proxy persists the row before publishing). | `{ id, module_id, module_name, kind, instance_id, display_name, canonical_id }` |
+| `db.module_resource_instance.deleted` | A module function calls `ctx.resources.delete()`, or a future cascade path runs. | Same shape as above. |
 
 ---
 

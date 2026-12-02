@@ -84,8 +84,8 @@ shape below.
 | Subject | Reply type | Reply shape | Purpose |
 | --- | --- | --- | --- |
 | `platform.gateway.send` | `platform.gateway.send.result` | `GatewayReply` | Perform one action on the target's platforms. |
-| `platform.gateway.capabilities` | `platform.gateway.capabilities.result` | `CapabilitiesReply` | Which platforms are linked and running, and which actions each supports. |
-| `platform.gateway.field_options` | `platform.gateway.field_options.result` | `FieldOptionsReply` | The platforms that can perform one action, as options for a select field. |
+| `platform.capabilities.get` | `platform.capabilities.get.result` | `CapabilitiesReply` | Which platforms are linked and running, and which actions each supports. |
+| `platform.field_options.get` | `platform.field_options.get.result` | `FieldOptionsReply` | The platforms that can perform one action, as options for a select field. |
 
 ## Actions
 
@@ -291,11 +291,11 @@ of connectors forgets every key.
 
 ### Discovery
 
-`platform.gateway.capabilities` and `platform.gateway.field_options` answer
+`platform.capabilities.get` and `platform.field_options.get` answer
 from the loaded adapters' manifests and the supervisor's current state, with a
 budget of 2000 ms. Both reply as a CloudEvent (types
-`platform.gateway.capabilities.result` and
-`platform.gateway.field_options.result`) whose `data` is:
+`platform.capabilities.get.result` and
+`platform.field_options.get.result`) whose `data` is:
 
 - **capabilities** (the request body is ignored):
   `{ platforms: [{ id, displayName, state, connected, enabled, actions }] }`,

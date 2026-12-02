@@ -11,7 +11,7 @@ Logs a message when someone cheers any amount of bits.
   "description": "Logs all cheer events",
   "trigger": {
     "type": "event",
-    "event": "channel.cheer"
+    "event": "bits.cheered"
   },
   "tasks": [
     {
@@ -36,7 +36,7 @@ Sends different messages based on cheer amount.
   "name": "Cheer Tier Rewards",
   "trigger": {
     "type": "event",
-    "event": "channel.cheer",
+    "event": "bits.cheered",
     "conditions": [
       { "field": "${trigger.data.amount}", "operator": "gte", "value": 100 }
     ]
@@ -85,7 +85,7 @@ Waits for a cumulative bit total within a time window, then triggers a special e
   "name": "Bit Goal Tracker",
   "trigger": {
     "type": "event",
-    "event": "channel.cheer"
+    "event": "bits.cheered"
   },
   "tasks": [
     {
@@ -93,7 +93,7 @@ Waits for a cumulative bit total within a time window, then triggers a special e
       "type": "wait",
       "wait": {
         "type": "aggregation",
-        "event": "channel.cheer",
+        "event": "bits.cheered",
         "aggregation": {
           "strategy": "sum",
           "field": "data.amount",
@@ -131,7 +131,7 @@ A parent workflow triggers a sub-workflow and waits for it to complete.
   "name": "New Subscriber Welcome",
   "trigger": {
     "type": "event",
-    "event": "channel.subscribe"
+    "event": "subscription.started"
   },
   "tasks": [
     {
@@ -180,7 +180,7 @@ Workflow that publishes a custom event to the message bus.
   "name": "Stream Online Notification",
   "trigger": {
     "type": "event",
-    "event": "stream.online"
+    "event": "stream.started"
   },
   "tasks": [
     {
@@ -220,7 +220,7 @@ Using conditions as guards to conditionally skip tasks (not branching).
   "name": "Follow Reward",
   "trigger": {
     "type": "event",
-    "event": "channel.follow"
+    "event": "follow.received"
   },
   "tasks": [
     {
