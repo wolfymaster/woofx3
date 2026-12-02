@@ -106,6 +106,17 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/Platform"
         sessionid:
           $ref: "../common/cloudevents.yaml#/components/schemas/SessionId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/DatabaseRecordChange"
     UserPageFormSubmittedEvent:
@@ -140,6 +151,17 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/Platform"
         sessionid:
           $ref: "../common/cloudevents.yaml#/components/schemas/SessionId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/UserPageFormSubmission"
     ViewerSegmentEnteredEvent:
@@ -174,6 +196,17 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/Platform"
         sessionid:
           $ref: "../common/cloudevents.yaml#/components/schemas/SessionId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ViewerSegmentEdge"
     ViewerSegmentLeftEvent:
@@ -208,6 +241,17 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/Platform"
         sessionid:
           $ref: "../common/cloudevents.yaml#/components/schemas/SessionId"
+        origin:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
+        simulated:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
+        occurredAt:
+          description: When the event happened at its source; `time` is publish time.
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
+        platformEventId:
+          $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
+        dataschema:
+          $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
         data:
           $ref: "#/components/schemas/ViewerSegmentEdge"
     DatabaseRecordChange:

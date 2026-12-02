@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"testing"
+	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/go-gormigrate/gormigrate/v2"
@@ -205,5 +206,48 @@ func TestPublishCarriesTheCallersTraceOntoTheWire(t *testing.T) {
 	}
 	if envelope["platform"] != "twitch" {
 		t.Fatalf("caller extension lost: %v", envelope)
+	}
+}
+
+func TestStampEnvelopeNamesSurviveEncoding(t *testing.T) {
+	edgeJSON, err := json.Marshal(validEdge())
+	if err != nil {
+		t.Fatal(err)
+	}
+	event := models.WorkerEvent{
+		ID: "e1", EventType: "viewer.segment.entered", EntityID: "x", Operation: "entered",
+		Payload: string(edgeJSON), CreatedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+	}
+	wire, err := encodeCloudEvent(&event)
+	if err != nil {
+		t.Fatalf("encodeCloudEvent: %v", err)
+	}
+	var envelope map[string]any
+	if err := json.Unmarshal(wire, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{
+		"origin":      "engine",
+		"occurredAt":  envelope["time"],
+		"dataschema":  "urn:woofx3:event:viewer.segment.entered@1",
+		"entityid":    "x",
+		"specversion": "1.0.0",
+	}
+	for name, value := range want {
+		if value == nil || envelope[name] != value {
+			t.Errorf("envelope[%q] = %v, want %v\n%s", name, envelope[name], value, wire)
+		}
+	}
+	for _, absent := range []string{"simulated", "platformEventId"} {
+		if _, ok := envelope[absent]; ok {
+			t.Errorf("%q must be absent on a db event", absent)
+		}
+	}
+	var contract messages.ViewerSegmentEnteredEvent
+	if err := contract.UnmarshalJSON(wire); err != nil {
+		t.Fatalf("stamped envelope does not decode as the contract's: %v\n%s", err, wire)
+	}
+	if err := contract.Validate(); err != nil {
+		t.Fatalf("stamped envelope breaks the contract: %v\n%s", err, wire)
 	}
 }
