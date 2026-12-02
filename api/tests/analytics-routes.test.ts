@@ -9,9 +9,9 @@ import type {
   ViewerTotals,
   ViewerTotalsQuery,
 } from "@woofx3/api";
+import { sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
-import { sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import { analyticsRoutes, SESSION_EVENT_KINDS } from "../src/routes/analytics";
 
 const SESSION = "7f0c5a1e-0000-4000-8000-000000000001";
