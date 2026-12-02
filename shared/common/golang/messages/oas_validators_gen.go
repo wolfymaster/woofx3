@@ -126,13 +126,13 @@ func (s *ChatCommandEvent) Validate() error {
 	}
 	if err := func() error {
 		if err := (validate.String{
-			MinLength:     14,
+			MinLength:     17,
 			MinLengthSet:  true,
-			MaxLength:     213,
+			MaxLength:     216,
 			MaxLengthSet:  true,
 			Email:         false,
 			Hostname:      false,
-			Regex:         regexMap["^chat\\.command\\.[^.*>\\s]+$"],
+			Regex:         regexMap["^command\\.[^.*>\\s]+\\.invoked$"],
 			MinNumeric:    0,
 			MinNumericSet: false,
 			MaxNumeric:    0,

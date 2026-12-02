@@ -150,7 +150,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Published on `chat.command.<slug>` for each invocation of a chat command: by connectors when a viewer types it, by the api when the dashboard runs it, and by the workflow engine when a `command.run` step runs it. */
+        /** Published on `command.<slug>.invoked` for each invocation of a chat command: by connectors when a viewer types it, by the api when the dashboard runs it, and by the workflow engine when a `command.run` step runs it. */
         post: operations["chatCommand"];
         delete?: never;
         options?: never;
@@ -1102,7 +1102,7 @@ export interface components {
             workflowChain?: components["schemas"]["WorkflowChain"];
             data: components["schemas"]["WorkflowCommandExecute"];
         };
-        /** @description `event` is the invocation's `chat.command.<slug>` event as announced, which the run reads as its trigger. Its own shape is that event's, not this contract's. */
+        /** @description `event` is the invocation's `command.<slug>.invoked` event as announced, which the run reads as its trigger. Its own shape is that event's, not this contract's. */
         WorkflowCommandExecute: {
             workflowId: components["schemas"]["EntityId"];
             event: components["schemas"]["FreeObject"];
@@ -2138,7 +2138,7 @@ export interface components {
             userId: string | null;
             userName: string | null;
         };
-        /** @description The `chat.command.<slug>` CloudEvent for one invocation of a chat command. `specversion` is optional because the workflow engine does not stamp it; the TypeScript publishers always do. `platform` is absent when no platform's chat caused the run, such as a scheduled one. */
+        /** @description The `command.<slug>.invoked` CloudEvent for one invocation of a chat command. `specversion` is optional because the workflow engine does not stamp it; the TypeScript publishers always do. `platform` is absent when no platform's chat caused the run, such as a scheduled one. */
         ChatCommandEvent: {
             specversion?: components["schemas"]["EventSpecVersion"];
             id: components["schemas"]["EventId"];

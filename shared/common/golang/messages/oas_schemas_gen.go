@@ -266,9 +266,9 @@ func (s *ChatCommand) SetChannelId(val OptString) {
 	s.ChannelId = val
 }
 
-// The `chat.command.<slug>` CloudEvent for one invocation of a chat command. `specversion` is optional
-// because the workflow engine does not stamp it; the TypeScript publishers always do. `platform` is
-// absent when no platform's chat caused the run, such as a scheduled one.
+// The `command.<slug>.invoked` CloudEvent for one invocation of a chat command. `specversion` is
+// optional because the workflow engine does not stamp it; the TypeScript publishers always do.
+// `platform` is absent when no platform's chat caused the run, such as a scheduled one.
 // Ref: #/components/schemas/ChatCommandEvent
 type ChatCommandEvent struct {
 	Specversion OptEventSpecVersion `json:"specversion"`
@@ -4376,7 +4376,7 @@ func (s *WorkflowCancelRequest) SetReason(val OptString) {
 
 type WorkflowChain string
 
-// `event` is the invocation's `chat.command.<slug>` event as announced, which the run reads as its
+// `event` is the invocation's `command.<slug>.invoked` event as announced, which the run reads as its
 // trigger. Its own shape is that event's, not this contract's.
 // Ref: #/components/schemas/WorkflowCommandExecute
 type WorkflowCommandExecute struct {
