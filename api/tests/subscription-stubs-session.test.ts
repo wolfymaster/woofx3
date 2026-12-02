@@ -21,6 +21,7 @@ import { StreamEventBroadcaster } from "../src/stream-event-broadcaster";
 
 const logger = { debug() {}, info() {}, warn() {}, error() {} } as unknown as SharedLogger;
 const FOLLOW = "channel.follow";
+const FOLLOW_CANONICAL = "follow.received";
 
 type Server = ReturnType<typeof createHttpServer>;
 let server: Server | null = null;
@@ -43,7 +44,9 @@ async function startEngine() {
     },
   } as unknown as NATSClient;
   const catalog = {
-    events: new Map<string, LoggedEvent>([[FOLLOW, { subject: FOLLOW, moduleId: "woofx3_twitch", onByDefault: true }]]),
+    events: new Map<string, LoggedEvent>([
+      [FOLLOW_CANONICAL, { subject: FOLLOW_CANONICAL, moduleId: "woofx3_twitch", onByDefault: true }],
+    ]),
     onChange() {},
   } as unknown as EventCatalog;
   const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);

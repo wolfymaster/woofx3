@@ -392,8 +392,8 @@ func spellings(name string) []string {
 
 // MayPublish returns nil when publisher may publish eventType, otherwise a
 // *Refusal. A namespace ending in "." holds every name it starts, any other
-// exactly its name, so "message.send" leaves "message.sent" open. A legacy
-// spelling is refused wherever its canonical spelling is.
+// exactly its name, so "workflow.cancel" leaves "workflow.cancelled" open. A
+// legacy spelling is refused wherever its canonical spelling is.
 func MayPublish(publisher Publisher, eventType string) error {
 	if isMalformedSubject(eventType) {
 		return &Refusal{Code: RefusalMalformed}

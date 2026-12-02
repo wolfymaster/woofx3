@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { PLATFORM_GATEWAY_SUBJECTS } from "@woofx3/api/platform-gateway";
 import { COMPANION_GATEWAY_SUBJECTS } from "@woofx3/common/cloudevents/Companion/module-request";
+import { StreamStatusObservedEventType, StreamStatusRequestedEventType } from "@woofx3/common/cloudevents/messages.gen";
 import { getCurrentSessionId } from "@woofx3/common/cloudevents/session";
 import {
   INTEGRATION_ENABLED_UPDATED_SUBJECT,
   INTEGRATION_TOKEN_UPDATED_SUBJECT,
 } from "@woofx3/common/integrations/integration-settings";
-import { StreamStatusObservedEventType, StreamStatusRequestedEventType } from "@woofx3/common/cloudevents/messages.gen";
+import { canonicalName } from "@woofx3/contracts/eventrules";
 import { FakeDispatcherDb, NO_ROLES, storedCommand } from "../chat/testing";
 import { TRUSTED_LINE_SOURCES } from "../chat/trust";
 import { ChatEnvSchema, chatConfig } from "../config/chat";
@@ -303,6 +304,26 @@ describe("Host", () => {
     bus.deliver(StreamStatusRequestedEventType.stream_status_requested, requested);
     await flush();
     expect(observed()).toHaveLength(2);
+    await host.stop();
+  });
+
+  test("a stream status request under its canonical command name is answered once", async () => {
+    const { values, bus, adapter, host, announce } = await setup();
+    await host.start();
+    await host.settled();
+    values.twitch_token = "tok";
+    values["integration.twitch.enabled"] = "true";
+    await announce(true);
+    await adapter.lastContext?.liveStatus.seed(async () => ({ live: true }), new AbortController().signal);
+    const observed = () =>
+      bus.published.filter((m) => m.subject === StreamStatusObservedEventType.stream_status_observed);
+    const before = observed().length;
+
+    const canonical = canonicalName(StreamStatusRequestedEventType.stream_status_requested);
+    bus.deliver(canonical, event(canonical));
+    await flush();
+    expect(canonical).toBe("connectors.stream_status.refresh");
+    expect(observed()).toHaveLength(before + 1);
     await host.stop();
   });
 

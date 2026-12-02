@@ -45,7 +45,7 @@ describe("buildEventCatalog", () => {
       trigger("legacy.event", { transport: "" }),
     ]);
 
-    expect([...catalog.keys()]).toEqual(["channel.ad_break.begin", "channel.follow", "goal.reached", "legacy.event"]);
+    expect([...catalog.keys()]).toEqual(["ad_break.started", "follow.received", "goal.reached", "legacy.event"]);
     expect(catalog.get("goal.reached")?.moduleId).toBe("woofx3");
   });
 
@@ -67,7 +67,7 @@ describe("buildEventCatalog", () => {
       }),
     ]);
 
-    expect(catalog.get("channel.cheer")?.identity).toEqual({
+    expect(catalog.get("bits.cheered")?.identity).toEqual({
       id: "userId",
       anonymousWhen: "isAnonymous",
       login: "userName",
@@ -106,7 +106,7 @@ describe("buildEventCatalog", () => {
     ]);
 
     const onByDefault = [...catalog.values()].filter((event) => event.onByDefault).map((event) => event.subject);
-    expect(onByDefault).toEqual(["alert.chatter", "channel.cheer", "channel.follow", "two.declarations"]);
+    expect(onByDefault).toEqual(["alert.chatter", "bits.cheered", "follow.received", "two.declarations"]);
   });
 });
 
@@ -156,7 +156,7 @@ describe("EventCatalog", () => {
     await Bun.sleep(20);
     catalog.stop();
 
-    expect(seen).toEqual([["channel.follow"]]);
+    expect(seen).toEqual([["follow.received"]]);
     // The burst of two changes cost one read after the first.
     expect(db.listTriggers).toHaveBeenCalledTimes(2);
   });
@@ -179,7 +179,7 @@ describe("EventCatalog", () => {
     catalog.stop();
 
     expect(calls).toBe(3);
-    expect([...catalog.events.keys()]).toEqual(["channel.follow"]);
+    expect([...catalog.events.keys()]).toEqual(["follow.received"]);
   });
 
   test("reads asked for during a read fold into one more", async () => {
