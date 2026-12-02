@@ -98,14 +98,6 @@ const (
 	// partial.
 	SubjectWorkflowHealthGet Subject = "workflow.health.get"
 
-	// Backend-authoritative alert dispatch (Phase 2). The workflow alert
-	// action publishes to `ui.notify.alert` (intent); only the api
-	// subscribes and enqueues. The api's AlertQueueManager publishes
-	// here when it dispatches the next leased alert; streamware
-	// subscribes and broadcasts to connected overlays. Decouples
-	// "alert was authored" from "alert is currently being shown."
-	SubjectUIAlertBroadcast Subject = "ui.alert.broadcast"
-
 	// DB proxy workflow lifecycle events — match publisher.go:58 format:
 	// "db.{entityType}.{operation}.{appId}"
 	SubjectDbWorkflowCreatedPattern Subject = "db.workflow.created.*"

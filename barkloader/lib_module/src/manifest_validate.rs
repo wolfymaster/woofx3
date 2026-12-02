@@ -3617,7 +3617,7 @@ mod tests {
             "twitchapi",
             "message.send",
             "ui.notify.alert",
-            "ui.alert.broadcast",
+            "ui.alert.queued",
             "widget.queue.skip",
             "workflow.execute",
             "workflow.replay",
