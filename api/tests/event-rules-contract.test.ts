@@ -8,6 +8,7 @@ import {
   browserDefault,
   Catalog,
   classify,
+  emitsActor,
   type Facts,
   fromLegacy,
   isFresh,
@@ -27,6 +28,7 @@ import {
   type RulesResult,
   retention,
   sessionTotal,
+  staticTypes,
   streamTally,
   type Verdict,
   wakesEngine,
@@ -159,6 +161,13 @@ describe("policy vectors", () => {
   test("proxySubscriptions", () => {
     expect(proxySubscriptions()).toEqual(vectors.proxySubscriptions as string[]);
   });
+  test("staticTypes", () => {
+    const lists: Json = {};
+    for (const [name, policy] of Object.entries(POLICIES)) {
+      lists[name] = staticTypes(policy);
+    }
+    expect(lists).toEqual(vectors.staticTypes as Json);
+  });
 });
 
 function verdictView(verdict: Verdict): Json {
@@ -192,6 +201,16 @@ describe("declare vectors", () => {
   for (const c of list(vectors, "patterns")) {
     test(`pattern ${String(c.subject)}`, () => {
       expect(isPattern(String(c.subject))).toBe(c.pattern === true);
+    });
+  }
+  for (const c of list(vectors, "emits")) {
+    test(`emits ${String(c.name)}`, () => {
+      const result = emitsActor(String(c.emits));
+      if (c.error !== undefined) {
+        expect(errorCode(result)).toBe(String(c.error));
+        return;
+      }
+      expect(result.ok ? (result.value as unknown as Json) : result.error).toEqual(c.want as Json);
     });
   }
 });

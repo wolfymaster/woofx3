@@ -14,6 +14,7 @@
 package eventrules
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -35,6 +36,9 @@ var (
 	// ErrInvalidEntry is a kind entry with an empty or pattern type, or an
 	// axis value the rules do not define.
 	ErrInvalidEntry = errors.New("invalid kind entry")
+	// ErrMalformedEmits is a trigger's emits that is not a data shape: not
+	// JSON, or not an object with a fields list.
+	ErrMalformedEmits = errors.New("malformed emits")
 )
 
 // maxSafeInteger is JavaScript's Number.MAX_SAFE_INTEGER. An amount above it
@@ -171,12 +175,16 @@ func KindFromTrigger(c Catalog, trigger string) (KindEntry, error) {
 // Classify reads what the rules need to know about one event. An unknown
 // type is not an error: its Facts have no Entry and every policy answers
 // false for it, so a consumer never fails on an event it does not know.
+// Whether the event is simulated is its FromLegacy stamp's answer.
 func Classify(c Catalog, env Envelope) (Facts, error) {
 	if env.Type == "" {
 		return Facts{}, fmt.Errorf("%w: no type", ErrMalformedEnvelope)
 	}
-	f := Facts{Type: env.Type, Platform: env.Platform}
-	f.Simulated = slices.Contains(simulatedSources(), env.Source)
+	stamp, err := FromLegacy(env)
+	if err != nil {
+		return Facts{}, err
+	}
+	f := Facts{Type: env.Type, Platform: env.Platform, Simulated: stamp.Simulated}
 	if env.Time != "" {
 		t, err := time.Parse(time.RFC3339Nano, env.Time)
 		if err != nil {
@@ -189,14 +197,16 @@ func Classify(c Catalog, env Envelope) (Facts, error) {
 		return f, nil
 	}
 	f.Entry = &e
-	f.Actor = actorOf(e.Actor, env.Data)
+	f.Actor = ActorAt(e.Actor, env.Data)
 	if e.Amount != nil {
 		f.Amount = quantity(valueAt(env.Data, e.Amount.Path))
 	}
 	return f, nil
 }
 
-func actorOf(paths *ActorPaths, data map[string]any) *Actor {
+// ActorAt is the actor paths names in data, or nil when it names none: the
+// id is missing or empty, or anonymousWhen is true.
+func ActorAt(paths *ActorPaths, data map[string]any) *Actor {
 	if paths == nil {
 		return nil
 	}
@@ -301,9 +311,17 @@ func IsPattern(subject string) bool {
 // ProxySubscriptions are the static types a platform proxy subscribes to on
 // a sleeping engine's behalf, in catalog order.
 func ProxySubscriptions() []string {
+	return StaticTypes(ProxySubscription)
+}
+
+// StaticTypes are the static types policy answers true for, in catalog order,
+// as it answers for an event of the type with no platform that is not
+// simulated: the type lists consumers derive from a policy, such as the
+// session total types.
+func StaticTypes(policy func(Facts) bool) []string {
 	var types []string
 	for _, e := range staticEntries() {
-		if ProxySubscription(Facts{Entry: &e, Type: e.Type}) {
+		if policy(Facts{Entry: &e, Type: e.Type}) {
 			types = append(types, e.Type)
 		}
 	}
@@ -428,4 +446,70 @@ func inOwnNamespace(ns Namespace, moduleID, trigger string) bool {
 	}
 	name, ok := strings.CutPrefix(trigger, ns.Prefix+moduleID+".")
 	return ok && name != ""
+}
+
+// emitsIdentityViewer is the identity annotation on an emits field that names
+// the viewer an event is about.
+const emitsIdentityViewer = "viewer"
+
+// ViewerField is one field of a trigger's emits annotated as naming a viewer.
+// Type is the data shape type, "string" for one viewer.
+type ViewerField struct {
+	Path          string
+	Type          string
+	AnonymousWhen string
+	DisplayName   string
+}
+
+// EmitsViewerFields are the fields of a trigger's emits, a data shape in
+// JSON, annotated `"identity": "viewer"`, in order. Blank emits has none. A
+// field that is not an object with a non-empty string path is skipped, as the
+// data shape parser skips it.
+func EmitsViewerFields(emits string) ([]ViewerField, error) {
+	if strings.TrimSpace(emits) == "" {
+		return nil, nil
+	}
+	var shape struct {
+		Fields []any `json:"fields"`
+	}
+	if err := json.Unmarshal([]byte(emits), &shape); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrMalformedEmits, err)
+	}
+	if shape.Fields == nil {
+		return nil, fmt.Errorf("%w: no fields list", ErrMalformedEmits)
+	}
+	var viewers []ViewerField
+	for _, raw := range shape.Fields {
+		field, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		path, ok := text(field["path"])
+		if !ok || field["identity"] != emitsIdentityViewer {
+			continue
+		}
+		viewer := ViewerField{Path: path}
+		viewer.Type, _ = field["type"].(string)
+		viewer.AnonymousWhen, _ = field["anonymousWhen"].(string)
+		viewer.DisplayName, _ = field["displayName"].(string)
+		viewers = append(viewers, viewer)
+	}
+	return viewers, nil
+}
+
+// EmitsActor is where a trigger's events name their actor, read from its
+// emits. marked is false when no field is annotated as a viewer. A marked
+// trigger names one actor only through exactly one viewer field of type
+// string; with several viewer fields, or an array of viewers, paths is nil:
+// the trigger is about viewers but names no single one to attribute to.
+func EmitsActor(emits string) (paths *ActorPaths, marked bool, err error) {
+	fields, err := EmitsViewerFields(emits)
+	if err != nil || len(fields) == 0 {
+		return nil, false, err
+	}
+	if len(fields) > 1 || fields[0].Type != "string" {
+		return nil, true, nil
+	}
+	field := fields[0]
+	return &ActorPaths{ID: field.Path, Login: field.DisplayName, AnonymousWhen: field.AnonymousWhen}, true, nil
 }

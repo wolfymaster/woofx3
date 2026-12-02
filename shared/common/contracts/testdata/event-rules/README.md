@@ -10,9 +10,12 @@ a runtime generated from another version must not run them.
   entries `Catalog.with` accepts or refuses.
 - `policies.json`: `cases` give an envelope, `nowMs` and an optional
   `maxAgeMs`, and every policy's answer, the retention and `isFresh` for it.
-  `proxySubscriptions` is the list `proxySubscriptions()` returns, in order.
+  `proxySubscriptions` is the list `proxySubscriptions()` returns, in order, and
+  `staticTypes` the list `staticTypes(policy)` returns for every policy.
 - `declare.json`: `declare` cases give `mayDeclare` verdicts, `publish` cases
-  `mayPublish` verdicts, and `patterns` the answers of `isPattern`.
+  `mayPublish` verdicts, `patterns` the answers of `isPattern`, and `emits`
+  the `marked` flag and actor paths `emitsActor` reads from a trigger's emits,
+  or the error it refuses with.
 - `legacy.json`: `cases` give an envelope and the `origin` and `simulated`
   `fromLegacy` reads or infers for it; `errors` give envelopes it refuses.
 

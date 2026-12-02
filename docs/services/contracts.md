@@ -99,10 +99,20 @@ trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`, `alertable`,
 `alertDefaultOn`, `alwaysLogged`, `logOffered`, `browserDefault`, `wakesEngine`,
 `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
 `mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
-`isPattern(subject)` and `proxySubscriptions()`. An unknown event type is never an
+`isPattern(subject)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
 malformed envelope is an error, and so is a second entry for a type the catalog
-already holds.
+already holds. `classify`'s `simulated` fact is the envelope's stamp, read
+through `fromLegacy`.
+
+A module's own events name their viewer through the `"identity": "viewer"`
+annotation on their trigger's `emits` rather than a kind entry. `emitsViewerFields(emits)`
+lists the annotated fields and `emitsActor(emits)` reads where the actor is:
+unmarked when no field is annotated; one actor only through exactly one viewer
+field of type `string`; marked but naming no single actor with several viewer
+fields or an array of viewers. `actorAt(paths, data)` reads the actor out of
+an event's data, as `classify` does for a kind entry's `actor`. Emits that is
+not a data shape is an error.
 
 ### The rules file
 

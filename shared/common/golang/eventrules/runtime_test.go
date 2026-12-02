@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 )
@@ -170,7 +171,8 @@ func TestPolicyVectors(t *testing.T) {
 			Retention wantRetention   `json:"retention"`
 			Fresh     bool            `json:"fresh"`
 		} `json:"cases"`
-		ProxySubscriptions []string `json:"proxySubscriptions"`
+		ProxySubscriptions []string            `json:"proxySubscriptions"`
+		StaticTypes        map[string][]string `json:"staticTypes"`
 	}](t, "policies.json")
 	policies := map[string]func(Facts) bool{
 		"alertDefaultOn": AlertDefaultOn, "alertable": Alertable, "alwaysLogged": AlwaysLogged,
@@ -217,6 +219,18 @@ func TestPolicyVectors(t *testing.T) {
 	}
 	if got := ProxySubscriptions(); !reflect.DeepEqual(got, vectors.ProxySubscriptions) {
 		t.Fatalf("ProxySubscriptions() = %v; want %v", got, vectors.ProxySubscriptions)
+	}
+	if len(vectors.StaticTypes) != len(policies) {
+		t.Fatalf("staticTypes lists %d policies; the runtime has %d", len(vectors.StaticTypes), len(policies))
+	}
+	for name, want := range vectors.StaticTypes {
+		policy, ok := policies[name]
+		if !ok {
+			t.Fatalf("staticTypes names unknown policy %q", name)
+		}
+		if got := StaticTypes(policy); !slices.Equal(got, want) {
+			t.Errorf("StaticTypes(%s) = %v; want %v", name, got, want)
+		}
 	}
 }
 
@@ -266,7 +280,47 @@ func TestDeclareVectors(t *testing.T) {
 			Subject string `json:"subject"`
 			Pattern bool   `json:"pattern"`
 		} `json:"patterns"`
+		Emits []struct {
+			Name  string `json:"name"`
+			Emits string `json:"emits"`
+			Want  struct {
+				Marked bool `json:"marked"`
+				Actor  *struct {
+					ID            string  `json:"id"`
+					Login         *string `json:"login"`
+					AnonymousWhen *string `json:"anonymousWhen"`
+				} `json:"actor"`
+			} `json:"want"`
+			Error string `json:"error"`
+		} `json:"emits"`
 	}](t, "declare.json")
+	for _, tc := range vectors.Emits {
+		t.Run("emits "+tc.Name, func(t *testing.T) {
+			paths, marked, err := EmitsActor(tc.Emits)
+			if tc.Error != "" {
+				if !errors.Is(err, ErrMalformedEmits) || tc.Error != "malformedEmits" {
+					t.Fatalf("got %v; want %s", err, tc.Error)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("EmitsActor: %v", err)
+			}
+			var want *ActorPaths
+			if a := tc.Want.Actor; a != nil {
+				want = &ActorPaths{ID: a.ID}
+				if a.Login != nil {
+					want.Login = *a.Login
+				}
+				if a.AnonymousWhen != nil {
+					want.AnonymousWhen = *a.AnonymousWhen
+				}
+			}
+			if marked != tc.Want.Marked || !reflect.DeepEqual(paths, want) {
+				t.Fatalf("EmitsActor = %+v, %v; want %+v, %v", paths, marked, want, tc.Want.Marked)
+			}
+		})
+	}
 	for _, tc := range vectors.Declare {
 		t.Run(tc.Name, func(t *testing.T) {
 			checkVerdict(t, MayDeclare(tc.ModuleID, tc.Trigger, tc.Provenance), tc.Verdict)

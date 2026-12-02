@@ -76,6 +76,12 @@ that is not a simulation source is `platform`; a `platform` with a simulation
 source is `dashboard` and simulated; anything else is `engine`. It goes once
 every engine reports the `events.envelope` capability.
 
+Whether an event is a simulation is the stamp's answer, read through
+`classify` (its `simulated` fact) or `fromLegacy`, never from the source
+alone. The event log and the viewer facts projector skip a simulated event;
+an api event that names no platform, such as `session.started` from an
+engine that does not stamp, is the engine's own and is not skipped.
+
 Events the db outbox publisher writes (`db.*`) carry none of these attributes; a consumer reads them through `fromLegacy`.
 
 ## EventFactory

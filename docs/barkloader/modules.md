@@ -579,6 +579,8 @@ A field in `emits` can say **who** the event is about. Per-viewer facts take the
 
 An `array` identity field is an array of string ids naming several viewers at once (for example a list of chatter ids), and each one is a subject of the event.
 
+The event's **actor**, the one viewer the event log and `${viewer.*}` attribute it to, is the trigger's one `string` identity field. A trigger with an `array` identity, or with more than one identity field, still marks its events as about viewers (a per-viewer fact can take any of them as its subject), but names no single actor. The event rules' `emitsActor` reads this the same way in every service ([Event rules](../services/contracts.md#event-rules)).
+
 The annotations are kept verbatim in the `emits` registered for the trigger; a field without them is registered without the keys. They are validated at install with the rest of the shape:
 
 | Rule | Why |

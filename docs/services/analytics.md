@@ -238,13 +238,14 @@ either logged or not, and the streamer decides.
   anyone re-selecting. Read and written with `getEventLogSettings` and
   `setEventLogSelection`; a type turned on is recorded from the moment the
   call resolves, never retroactively.
-- **Analytics types**: the Twitch types the totals read (the fixed map under
-  *Attribution*), recorded even when no installed trigger offers them.
+- **Analytics types**: the event rules' `metric` types, which the totals
+  read, recorded even when no installed trigger offers them.
 
 `EventLogSelectionSource` (`api/src/event-log-selection.ts`) recomputes the
 settings whenever the catalog or the selection changes, and the recorder
-rebinds its subjects to `enabled ∪ analytics types`. Events the api publishes
-itself are dashboard simulations and are skipped.
+rebinds its subjects to `enabled ∪ analytics types`. A simulated event (the
+envelope's `simulated` stamp, inferred for an engine that does not stamp; see
+[CloudEvents](./cloudevents.md#envelope-extensions)) is skipped.
 
 `listEvents` reads the log back a page at a time, so a dashboard feed merges
 history and live events by CloudEvent id. A page is not counted
@@ -260,15 +261,18 @@ and the new types replace the old. The bus subscriptions are the union of
 every client's types, bound and unbound as that union changes. Chat is never
 pushed.
 
-**Attribution.** The Twitch events the totals read (cheer, follow, raid,
-redemption, sub, gift, resub, and the gift-paid, prime-paid and
-pay-it-forward upgrades) name their viewer and quantity through a fixed map
-in the recorder. Every other event is attributed through its trigger's
-`emits` [identity annotations](../barkloader/modules.md#identity-fields): the
-one `string` field marked `identity: "viewer"`, its `displayName`, and
-`anonymousWhen`. A trigger that marks none, marks several, or disagrees with
-another trigger of the same subject attributes its events to nobody. Such
-events carry no `amount`.
+**Attribution.** An event type the event rules give an `actor` (cheer,
+follow, raid, redemption, sub, gift, resub, the gift-paid, prime-paid and
+pay-it-forward upgrades, and moderation actions) names its viewer, and its
+quantity where the rules give an `amount`, as the rules say
+([Event rules](./contracts.md#event-rules)). Every other event is attributed
+through its trigger's `emits` [identity annotations](../barkloader/modules.md#identity-fields),
+read by the rules' `emitsActor`: the one `string` field marked
+`identity: "viewer"`, its `displayName`, and `anonymousWhen`. A trigger that
+marks none, marks several, or disagrees with another trigger of the same
+subject attributes its events to nobody. Such events carry no `amount`.
+`channel.charityDonation` is monetization but its unit is money, which
+`metric` leaves out, so it is not counted.
 
 **The totals read only the types they name.** Every aggregate filters by
 `event_type`, so the wider log changes no total, leaderboard or session
@@ -594,8 +598,8 @@ session: `UserEventService.ListRecentUserEvents` returns the latest events at
 or after a given instant and how many there were. `getDashboard().recentActivity`
 is the latest twenty of the last 24 hours, and `getDashboardStats().recentEvents`
 is the count for the same span (`api/src/routes/dashboard.ts`). Both count only
-the Twitch viewer activity the recorder attributes through its fixed map
-(`ANALYTICS_EVENT_TYPES` in `api/src/user-event-recorder.ts`), not every
+the event rules' `metric` types (`ANALYTICS_EVENT_TYPES` in
+`api/src/user-event-recorder.ts`), not every
 trigger's events. Both are empty or zero on a quiet day, which is the true
 answer. `getDashboardStats` has no
 account count: the engine is single-tenant and has nothing to count.

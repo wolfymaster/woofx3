@@ -196,6 +196,12 @@ type Event struct {
 	// one platform. Empty for events with no originating platform (module
 	// lifecycle, db outbox, scheduler).
 	Platform string `json:"platform,omitempty"`
+	// Origin and Simulated are the CloudEvents extension attributes saying who
+	// produced the event and whether it was a simulation. Empty and false on
+	// an event from an engine that does not stamp them; read them through
+	// eventrules.FromLegacy, which infers them for such an event.
+	Origin    string `json:"origin,omitempty"`
+	Simulated bool   `json:"simulated,omitempty"`
 	// SessionID is the CloudEvents extension attribute naming the stream
 	// session the event happened during. Stamped by the publisher, so a
 	// workflow can scope to one broadcast without asking a resolver.
