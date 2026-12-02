@@ -115,7 +115,7 @@ export async function answerSceneCommand(
   logger: Logger
 ): Promise<void> {
   if (!msg.reply) {
-    logger.warn("engine.scene.command: refused a message with no reply subject; scene control is request/reply only");
+    logger.warn("engine.scene.apply: refused a message with no reply subject; scene control is request/reply only");
     return;
   }
   const reply = await handleSceneControlRequest(deps, msg.data, logger);
@@ -131,32 +131,32 @@ async function handleSceneControlRequest(
   try {
     envelope = JSON.parse(new TextDecoder().decode(raw));
   } catch (err) {
-    logger.warn("engine.scene.command: malformed JSON payload", {
+    logger.warn("engine.scene.apply: malformed JSON payload", {
       error: err instanceof Error ? err.message : String(err),
     });
     return failed("invalid scene command: payload is not JSON");
   }
   const parsed = parseSceneControlRequest(envelope);
   if (!parsed.ok) {
-    logger.warn("engine.scene.command: refused", { error: parsed.error });
+    logger.warn("engine.scene.apply: refused", { error: parsed.error });
     return failed(parsed.error);
   }
   try {
     const reply = await executeSceneControlCommand(deps, parsed.command);
     if (reply.status === SceneCommandAppliedStatus.ok) {
-      logger.info("engine.scene.command: applied", {
+      logger.info("engine.scene.apply: applied", {
         command: parsed.command.command,
         sceneId: parsed.command.sceneId,
         placementId: parsed.command.placementId,
         visible: parsed.command.visible,
       });
     } else {
-      logger.warn("engine.scene.command: failed", { command: parsed.command.command, error: reply.error });
+      logger.warn("engine.scene.apply: failed", { command: parsed.command.command, error: reply.error });
     }
     return reply;
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    logger.error("engine.scene.command: handler failed", { error });
+    logger.error("engine.scene.apply: handler failed", { error });
     return failed(`scene manager error: ${error}`);
   }
 }

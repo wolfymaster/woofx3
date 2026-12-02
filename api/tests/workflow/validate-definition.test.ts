@@ -333,7 +333,7 @@ describe("event names", () => {
     });
 
   test("accepts canonical names, patterns over them, and names the rules do not know", () => {
-    for (const name of ["follow.received", "command.*.invoked", "follow.>", "acme.custom", "channel.follow"]) {
+    for (const name of ["follow.received", "command.*.invoked", "follow.>", "acme.custom"]) {
       expect(withEvents(name, name).ok).toBe(true);
     }
   });

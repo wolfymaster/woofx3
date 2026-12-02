@@ -595,7 +595,7 @@ func NewAlertAction() tasks.ActionFunc[AppServices] {
 			return nil, err
 		}
 		if err := bus.PublishContext(ctx.Context, "engine.alert.enqueue", message); err != nil {
-			return nil, fmt.Errorf("publish ui.notify.alert: %w", err)
+			return nil, fmt.Errorf("publish engine.alert.enqueue: %w", err)
 		}
 		return map[string]any{"published": true}, nil
 	}

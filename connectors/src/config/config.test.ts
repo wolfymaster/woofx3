@@ -94,7 +94,7 @@ describe("connectorsConfig", () => {
     ["a short db-proxy token", { ...required, woofx3DbProxyToken: "short-token" }, "dbProxyToken"],
     ["db-proxy url that is not a URL", { ...required, woofx3DatabaseProxyUrl: "db-proxy" }, "woofx3DatabaseProxyUrl"],
     [
-      "a twitchapi timeout at the adapter's served budget",
+      "a apiExecute timeout at the adapter's served budget",
       { ...required, woofx3ConnectorsDispatcherTwitchApiTimeoutMs: 9_000 },
       "woofx3ConnectorsDispatcherTwitchApiTimeoutMs",
     ],

@@ -352,7 +352,7 @@ func refusalOf(ns Namespace) *Refusal {
 
 // MayPublish returns nil when publisher may publish eventType, otherwise a
 // *Refusal. A namespace ending in "." holds every name it starts, any other
-// exactly its name, so "workflow.run.cancel" leaves "workflow.cancelled" open.
+// exactly its name, so "workflow.command.execute" leaves "workflow.command.executed" open.
 func MayPublish(publisher Publisher, eventType string) error {
 	if isMalformedSubject(eventType) {
 		return &Refusal{Code: RefusalMalformed}

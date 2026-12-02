@@ -1529,12 +1529,7 @@ impl ManifestTrigger {
     /// reserved placeholder that nothing publishes: it keeps the row off the
     /// `id` fallback below and out of the eventbus namespace.
     ///
-    /// An eventbus trigger is stored in the spelling the bus carries in this
-    /// release, whichever spelling the manifest declares. An engine one
-    /// release back matches the stored row against the bus by exact name, so
-    /// a canonical row written while the bus still carries legacy names would
-    /// stop firing there after a rollback. The manifest itself is kept as
-    /// declared; every other reader canonicalises the row.
+    /// An eventbus trigger is stored under the name the manifest declares.
     pub fn event_subject(&self, module_id: &str) -> String {
         if self.trigger_type == WEBHOOK_TRIGGER_TYPE {
             return format!("{WEBHOOK_EVENT_PREFIX}{module_id}.{}", self.id);
@@ -2556,7 +2551,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": {
                 "fields": [
                     { "path": "bits", "type": "number", "description": "Bits cheered" },
@@ -2577,7 +2572,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": {
                 "fields": [
                     {
@@ -2646,7 +2641,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": { "fields": [{ "path": "bits", "type": "number" }] }
         }))
         .expect("parse");
@@ -2662,7 +2657,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer"
+            "event": "bits.cheered"
         }))
         .expect("parse");
         // "{}" rather than "null": the column is NOT NULL and every consumer
@@ -2677,7 +2672,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_subscribe",
             "name": "Subscribe",
-            "event": "channel.subscribe",
+            "event": "subscription.started",
             "sentence": "Someone subs at {tier}",
             "schema": [{
                 "id": "tier",
@@ -2701,7 +2696,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer"
+            "event": "bits.cheered"
         }))
         .expect("parse");
         assert_eq!(t.to_input("test_mod").sentence, "");

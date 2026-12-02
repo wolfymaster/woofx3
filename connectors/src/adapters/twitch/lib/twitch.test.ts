@@ -364,7 +364,7 @@ function categories(...names: string[]) {
   }));
 }
 
-describe("the twitchapi command list", () => {
+describe("the api.execute command list", () => {
   test("serves every public method and nothing else", () => {
     expect(isTwitchApiCommand("updateStream")).toBe(true);
     expect(isTwitchApiCommand("createMarker")).toBe(true);

@@ -595,7 +595,7 @@ mod tests {
         let nats = Arc::new(RecordingNats::default());
         let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
         let outcome =
-            sandbox.publish_requested_events("kofi", None, announcing("kofi.subscription"));
+            sandbox.publish_requested_events("kofi", None, announcing("kofi.subscription.paid"));
         assert!(outcome.is_err());
         assert!(nats.subjects.lock().unwrap().is_empty());
     }

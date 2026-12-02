@@ -30,8 +30,8 @@ import {
   text,
 } from "./testing";
 
-const twitchapi: ServedSubject = {
-  subject: "twitchapi",
+const apiExecute: ServedSubject = {
+  subject: "platform.gateway.api.execute",
   budgetMs: 9_000,
   handle: async () => bytes("ok"),
   unavailableReply: ({ reason, link }) => bytes(link?.connected ? `integration_unavailable:${reason}` : "not_linked"),
@@ -97,7 +97,7 @@ const chatSend: EgressHandlers = {
 };
 
 async function setup(
-  served: ServedSubject = twitchapi,
+  served: ServedSubject = apiExecute,
   env: Record<string, unknown> = {},
   adapterOverride?: Adapter,
   dispatcherDb = new FakeDispatcherDb(),
@@ -137,7 +137,7 @@ async function setup(
     await host.settled();
   };
   const ask = async () => {
-    const replies = bus.deliver("twitchapi", bytes("{}"), "inbox");
+    const replies = bus.deliver("platform.gateway.api.execute", bytes("{}"), "inbox");
     await flush();
     return replies.map(text);
   };
@@ -172,7 +172,7 @@ describe("Host", () => {
         bus: new FakeBus(),
         busConnected: () => true,
         linkStore: fixedLinkStore({}),
-        adapters: new Map([["twitch", new FakeAdapter("twitch", [twitchapi])]]),
+        adapters: new Map([["twitch", new FakeAdapter("twitch", [apiExecute])]]),
         hostStates: new Map(),
         readers: shippedLinkReaders(),
         clock: time,
@@ -321,7 +321,7 @@ describe("Host", () => {
   test("start loads the chat commands and the health snapshot counts them", async () => {
     const db = new FakeDispatcherDb();
     db.commands = [storedCommand()];
-    const { host, bus } = await setup(twitchapi, {}, undefined, db);
+    const { host, bus } = await setup(apiExecute, {}, undefined, db);
     await host.start();
     const chat = host.snapshot().chat;
     expect(chat.commands.storedCommands).toBe(1);
@@ -358,8 +358,8 @@ describe("Host", () => {
           },
         },
       };
-      const adapter = new FakeAdapter("twitch", [twitchapi], gated);
-      const ctx = await setup(twitchapi, {}, adapter, db, new LoopbackBus());
+      const adapter = new FakeAdapter("twitch", [apiExecute], gated);
+      const ctx = await setup(apiExecute, {}, adapter, db, new LoopbackBus());
       ctx.values.twitch_token = "tok";
       ctx.values["integration.twitch.enabled"] = "true";
       await ctx.host.start();
@@ -403,18 +403,18 @@ describe("Host", () => {
   test("start fails when the chat commands cannot be listed, leaving no chat subscription behind", async () => {
     const db = new FakeDispatcherDb();
     db.failListing = true;
-    const { host, bus } = await setup(twitchapi, {}, undefined, db);
+    const { host, bus } = await setup(apiExecute, {}, undefined, db);
     await expect(host.start()).rejects.toThrow("ListCommands");
     expect(bus.subscriptions.some((s) => s.pattern === "chat.message.posted")).toBe(false);
   });
 
   test("stop gives up on a served handler that ignores its deadline once the drain time is spent", async () => {
-    const stuck: ServedSubject = { ...twitchapi, handle: () => new Promise<Uint8Array>(() => {}) };
+    const stuck: ServedSubject = { ...apiExecute, handle: () => new Promise<Uint8Array>(() => {}) };
     const { values, bus, host, time, logger } = await setup(stuck);
     values.twitch_token = "tok";
     await host.start();
     await host.settled();
-    bus.deliver("twitchapi", bytes("{}"), "inbox");
+    bus.deliver("platform.gateway.api.execute", bytes("{}"), "inbox");
     await flush();
 
     let stopped = false;
@@ -431,7 +431,7 @@ describe("Host", () => {
   });
 
   test("refuses a shutdown deadline that does not cover the db-proxy timeout and the longest served budget", async () => {
-    const slow: ServedSubject = { ...twitchapi, budgetMs: 14_000 };
+    const slow: ServedSubject = { ...apiExecute, budgetMs: 14_000 };
     await expect(setup(slow)).rejects.toThrow("must exceed the db-proxy timeout");
     await expect(setup(slow, { woofx3ConnectorsShutdownDeadlineMs: 18_001 })).resolves.toBeDefined();
   });
@@ -482,7 +482,7 @@ describe("Host", () => {
       start: async () => {},
       stop: async () => {},
     };
-    await expect(setup(twitchapi, {}, greedy)).rejects.toThrow(
+    await expect(setup(apiExecute, {}, greedy)).rejects.toThrow(
       'adapter "twitch" subscribes to "platform.>", which covers the host\'s platform.gateway.send'
     );
   });
@@ -507,7 +507,7 @@ describe("Host", () => {
       start: async () => {},
       stop: async () => {},
     };
-    await expect(setup(twitchapi, {}, rival)).rejects.toThrow(
+    await expect(setup(apiExecute, {}, rival)).rejects.toThrow(
       'adapter "twitch" serves "platform.gateway.send", which the host serves itself'
     );
   });
@@ -544,7 +544,7 @@ describe("Host", () => {
       start: async () => {},
       stop: async () => {},
     };
-    await expect(setup(twitchapi, {}, rival)).rejects.toThrow(
+    await expect(setup(apiExecute, {}, rival)).rejects.toThrow(
       'adapter "twitch" serves "engine.companion_module.request", which the host serves itself'
     );
   });
@@ -601,7 +601,7 @@ describe("Host", () => {
   test("a stop while the settings watcher subscribes leaves no backstop timer behind", async () => {
     const bus = new FakeBus();
     const release = bus.holdSubscribe(INTEGRATION_TOKEN_UPDATED_SUBJECT);
-    const { host, time } = await setup(twitchapi, {}, undefined, undefined, bus);
+    const { host, time } = await setup(apiExecute, {}, undefined, undefined, bus);
     const starting = host.start();
     await flush();
     await host.stop();

@@ -1652,11 +1652,11 @@
       "pattern": true
     },
     {
-      "subject": "channel.cheer",
+      "subject": "bits.cheered",
       "pattern": false
     },
     {
-      "subject": "channel.ch*er",
+      "subject": "bits.ch*er",
       "pattern": false
     },
     {

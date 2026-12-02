@@ -90,7 +90,7 @@ export const subscriptionsRoutes = routeModule({
         try {
           enrichment = await getStreamStatus(this.twitchToken, this.logger);
         } catch (err) {
-          this.logger.warn("stream.online enrichment failed", {
+          this.logger.warn("stream.started enrichment failed", {
             error: err instanceof Error ? err.message : String(err),
           });
         }

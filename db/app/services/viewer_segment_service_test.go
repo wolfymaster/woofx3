@@ -924,7 +924,7 @@ func TestReadsSegmentEdgesFollowsNatsWildcards(t *testing.T) {
 		"chat.message.>":         false,
 		"*.segment":              false,
 		"*.*.*.*":                false,
-		"chat.message.posted":           false,
+		"chat.message.posted":    false,
 		"viewerx.segment.left":   false,
 	}
 	for pattern, want := range cases {

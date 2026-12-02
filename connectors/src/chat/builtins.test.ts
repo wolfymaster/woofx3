@@ -6,7 +6,7 @@ import { builtinCommands, formatStreamPosition, VANISH_MAX_SECONDS } from "./bui
 import { type CommandDefinition, type CommandInvocation, CommandTable } from "./commands";
 import { BROADCASTER, chatLine, FakeDispatcherDb, MODERATOR } from "./testing";
 import type { ChatLine } from "./trust";
-import type { TwitchApiFailure, TwitchApiPort, TwitchApiResult } from "./twitchapi-client";
+import type { TwitchApiFailure, TwitchApiPort, TwitchApiResult } from "./twitch-api-client";
 
 class FakeTwitchApi implements TwitchApiPort {
   readonly calls: Array<{ command: string; args: unknown }> = [];
