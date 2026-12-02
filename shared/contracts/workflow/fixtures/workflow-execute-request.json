@@ -8,7 +8,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -28,7 +28,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -48,7 +48,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -69,7 +69,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -89,7 +89,7 @@
       "valid": false,
       "value": {
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -108,7 +108,7 @@
       "valid": false,
       "value": {
         "specversion": "1.0.0",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -147,7 +147,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
         "triggeredBy": "dashboard",
@@ -166,7 +166,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
         "triggeredBy": "dashboard",
@@ -185,7 +185,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -198,7 +198,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -218,7 +218,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": null,
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -238,7 +238,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "",
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -258,7 +258,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": null,
         "triggerId": "4f3b9a52-0c7e-4d0d-8a6e-1d2b3c4d5e6f",
@@ -278,7 +278,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -293,7 +293,7 @@
       "value": {
         "specversion": "1.0.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {
@@ -308,7 +308,7 @@
       "value": {
         "specversion": "1.0",
         "id": "c0a8012e-5b1d-4a53-9a1f-0f6c2f1d9a10",
-        "type": "workflow.execute",
+        "type": "workflow.run.start",
         "source": "api",
         "time": "2026-11-20T10:15:30.123456Z",
         "data": {

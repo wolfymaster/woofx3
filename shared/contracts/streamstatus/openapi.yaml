@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: >
     Whether a platform's stream is live now, as a state rather than the
-    `stream.online` and `stream.offline` occurrences. Each operation path is the
+    `stream.started` and `stream.ended` occurrences. Each operation path is the
     message's `type`, which is also the NATS subject. See
     docs/services/stream-sessions.md.
 paths:
@@ -22,7 +22,7 @@ paths:
       responses:
         "202":
           description: Published to the bus; nothing replies.
-  /stream.status.requested:
+  /connectors.stream_status.refresh:
     post:
       operationId: streamStatusRequested
       x-consumers: [ts]
@@ -91,7 +91,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [stream.status.requested]
+          enum: [connectors.stream_status.refresh]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:

@@ -1,6 +1,6 @@
 {
   "schema": "SceneCommandReply",
-  "description": "Replies to engine.scene.command, a union discriminated by status. A reply is open: a field a newer scene manager adds is accepted, a missing or mistyped one, or a status no variant has, is not.",
+  "description": "Replies to engine.scene.apply, a union discriminated by status. A reply is open: a field a newer scene manager adds is accepted, a missing or mistyped one, or a status no variant has, is not.",
   "cases": [
     {
       "name": "applied",

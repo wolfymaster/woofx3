@@ -3,11 +3,10 @@ info:
   title: Heartbeat bus messages
   version: 1.0.0
   description: >
-    Liveness messages every service publishes on the NATS subject `HEARTBEAT`.
-    The operation path is the message's `type`, which is not the subject it is
-    published on.
+    Liveness messages every service publishes on the NATS subject `service.heartbeat.reported`.
+    The operation path is the message's `type`, which is also its subject.
 paths:
-  /com.woofx3.heartbeat:
+  /service.heartbeat.reported:
     post:
       operationId: heartbeat
       x-consumers: [go, ts, rust]
@@ -35,12 +34,12 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [com.woofx3.heartbeat]
+          enum: [service.heartbeat.reported]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         subject:
           type: string
-          enum: [HEARTBEAT]
+          enum: [service.heartbeat.reported]
         time:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
         origin:

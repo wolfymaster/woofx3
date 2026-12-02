@@ -1,13 +1,13 @@
 {
   "schema": "ModuleFieldOptionsRequest",
-  "description": "barkloader.module.field_options requests. A request is closed: an unknown field, a missing or mistyped one, a null and an empty value are all refused.",
+  "description": "barkloader.field_options.get requests. A request is closed: an unknown field, a missing or mistyped one, a null and an empty value are all refused.",
   "cases": [
     {
       "name": "the request the api sends",
       "valid": true,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -21,7 +21,7 @@
       "valid": true,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -36,7 +36,7 @@
       "valid": true,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -49,7 +49,7 @@
       "name": "no id",
       "valid": false,
       "value": {
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -76,7 +76,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
           "moduleId": "spotify",
@@ -89,7 +89,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "data": {
           "moduleId": "spotify",
@@ -102,7 +102,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z"
       }
@@ -112,7 +112,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -125,7 +125,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -138,7 +138,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -153,7 +153,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -168,7 +168,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -182,7 +182,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -196,7 +196,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -210,7 +210,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -224,7 +224,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -252,7 +252,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {
@@ -267,7 +267,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": null
@@ -278,7 +278,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": {}
@@ -289,7 +289,7 @@
       "valid": false,
       "value": {
         "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-        "type": "barkloader.module.field_options",
+        "type": "barkloader.field_options.get",
         "source": "api",
         "time": "2026-11-19T10:15:30.123Z",
         "data": []

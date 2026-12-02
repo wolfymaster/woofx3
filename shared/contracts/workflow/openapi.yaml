@@ -9,7 +9,7 @@ info:
     engine publishes carry no `specversion`: its publisher writes the attributes it
     knows, and the contract describes what it writes.
 paths:
-  /workflow.execute:
+  /workflow.run.start:
     post:
       operationId: workflowExecute
       x-consumers: [go, ts]
@@ -28,7 +28,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/WorkflowExecuteReply"
-  /workflow.replay:
+  /workflow.run.replay:
     post:
       operationId: workflowReplay
       x-consumers: [go, ts]
@@ -58,7 +58,7 @@ paths:
       responses:
         "202":
           description: Published; nothing answers it.
-  /workflow.cancel:
+  /workflow.run.cancel:
     post:
       operationId: workflowCancel
       x-consumers: [go, ts]
@@ -137,7 +137,7 @@ paths:
       responses:
         "202":
           description: Published; nothing answers an event.
-  /workflow.health.snapshot:
+  /workflow.health.reported:
     post:
       operationId: workflowHealthSnapshot
       x-consumers: [go, ts]
@@ -208,7 +208,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [workflow.execute]
+          enum: [workflow.run.start]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -264,7 +264,7 @@ components:
         dryRun:
           type: boolean
     WorkflowExecuteReply:
-      description: The engine's answer to a workflow.execute request. Open, so the engine can add a field before the api knows it.
+      description: The engine's answer to a workflow.run.start request. Open, so the engine can add a field before the api knows it.
       type: object
       required: [outcome]
       properties:
@@ -314,7 +314,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [workflow.replay]
+          enum: [workflow.run.replay]
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
@@ -712,7 +712,7 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          enum: [workflow.health.snapshot]
+          enum: [workflow.health.reported]
         source:
           type: string
           enum: [workflow]
