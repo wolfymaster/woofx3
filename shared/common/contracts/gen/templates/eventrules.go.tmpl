@@ -2,7 +2,12 @@
 
 package {{.Package}}
 
-import "time"
+import (
+	"slices"
+	"strings"
+	"time"
+	"unicode"
+)
 
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
