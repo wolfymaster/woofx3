@@ -6,7 +6,7 @@ import type { BaseEvent } from "../BaseEvent";
 // workflow.
 
 export enum EventType {
-  Execute = "action.execute",
+  Execute = "workflow.action.execute",
 }
 
 /** One action to run. Same shape as a workflow step, because it is one. */
@@ -25,6 +25,6 @@ export interface ActionExecute {
   label: string;
   actions: ActionStep[];
   /** What the actions resolve `${trigger.data...}` against: a whole
-   *  CloudEvent, such as the `chat.command.<slug>` event a command announced. */
+   *  CloudEvent, such as the `command.<slug>.invoked` event a command announced. */
   event: BaseEvent<object>;
 }

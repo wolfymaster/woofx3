@@ -80,9 +80,9 @@ describe("StreamEventBroadcaster", () => {
     await broadcaster.subscribe(subscriber, undefined, {}, null);
     expect([...handlers.keys()].sort()).toEqual(DEFAULT_STREAM_EVENT_TYPES.map((type) => busName(type)).sort());
 
-    deliver("channel.ad_break.upcoming", {
+    deliver("ad_break.scheduled", {
       id: "evt-1",
-      type: "channel.ad_break.upcoming",
+      type: "ad_break.scheduled",
       source: "twitch",
       time: "2026-09-28T18:00:00.000Z",
       platform: "twitch",
@@ -93,7 +93,7 @@ describe("StreamEventBroadcaster", () => {
     expect(frames).toEqual([
       {
         id: "evt-1",
-        type: "channel.ad_break.upcoming",
+        type: "ad_break.scheduled",
         source: "twitch",
         time: "2026-09-28T18:00:00.000Z",
         platform: "twitch",
@@ -110,12 +110,12 @@ describe("StreamEventBroadcaster", () => {
 
     const widget = collector();
     const adBreaks = collector();
-    await broadcaster.subscribe(widget.subscriber, ["goal.reached", "user.message", "not.installed"], {}, null);
+    await broadcaster.subscribe(widget.subscriber, ["goal.reached", "chat.message.posted", "not.installed"], {}, null);
     await broadcaster.subscribe(adBreaks.subscriber, AD_BREAKS, {}, null);
     expect([...handlers.keys()].sort()).toEqual(["goal.reached", ...AD_BREAKS].map((type) => busName(type)).sort());
 
     deliver("goal.reached", event("goal.reached", "evt-1"));
-    deliver("channel.ad_break.begin", event("channel.ad_break.begin", "evt-2"));
+    deliver("ad_break.started", event("ad_break.started", "evt-2"));
     await flush();
 
     expect(widget.frames.map((frame) => frame.id)).toEqual(["evt-1"]);
@@ -130,15 +130,15 @@ describe("StreamEventBroadcaster", () => {
 
     const legacy = collector();
     const canonical = collector();
-    await broadcaster.subscribe(legacy.subscriber, ["channel.follow"], {}, null);
+    await broadcaster.subscribe(legacy.subscriber, ["follow.received"], {}, null);
     await broadcaster.subscribe(canonical.subscriber, ["follow.received"], {}, null);
-    expect([...handlers.keys()]).toEqual(["channel.follow"]);
+    expect([...handlers.keys()]).toEqual(["follow.received"]);
 
-    deliver("channel.follow", event("channel.follow"));
+    deliver("follow.received", event("follow.received"));
     await flush();
 
-    expect(legacy.frames.map((frame) => frame.type)).toEqual(["channel.follow"]);
-    expect(canonical.frames.map((frame) => frame.type)).toEqual(["channel.follow"]);
+    expect(legacy.frames.map((frame) => frame.type)).toEqual(["follow.received"]);
+    expect(canonical.frames.map((frame) => frame.type)).toEqual(["follow.received"]);
   });
 
   test("a second call from one session replaces its first", async () => {
@@ -150,7 +150,7 @@ describe("StreamEventBroadcaster", () => {
 
     const first = collector();
     const second = collector();
-    await broadcaster.subscribe(first.subscriber, ["channel.follow"], session, null);
+    await broadcaster.subscribe(first.subscriber, ["follow.received"], session, null);
     await broadcaster.subscribe(second.subscriber, ["goal.reached"], session, null);
 
     expect(broadcaster.subscriberCount).toBe(1);
@@ -175,7 +175,7 @@ describe("StreamEventBroadcaster", () => {
     });
     const session = {};
 
-    await broadcaster.subscribe(stub(), ["channel.follow"], session, null);
+    await broadcaster.subscribe(stub(), ["follow.received"], session, null);
     await broadcaster.subscribe(stub(), ["goal.reached"], session, null);
     await broadcaster.subscribe(stub(), ["goal.reached"], {}, null);
 
@@ -235,12 +235,12 @@ describe("StreamEventBroadcaster", () => {
     await broadcaster.start();
     const revoked = collector();
     const session = {};
-    await broadcaster.subscribe(revoked.subscriber, ["channel.follow"], session, "c1");
+    await broadcaster.subscribe(revoked.subscriber, ["follow.received"], session, "c1");
 
     broadcaster.unsubscribe(session);
     broadcaster.unsubscribe(session);
     await flush();
-    deliver("channel.follow", event("channel.follow"));
+    deliver("follow.received", event("follow.received"));
     await flush();
 
     expect(revoked.frames).toEqual([]);
@@ -255,13 +255,13 @@ describe("StreamEventBroadcaster", () => {
     const first = collector();
     const second = collector();
     const kept = collector();
-    await broadcaster.subscribe(first.subscriber, ["channel.follow"], {}, "doomed");
-    await broadcaster.subscribe(second.subscriber, ["channel.follow"], {}, "doomed");
-    await broadcaster.subscribe(kept.subscriber, ["channel.follow"], {}, "admin");
+    await broadcaster.subscribe(first.subscriber, ["follow.received"], {}, "doomed");
+    await broadcaster.subscribe(second.subscriber, ["follow.received"], {}, "doomed");
+    await broadcaster.subscribe(kept.subscriber, ["follow.received"], {}, "admin");
 
     broadcaster.dropClient("doomed");
     await flush();
-    deliver("channel.follow", event("channel.follow"));
+    deliver("follow.received", event("follow.received"));
     await flush();
 
     expect(first.frames).toEqual([]);

@@ -30,7 +30,7 @@ const RAW_MANIFEST = {
           id: "deviceId",
           label: "Device",
           type: "select",
-          source: { kind: "internal", request: { event: "barkloader.module.field_options" } },
+          source: { kind: "internal", request: { event: "barkloader.field_options.get" } },
         },
         {
           id: "queue",
@@ -121,7 +121,7 @@ describe("fieldOptionsDescriptorFor", () => {
       declarationId: "song_request",
       fieldId: "deviceId",
     });
-    expect(action).toEqual({ kind: "internal", request: { event: "barkloader.module.field_options" } });
+    expect(action).toEqual({ kind: "internal", request: { event: "barkloader.field_options.get" } });
 
     const widget = fieldOptionsDescriptorFor(MANIFEST, {
       moduleId: "twitch",
@@ -257,7 +257,7 @@ describe("dispatchFieldOptionsRequest", () => {
     const { dispatch, request } = routeHost();
     await expect(
       dispatch({ moduleId: "twitch", declaration: "action", declarationId: "song_request", fieldId: "deviceId" }, "k")
-    ).rejects.toThrow(/barkloader\.module\.field_options request does not match its contract: \/data .*moduleId/);
+    ).rejects.toThrow(/barkloader\.field_options\.get request does not match its contract: \/data .*moduleId/);
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -270,7 +270,7 @@ describe("dispatchFieldOptionsRequest", () => {
   });
 
   test.each([
-    ["engine.obs.status"],
+    ["engine.obs_status.get"],
     ["engine.obs_status.get"],
   ])("dispatches a manifest that names the request %s on the subject the bus carries", async (event) => {
     const manifest = JSON.parse(JSON.stringify(RAW_MANIFEST));
@@ -281,8 +281,8 @@ describe("dispatchFieldOptionsRequest", () => {
       "ck-1"
     );
     const [subject, bytes] = request.mock.calls[0] as unknown as [string, Uint8Array];
-    expect(subject).toBe("engine.obs.status");
-    expect(JSON.parse(new TextDecoder().decode(bytes)).type).toBe("engine.obs.status");
+    expect(subject).toBe("engine.obs_status.get");
+    expect(JSON.parse(new TextDecoder().decode(bytes)).type).toBe("engine.obs_status.get");
   });
 
   test("refuses a disabled module without sending anything", async () => {
@@ -304,7 +304,7 @@ describe("dispatchFieldOptionsRequest", () => {
           moduleId: "twitch",
           declaration: "setting",
           fieldId: "testConnection",
-          request: { event: "engine.obs.command", payload: { switch_scene: "BRB" } },
+          request: { event: "engine.obs.execute", payload: { switch_scene: "BRB" } },
         },
         "k"
       )

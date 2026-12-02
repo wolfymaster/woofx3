@@ -17,14 +17,14 @@ import { CommandPermissions, refusalReply } from "./permissions";
 import { GatewayReplier } from "./replier";
 import { type ChatLine, readChatLine } from "./trust";
 
-/** The CloudEvent `source` of the `chat.command.<slug>` events the dispatcher announces. */
+/** The CloudEvent `source` of the `command.<slug>.invoked` events the dispatcher announces. */
 export const DISPATCHER_EVENT_SOURCE = "connectors";
 
 /** The chat line subject every platform adapter publishes on (the dispatcher also reads its canonical spelling); the platform is the event's `platform` attribute. */
 export const CHAT_LINE_SUBJECT = TwitchEventType.ChatMessage;
 
 /** Command lifecycle events, each only a signal to reload the table. */
-export const COMMAND_EVENT_SUBJECTS = [CommandEventType.Created, CommandEventType.Updated, CommandEventType.Deleted];
+export const COMMAND_EVENT_SUBJECTS = ["db.command.created", "db.command.updated", "db.command.deleted"];
 
 /**
  * Every subject the dispatcher uses, for the grants of the scope it runs in.
@@ -32,7 +32,7 @@ export const COMMAND_EVENT_SUBJECTS = [CommandEventType.Created, CommandEventTyp
  */
 export const CHAT_DISPATCHER_GRANTS: SubjectGrants = {
   subscribes: [CHAT_LINE_SUBJECT, ...COMMAND_EVENT_SUBJECTS].flatMap(subjectSpellings),
-  publishes: ["chat.command.*", ActionEventType.Execute, CommandEventType.ExecuteWorkflow],
+  publishes: ["command.*.invoked", ActionEventType.Execute, CommandEventType.ExecuteWorkflow],
   requests: [PLATFORM_GATEWAY_SUBJECTS.send, PLATFORM_GATEWAY_SUBJECTS.apiExecute],
 };
 
@@ -262,7 +262,7 @@ export class ChatDispatcher {
 
   /**
    * Builds the invocation's event and starts announcing it on
-   * chat.command.<slug>, before the handler runs, so a workflow listening for
+   * command.<slug>.invoked, before the handler runs, so a workflow listening for
    * the command sees the match even if the handler fails. A failed
    * announcement is logged and does not hold the handler up.
    */

@@ -82,9 +82,10 @@ describe("askDashboardForRelayCredential", () => {
 describe("serveDashboardRelayCredential", () => {
   async function served(answer: unknown, data: string) {
     let handler: ((msg: unknown) => Promise<void>) | undefined;
+    const subjects: string[] = [];
     const nats = {
       subscribe: mock(async (subject: string, h: (msg: unknown) => Promise<void>) => {
-        expect(subject).toBe("engine.companion.dashboard_credential");
+        subjects.push(subject);
         handler = h;
       }),
     };
@@ -95,8 +96,13 @@ describe("serveDashboardRelayCredential", () => {
       json: () => JSON.parse(data),
       respond: (out: Uint8Array) => replies.push(JSON.parse(new TextDecoder().decode(out))),
     });
-    return { replies, warn };
+    return { replies, warn, subjects };
   }
+
+  test("serves the canonical subject and the legacy one", async () => {
+    const { subjects } = await served({ relay: GRANT }, JSON.stringify({ clientId: "dash-client" }));
+    expect(subjects).toEqual(["engine.companion_credential.get", "engine.companion.dashboard_credential"]);
+  });
 
   test("replies with the dashboard's checked answer", async () => {
     const { replies, warn } = await served({ relay: GRANT }, JSON.stringify({ clientId: "dash-client" }));

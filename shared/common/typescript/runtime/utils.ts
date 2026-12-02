@@ -1,3 +1,4 @@
+import { HeartbeatEventSubject } from "../cloudevents/messages.gen";
 import { buildHeartbeat, readHeartbeat } from "./heartbeat";
 import type { Service } from "./service";
 
@@ -24,7 +25,7 @@ type NATSClient = {
 export function createNATSHeartbeat(
   natsClient: NATSClient,
   applicationName: string,
-  heartbeatSubject: string = "HEARTBEAT",
+  heartbeatSubject: string = HeartbeatEventSubject.service_heartbeat_reported,
   heartbeatReady?: () => boolean | Promise<boolean>
 ): () => Promise<void> {
   return async () => {
@@ -36,7 +37,7 @@ export function createNATSHeartbeat(
 
 export function createNATSHealthCheck(
   natsClient: NATSClient,
-  heartbeatSubject: string = "HEARTBEAT"
+  heartbeatSubject: string = HeartbeatEventSubject.service_heartbeat_reported
 ): (services: Record<string, Service<unknown>>) => Promise<boolean> {
   let isSubscribed = false;
   const readyByApp: Record<string, boolean> = {};

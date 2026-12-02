@@ -285,13 +285,13 @@ describe("askDashboardOverBus", () => {
     return { requests, ask: askDashboardOverBus(() => scope, 6_000) };
   }
 
-  test("asks the api on engine.companion.dashboard_credential with the stored client id", async () => {
+  test("asks the api on engine.companion_credential.get with the stored client id", async () => {
     const { requests, ask } = asking(
       JSON.stringify({ status: "answered", clientId: "dash-client-2", answer: { relay: GRANT } })
     );
     expect(await ask("dash-client")).toEqual({ clientId: "dash-client-2", answer: { relay: GRANT } });
     expect(requests).toEqual([
-      { subject: "engine.companion.dashboard_credential", body: { clientId: "dash-client" }, timeout: 6_000 },
+      { subject: "engine.companion_credential.get", body: { clientId: "dash-client" }, timeout: 6_000 },
     ]);
   });
 

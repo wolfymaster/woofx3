@@ -86,7 +86,7 @@ describe("executeCommand permission enforcement", () => {
     const result = await api.executeCommand("song", "randomchatter");
 
     expect(result.success).toBe(true);
-    expect(nats.published).toContain("chat.command.song");
+    expect(nats.published).toContain("command.song.invoked");
     // The invoking username must be forwarded so db-proxy can make the call.
     expect(getCommand.mock.calls[0][0]).toMatchObject({
       command: "song",
@@ -104,7 +104,7 @@ describe("executeCommand permission enforcement", () => {
     const result = await api.executeCommand("vanish", "trustedmod");
 
     expect(result.success).toBe(true);
-    expect(nats.published).toContain("chat.command.vanish");
+    expect(nats.published).toContain("command.vanish.invoked");
   });
 
   it("dispatches the command's actions with its argument pattern resolved from the text", async () => {
@@ -117,7 +117,7 @@ describe("executeCommand permission enforcement", () => {
 
     await api.executeCommand("sr", "wolfy", "  life is a highway ");
 
-    const announced = nats.payloads.find((p) => p.subject === "chat.command.sr");
+    const announced = nats.payloads.find((p) => p.subject === "command.sr.invoked");
     expect(announced?.data).toMatchObject({
       command: "sr",
       args: ["life", "is", "a", "highway"],
@@ -127,10 +127,10 @@ describe("executeCommand permission enforcement", () => {
       chatter: "wolfy",
     });
 
-    const dispatched = nats.payloads.find((p) => p.subject === "action.execute");
+    const dispatched = nats.payloads.find((p) => p.subject === "workflow.action.execute");
     expect(dispatched?.data.label).toBe("command:sr");
     expect(dispatched?.data.actions).toEqual(actions);
-    expect(dispatched?.data.event.type).toBe("chat.command.sr");
+    expect(dispatched?.data.event.type).toBe("command.sr.invoked");
     expect(dispatched?.data.event.data.variables).toEqual({ songTitle: "life is a highway" });
   });
 
@@ -141,10 +141,10 @@ describe("executeCommand permission enforcement", () => {
 
     await api.executeCommand("hug", "wolfy", "bob");
 
-    expect(nats.published).toEqual(["workflow.command.execute", "chat.command.hug"]);
+    expect(nats.published).toEqual(["workflow.command.execute", "command.hug.invoked"]);
     const run = nats.payloads.find((p) => p.subject === "workflow.command.execute");
     expect(run?.data.workflowId).toBe("wf-hug");
-    expect(run?.data.event.type).toBe("chat.command.hug");
+    expect(run?.data.event.type).toBe("command.hug.invoked");
     expect(run?.data.event.data).toMatchObject({ command: "hug", chatter: "wolfy", text: "bob" });
   });
 
@@ -157,7 +157,7 @@ describe("executeCommand permission enforcement", () => {
 
     await api.executeCommand("Hug", "wolfy", "bob");
 
-    const announced = nats.events.find((p) => p.subject === "chat.command.hug")?.event;
+    const announced = nats.events.find((p) => p.subject === "command.hug.invoked")?.event;
     const run = nats.events.find((p) => p.subject === "workflow.command.execute")?.event;
     expect(announced).toBeDefined();
     expect(run?.data.event).toEqual(announced);
@@ -175,14 +175,14 @@ describe("executeCommand permission enforcement", () => {
 
     nats.failing.clear();
     await api.executeCommand("hug", "wolfy");
-    expect(nats.published).toEqual(["workflow.command.execute", "chat.command.hug"]);
+    expect(nats.published).toEqual(["workflow.command.execute", "command.hug.invoked"]);
   });
 
   it("says the steps already ran when only the announcement fails", async () => {
     const { api, nats } = makeApi({
       getCommand: mock(async () => commandRow({ command: "hug", actionsJson: "[]", workflowId: "wf-hug" })),
     });
-    nats.failing.add("chat.command.hug");
+    nats.failing.add("command.hug.invoked");
 
     await expect(api.executeCommand("hug", "wolfy")).rejects.toThrow(/ran its steps/);
     expect(nats.published).toEqual(["workflow.command.execute"]);
@@ -195,7 +195,7 @@ describe("executeCommand permission enforcement", () => {
 
     await api.executeCommand("raid", "wolfy");
 
-    expect(nats.published).toEqual(["chat.command.raid"]);
+    expect(nats.published).toEqual(["command.raid.invoked"]);
   });
 
   it("publishes nothing when db-proxy denies the user", async () => {
@@ -298,7 +298,7 @@ describe("executeCommand envelope", () => {
 
     await api.executeCommand("song", "streamer");
 
-    const announced = nats.events.find((e) => e.subject.startsWith("chat.command."));
+    const announced = nats.events.find((e) => e.subject.startsWith("command."));
     expect(announced?.event).toMatchObject({ origin: "dashboard", simulated: true, triggeredBy: "dashboard" });
   });
 });

@@ -20,7 +20,7 @@ import { StreamEventBroadcaster } from "../src/stream-event-broadcaster";
  */
 
 const logger = { debug() {}, info() {}, warn() {}, error() {} } as unknown as SharedLogger;
-const FOLLOW = "channel.follow";
+const FOLLOW = "follow.received";
 const FOLLOW_CANONICAL = "follow.received";
 
 type Server = ReturnType<typeof createHttpServer>;

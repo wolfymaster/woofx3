@@ -68,7 +68,7 @@ describe("createNATSMonitor heartbeats", () => {
     await monitor.liveness();
 
     const [beat, ping] = bus.published;
-    expect(beat?.subject).toBe("HEARTBEAT");
+    expect(beat?.subject).toBe("service.heartbeat.reported");
     expect(validateHeartbeatEvent(JSON.parse(beat?.payload ?? ""))).toBe(true);
     expect(ping?.subject).toBe("_HEALTH.api.ping");
   });

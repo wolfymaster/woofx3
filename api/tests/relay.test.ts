@@ -53,7 +53,7 @@ describe("setRelayConfig", () => {
     expect(await rpc.setRelayConfig(CONFIG)).toEqual({ ok: true });
     expect(requests).toEqual([
       {
-        subject: "engine.companion.relay_config.set",
+        subject: "engine.relay_config.set",
         body: { config: { ...CONFIG, clientId: "dash-client" } },
         timeout: 5_000,
       },

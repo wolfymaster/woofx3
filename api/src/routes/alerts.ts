@@ -173,7 +173,7 @@ export const alertsRoutes = routeModule({
     const result = await requestAlertControl<AlertReplayResult>(
       this.nats,
       this.logger,
-      "widget.queue.replay",
+      "engine.widget_queue.replay",
       { id },
       { ok: false },
       ALERT_REPLAY_TIMEOUT_MS
@@ -190,7 +190,7 @@ export const alertsRoutes = routeModule({
     const result = await requestAlertControl<AlertSkipResult>(
       this.nats,
       this.logger,
-      "widget.queue.skip",
+      "engine.widget_queue.skip",
       {},
       { ok: false, skipped: 0 },
       ALERT_QUEUE_TIMEOUT_MS
@@ -203,7 +203,7 @@ export const alertsRoutes = routeModule({
     const result = await requestAlertControl<AlertClearResult>(
       this.nats,
       this.logger,
-      "widget.queue.clear",
+      "engine.widget_queue.clear",
       {},
       { ok: false, cleared: 0 },
       ALERT_QUEUE_TIMEOUT_MS

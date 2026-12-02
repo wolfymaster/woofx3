@@ -1,45 +1,45 @@
 import type * as Stream from "../messages.gen";
 /**
- * Event types are platform-agnostic: the same `channel.follow` is emitted
+ * Event types are platform-agnostic: the same `follow.received` is emitted
  * whether the follow arrived from Twitch or anywhere else. Which platform it
  * came from travels as the CloudEvent's top-level `platform` attribute, so a
  * workflow can subscribe to the event class and narrow by platform only when
  * it actually cares.
  *
  * The value is also the NATS subject (see `encodeEvent`), so the hierarchy
- * reads left to right and `channel.>` is a usable subscription.
+ * reads left to right and a prefix such as `subscription.>` is a usable subscription.
  */
 export enum EventType {
-  ChatMessage = "user.message",
-  Cheer = "channel.cheer",
-  Follow = "channel.follow",
-  HypeTrainBegin = "channel.hypetrain",
-  Raid = "channel.raid",
-  Redeem = "channelpoints.redeem",
-  StreamOnline = "stream.online",
-  StreamOffline = "stream.offline",
-  Subscribe = "channel.subscribe",
-  SubscriptionGift = "channel.subscriptionGift",
-  Resub = "channel.resub",
-  GiftPaidUpgrade = "channel.giftPaidUpgrade",
-  PrimePaidUpgrade = "channel.primePaidUpgrade",
-  Unraid = "channel.unraid",
-  PayItForward = "channel.payItForward",
-  Announcement = "channel.announcement",
-  CharityDonation = "channel.charityDonation",
-  BitsBadgeTier = "channel.bitsBadgeTier",
-  WatchStreak = "channel.watchStreak",
-  SharedSubscribe = "channel.sharedSubscribe",
-  SharedSubscriptionGift = "channel.sharedSubscriptionGift",
-  SharedRaid = "channel.sharedRaid",
-  SharedResub = "channel.sharedResub",
-  SharedGiftPaidUpgrade = "channel.sharedGiftPaidUpgrade",
-  SharedPrimePaidUpgrade = "channel.sharedPrimePaidUpgrade",
-  SharedPayItForward = "channel.sharedPayItForward",
-  SharedAnnouncement = "channel.sharedAnnouncement",
-  AdBreakUpcoming = "channel.ad_break.upcoming",
-  AdBreakBegin = "channel.ad_break.begin",
-  AdBreakEnd = "channel.ad_break.end",
+  ChatMessage = "chat.message.posted",
+  Cheer = "bits.cheered",
+  Follow = "follow.received",
+  HypeTrainBegin = "hype_train.started",
+  Raid = "raid.received",
+  Redeem = "reward.redeemed",
+  StreamOnline = "stream.started",
+  StreamOffline = "stream.ended",
+  Subscribe = "subscription.started",
+  SubscriptionGift = "subscription.gifted",
+  Resub = "subscription.renewed",
+  GiftPaidUpgrade = "subscription.gift_upgraded",
+  PrimePaidUpgrade = "subscription.prime_upgraded",
+  Unraid = "raid.cancelled",
+  PayItForward = "subscription.gift_forwarded",
+  Announcement = "chat.announcement.posted",
+  CharityDonation = "charity.donation.received",
+  BitsBadgeTier = "bits.badge_tier.reached",
+  WatchStreak = "watch_streak.shared",
+  SharedSubscribe = "shared.subscription.started",
+  SharedSubscriptionGift = "shared.subscription.gifted",
+  SharedRaid = "shared.raid.received",
+  SharedResub = "shared.subscription.renewed",
+  SharedGiftPaidUpgrade = "shared.subscription.gift_upgraded",
+  SharedPrimePaidUpgrade = "shared.subscription.prime_upgraded",
+  SharedPayItForward = "shared.subscription.gift_forwarded",
+  SharedAnnouncement = "shared.chat.announcement.posted",
+  AdBreakUpcoming = "ad_break.scheduled",
+  AdBreakBegin = "ad_break.started",
+  AdBreakEnd = "ad_break.ended",
 }
 
 /** The payload types are generated from shared/contracts/stream/openapi.yaml; these names point at them. */

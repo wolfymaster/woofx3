@@ -76,7 +76,7 @@ function deniedLine(): Uint8Array {
     JSON.stringify({
       specversion: "1.0.0",
       id: "evt-1",
-      type: "user.message",
+      type: "chat.message.posted",
       source: TRUSTED_LINE_SOURCES.twitch,
       platform: "twitch",
       data: {
@@ -285,23 +285,23 @@ describe("Host", () => {
     await announce(true);
     const observed = () =>
       bus.published.filter((m) => m.subject === StreamStatusObservedEventType.stream_status_observed);
-    const requested = event(StreamStatusRequestedEventType.stream_status_requested);
+    const requested = event(StreamStatusRequestedEventType.connectors_stream_status_refresh);
 
-    bus.deliver(StreamStatusRequestedEventType.stream_status_requested, requested);
+    bus.deliver(StreamStatusRequestedEventType.connectors_stream_status_refresh, requested);
     await flush();
     expect(observed()).toEqual([]);
 
     await adapter.lastContext?.liveStatus.seed(async () => ({ live: true }), new AbortController().signal);
     expect(observed()).toHaveLength(1);
 
-    bus.deliver(StreamStatusRequestedEventType.stream_status_requested, requested);
+    bus.deliver(StreamStatusRequestedEventType.connectors_stream_status_refresh, requested);
     await flush();
     expect(observed()).toHaveLength(2);
     expect((JSON.parse(text(observed()[1].data)) as { platform: string }).platform).toBe("twitch");
 
     values["integration.twitch.enabled"] = "false";
     await announce(false);
-    bus.deliver(StreamStatusRequestedEventType.stream_status_requested, requested);
+    bus.deliver(StreamStatusRequestedEventType.connectors_stream_status_refresh, requested);
     await flush();
     expect(observed()).toHaveLength(2);
     await host.stop();
@@ -319,7 +319,7 @@ describe("Host", () => {
       bus.published.filter((m) => m.subject === StreamStatusObservedEventType.stream_status_observed);
     const before = observed().length;
 
-    const canonical = canonicalName(StreamStatusRequestedEventType.stream_status_requested);
+    const canonical = canonicalName(StreamStatusRequestedEventType.connectors_stream_status_refresh);
     bus.deliver(canonical, event(canonical));
     await flush();
     expect(canonical).toBe("connectors.stream_status.refresh");
@@ -347,14 +347,14 @@ describe("Host", () => {
     const chat = host.snapshot().chat;
     expect(chat.commands.storedCommands).toBe(1);
     expect(chat.commands.builtins).toBeGreaterThan(0);
-    expect(bus.active("user.message")).toBe(1);
+    expect(bus.active("chat.message.posted")).toBe(1);
     await host.stop();
   });
 
   test("a chat line the dispatcher cannot attribute is counted as refused", async () => {
     const { host, bus } = await setup();
     await host.start();
-    bus.deliver("user.message", bytes("{}"));
+    bus.deliver("chat.message.posted", bytes("{}"));
     await flush();
     expect(host.snapshot().chat.lines.refused).toBe(1);
     await host.stop();
@@ -385,7 +385,7 @@ describe("Host", () => {
       ctx.values["integration.twitch.enabled"] = "true";
       await ctx.host.start();
       await ctx.host.settled();
-      ctx.bus.deliver("user.message", deniedLine());
+      ctx.bus.deliver("chat.message.posted", deniedLine());
       await flush();
       return { ...ctx, adapter };
     }
@@ -426,7 +426,7 @@ describe("Host", () => {
     db.failListing = true;
     const { host, bus } = await setup(twitchapi, {}, undefined, db);
     await expect(host.start()).rejects.toThrow("ListCommands");
-    expect(bus.subscriptions.some((s) => s.pattern === "user.message")).toBe(false);
+    expect(bus.subscriptions.some((s) => s.pattern === "chat.message.posted")).toBe(false);
   });
 
   test("stop gives up on a served handler that ignores its deadline once the drain time is spent", async () => {
@@ -533,7 +533,7 @@ describe("Host", () => {
     );
   });
 
-  test("answers engine.companion.module.request on its own scope", async () => {
+  test("answers engine.companion_module.request on its own scope", async () => {
     const { bus, host } = await setup();
     await host.start();
     const request = { op: "send", moduleId: "vtube_studio", endpointId: "vts", message: "{}", budgetMs: 4_500 };
@@ -566,7 +566,7 @@ describe("Host", () => {
       stop: async () => {},
     };
     await expect(setup(twitchapi, {}, rival)).rejects.toThrow(
-      'adapter "twitch" serves "engine.companion.module.request", which the host serves itself'
+      'adapter "twitch" serves "engine.companion_module.request", which the host serves itself'
     );
   });
 

@@ -56,15 +56,15 @@ function harness() {
 const START = new Date("2026-09-28T18:00:00.000Z");
 
 describe("AdBreakAnnouncer", () => {
-  test("publishes channel.ad_break.begin with the break's timing", () => {
+  test("publishes ad_break.started with the break's timing", () => {
     const { announcer, published } = harness();
 
     announcer.begin({ durationSeconds: 90, isAutomatic: true, startDate: START });
 
     expect(published).toHaveLength(1);
     expect(published[0]).toEqual({
-      topic: "channel.ad_break.begin",
-      type: "channel.ad_break.begin",
+      topic: "ad_break.started",
+      type: "ad_break.started",
       platform: "twitch",
       data: {
         durationSeconds: 90,
@@ -75,18 +75,18 @@ describe("AdBreakAnnouncer", () => {
     });
   });
 
-  test("synthesizes channel.ad_break.end once the duration elapses", () => {
+  test("synthesizes ad_break.ended once the duration elapses", () => {
     const { announcer, published, scheduled } = harness();
 
     announcer.begin({ durationSeconds: 60, isAutomatic: false, startDate: START });
 
     expect(scheduled).toHaveLength(1);
     expect(scheduled[0]?.ms).toBe(60_000);
-    expect(published.map((p) => p.type)).toEqual(["channel.ad_break.begin"]);
+    expect(published.map((p) => p.type)).toEqual(["ad_break.started"]);
 
     scheduled[0]?.fn();
 
-    expect(published.map((p) => p.type)).toEqual(["channel.ad_break.begin", "channel.ad_break.end"]);
+    expect(published.map((p) => p.type)).toEqual(["ad_break.started", "ad_break.ended"]);
     expect(published[1]?.data).toEqual({
       durationSeconds: 60,
       isAutomatic: false,
@@ -102,11 +102,7 @@ describe("AdBreakAnnouncer", () => {
     announcer.begin({ durationSeconds: 30, isAutomatic: false, startDate: new Date(START.getTime() + 60_000) });
 
     expect(scheduled[0]?.cleared).toBe(true);
-    expect(published.map((p) => p.type)).toEqual([
-      "channel.ad_break.begin",
-      "channel.ad_break.end",
-      "channel.ad_break.begin",
-    ]);
+    expect(published.map((p) => p.type)).toEqual(["ad_break.started", "ad_break.ended", "ad_break.started"]);
     expect(published[1]?.data.startedAt).toBe("2026-09-28T18:00:00.000Z");
   });
 
@@ -132,7 +128,7 @@ describe("AdBreakAnnouncer", () => {
     announcer.begin({ durationSeconds: 90, isAutomatic: true, startDate: START });
     announcer.begin({ durationSeconds: 90, isAutomatic: true, startDate: new Date(START.getTime()) });
 
-    expect(published.map((p) => p.type)).toEqual(["channel.ad_break.begin"]);
+    expect(published.map((p) => p.type)).toEqual(["ad_break.started"]);
     expect(scheduled).toHaveLength(1);
     expect(scheduled[0]?.cleared).toBe(false);
   });
@@ -144,6 +140,6 @@ describe("AdBreakAnnouncer", () => {
     announcer.dispose();
 
     expect(scheduled[0]?.cleared).toBe(true);
-    expect(published.map((p) => p.type)).toEqual(["channel.ad_break.begin"]);
+    expect(published.map((p) => p.type)).toEqual(["ad_break.started"]);
   });
 });

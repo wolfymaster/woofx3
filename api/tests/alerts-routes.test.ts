@@ -31,7 +31,7 @@ describe("alert queue controls", () => {
     const { nats, requests } = answeringNats(() => ({ ok: true, skipped: 1 }));
 
     expect(await call(nats, "skipCurrentAlert")).toEqual({ ok: true, skipped: 1 });
-    expect(requests.map((r) => [r.subject, r.body])).toEqual([["widget.queue.skip", {}]]);
+    expect(requests.map((r) => [r.subject, r.body])).toEqual([["engine.widget_queue.skip", {}]]);
     expect(requests[0]!.timeout).toBeGreaterThan(0);
   });
 
@@ -39,14 +39,14 @@ describe("alert queue controls", () => {
     const { nats, requests } = answeringNats(() => ({ ok: false, cleared: 0, reason: "no overlay is open" }));
 
     expect(await call(nats, "clearAlertQueue")).toEqual({ ok: false, cleared: 0, reason: "no overlay is open" });
-    expect(requests[0]!.subject).toBe("widget.queue.clear");
+    expect(requests[0]!.subject).toBe("engine.widget_queue.clear");
   });
 
   test("replayAlert sends the alert id and returns the replay's envelope id", async () => {
     const { nats, requests } = answeringNats(() => ({ ok: true, replayEnvelopeId: "env-2" }));
 
     expect(await call(nats, "replayAlert", "row-1")).toEqual({ ok: true, replayEnvelopeId: "env-2" });
-    expect(requests.map((r) => [r.subject, r.body])).toEqual([["widget.queue.replay", { id: "row-1" }]]);
+    expect(requests.map((r) => [r.subject, r.body])).toEqual([["engine.widget_queue.replay", { id: "row-1" }]]);
     // Must stay below the scene manager's 30 s replay dedupe window.
     expect(requests[0]!.timeout).toBeLessThan(30_000);
   });

@@ -43,7 +43,7 @@ export interface ReadinessProbes {
 export const BARKLOADER_HEARTBEAT_MAX_AGE_MS = 30_000;
 
 /** Subject every service publishes heartbeats on. */
-export const HEARTBEAT_SUBJECT: string = HeartbeatEventSubject.HEARTBEAT;
+export const HEARTBEAT_SUBJECT: string = HeartbeatEventSubject.service_heartbeat_reported;
 
 /** Heartbeat `application` name barkloader publishes under. */
 const BARKLOADER_APPLICATION = "barkloader";
@@ -74,7 +74,7 @@ export async function checkReadiness(probes: ReadinessProbes): Promise<Readiness
 }
 
 /**
- * The latest readiness each service reported on the `HEARTBEAT` subject.
+ * The latest readiness each service reported on the `service.heartbeat.reported` subject.
  *
  * Anything on the subject that does not fit the heartbeat contract is ignored rather than trusted.
  */

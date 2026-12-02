@@ -137,7 +137,7 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   }
 
   const seenAlerts = new SeenAlerts(SEEN_ALERTS_CAPACITY);
-  for (const subject of subjectSpellings("ui.notify.alert")) {
+  for (const subject of subjectSpellings("engine.alert.enqueue")) {
     await subscribeJson<AlertEnvelope>(nats, logger, subject, async (raw) => {
       const alertId = typeof raw.id === "string" ? raw.id : "";
       if (alertId && !seenAlerts.claim(alertId)) {
@@ -268,10 +268,10 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
 
   // A workflow step changing a scene (scene.widget.visibility): applied to
   // the published scene like an edit, and answered so the step knows.
-  for (const subject of subjectSpellings(SceneCommandRequestType.engine_scene_command)) {
+  for (const subject of subjectSpellings(SceneCommandRequestType.engine_scene_apply)) {
     await nats.subscribe(subject, (msg) => answerSceneCommand(sceneDocuments, msg, logger));
   }
-  logger.info(`Answering ${SceneCommandRequestType.engine_scene_command}`);
+  logger.info(`Answering ${SceneCommandRequestType.engine_scene_apply}`);
 
   // db-proxy announces every module setting write, naming the setting but
   // never its value. A module's widgets reading one of its list settings get

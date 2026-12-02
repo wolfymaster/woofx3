@@ -88,10 +88,10 @@ describe("WorkflowHealthEmitter", () => {
     await emitter.start();
     await flush();
 
-    handlers.get("workflow.health.snapshot")!(
-      makeMsg("workflow.health.snapshot", {
+    handlers.get("workflow.health.reported")!(
+      makeMsg("workflow.health.reported", {
         id: "evt-2",
-        type: "workflow.health.snapshot",
+        type: "workflow.health.reported",
         source: "workflow",
         time: "2026-09-28T12:00:00Z",
         data: {
@@ -152,7 +152,7 @@ describe("WorkflowHealthEmitter", () => {
       handlers.get("workflow.health.changed")!(makeMsg("workflow.health.changed", { data: { status: "error" } }))
     ).not.toThrow();
     expect(() =>
-      handlers.get("workflow.health.snapshot")!(makeMsg("workflow.health.snapshot", { data: {} }))
+      handlers.get("workflow.health.reported")!(makeMsg("workflow.health.reported", { data: {} }))
     ).not.toThrow();
     expect(webhook.send).not.toHaveBeenCalled();
   });

@@ -67,7 +67,7 @@ export const fieldOptionsRoutes = routeModule({
     };
     // The request is whatever subject the manifest declares; one with a contract is held to it before it is sent.
     if (
-      requestEnvelope.type === ModuleFieldOptionsRequestType.barkloader_module_field_options &&
+      requestEnvelope.type === ModuleFieldOptionsRequestType.barkloader_field_options_get &&
       !validateModuleFieldOptionsRequest(requestEnvelope)
     ) {
       const detail = validateModuleFieldOptionsRequest.errors?.[0];
