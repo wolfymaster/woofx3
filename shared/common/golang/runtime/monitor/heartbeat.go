@@ -15,9 +15,9 @@ func encodeHeartbeat(appName string, ready bool, now time.Time) ([]byte, error) 
 	event := messages.HeartbeatEvent{
 		Specversion: messages.EventSpecVersion100,
 		ID:          messages.EventId(uuid.NewString()),
-		Type:        messages.HeartbeatEventTypeComWoofx3Heartbeat,
+		Type:        messages.HeartbeatEventTypeServiceHeartbeatReported,
 		Source:      messages.EventSource(appName),
-		Subject:     messages.HeartbeatEventSubjectHEARTBEAT,
+		Subject:     messages.HeartbeatEventSubjectServiceHeartbeatReported,
 		Time:        messages.EventTime(now.UTC().Format(time.RFC3339Nano)),
 		Data: messages.HeartbeatData{
 			Application: messages.EntityId(appName),

@@ -23,7 +23,7 @@ type commandRunner interface {
 	RunCommand(run engine.CommandRun) (engine.CommandRunOutcome, string, error)
 }
 
-// commandAnnouncer announces an invocation on its `chat.command.<slug>` subject.
+// commandAnnouncer announces an invocation on its `command.<slug>.invoked` subject.
 //
 // stylegate:ignore ANY-ABS-003 reason="a test seam over the NATS publisher, which needs a running message bus"
 type commandAnnouncer interface {
@@ -38,7 +38,7 @@ type commandAnnouncer interface {
 // The run is not checked against who may use the command. Chat and the
 // dashboard check that, because someone is asking; here the streamer who wrote
 // the step is. The command must still exist and be enabled. Like a run from the
-// dashboard it ignores the cooldown, and it announces `chat.command.<slug>` after
+// dashboard it ignores the cooldown, and it announces `command.<slug>.invoked` after
 // the steps have started so workflows listening for the command run too.
 //
 // Canonical id of the corresponding action declaration row:
@@ -127,9 +127,20 @@ func triggerPlatform(trigger *types.Event) string {
 	return trigger.Platform
 }
 
-// commandEventSubjectPrefix is what a command's subject segment follows; the
-// contract's `type` pattern in shared/contracts/stream/openapi.yaml spells it too.
-const commandEventSubjectPrefix = "chat.command."
+// A command's invocation event is `command.<slug>.invoked`; the contract's
+// `type` pattern in shared/contracts/stream/openapi.yaml spells it too.
+const (
+	commandEventPrefix = "command."
+	commandEventSuffix = ".invoked"
+)
+
+func commandEventType(slug string) string {
+	return commandEventPrefix + slug + commandEventSuffix
+}
+
+func isCommandEventType(eventType string) bool {
+	return strings.HasPrefix(eventType, commandEventPrefix) && strings.HasSuffix(eventType, commandEventSuffix)
+}
 
 // newChatCommandEvent is one invocation of command `slug` with no chatter,
 // text or arguments, as the stream contract's ChatCommandEvent describes it.
@@ -160,7 +171,7 @@ func newChatCommandEvent(slug string, trigger *types.Event, workflowID string, a
 
 	event := &types.Event{
 		ID:          id,
-		Type:        commandEventSubjectPrefix + slug,
+		Type:        commandEventType(slug),
 		Source:      "workflow",
 		Time:        at,
 		Platform:    platform,
@@ -181,7 +192,7 @@ func newChatCommandEvent(slug string, trigger *types.Event, workflowID string, a
 }
 
 // commandSubjectSegment is a command name as the segment of its
-// chat.command.<slug> subject: no leading "!", lowercased. Must match
+// command.<slug>.invoked subject: no leading "!", lowercased. Must match
 // commandSubjectSegment in db/app/services/command_workflow.go.
 func commandSubjectSegment(name string) (string, error) {
 	stripped := strings.TrimPrefix(name, "!")

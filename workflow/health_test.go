@@ -86,7 +86,7 @@ func TestHealth_BootPublishesOneErrorsOnlySnapshot(t *testing.T) {
 		t.Fatalf("published = %d, want one snapshot", len(publisher.events))
 	}
 	event := publisher.events[0]
-	if event.Type != "workflow.health.snapshot" {
+	if event.Type != "workflow.health.reported" {
 		t.Fatalf("type = %q", event.Type)
 	}
 	workflows, ok := event.Data["workflows"].([]map[string]any)
@@ -365,7 +365,7 @@ func TestReconcile_RetryingAFailingWorkflowLogsOnce(t *testing.T) {
 	}
 	// The first pass is the first complete load, so it ends in the snapshot;
 	// the two retries of bad are silent.
-	if len(publisher.events) != 1 || publisher.events[0].Type != "workflow.health.snapshot" {
+	if len(publisher.events) != 1 || publisher.events[0].Type != "workflow.health.reported" {
 		t.Fatalf("published = %+v, want one snapshot", publisher.events)
 	}
 

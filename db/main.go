@@ -49,7 +49,7 @@ func main() {
 	now := func() time.Time { return time.Now().UTC() }
 	app := NewDatabaseApp(&DatabaseAppConfig{Logger: logger, IDs: ids, Now: now, Workers: workersConfig})
 	natsSvc := service.NewNATS(logger, "nats", "messagebus").WithMetrics(logging.Meter(), logging.ShortDurationBucketsSeconds())
-	natsMonitor := monitor.NewNATS("nats", natsSvc, "db", "HEARTBEAT", 15*time.Second, logger)
+	natsMonitor := monitor.NewNATS("nats", natsSvc, "db", monitor.HeartbeatSubject, 15*time.Second, logger)
 	dbEnvConfig := &config.DatabaseEnvConfig{}
 
 	rt, err := runtime.NewRuntime(&runtime.RuntimeConfig{

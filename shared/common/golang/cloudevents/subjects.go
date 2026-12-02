@@ -3,26 +3,6 @@ package cloudevents
 type Subject string
 
 const (
-	// Stream platform events. Platform-agnostic by design: the same
-	// `channel.follow` is emitted whichever platform the follow came from,
-	// and the originating platform travels as the CloudEvent's top-level
-	// `platform` attribute. Subscribe to the event class, narrow by platform
-	// only when it matters.
-	SubjectChatMessage      Subject = "user.message"
-	SubjectChannelCheer     Subject = "channel.cheer"
-	SubjectChannelFollow    Subject = "channel.follow"
-	SubjectChannelSubscribe Subject = "channel.subscribe"
-	SubjectChannelSubGift   Subject = "channel.subscriptionGift"
-	SubjectChannelHypeTrain Subject = "channel.hypetrain"
-	SubjectChannelRaid      Subject = "channel.raid"
-	SubjectStreamOnline     Subject = "stream.online"
-	SubjectStreamOffline    Subject = "stream.offline"
-
-	// Channel points are a Twitch construct with no equivalent elsewhere.
-	// It keeps its own scope rather than being forced under `channel.`,
-	// and still carries `platform` like every other event.
-	SubjectChannelPointsRedeem Subject = "channelpoints.redeem"
-
 	// Twitch API commands
 	SubjectTwitchApi Subject = "twitchapi"
 
@@ -31,29 +11,23 @@ const (
 	// uploaded module or a test-fire route publishing here would drive the
 	// platform rather than ask the engine. Must equal the subjects in
 	// shared/common/contracts/platform-gateway.json.
-	SubjectPlatformGatewaySend         Subject = "platform.gateway.send"
-	SubjectPlatformGatewayCapabilities Subject = "platform.gateway.capabilities"
-	SubjectPlatformGatewayFieldOptions Subject = "platform.gateway.field_options"
-	SubjectPlatformGatewayAPIExecute   Subject = "platform.gateway.api.execute"
-	SubjectPlatformGatewayTokenGet     Subject = "platform.gateway.token.get"
-
-	// Chat command events — subject pattern `chat.command.<slug>` emitted by
-	// the connectors chat dispatcher when a chat command matches. The wildcard is documentation;
-	// the workflow engine subscribes to concrete subjects via the reactive
-	// registrar at workflow-creation time.
-	SubjectChatCommandPattern Subject = "chat.command.*"
+	SubjectPlatformGatewaySend       Subject = "platform.gateway.send"
+	SubjectPlatformCapabilitiesGet   Subject = "platform.capabilities.get"
+	SubjectPlatformFieldOptionsGet   Subject = "platform.field_options.get"
+	SubjectPlatformGatewayAPIExecute Subject = "platform.gateway.api.execute"
+	SubjectPlatformGatewayTokenGet   Subject = "platform.gateway.token.get"
 
 	// Workflow events
-	SubjectWorkflowExecute Subject = "workflow.execute"
+	SubjectWorkflowRunStart Subject = "workflow.run.start"
 
 	// Run a list of actions that belongs to no workflow -- a chat command's
 	// actions, say. Published by anything holding actions to run; the workflow
 	// engine runs them through its own executor (Engine.RunActions). The run is
 	// not recorded: there is no workflow row to attribute it to.
-	SubjectActionExecute Subject = "action.execute"
+	SubjectWorkflowActionExecute Subject = "workflow.action.execute"
 
 	// Run the workflow a chat command is linked to, from the
-	// `chat.command.<slug>` event of one invocation. Published by whoever
+	// `command.<slug>.invoked` event of one invocation. Published by whoever
 	// matched the command and checked who may run it (the connectors chat dispatcher, or the api
 	// running a command for the dashboard); the workflow engine runs that one
 	// workflow (Engine.RunCommand). Its trigger has type "command", so the
@@ -63,7 +37,7 @@ const (
 	// Run a recorded run again, whole or from one of its steps. Carries the
 	// original trigger event and the recorded step outcomes, published by the
 	// api after reading them from the db proxy.
-	SubjectWorkflowReplay Subject = "workflow.replay"
+	SubjectWorkflowRunReplay Subject = "workflow.run.replay"
 
 	// Workflow run lifecycle, emitted by the engine as a run starts and as it
 	// settles. Each carries the triggering event's `triggerId` unchanged, which
@@ -81,13 +55,13 @@ const (
 
 	// Stop a run. A request/reply subject: the engine answers with what the
 	// cancel did, so the caller can tell a stopped run from a finished one.
-	SubjectWorkflowCancel Subject = "workflow.cancel"
+	SubjectWorkflowRunCancel Subject = "workflow.run.cancel"
 
 	// Whether the engine could load its stored workflows. The workflow
 	// service publishes one snapshot when its first complete load finishes,
 	// listing every workflow in error; a consumer replaces its whole view with
 	// it (anything unlisted is ok). Data: { workflows: [entry...], at }.
-	SubjectWorkflowHealthSnapshot Subject = "workflow.health.snapshot"
+	SubjectWorkflowHealthReported Subject = "workflow.health.reported"
 
 	// One workflow's health changed after the snapshot. Published only on a
 	// change, never on every reconcile pass. The data is WorkflowHealth in
@@ -100,17 +74,13 @@ const (
 	// partial.
 	SubjectWorkflowHealthGet Subject = "workflow.health.get"
 
-	// DB proxy workflow lifecycle events — match publisher.go:58 format:
-	// "db.{entityType}.{operation}.{appId}"
-	SubjectDbWorkflowCreatedPattern Subject = "db.workflow.created.*"
-	SubjectDbWorkflowUpdatedPattern Subject = "db.workflow.updated.*"
-	SubjectDbWorkflowDeletedPattern Subject = "db.workflow.deleted.*"
+	// DB proxy workflow lifecycle events, as the outbox publishes them:
+	// "db.{entityType}.{operation}".
+	SubjectDbWorkflowCreated Subject = "db.workflow.created"
+	SubjectDbWorkflowUpdated Subject = "db.workflow.updated"
+	SubjectDbWorkflowDeleted Subject = "db.workflow.deleted"
 
 	// Module events
-	SubjectModuleAdd                  Subject = "module.change.add"
-	SubjectModuleUpdate               Subject = "module.change.update"
-	SubjectModuleDelete               Subject = "module.change.delete"
-	SubjectModuleState                Subject = "module.change.state"
 	SubjectModuleTriggerRegistered    Subject = "module.trigger.registered"
 	SubjectModuleActionRegistered     Subject = "module.action.registered"
 	SubjectModuleFunctionRegistered   Subject = "module.function.registered"
@@ -135,31 +105,6 @@ const (
 	// CloudEvents `type` is the canonical, non-wildcard string.
 	SubjectModuleStorageChanged        Subject = "module.storage.changed"
 	SubjectModuleStorageChangedPattern Subject = "module.storage.*.changed"
-
-	// DB-proxy outbox patterns. Format mirrors publisher.go:
-	// "db.{entityType}.{operation}.{appId}". The api/ TypeScript service
-	// subscribes via these wildcards.
-	SubjectDbModuleTriggerRegisteredPattern       Subject = "db.module.trigger.registered.*"
-	SubjectDbModuleActionRegisteredPattern        Subject = "db.module.action.registered.*"
-	SubjectDbModuleFunctionRegisteredPattern      Subject = "db.module.function.registered.*"
-	SubjectDbModuleWidgetRegisteredPattern        Subject = "db.module.widget.registered.*"
-	SubjectDbModuleTriggerDeregisteredPattern     Subject = "db.module.trigger.deregistered.*"
-	SubjectDbModuleActionDeregisteredPattern      Subject = "db.module.action.deregistered.*"
-	SubjectDbModuleFunctionDeregisteredPattern    Subject = "db.module.function.deregistered.*"
-	SubjectDbModuleWidgetDeregisteredPattern      Subject = "db.module.widget.deregistered.*"
-	SubjectDbModuleAssetRegisteredPattern         Subject = "db.module.asset.registered.*"
-	SubjectDbModuleAssetDeregisteredPattern       Subject = "db.module.asset.deregistered.*"
-	SubjectDbModuleResourceInstanceCreatedPattern Subject = "db.module.resource.instance.created.*"
-	SubjectDbModuleResourceInstanceUpdatedPattern Subject = "db.module.resource.instance.updated.*"
-	SubjectDbModuleResourceInstanceDeletedPattern Subject = "db.module.resource.instance.deleted.*"
-
-	// DB-proxy overlay-token outbox patterns. Same publisher.go format:
-	// "db.{entityType}.{operation}.{appId}". Mint emits created.*;
-	// revoke / rotate emit updated.*. The api projects both onto the
-	// OVERLAY_TOKEN_MINTED / OVERLAY_TOKEN_REVOKED webhook events
-	// (payloads never carry the plaintext token).
-	SubjectDbOverlayTokenCreatedPattern Subject = "db.overlay_token.created.*"
-	SubjectDbOverlayTokenUpdatedPattern Subject = "db.overlay_token.updated.*"
 
 	// Stream session lifecycle, emitted by the resolver in api/. A session is
 	// the logical span a broadcast belongs to and is always present, so
@@ -193,6 +138,5 @@ const (
 	SubjectDatabaseRecordChanged Subject = "database.record.changed"
 
 	// System events
-	SubjectHeartbeat      Subject = "HEARTBEAT"
 	SubjectMessageBusInit Subject = "MESSAGEBUS_INIT"
 )

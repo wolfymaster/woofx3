@@ -553,7 +553,7 @@ func NewBarkloaderAction() tasks.ActionFunc[AppServices] {
 
 // NewAlertAction is the engine handler registered as `alert`. A workflow
 // step with `type: "action"` and `action: "alert"` publishes an envelope
-// to the NATS subject `ui.notify.alert`. Subscribers (UI / overlays)
+// to the NATS subject `engine.alert.enqueue`. Subscribers (UI / overlays)
 // consume that subject and render the alert via a widget; the handler
 // itself is fire-and-forget and returns immediately.
 //
@@ -594,7 +594,7 @@ func NewAlertAction() tasks.ActionFunc[AppServices] {
 		if err != nil {
 			return nil, err
 		}
-		if err := bus.PublishContext(ctx.Context, "ui.notify.alert", message); err != nil {
+		if err := bus.PublishContext(ctx.Context, "engine.alert.enqueue", message); err != nil {
 			return nil, fmt.Errorf("publish ui.notify.alert: %w", err)
 		}
 		return map[string]any{"published": true}, nil

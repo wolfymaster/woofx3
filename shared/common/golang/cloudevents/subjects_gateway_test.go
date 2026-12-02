@@ -22,8 +22,8 @@ func TestPlatformGatewaySubjectsMatchTheGatewayContract(t *testing.T) {
 	}
 	want := map[string]Subject{
 		"send":         SubjectPlatformGatewaySend,
-		"capabilities": SubjectPlatformGatewayCapabilities,
-		"fieldOptions": SubjectPlatformGatewayFieldOptions,
+		"capabilities": SubjectPlatformCapabilitiesGet,
+		"fieldOptions": SubjectPlatformFieldOptionsGet,
 		"apiExecute":   SubjectPlatformGatewayAPIExecute,
 		"tokenGet":     SubjectPlatformGatewayTokenGet,
 	}

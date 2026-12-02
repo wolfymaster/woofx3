@@ -87,8 +87,8 @@ func TestCommandRunActionRunsTheCommandsWorkflowAndAnnouncesIt(t *testing.T) {
 	if len(runner.runs) != 1 || runner.runs[0].WorkflowID != "wf-hug" {
 		t.Fatalf("runs = %+v, want one run of wf-hug", runner.runs)
 	}
-	if got := runner.runs[0].Event.Type; got != "chat.command.hug" {
-		t.Errorf("event type = %q, want chat.command.hug", got)
+	if got := runner.runs[0].Event.Type; got != "command.hug.invoked" {
+		t.Errorf("event type = %q, want command.hug.invoked", got)
 	}
 	if got := runner.runs[0].Event.ID; got != "evt-1" {
 		t.Errorf("event id = %q, want the injected id", got)

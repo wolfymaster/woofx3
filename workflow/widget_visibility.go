@@ -12,7 +12,7 @@ import (
 
 // sceneCommandSubject is answered by the scene manager, which holds every open
 // overlay. It is the `type` the scene contract fixes for the request.
-const sceneCommandSubject = string(messages.SceneCommandRequestTypeEngineSceneCommand)
+const sceneCommandSubject = string(messages.SceneCommandRequestTypeEngineSceneApply)
 
 // sceneCommandSource is the `source` of the requests this engine publishes.
 const sceneCommandSource = "workflow"
@@ -132,7 +132,7 @@ func buildSceneCommandRequest(command messages.SceneCommand) ([]byte, error) {
 	request := messages.SceneCommandRequest{
 		Specversion: messages.EventSpecVersion100,
 		ID:          messages.EventId(uuid.NewString()),
-		Type:        messages.SceneCommandRequestTypeEngineSceneCommand,
+		Type:        messages.SceneCommandRequestTypeEngineSceneApply,
 		Source:      sceneCommandSource,
 		Time:        messages.EventTime(time.Now().UTC().Format(time.RFC3339)),
 		Data:        command,
