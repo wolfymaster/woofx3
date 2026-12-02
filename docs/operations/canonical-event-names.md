@@ -70,7 +70,7 @@ Rolling back past R1, to the release before it, is the case that needs `event-na
 
 ## Saving names after the flip
 
-A retired spelling is refused when a workflow is saved, rather than stored: once the rename map is gone it would be an unknown name that never matches. The save refuses a trigger event or a wait event that is a retired name or pattern, and the error names the spelling to use, for example `trigger.event: "channel.follow" is a retired event name; use "follow.received"`. The same check covers a workflow in an imported bundle and the steps of a chat command. A name the rules do not know is accepted as written.
+A retired spelling is refused when a workflow is saved, rather than stored: once the rename map is gone it would be an unknown name that never matches. The save refuses a trigger event or a wait event that is a retired name or pattern, and the error names the spelling to use, in the form `trigger.event: "<old>" is a retired event name; use "<new>"`. The same check covers a workflow in an imported bundle and the steps of a chat command. A name the rules do not know is accepted as written.
 
 The workflow service holds every definition it registers with its trigger event and event waits in the canonical spelling, so a row saved before the flip, or one the migration left alone, keeps matching until the map is removed. Fact sources take their event from the trigger row, which a module install writes (see the manifest work), so they are not checked at a save of their own.
 
