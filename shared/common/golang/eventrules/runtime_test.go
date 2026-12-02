@@ -275,6 +275,13 @@ func TestDeclareVectors(t *testing.T) {
 			Type      string      `json:"type"`
 			Verdict   wantVerdict `json:"verdict"`
 		} `json:"publish"`
+		PublishAsModule []struct {
+			Name       string      `json:"name"`
+			ModuleID   string      `json:"moduleId"`
+			Provenance Provenance  `json:"provenance"`
+			Type       string      `json:"type"`
+			Verdict    wantVerdict `json:"verdict"`
+		} `json:"publishAsModule"`
 		Patterns []struct {
 			Subject string `json:"subject"`
 			Pattern bool   `json:"pattern"`
@@ -331,6 +338,11 @@ func TestDeclareVectors(t *testing.T) {
 				t.Fatalf("unknown publisher %q", tc.Publisher)
 			}
 			checkVerdict(t, MayPublish(tc.Publisher, tc.Type), tc.Verdict)
+		})
+	}
+	for _, tc := range vectors.PublishAsModule {
+		t.Run(tc.Name, func(t *testing.T) {
+			checkVerdict(t, MayPublishAsModule(tc.ModuleID, tc.Provenance, tc.Type), tc.Verdict)
 		})
 	}
 	for _, tc := range vectors.Patterns {

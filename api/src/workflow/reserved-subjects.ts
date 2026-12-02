@@ -1,4 +1,4 @@
-import { mayPublish } from "@woofx3/contracts/eventrules";
+import { mayPublish, mayPublishAsModule } from "@woofx3/contracts/eventrules";
 
 const NOT_A_SUBJECT_PROBLEM = "contains a wildcard, whitespace or a control character, which a subject cannot";
 
@@ -56,11 +56,10 @@ export function testEventProblem(kind: TestEventKind, eventType: string): string
 /**
  * The events a module's handlers may publish out of the eventbus triggers it
  * declares. A trigger on an engine-declared event (bits.cheered) is a
- * subscription, so the event rules' publish check drops it; the module's own
- * `module.<moduleId>.` events stay. The rules name no module publisher, and
- * "workflow" is the one non-engine publisher they know.
+ * subscription, so the event rules' module publish check drops it; the
+ * module's own `module.<moduleId>.` events stay. A webhook handler is never a
+ * bundled module's, so it is judged as a user module.
  */
 export function producibleEventTypes(declared: Iterable<string>, moduleId: string): Set<string> {
-  const ownNamespace = `module.${moduleId}.`;
-  return new Set([...declared].filter((type) => type.startsWith(ownNamespace) || mayPublish("workflow", type).ok));
+  return new Set([...declared].filter((type) => mayPublishAsModule(moduleId, "user", type).ok));
 }

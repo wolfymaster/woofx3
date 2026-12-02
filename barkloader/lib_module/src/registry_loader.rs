@@ -16,7 +16,7 @@ use lib_sandbox::protected_settings::{
 use lib_sandbox::{ModuleMetadata, ModuleRegistry, ModuleState, RegisteredModule};
 use std::collections::{HashMap, HashSet};
 use tracing::{error, info, warn};
-use woofx3_eventrules::{Publisher, may_publish};
+use woofx3_eventrules::may_publish_as_module;
 
 /// Everything a module declares for the scheduler: cron background tasks
 /// and the deadlines its functions may schedule.
@@ -463,16 +463,15 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
             reservation.is_none()
         })
         .filter(|trigger| {
-            let may_publish = provenance == InstallProvenance::System
-                || trigger.event.starts_with(&format!("module.{}.", manifest.id))
-                || may_publish(Publisher::Workflow, &trigger.event).is_ok();
-            if !may_publish {
+            let producible =
+                may_publish_as_module(&manifest.id, provenance.into(), &trigger.event).is_ok();
+            if !producible {
                 warn!(
                     "Module {} listens to engine event {:?}; its functions may not publish it",
                     module.name, trigger.event
                 );
             }
-            may_publish
+            producible
         })
         .map(|trigger| trigger.event.clone())
         .collect()

@@ -97,7 +97,8 @@ The three expose the same functions, in each language's naming: `Catalog.static(
 and `Catalog.with(entries)`, `classify(catalog, envelope)`, `kindFromTrigger(catalog,
 trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`,
 `alwaysLogged`, `browserDefault`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
-`mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
+`mayPublish(publisher, type)`, `mayPublishAsModule(moduleId, provenance, type)`,
+`mayDeclare(moduleId, trigger, provenance)`,
 `isPattern(subject)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
 malformed envelope is an error, and so is a second entry for a type the catalog
@@ -121,9 +122,11 @@ not a data shape is an error.
 - `namespaces`: blocks of event names, matched in order. A prefix ending in `.`
   holds every name it starts, any other prefix exactly that name. Each names the
   `kind` and `origin` of the events in it, the `publishers` that may publish there
-  (`engine`, `workflow`), and which modules may declare events there
+  (`engine`, `workflow`, `module`), and which modules may declare events there
   (`declaredBy`: `anyModule`, `systemModule` or `noModule`). `ownNamespace` lets a
-  module declare events under `<prefix><module id>.`. `mayPublish` matches a
+  module declare events under `<prefix><module id>.`, and publish there too
+  (`mayPublishAsModule`); a system module may publish any well-formed name.
+  `mayPublish` matches a
   prefix without a trailing dot exactly; `mayDeclare` matches every prefix as a
   prefix, so a manifest cannot declare a near-twin of a reserved name.
 - `kinds`: one entry per event type, with its axes, the payload paths of its
