@@ -4,7 +4,7 @@
 //!
 //! The module names one of its declared endpoints and a message; barkloader
 //! stamps the module's own id from the invocation, never from the arguments,
-//! and asks on the fixed subject `engine.companion.module.request`. The
+//! and asks on the fixed subject `engine.companion_module.request`. The
 //! gateway decides whether the module may reach the endpoint (an endpoint a
 //! host adapter claims, such as OBS's, it may not), chooses the address,
 //! holds the socket and writes the frame. Module code never supplies an

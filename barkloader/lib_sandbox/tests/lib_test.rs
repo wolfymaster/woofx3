@@ -700,7 +700,7 @@ impl NatsRequester for FakeCompanionGateway {
         data: serde_json::Value,
         _timeout: Duration,
     ) -> Result<serde_json::Value, RequestError> {
-        assert_eq!(subject, "engine.companion.module.request");
+        assert_eq!(subject, "engine.companion_module.request");
         self.requests.lock().unwrap().push(data.clone());
         Ok(serde_json::json!({
             "status": "ok",
