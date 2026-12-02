@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -298,7 +299,7 @@ func (e *Engine[TServices]) claimWaits(executionID string) []*WaitingExecution {
 		}
 		e.disarmWaitLocked(w)
 		if !tasks.IsDelay(w.TaskDef.Wait) {
-			event := w.TaskDef.Wait.Event
+			event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
 			e.waitingExecutions[event] = removeWaitingExecution(e.waitingExecutions[event], w)
 			if len(e.waitingExecutions[event]) == 0 {
 				delete(e.waitingExecutions, event)

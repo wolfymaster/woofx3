@@ -76,7 +76,7 @@ type Engine[TServices any] struct {
 	// now is the engine's clock for run retention and event freshness,
 	// injected so tests can age settled runs and events without waiting.
 	now                  func() time.Time
-	waitingExecutions    map[string][]*WaitingExecution // eventType -> waiting executions
+	waitingExecutions    map[string][]*WaitingExecution // canonical event name -> waiting executions
 	armedWaits           map[*WaitingExecution]struct{} // unsettled waits; see armWaitLocked
 	waitingMu            sync.RWMutex
 	subWorkflowWaiters   map[string][]*SubWorkflowWaiter // subWorkflowExecutionID -> parent executions waiting for it
@@ -704,7 +704,8 @@ func (e *Engine[TServices]) FireByWorkflowID(workflowID string, event *types.Eve
 
 func (e *Engine[TServices]) processWaitingExecutions(event *types.Event) {
 	e.waitingMu.Lock()
-	waiting := e.waitingExecutions[event.Type]
+	key := eventrules.CanonicalName(event.Type)
+	waiting := e.waitingExecutions[key]
 	if len(waiting) == 0 {
 		e.waitingMu.Unlock()
 		return
@@ -758,9 +759,9 @@ func (e *Engine[TServices]) processWaitingExecutions(event *types.Event) {
 	}
 
 	if len(remaining) == 0 {
-		delete(e.waitingExecutions, event.Type)
+		delete(e.waitingExecutions, key)
 	} else {
-		e.waitingExecutions[event.Type] = remaining
+		e.waitingExecutions[key] = remaining
 	}
 	e.waitingMu.Unlock()
 
@@ -798,7 +799,7 @@ func (e *Engine[TServices]) armWaitLocked(w *WaitingExecution, deadline time.Tim
 	}
 	e.armedWaits[w] = struct{}{}
 	if !tasks.IsDelay(w.TaskDef.Wait) {
-		event := w.TaskDef.Wait.Event
+		event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
 		e.waitingExecutions[event] = append(e.waitingExecutions[event], w)
 	}
 	if !deadline.IsZero() {
@@ -833,7 +834,7 @@ func (e *Engine[TServices]) expireWait(w *WaitingExecution) {
 	}
 	e.disarmWaitLocked(w)
 	if !tasks.IsDelay(w.TaskDef.Wait) {
-		event := w.TaskDef.Wait.Event
+		event := eventrules.CanonicalName(w.TaskDef.Wait.Event)
 		e.waitingExecutions[event] = removeWaitingExecution(e.waitingExecutions[event], w)
 		if len(e.waitingExecutions[event]) == 0 {
 			delete(e.waitingExecutions, event)
