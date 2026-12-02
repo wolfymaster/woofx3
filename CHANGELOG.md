@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.85.0](https://github.com/wolfymaster/woofx3/compare/v0.84.0...v0.85.0) (2026-12-02)
+
+### Features
+
+* **api:** declare the events.envelope capability, not yet advertised ([adec850](https://github.com/wolfymaster/woofx3/commit/adec85017accc81919999181b75a72994c9fc91c))
+* **api:** declare the events.maxEventAge capability and document freshness ([66ad1df](https://github.com/wolfymaster/woofx3/commit/66ad1df6bc4f6d248f260064ab13fbf885548139))
+* **api:** report version and capabilities to events targets ([457b905](https://github.com/wolfymaster/woofx3/commit/457b905e379363c85898f6e7bebf4aa8696cb9de))
+* **api:** stamp simulated and origin on simulation and webhook events ([71a661d](https://github.com/wolfymaster/woofx3/commit/71a661dfc28661f57a66d510c7756b38843de31d))
+* **barkloader:** stamp the heartbeat envelope ([5a962e6](https://github.com/wolfymaster/woofx3/commit/5a962e64692fb29c599297e7f0315e5a6dab3b26))
+* **cloudevents:** stamp origin, occurredAt and dataschema in the Rust envelope ([41df539](https://github.com/wolfymaster/woofx3/commit/41df5395de0e6c4349de716532c8891b74f6e5ae))
+* **cloudevents:** stamp origin, occurredAt and dataschema in the TS envelope ([bf36d06](https://github.com/wolfymaster/woofx3/commit/bf36d0620d89c624a63f4141eae6b591839c28ce))
+* **cloudevents:** stamp Twitch events with the platform's time and id ([2e6c763](https://github.com/wolfymaster/woofx3/commit/2e6c7630063a3ac070e28c6605c61e9f8ebd1bde))
+* **connectors:** select the Twitch event transport from a registry ([570c6ec](https://github.com/wolfymaster/woofx3/commit/570c6ec8e403036b1607aac681faa55aef513e3a))
+* **connectors:** stamp Twitch events with EventSub message time and id ([957ea44](https://github.com/wolfymaster/woofx3/commit/957ea44928f86180aa5630fba6095da5a9128d5e))
+* **contracts:** add event rules file and its generator emitter ([fc0b1ee](https://github.com/wolfymaster/woofx3/commit/fc0b1ee680f605599852ac813b2fe32da0f69446))
+* **contracts:** add fromLegacy to the event rules runtimes ([423a888](https://github.com/wolfymaster/woofx3/commit/423a888b94fa14d15931785e33ffc4d24a7bd3d5))
+* **contracts:** emit the event rules Go package into another repository ([0fee272](https://github.com/wolfymaster/woofx3/commit/0fee27227efbf3017e99cf9a9c528a69ea69cd09))
+* **contracts:** exempt a gifted subscribe from the metrics ([85e0b81](https://github.com/wolfymaster/woofx3/commit/85e0b812e54aaa386d5568afd8a63bd3b9c9b4e3))
+* **contracts:** Go runtime for event rules ([63f22a2](https://github.com/wolfymaster/woofx3/commit/63f22a2a527ddc9842c2a475168b180e198205b5))
+* **contracts:** list the static types a policy holds for ([aeb34cd](https://github.com/wolfymaster/woofx3/commit/aeb34cd31ca3423877fd57e9ce2b00fa2167997d))
+* **contracts:** read a trigger's viewer from its emits in the rules runtimes ([4b22477](https://github.com/wolfymaster/woofx3/commit/4b2247798e3c034ebdb2786c1606ebfe9ced38b9))
+* **contracts:** read simulated from the envelope stamp in classify ([8b46931](https://github.com/wolfymaster/woofx3/commit/8b46931289905904d03b809935ef558f0baebacb))
+* **contracts:** Rust runtime for event rules ([f8720a9](https://github.com/wolfymaster/woofx3/commit/f8720a98417ab8c7426c7b0ecf8205fc6d726363))
+* **contracts:** TypeScript runtime for event rules ([5e38073](https://github.com/wolfymaster/woofx3/commit/5e38073860e8d370639995777d9ac1dfa1ca896f))
+* **scene:** refuse stale alerts once at dispatch, exempting replays ([53e0e63](https://github.com/wolfymaster/woofx3/commit/53e0e63b48e3631d09728e1b4c86e63ad5399f22))
+* **twitch-client:** run EventSub handlers inside the message envelope ([df2989c](https://github.com/wolfymaster/woofx3/commit/df2989cb09cd8aa0c769a6735c45ed6a14dccf7c))
+* **workflow:** carry the trigger's maxEventAge on the alert envelope ([db05e36](https://github.com/wolfymaster/woofx3/commit/db05e36110aec61e5624c7d88a2466b238e9e289))
+* **workflow:** drop stale events before a trigger starts a run ([02b185f](https://github.com/wolfymaster/woofx3/commit/02b185f24fc931ebf056f6c655844da9c2f4a793))
+* **workflow:** validate a per-trigger maxEventAge on save ([39b542d](https://github.com/wolfymaster/woofx3/commit/39b542d1ca4ce34a1501012476cd24ccc7dd33c1))
+
+### Bug Fixes
+
+* **api:** webhook handlers may not publish engine-declared events ([e71f957](https://github.com/wolfymaster/woofx3/commit/e71f95764b99bead069ad925473fa115d648db37))
+* **barkloader:** module functions may not publish engine-declared events ([3586a64](https://github.com/wolfymaster/woofx3/commit/3586a6413b0fda99a502ed612225898d96a04005))
+* **contracts:** refuse a byte order mark in a subject in Go and Rust ([61150d0](https://github.com/wolfymaster/woofx3/commit/61150d0cf05571805fa81c3335589e9f2cc82815))
+* **db:** pick the exempt-row JSON extraction on a dialect-checked path ([f523263](https://github.com/wolfymaster/woofx3/commit/f523263f8950524c0291f143cdb3f4a717fbbcbe))
+
 ## [0.84.0](https://github.com/wolfymaster/woofx3/compare/v0.83.0...v0.84.0) (2026-11-28)
 
 ### Features
