@@ -1646,6 +1646,30 @@ func BusName(name string, era BusNames) string {
 	return CanonicalName(name)
 }
 
+// outboxPattern maps a legacy outbox pattern to its canonical subject:
+// `db.<entity>.<operation>.*` names one operation of one entity, and
+// `db.<entity>.>` every operation of a known entity. A tree over a parent of
+// several dotted entities is not mapped.
+func outboxPattern(tokens []string) (string, bool) {
+	last := len(tokens) - 1
+	if last < 2 || tokens[0] != outboxPrefix || slices.ContainsFunc(tokens[1:last], func(t string) bool { return !isOutboxSegment(t) }) {
+		return "", false
+	}
+	switch tokens[last] {
+	case "*":
+		name := strings.Join(tokens[:last], ".") + "." + outboxScope
+		mapped := CanonicalName(name)
+		return mapped, last >= 3 && mapped != name
+	case ">":
+		entity := strings.Join(tokens[1:last], ".")
+		folded := strings.ReplaceAll(entity, ".", "_")
+		if known, ok := outboxEntity(folded); ok && known == entity {
+			return outboxPrefix + "." + folded + ".>", true
+		}
+	}
+	return "", false
+}
+
 // CanonicalPattern returns the canonical subjects that cover what a legacy
 // subscription pattern covers. A pattern over legacy names only expands to the
 // canonical names its matches map to; one that may also match names the rows
@@ -1656,6 +1680,9 @@ func CanonicalPattern(pattern string) []string {
 		return []string{CanonicalName(pattern)}
 	}
 	tokens := strings.Split(pattern, ".")
+	if mapped, ok := outboxPattern(tokens); ok {
+		return []string{mapped}
+	}
 	var found []string
 	for _, row := range renameRows() {
 		if Matches(pattern, row[0]) {

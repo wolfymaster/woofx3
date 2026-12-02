@@ -1801,6 +1801,35 @@ pub fn canonical_name(name: &str) -> String {
     name.to_string()
 }
 
+/// Maps a legacy outbox pattern to its canonical subject: `db.<entity>.<operation>.*`
+/// names one operation of one entity, and `db.<entity>.>` every operation of a
+/// known entity. A tree over a parent of several dotted entities is not mapped.
+fn outbox_pattern(tokens: &[&str]) -> Option<String> {
+    let last = tokens.len() - 1;
+    if last < 2
+        || tokens[0] != OUTBOX_PREFIX
+        || !tokens[1..last].iter().all(|t| is_outbox_segment(t))
+    {
+        return None;
+    }
+    match tokens[last] {
+        "*" if last >= 3 => {
+            let name = format!("{}.{OUTBOX_SCOPE}", tokens[..last].join("."));
+            let mapped = canonical_name(&name);
+            (mapped != name).then_some(mapped)
+        }
+        ">" => {
+            let entity = tokens[1..last].join(".");
+            let folded = entity.replace('.', "_");
+            OUTBOX_ENTITIES
+                .iter()
+                .any(|(f, e)| *f == folded && *e == entity)
+                .then(|| format!("{OUTBOX_PREFIX}.{folded}.>"))
+        }
+        _ => None,
+    }
+}
+
 /// The legacy name of an event name, or the name itself when it has none.
 pub fn legacy_name(name: &str) -> String {
     if let Some((old, _)) = RENAMES.iter().find(|(_, new)| *new == name) {
@@ -1841,6 +1870,9 @@ pub fn canonical_pattern(pattern: &str) -> Vec<String> {
         return vec![canonical_name(pattern)];
     }
     let tokens: Vec<&str> = pattern.split('.').collect();
+    if let Some(mapped) = outbox_pattern(&tokens) {
+        return vec![mapped];
+    }
     let mut found: Vec<String> = Vec::new();
     for (old, name) in RENAMES {
         if nats_matches(pattern, old) {
