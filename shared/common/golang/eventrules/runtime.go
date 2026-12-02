@@ -380,16 +380,29 @@ func refusalOf(ns Namespace) *Refusal {
 	}
 }
 
+// spellings are the names a name is judged under: as given, and canonical, so
+// a legacy spelling is held to the canonical rules too.
+func spellings(name string) []string {
+	canonical := CanonicalName(name)
+	if canonical == name {
+		return []string{name}
+	}
+	return []string{name, canonical}
+}
+
 // MayPublish returns nil when publisher may publish eventType, otherwise a
 // *Refusal. A namespace ending in "." holds every name it starts, any other
-// exactly its name, so "message.send" leaves "message.sent" open.
+// exactly its name, so "message.send" leaves "message.sent" open. A legacy
+// spelling is refused wherever its canonical spelling is.
 func MayPublish(publisher Publisher, eventType string) error {
 	if isMalformedSubject(eventType) {
 		return &Refusal{Code: RefusalMalformed}
 	}
-	for _, ns := range namespaces() {
-		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, publisher) {
-			return refusalOf(ns)
+	for _, name := range spellings(eventType) {
+		for _, ns := range namespaces() {
+			if namespaceHolds(ns.Prefix, name) && !slices.Contains(ns.Publishers, publisher) {
+				return refusalOf(ns)
+			}
 		}
 	}
 	return nil
@@ -414,13 +427,16 @@ func namespaceHolds(prefix, eventType string) bool {
 // MayDeclare returns nil when a module of provenance with id moduleID may
 // declare trigger as an event it publishes, otherwise a *Refusal. Every
 // namespace matches as a prefix here, stricter than MayPublish, since a
-// manifest has no reason to declare a near-twin of a reserved name.
+// manifest has no reason to declare a near-twin of a reserved name. A legacy
+// spelling is refused wherever its canonical spelling is.
 func MayDeclare(moduleID, trigger string, provenance Provenance) error {
-	for _, ns := range namespaces() {
-		if !strings.HasPrefix(trigger, ns.Prefix) || mayDeclareIn(ns, moduleID, trigger, provenance) {
-			continue
+	for _, name := range spellings(trigger) {
+		for _, ns := range namespaces() {
+			if !strings.HasPrefix(name, ns.Prefix) || mayDeclareIn(ns, moduleID, name, provenance) {
+				continue
+			}
+			return refusalOf(ns)
 		}
-		return refusalOf(ns)
 	}
 	return nil
 }
