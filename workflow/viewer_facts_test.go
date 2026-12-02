@@ -11,6 +11,7 @@ import (
 	"time"
 
 	dbv1 "github.com/wolfymaster/woofx3/clients/db"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/facts"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
 	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
@@ -654,7 +655,7 @@ func TestFactSubscriptionsShareTheRegistrarWithWorkflows(t *testing.T) {
 		subjects: map[*recordingSubscription]string{},
 	}
 	delivered := 0
-	registrar := triggers.NewEventTriggerRegistrar(bus, func([]byte, string) { delivered++ }, nil)
+	registrar := triggers.NewEventTriggerRegistrar(bus, func([]byte, string) { delivered++ }, nil, eventrules.CurrentBusNames)
 	const pattern = "message.user.twitch"
 	if err := registrar.Register("wf-chat", &types.TriggerConfig{Type: "event", Event: pattern}); err != nil {
 		t.Fatalf("Register: %v", err)

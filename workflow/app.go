@@ -12,6 +12,7 @@ import (
 	dbv1 "github.com/wolfymaster/woofx3/clients/db"
 	natsclient "github.com/wolfymaster/woofx3/clients/nats"
 	"github.com/wolfymaster/woofx3/common/cloudevents"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/common/messages"
 	"github.com/wolfymaster/woofx3/common/runtime"
 	"github.com/wolfymaster/woofx3/common/runtime/service"
@@ -185,7 +186,7 @@ func (a *WorkflowApp) Run(ctx context.Context) error {
 	// Dynamic per-workflow trigger subscriptions: the registry drives
 	// subscribe/unsubscribe as workflows enter and leave the engine.
 	subscriber := newNatsSubscriber(natsClient)
-	eventReg := triggers.NewEventTriggerRegistrar(subscriber, a.handleTriggerEvent, a.logger)
+	eventReg := triggers.NewEventTriggerRegistrar(subscriber, a.handleTriggerEvent, a.logger, eventrules.CurrentBusNames)
 	a.scheduleReg = triggers.NewScheduleTriggerRegistrar(func(workflowID string) {
 		now := time.Now()
 		evt := &types.Event{

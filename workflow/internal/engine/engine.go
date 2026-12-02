@@ -16,6 +16,7 @@ import (
 	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
+	"github.com/wolfymaster/woofx3/workflow/internal/triggers"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 	"go.opentelemetry.io/otel/codes"
 )
@@ -876,8 +877,8 @@ func (e *Engine[TServices]) evaluateTrigger(wf *types.WorkflowDefinition, event 
 
 	// `event` may be an exact subject ("twitch.channel.cheer") or a
 	// NATS-style pattern ("channel.*", "workflow.>").
-	// eventrules.Matches handles both.
-	if !eventrules.Matches(wf.Trigger.Event, event.Type) {
+	// triggers.MatchesEvent handles both, in either spelling of the name.
+	if !triggers.MatchesEvent(wf.Trigger.Event, event.Type) {
 		return fmt.Errorf("trigger event mismatch: pattern=%q event=%q", wf.Trigger.Event, event.Type)
 	}
 
