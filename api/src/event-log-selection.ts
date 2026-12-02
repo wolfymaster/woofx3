@@ -1,5 +1,6 @@
 import type { EventLogSelection, EventLogSettings } from "@woofx3/api";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { busName, canonicalName } from "@woofx3/contracts/eventrules";
 import type { DbClient } from "./db-client";
 import type { EventCatalog, LoggedEvent } from "./event-catalog";
 
@@ -44,8 +45,9 @@ export function computeEventLogSettings(
 }
 
 /**
- * A selection as a client sent it, checked and with duplicates dropped, in the
- * order given. Throws on anything that is not a selection; types outside
+ * A selection as a client sent it or as stored, checked, with each type in its
+ * canonical spelling and duplicates (including the two spellings of one event)
+ * dropped, in the order given. Throws on anything that is not a selection; types outside
  * `offered` are not an error. Exported for tests.
  */
 export function readEventLogSelection(input: unknown): EventLogSelection {
@@ -69,7 +71,12 @@ function readTypes(name: string, value: unknown): string[] {
       throw new Error(`selection.${name} must hold event types of 1 to ${MAX_EVENT_TYPE_LENGTH} characters`);
     }
   }
-  return types as string[];
+  return [...new Set((types as string[]).map(canonicalName))];
+}
+
+/** A selection as the bus era spells it, which is how it is stored so a rollback still reads it. */
+function storedSelection(selection: EventLogSelection): EventLogSelection {
+  return { shown: selection.shown.map((type) => busName(type)), hidden: selection.hidden.map((type) => busName(type)) };
 }
 
 export interface EventLogSelectionSourceOptions {
@@ -142,7 +149,7 @@ export class EventLogSelectionSource {
     const selection = readEventLogSelection(input);
     // One save at a time, so the selection applied is the one stored last.
     const saved = this.saving.then(async () => {
-      await this.db.setSetting(EVENT_LOG_SELECTION_SETTING, JSON.stringify(selection));
+      await this.db.setSetting(EVENT_LOG_SELECTION_SETTING, JSON.stringify(storedSelection(selection)));
       this.settled = true;
       this.stop();
       this.selection = selection;
