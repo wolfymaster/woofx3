@@ -69,23 +69,22 @@ module code never reads or sets these attributes.
 ### Envelope extensions
 
 Five attributes say who produced an event and when it happened. Their names are
-camelCase like `sessionId` and `triggerId`, which deviates from the CloudEvents
-rule that extension names are lowercase; `dataschema` is the standard attribute.
-The Go CloudEvents SDK drops any extension name that is not lowercase, so the db
-outbox writes these attributes onto the encoded envelope (`stampEnvelope`)
-instead of setting them through the SDK; its own `entityid`, `sessionid` and
-`acksubject` stay lowercase. Every consumer therefore sees one spelling,
-whichever language published.
+lowercase, as CloudEvents requires of extensions, so the Go CloudEvents SDK sets
+and keeps them like any other and every publisher spells them the same way;
+`dataschema` is the standard attribute. The older `sessionId`, `triggerId` and
+`workflowChain` attributes keep their camelCase spelling: engines already
+publish them and readers outside the engine repository depend on it, so
+renaming them needs a window in which both are read.
 
 | Attribute | Value | Stamped by |
 |---|---|---|
 | `origin` | `platform`, `module`, `engine`, `dashboard`, `workflow` or `schedule` | Every publisher. `Event()` and the Rust `BaseEvent::new` default to `engine`; the Twitch builder sets `platform`, a module function's events `module`, a dashboard simulation `dashboard`. |
 | `simulated` | `true` | The api routes that simulate an event (`simulateTwitchEvent`, `executeCommand`). Absent on every real event, including the api's own such as `session.started`. |
-| `occurredAt` | RFC 3339 time | When the event happened at its source; `time` is publish time. Defaults to `time`. A webhook a module handles gets the api's receive time. |
-| `platformEventId` | string | The source's own id for the event, the key for deduplicating a redelivery. Only a host-side publisher sets it. |
+| `occurredat` | RFC 3339 time | When the event happened at its source; `time` is publish time. Defaults to `time`. A webhook a module handles gets the api's receive time. |
+| `platformeventid` | string | The source's own id for the event, the key for deduplicating a redelivery. Only a host-side publisher sets it. |
 | `dataschema` | URI ending `@<n>` | Every publisher: `urn:woofx3:event:<type>@1`. `schemaVersion` reads the number back; a missing one is version 1. |
 
-Module code never stamps `occurredAt` or `platformEventId`: the engine stamps
+Module code never stamps `occurredat` or `platformeventid`: the engine stamps
 them after the module returns, and an event a webhook handler returns with an
 envelope field of its own is refused whole.
 
@@ -93,8 +92,8 @@ Whether an event is a simulation is the envelope's `simulated` extension, read
 through `classify` (its `simulated` fact), never inferred from the source. The
 event log and the viewer facts projector skip a simulated event.
 
-Events the db outbox publisher writes (`db.*`) carry `origin`, `occurredAt` and
-`dataschema` and never `simulated` or `platformEventId`.
+Events the db outbox publisher writes (`db.*`) carry `origin`, `occurredat` and
+`dataschema` and never `simulated` or `platformeventid`.
 
 ## EventFactory
 

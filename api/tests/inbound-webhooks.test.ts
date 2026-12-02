@@ -167,13 +167,15 @@ describe("handleInboundWebhook", () => {
 
     expect(published).toHaveLength(1);
     expect(published[0]?.stamp?.origin).toBe("module");
-    const occurredAt = published[0]?.stamp?.occurredAt as Date;
+    const occurredAt = published[0]?.stamp?.occurredat as Date;
     expect(occurredAt.getTime()).toBeGreaterThanOrEqual(before);
     expect(occurredAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
   test.each([
+    "occurredat",
     "occurredAt",
+    "platformeventid",
     "platformEventId",
     "origin",
     "simulated",

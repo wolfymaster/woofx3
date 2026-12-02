@@ -84,8 +84,8 @@ export const ENGINE_CAPABILITIES = {
   marketplaceBundleLicenseKeys: "marketplace.bundleLicenseKeys",
   /**
    * Stamped events: every event the engine publishes carries the `origin`,
-   * `occurredAt` and `dataschema` envelope extensions, and `simulated` and
-   * `platformEventId` where they apply. See docs/services/cloudevents.md.
+   * `occurredat` and `dataschema` envelope extensions, and `simulated` and
+   * `platformeventid` where they apply. See docs/services/cloudevents.md.
    */
   eventsEnvelope: "events.envelope",
   /**
