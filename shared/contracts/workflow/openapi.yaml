@@ -435,7 +435,7 @@ components:
           $ref: "#/components/schemas/WorkflowCommandExecute"
     WorkflowCommandExecute:
       description: >
-        `event` is the invocation's `chat.command.<slug>` event as announced, which the
+        `event` is the invocation's `command.<slug>.invoked` event as announced, which the
         run reads as its trigger. Its own shape is that event's, not this contract's.
       type: object
       additionalProperties: false

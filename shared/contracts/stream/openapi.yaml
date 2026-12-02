@@ -28,7 +28,7 @@ paths:
       operationId: chatCommand
       x-consumers: [go, ts]
       summary: >
-        Published on `chat.command.<slug>` for each invocation of a chat command: by connectors when a
+        Published on `command.<slug>.invoked` for each invocation of a chat command: by connectors when a
         viewer types it, by the api when the dashboard runs it, and by the workflow engine when a
         `command.run` step runs it.
       parameters:
@@ -1112,7 +1112,7 @@ components:
           $ref: "#/components/schemas/UserMessage"
     ChatCommandEvent:
       description: >
-        The `chat.command.<slug>` CloudEvent for one invocation of a chat command. `specversion` is
+        The `command.<slug>.invoked` CloudEvent for one invocation of a chat command. `specversion` is
         optional because the workflow engine does not stamp it; the TypeScript publishers always do.
         `platform` is absent when no platform's chat caused the run, such as a scheduled one.
       type: object
@@ -1125,9 +1125,9 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventId"
         type:
           type: string
-          minLength: 14
-          maxLength: 213
-          pattern: '^chat\.command\.[^.*>\s]+$'
+          minLength: 17
+          maxLength: 216
+          pattern: '^command\.[^.*>\s]+\.invoked$'
         source:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSource"
         time:
