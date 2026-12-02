@@ -15,6 +15,7 @@ import {
   AUDIENCES,
   busName,
   canonicalName,
+  canonicalPattern,
   type DeclaredBy,
   DOMAINS,
   type Facts,
@@ -23,6 +24,7 @@ import {
   KINDS,
   type KindEntry,
   LIFECYCLES,
+  legacyName,
   NAMESPACES,
   type Namespace,
   ORIGINS,
@@ -613,12 +615,19 @@ export function emitsActor(emits: string): RulesResult<{ marked: boolean; actor:
   return ok({ marked: true, actor: { id: field.path, login: field.displayName, anonymousWhen: field.anonymousWhen } });
 }
 
+/** A legacy outbox pattern: `db.<entity>.<operation>.*`, or the tree `db.<entity>.>`. */
+const OUTBOX_PATTERN = /^db\..+\.[*>]$/;
+
 /**
- * Every spelling a served subject may arrive under: the bus's own and the
- * canonical one. A subject without a rename has one. Callers move to the
- * canonical name on their own schedule, so a server answers both until the old
- * one is retired.
+ * Every spelling a served subject may arrive under: the bus's own, the
+ * canonical one and the legacy one. A subject without a rename has one. Callers
+ * move to the canonical name on their own schedule, so a server answers both
+ * until the old one is retired.
  */
 export function subjectSpellings(subject: string): string[] {
-  return [...new Set([busName(subject), canonicalName(subject)])];
+  if (OUTBOX_PATTERN.test(subject)) {
+    return [...new Set([...canonicalPattern(subject), subject])];
+  }
+  const canonical = canonicalName(subject);
+  return [...new Set([busName(subject), canonical, legacyName(canonical)])];
 }
