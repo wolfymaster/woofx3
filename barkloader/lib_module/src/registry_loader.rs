@@ -16,7 +16,7 @@ use lib_sandbox::protected_settings::{
 use lib_sandbox::{ModuleMetadata, ModuleRegistry, ModuleState, RegisteredModule};
 use std::collections::{HashMap, HashSet};
 use tracing::{error, info, warn};
-use woofx3_eventrules::{Publisher, may_publish};
+use woofx3_eventrules::{Publisher, canonical_name, may_publish};
 
 /// Everything a module declares for the scheduler: cron background tasks
 /// and the deadlines its functions may schedule.
@@ -424,7 +424,8 @@ fn function_actions(module: &ModuleRecord) -> HashMap<String, String> {
 }
 
 /// The events of the module's eventbus triggers, read from its stored
-/// manifest. A manifest that is missing or unreadable yields none, so the
+/// manifest, under their canonical names so a function may announce either
+/// spelling of one it declares. A manifest that is missing or unreadable yields none, so the
 /// module's functions can publish nothing rather than anything.
 ///
 /// The stored manifest is held to the current event rules, not the ones in
@@ -473,7 +474,7 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
             }
             may_publish
         })
-        .map(|trigger| trigger.event)
+        .map(|trigger| canonical_name(&trigger.event))
         .collect()
 }
 
@@ -668,6 +669,26 @@ mod tests {
     // What `ctx.resources.run` may run: the module's own function actions,
     // never a `systemOnly` one or another module's function.
     #[test]
+    fn a_legacy_manifest_announces_canonical_names_and_is_not_rewritten() {
+        let manifest = r#"{ "id": "kofi", "name": "kofi", "triggers": [
+            { "id": "a", "name": "A", "type": "eventbus", "event": "kofi.donation" },
+            { "id": "b", "name": "B", "type": "eventbus", "event": "kofi.order.placed" }
+        ] }"#;
+        let module = module_with_manifest(Some(manifest));
+        let events = eventbus_event_types(&module);
+        assert_eq!(
+            events,
+            [
+                "kofi.donation.received".to_string(),
+                "kofi.order.placed".to_string()
+            ]
+            .into_iter()
+            .collect()
+        );
+        assert_eq!(module.manifest_json.as_deref(), Some(manifest));
+    }
+
+    #[test]
     fn runnable_actions_are_the_modules_own_function_actions_but_not_system_only_ones() {
         let manifest = r#"{ "id": "woofx3", "name": "woofx3",
             "functions": [{ "id": "timer.add", "name": "Add", "runtime": "js", "path": "f.js" }],
@@ -730,7 +751,7 @@ mod tests {
             { "id": "a", "name": "A", "type": "eventbus", "event": "chat.command.sr" }
         ] }"#;
         let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
-        assert!(events.contains("chat.command.sr"));
+        assert!(events.contains(&woofx3_eventrules::canonical_name("chat.command.sr")));
     }
 
     #[test]

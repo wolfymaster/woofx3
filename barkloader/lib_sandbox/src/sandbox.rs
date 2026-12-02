@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
 use tracing::{debug, error, warn};
 use woofx3_cloudevents::{BaseEvent, EventOrigin, now_iso8601};
+use woofx3_eventrules::{BUS_NAMES, bus_name};
 
 #[derive(Clone)]
 pub struct SandboxFactory {
@@ -294,18 +295,19 @@ impl Sandbox {
             .map_err(Error::RuntimeError)?;
         let source = format!("module/{module_id}");
         for event in events {
-            let envelope = BaseEvent::new(&event.event_type, &source, event.data)
+            let bus_type = bus_name(&event.event_type, BUS_NAMES);
+            let envelope = BaseEvent::new(&bus_type, &source, event.data)
                 .with_origin(EventOrigin::Module)
                 .with_time(now_iso8601())
                 .with_workflow_chain(workflow_chain.clone())
                 .to_value();
             let published = envelope
                 .map_err(|err| err.to_string())
-                .and_then(|envelope| self.host_ctx.nats.publish(&event.event_type, envelope));
+                .and_then(|envelope| self.host_ctx.nats.publish(&bus_type, envelope));
             if let Err(err) = published {
                 error!(
                     "Publishing {} for module {} failed: {}",
-                    event.event_type, module_id, err
+                    bus_type, module_id, err
                 );
             }
         }
@@ -502,5 +504,102 @@ impl SandboxActionRunner {
         Sandbox::new(self.registry.clone(), host.clone(), self.limits)
             .and_then(|mut sandbox| sandbox.invoke(request))
             .map_err(|e| format!("ctx.resources.run: {owner}'s `{action}` failed: {e}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::NatsPublisher;
+    use crate::host::noop::noop_host_context;
+    use crate::module_registry::{ModuleMetadata, ModuleState, RegisteredModule};
+    use serde_json::json;
+    use std::sync::Mutex;
+
+    #[derive(Default)]
+    struct RecordingNats {
+        subjects: Mutex<Vec<String>>,
+        fail: bool,
+    }
+
+    impl NatsPublisher for RecordingNats {
+        fn publish(&self, subject: &str, _data: Value) -> Result<(), String> {
+            self.subjects.lock().unwrap().push(subject.to_string());
+            if self.fail {
+                return Err("bus down".to_string());
+            }
+            Ok(())
+        }
+    }
+
+    fn sandbox_declaring(event: &str, nats: Arc<RecordingNats>) -> Sandbox {
+        let registry = Arc::new(ModuleRegistry::new());
+        registry
+            .register_module(
+                "kofi".to_string(),
+                RegisteredModule {
+                    metadata: ModuleMetadata {
+                        name: "kofi".to_string(),
+                        version: "1.0.0".to_string(),
+                        installed_at: 0,
+                        updated_at: 0,
+                    },
+                    functions: Default::default(),
+                    state: ModuleState::Active,
+                    event_types: [event.to_string()].into_iter().collect(),
+                    permissions: Default::default(),
+                    protected_settings: Default::default(),
+                    local_endpoints: Default::default(),
+                    resource_link_settings: Default::default(),
+                    oauth: Default::default(),
+                    actions: Default::default(),
+                },
+            )
+            .unwrap();
+        let mut host = noop_host_context();
+        host.nats = nats;
+        Sandbox::new(registry, host, SandboxLimits::default()).unwrap()
+    }
+
+    fn announcing(event: &str) -> Value {
+        crate::function_result::build_result_value(json!(null), json!([{ "type": event }]))
+    }
+
+    #[test]
+    fn test_publish_requested_events_publishes_the_bus_name_of_either_spelling() {
+        for announced in ["kofi.donation", "kofi.donation.received"] {
+            let nats = Arc::new(RecordingNats::default());
+            let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
+            sandbox
+                .publish_requested_events("kofi", None, announcing(announced))
+                .unwrap();
+            assert_eq!(
+                *nats.subjects.lock().unwrap(),
+                [bus_name("kofi.donation.received", BUS_NAMES)],
+                "{announced}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_publish_requested_events_logs_a_failed_publish_and_still_succeeds() {
+        let nats = Arc::new(RecordingNats {
+            fail: true,
+            ..Default::default()
+        });
+        let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
+        let outcome = sandbox.publish_requested_events("kofi", None, announcing("kofi.donation"));
+        assert!(outcome.is_ok());
+        assert_eq!(nats.subjects.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn test_publish_requested_events_refuses_an_undeclared_event_and_publishes_nothing() {
+        let nats = Arc::new(RecordingNats::default());
+        let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
+        let outcome =
+            sandbox.publish_requested_events("kofi", None, announcing("kofi.subscription"));
+        assert!(outcome.is_err());
+        assert!(nats.subjects.lock().unwrap().is_empty());
     }
 }
