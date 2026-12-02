@@ -57,6 +57,8 @@ type KindEntry struct {
 	// MetricUnless is the payload path of a boolean that, when true, keeps
 	// the event out of the metrics.
 	MetricUnless string         `json:"metricUnless,omitempty"`
+	// HighVolume marks an event that fires at chat rate.
+	HighVolume bool `json:"highVolume,omitempty"`
 	Retention    RetentionClass `json:"retention"`
 }
 
@@ -123,6 +125,9 @@ func staticEntries() []KindEntry {
 {{- if .MetricUnless}}
 			MetricUnless: {{quote .MetricUnless}},
 {{- end}}
+{{- if .HighVolume}}
+			HighVolume: true,
+{{- end}}
 			Retention: {{goConst "RetentionClass" .Retention}},
 		},
 {{- end}}
@@ -161,6 +166,16 @@ func retentionMaxAge(class RetentionClass) (maxAge time.Duration, ok bool) {
 {{- end}}
 	}
 	return 0, false
+}
+
+// alertTaxonomyRoot is the first segment of a taxonomy entry that makes an
+// event an alert.
+const alertTaxonomyRoot = {{quote .Alert.Root}}
+
+// alertTaxonomyNotDefault are alert entries, with everything under them, that
+// are offered but not on by default.
+func alertTaxonomyNotDefault() []string {
+	return []string{ {{- range $i, $e := .Alert.NotDefault}}{{if $i}}, {{end}}{{quote $e}}{{end -}} }
 }
 
 // freshnessDefaultMaxAge is how old an event IsFresh accepts when the caller

@@ -268,6 +268,21 @@ func IsFresh(f Facts, now time.Time, maxAge *time.Duration) bool {
 	return now.Sub(*f.Time) <= limit
 }
 
+// IsDefaultAlertTaxonomy reports whether a taxonomy entry of a module trigger
+// makes its event an alert that is on by default: an entry under the alert
+// root, except the not-default entries and everything under them.
+func IsDefaultAlertTaxonomy(entry string) bool {
+	if !strings.HasPrefix(entry, alertTaxonomyRoot+".") {
+		return false
+	}
+	for _, off := range alertTaxonomyNotDefault() {
+		if entry == off || strings.HasPrefix(entry, off+".") {
+			return false
+		}
+	}
+	return true
+}
+
 // IsPattern reports whether subject is a NATS subscription pattern: one of
 // its tokens is a "*" or ">" wildcard.
 func IsPattern(subject string) bool {

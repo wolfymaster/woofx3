@@ -510,6 +510,22 @@ pub fn is_fresh(f: &Facts, now_ms: i64, max_age_ms: Option<i64>) -> bool {
     now_ms - time_ms <= max_age_ms.unwrap_or(FRESHNESS_DEFAULT_MAX_AGE_MS)
 }
 
+/// Whether a taxonomy entry of a module trigger makes its event an alert that
+/// is on by default: an entry under the alert root, except the not-default
+/// entries and everything under them.
+pub fn is_default_alert_taxonomy(entry: &str) -> bool {
+    let under_root = entry
+        .strip_prefix(ALERT_TAXONOMY_ROOT)
+        .is_some_and(|rest| rest.starts_with('.'));
+    under_root
+        && !ALERT_TAXONOMY_NOT_DEFAULT.iter().any(|off| {
+            entry == *off
+                || entry
+                    .strip_prefix(off)
+                    .is_some_and(|rest| rest.starts_with('.'))
+        })
+}
+
 /// Whether `subject` is a NATS subscription pattern: one of its tokens is a
 /// `*` or `>` wildcard.
 pub fn is_pattern(subject: &str) -> bool {

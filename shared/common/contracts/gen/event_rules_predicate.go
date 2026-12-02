@@ -89,6 +89,8 @@ func facts() map[string]factSpec {
 		"exempt": {kind: factBool, goField: "Exempt", tsField: "exempt", rsField: "exempt"},
 		// tallied is whether the entry names a tally platform.
 		"tallied": {kind: factBool, onEntry: true},
+		// highVolume is whether the entry marks an event that fires at chat rate.
+		"highVolume": {kind: factBool, onEntry: true, goField: "HighVolume", tsField: "highVolume", rsField: "high_volume"},
 	}
 }
 

@@ -60,6 +60,8 @@ export interface KindEntry {
   readonly amount: AmountPath | null;
   /** The payload path of a boolean that, when true, keeps the event out of the metrics. */
   readonly metricUnless: string | null;
+  /** True for an event that fires at chat rate. */
+  readonly highVolume: boolean;
   readonly retention: RetentionClass;
 }
 
@@ -114,6 +116,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     actor: {{with .Actor}}{ id: {{quote .ID}}, login: {{if .Login}}{{quote .Login}}{{else}}null{{end}}, anonymousWhen: {{if .AnonymousWhen}}{{quote .AnonymousWhen}}{{else}}null{{end}} }{{else}}null{{end}},
     amount: {{with .Amount}}{ path: {{quote .Path}} }{{else}}null{{end}},
     metricUnless: {{if .MetricUnless}}{{quote .MetricUnless}}{{else}}null{{end}},
+    highVolume: {{if .HighVolume}}true{{else}}false{{end}},
     retention: {{quote .Retention}},
   },
 {{- end}}
@@ -139,6 +142,12 @@ export const RETENTION_MAX_AGE_MS: Readonly<Record<RetentionClass, number | null
   {{.Name}}: {{if .MaxAgeMs}}{{.MaxAgeMs}}{{else}}null{{end}},
 {{- end}}
 };
+
+/** The first segment of a taxonomy entry that makes an event an alert. */
+export const ALERT_TAXONOMY_ROOT = {{quote .Alert.Root}};
+
+/** Alert entries, with everything under them, that are offered but not on by default. */
+export const ALERT_TAXONOMY_NOT_DEFAULT: readonly string[] = [{{range $i, $e := .Alert.NotDefault}}{{if $i}}, {{end}}{{quote $e}}{{end}}];
 
 /** How old an event isFresh accepts when the caller names no limit. */
 export const FRESHNESS_DEFAULT_MAX_AGE_MS = {{.FreshMs}};
