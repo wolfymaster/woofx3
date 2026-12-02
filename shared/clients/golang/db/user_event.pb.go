@@ -79,7 +79,7 @@ type UserEvent struct {
 	// The CloudEvent `id` and `source` the event was published with.
 	EventId string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
 	Source  string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
-	// The CloudEvent `type`, e.g. `channel.cheer`.
+	// The CloudEvent `type`, e.g. `bits.cheered`.
 	EventType string `protobuf:"bytes,4,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
 	// The CloudEvent `platform` extension, e.g. `twitch`.
 	Platform string `protobuf:"bytes,5,opt,name=platform,proto3" json:"platform,omitempty"`

@@ -31,7 +31,7 @@ const _ = twirp.TwirpPackageMinVersion_8_1_0
 // cover several online/offline cycles, because a stream can end by accident or
 // end briefly and be continuous with what follows.
 //
-// A session is always present. `stream.online` and `stream.offline` are inputs
+// A session is always present. `stream.started` and `stream.ended` are inputs
 // to a decision rather than boundaries in themselves, so a session may be
 // entirely offline and no event ever carries an empty session.
 //

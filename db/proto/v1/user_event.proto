@@ -68,7 +68,7 @@ message UserEvent {
   // The CloudEvent `id` and `source` the event was published with.
   string event_id = 2;
   string source = 3;
-  // The CloudEvent `type`, e.g. `channel.cheer`.
+  // The CloudEvent `type`, e.g. `bits.cheered`.
   string event_type = 4;
   // The CloudEvent `platform` extension, e.g. `twitch`.
   string platform = 5;

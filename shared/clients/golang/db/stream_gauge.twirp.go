@@ -28,7 +28,7 @@ const _ = twirp.TwirpPackageMinVersion_8_1_0
 
 // Per-minute samples of the levels a broadcast has -- viewer count, follower
 // total, subscriber total and sub points -- that no event log can produce.
-// Twitch emits no unfollow, and `stream.online` carries no viewer count, so
+// Twitch emits no unfollow, and `stream.started` carries no viewer count, so
 // these are read from Helix while the stream is live and stored here.
 //
 // A sample belongs to the segment that was open when it was recorded, and is
