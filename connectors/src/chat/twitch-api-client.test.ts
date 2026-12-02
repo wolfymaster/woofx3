@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { NoRespondersError, RequestError, TimeoutError } from "@woofx3/nats";
 import { bytes, text } from "../host/testing";
-import { failureReply, TwitchApiClient, type TwitchApiFailure } from "./twitchapi-client";
+import { failureReply, TwitchApiClient, type TwitchApiFailure } from "./twitch-api-client";
 
 type Request = (
   subject: string,
@@ -68,10 +68,10 @@ describe("TwitchApiClient", () => {
     ["a timeout", failing(new TimeoutError()), { kind: "no_answer" }],
     [
       "no responders",
-      failing(new RequestError("no responders", { cause: new NoRespondersError("twitchapi") })),
+      failing(new RequestError("no responders", { cause: new NoRespondersError("platform.gateway.api.execute") })),
       { kind: "unreachable" },
     ],
-    ["a bare no responders", failing(new NoRespondersError("twitchapi")), { kind: "unreachable" }],
+    ["a bare no responders", failing(new NoRespondersError("platform.gateway.api.execute")), { kind: "unreachable" }],
     [
       "an error whose message only mentions no responders",
       failing(new Error("no responders 503")),
@@ -100,7 +100,7 @@ describe("TwitchApiClient", () => {
     ],
     [
       "a reply of another type",
-      reply({ ok: true, platform: "twitch", command: "updateStream", result: {} }, "twitchapi.updateStream.result"),
+      reply({ ok: true, platform: "twitch", command: "updateStream", result: {} }, "acme.other.result"),
       { kind: "failed", message: "the Twitch adapter sent a reply that is not an api.execute reply" },
     ],
     [

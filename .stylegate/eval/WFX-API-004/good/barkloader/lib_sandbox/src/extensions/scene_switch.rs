@@ -7,7 +7,7 @@ use std::time::Duration;
 use woofx3_cloudevents::BaseEvent;
 
 /// Answered by the connectors OBS adapter.
-const COMMAND_SUBJECT: &str = "engine.obs.command";
+const COMMAND_SUBJECT: &str = "engine.obs.execute";
 const EVENT_SOURCE: &str = "barkloader";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
 

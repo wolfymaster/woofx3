@@ -319,7 +319,7 @@ describe("handleObsControlRequest", () => {
     const obs = fakeObs(scenes());
     const reply = await handleObsControlRequest(
       obs.client,
-      encode({ specversion: "1.0", type: "engine.obs.command", data: { command: "switch_scene", sceneName: "Raid" } }),
+      encode({ specversion: "1.0", type: "engine.obs.execute", data: { command: "switch_scene", sceneName: "Raid" } }),
       logger,
       { timeoutMs: OBS_DEFAULTS.commandTimeoutMs, timers: systemTimers }
     );

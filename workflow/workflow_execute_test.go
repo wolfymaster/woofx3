@@ -46,7 +46,7 @@ func TestHandleWorkflowExecuteEvent(t *testing.T) {
 		logger := &executeEventLogger{}
 		app := &WorkflowApp{logger: logger}
 
-		app.handleWorkflowExecuteEvent(fakeMsg{subject: "workflow.execute", data: []byte("not json")})
+		app.handleWorkflowExecuteEvent(fakeMsg{subject: "workflow.run.start", data: []byte("not json")})
 
 		if len(logger.errors) != 1 {
 			t.Fatalf("expected one error, got %v", logger.errors)
@@ -58,8 +58,8 @@ func TestHandleWorkflowExecuteEvent(t *testing.T) {
 		app := &WorkflowApp{logger: logger}
 
 		app.handleWorkflowExecuteEvent(fakeMsg{
-			subject: "workflow.execute",
-			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z","data":{}}`),
+			subject: "workflow.run.start",
+			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z","data":{}}`),
 		})
 
 		if len(logger.errors) != 1 {
@@ -72,8 +72,8 @@ func TestHandleWorkflowExecuteEvent(t *testing.T) {
 		app := &WorkflowApp{logger: logger, engine: engine.New[AppServices](logger)}
 
 		app.handleWorkflowExecuteEvent(fakeMsg{
-			subject: "workflow.execute",
-			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z","data":{"workflowId":"missing"}}`),
+			subject: "workflow.run.start",
+			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z","data":{"workflowId":"missing"}}`),
 		})
 
 		// Deterministic despite runs executing in a goroutine: the registry
@@ -103,7 +103,7 @@ func conditionalWorkflowApp(t *testing.T) *WorkflowApp {
 		Name: "raid",
 		Trigger: &types.TriggerConfig{
 			Type:       "event",
-			Event:      "channel.raid",
+			Event:      "raid.received",
 			Conditions: []types.ConditionConfig{{Field: "${trigger.data.viewers}", Operator: "gte", Value: 10}},
 		},
 		Tasks: []types.TaskDefinition{{ID: "log", Type: "log", Parameters: map[string]any{"message": "raid"}}},
@@ -117,8 +117,8 @@ func TestWorkflowExecuteReplies(t *testing.T) {
 	t.Run("a sample that satisfies the conditions starts a run", func(t *testing.T) {
 		app := conditionalWorkflowApp(t)
 		reply := decodeExecuteReply(t, app.handleWorkflowExecuteEvent(fakeMsg{
-			subject: "workflow.execute",
-			data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z","triggeredBy":"test",` +
+			subject: "workflow.run.start",
+			data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z","triggeredBy":"test",` +
 				`"data":{"workflowId":"wf-raid","triggerData":{"viewers":25},"platform":"twitch"}}`),
 		}))
 		if reply.Outcome != "started" || reply.ExecutionID == "" || reply.EventType != "raid.received" {
@@ -129,8 +129,8 @@ func TestWorkflowExecuteReplies(t *testing.T) {
 	t.Run("a sample that fails the conditions is refused with the reason", func(t *testing.T) {
 		app := conditionalWorkflowApp(t)
 		reply := decodeExecuteReply(t, app.handleWorkflowExecuteEvent(fakeMsg{
-			subject: "workflow.execute",
-			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z","data":{"workflowId":"wf-raid","triggerData":{"viewers":2}}}`),
+			subject: "workflow.run.start",
+			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z","data":{"workflowId":"wf-raid","triggerData":{"viewers":2}}}`),
 		}))
 		if reply.Outcome != "conditions_not_met" || len(reply.Unmet) != 1 || reply.Unmet[0].Field != "${trigger.data.viewers}" {
 			t.Fatalf("reply = %+v", reply)
@@ -140,8 +140,8 @@ func TestWorkflowExecuteReplies(t *testing.T) {
 	t.Run("skipConditions runs it anyway", func(t *testing.T) {
 		app := conditionalWorkflowApp(t)
 		reply := decodeExecuteReply(t, app.handleWorkflowExecuteEvent(fakeMsg{
-			subject: "workflow.execute",
-			data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z",` +
+			subject: "workflow.run.start",
+			data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z",` +
 				`"data":{"workflowId":"wf-raid","triggerData":{"viewers":2},"skipConditions":true}}`),
 		}))
 		if reply.Outcome != "started" {
@@ -152,8 +152,8 @@ func TestWorkflowExecuteReplies(t *testing.T) {
 	t.Run("an unknown workflow is refused", func(t *testing.T) {
 		app := conditionalWorkflowApp(t)
 		reply := decodeExecuteReply(t, app.handleWorkflowExecuteEvent(fakeMsg{
-			subject: "workflow.execute",
-			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z","data":{"workflowId":"missing"}}`),
+			subject: "workflow.run.start",
+			data:    []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z","data":{"workflowId":"missing"}}`),
 		}))
 		if reply.Outcome != "refused" || reply.Error == "" {
 			t.Fatalf("reply = %+v", reply)
@@ -164,12 +164,12 @@ func TestWorkflowExecuteReplies(t *testing.T) {
 func TestWorkflowCancelReplies(t *testing.T) {
 	app := conditionalWorkflowApp(t)
 
-	notFound := app.handleWorkflowCancelRequest(fakeMsg{subject: "workflow.cancel", data: []byte(`{"executionId":"nope"}`)})
+	notFound := app.handleWorkflowCancelRequest(fakeMsg{subject: "workflow.run.cancel", data: []byte(`{"executionId":"nope"}`)})
 	if string(notFound) != `{"outcome":"not_found"}` {
 		t.Errorf("unknown run reply = %s", notFound)
 	}
 
-	refused := app.handleWorkflowCancelRequest(fakeMsg{subject: "workflow.cancel", data: []byte(`{}`)})
+	refused := app.handleWorkflowCancelRequest(fakeMsg{subject: "workflow.run.cancel", data: []byte(`{}`)})
 	var reply cancelReply
 	if err := json.Unmarshal(refused, &reply); err != nil || reply.Outcome != "refused" {
 		t.Errorf("empty request reply = %s", refused)
@@ -184,7 +184,7 @@ func TestCloudEventCarriesCorrelationAttributes(t *testing.T) {
 	app := &WorkflowApp{}
 
 	event, err := app.validateCloudEvent([]byte(
-		`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z",` +
+		`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z",` +
 			`"triggerId":"corr-1","triggeredBy":"dashboard","data":{"workflowId":"wf-1"}}`,
 	))
 	if err != nil {
@@ -202,8 +202,8 @@ func TestCloudEventCarriesCorrelationAttributes(t *testing.T) {
 func TestWorkflowExecuteCarriesDryRun(t *testing.T) {
 	app := conditionalWorkflowApp(t)
 	reply := decodeExecuteReply(t, app.handleWorkflowExecuteEvent(fakeMsg{
-		subject: "workflow.execute",
-		data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z",` +
+		subject: "workflow.run.start",
+		data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z",` +
 			`"data":{"workflowId":"wf-raid","triggerData":{"viewers":25},"dryRun":true}}`),
 	}))
 	if reply.Outcome != "started" {
@@ -266,7 +266,7 @@ func TestHandleCommandExecuteEvent(t *testing.T) {
 		app.handleCommandExecuteEvent(fakeMsg{
 			subject: "workflow.command.execute",
 			data: []byte(`{"id":"r1","data":{"workflowId":"wf-raid","event":` +
-				`{"id":"e1","type":"chat.command.hug","source":"connectors","data":{"chatter":"wolfy"}}}}`),
+				`{"id":"e1","type":"command.hug.invoked","source":"connectors","data":{"chatter":"wolfy"}}}}`),
 		})
 
 		if len(logger.errors) != 1 {
@@ -276,7 +276,7 @@ func TestHandleCommandExecuteEvent(t *testing.T) {
 }
 
 // echoingChat stands in for the platform gateway and the chat feed together:
-// every line it is asked to send comes back as the user.message the twitch
+// every line it is asked to send comes back as the chat.message.posted the twitch
 // adapter publishes for an engine line, carrying the sending run's chain.
 type echoingChat struct {
 	t      *testing.T
@@ -293,7 +293,7 @@ func (c *echoingChat) Send(_ context.Context, request platformgateway.GatewayReq
 	messageID := fmt.Sprintf("line-%d", line)
 	echo := &types.Event{
 		ID:            fmt.Sprintf("echo-%d", line),
-		Type:          "user.message",
+		Type:          "chat.message.posted",
 		Source:        "connectors/twitch",
 		Platform:      "twitch",
 		WorkflowChain: request.WorkflowChain,
@@ -351,7 +351,7 @@ func TestAWorkflowAnsweringItsOwnChatLinesIsStopped(t *testing.T) {
 	if err := runs.RegisterWorkflow(&types.WorkflowDefinition{
 		ID:      "wf-chatty",
 		Name:    "Chatty",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "user.message"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "chat.message.posted"},
 		Tasks: []types.TaskDefinition{{
 			ID:         "answer",
 			Type:       "action",
@@ -364,7 +364,7 @@ func TestAWorkflowAnsweringItsOwnChatLinesIsStopped(t *testing.T) {
 
 	failed := recorder.failed
 	if err := runs.HandleEvent(&types.Event{
-		ID: "viewer-line", Type: "user.message", Source: "connectors/twitch", Platform: "twitch",
+		ID: "viewer-line", Type: "chat.message.posted", Source: "connectors/twitch", Platform: "twitch",
 		Data: map[string]any{"messageId": "viewer-1", "message": "hello", "fromEngine": false},
 	}); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
@@ -414,19 +414,19 @@ func TestChatReplyPlatformExpressionsResolveAgainstTheTrigger(t *testing.T) {
 		{
 			name:     "the trigger's platform answers where the line was said",
 			platform: "${trigger.platform}",
-			trigger:  &types.Event{ID: "e1", Type: "user.message", Platform: "twitch", Data: map[string]any{"messageId": "m1"}},
+			trigger:  &types.Event{ID: "e1", Type: "chat.message.posted", Platform: "twitch", Data: map[string]any{"messageId": "m1"}},
 			wantKind: platformgateway.TargetPlatforms, wantPlatform: platformgateway.PlatformTwitch,
 		},
 		{
 			name:     "a field of the trigger's data names the platform",
 			platform: "${trigger.data.where}",
-			trigger:  &types.Event{ID: "e2", Type: "user.message", Data: map[string]any{"where": "twitch"}},
+			trigger:  &types.Event{ID: "e2", Type: "chat.message.posted", Data: map[string]any{"where": "twitch"}},
 			wantKind: platformgateway.TargetPlatforms, wantPlatform: platformgateway.PlatformTwitch,
 		},
 		{
 			name:     "a data field naming all goes everywhere",
 			platform: "${trigger.data.where}",
-			trigger:  &types.Event{ID: "e3", Type: "user.message", Data: map[string]any{"where": "all"}},
+			trigger:  &types.Event{ID: "e3", Type: "chat.message.posted", Data: map[string]any{"where": "all"}},
 			wantKind: platformgateway.TargetAll,
 		},
 	}
@@ -442,7 +442,7 @@ func TestChatReplyPlatformExpressionsResolveAgainstTheTrigger(t *testing.T) {
 			if err := runs.RegisterWorkflow(&types.WorkflowDefinition{
 				ID:      "wf-templated",
 				Name:    "Templated",
-				Trigger: &types.TriggerConfig{Type: "event", Event: "user.message"},
+				Trigger: &types.TriggerConfig{Type: "event", Event: "chat.message.posted"},
 				Tasks: []types.TaskDefinition{{
 					ID: "answer", Type: "action", Action: "chat.reply",
 					Parameters: map[string]any{"message": "hi", "platform": tt.platform},

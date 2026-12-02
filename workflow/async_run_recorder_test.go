@@ -156,7 +156,7 @@ func TestAsyncRecorderKeepsAStalledDbOffTheDeliveryPath(t *testing.T) {
 	if err := e.RegisterWorkflow(&types.WorkflowDefinition{
 		ID:      "ordered",
 		Name:    "ordered",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer", Order: &order},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered", Order: &order},
 		Tasks:   []types.TaskDefinition{{ID: "step", Type: "action", Action: "note"}},
 	}); err != nil {
 		t.Fatalf("RegisterWorkflow: %v", err)
@@ -164,7 +164,7 @@ func TestAsyncRecorderKeepsAStalledDbOffTheDeliveryPath(t *testing.T) {
 
 	handled := make(chan error, 1)
 	go func() {
-		handled <- e.HandleEvent(&types.Event{ID: "e1", Type: "channel.cheer", Source: "twitch", Time: time.Now(), Data: map[string]any{}})
+		handled <- e.HandleEvent(&types.Event{ID: "e1", Type: "bits.cheered", Source: "twitch", Time: time.Now(), Data: map[string]any{}})
 	}()
 	select {
 	case err := <-handled:

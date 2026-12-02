@@ -10,7 +10,6 @@ import {
   type PlatformCapability,
   type PlatformId,
 } from "@woofx3/api/platform-gateway";
-import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { AdapterManifest, AdapterStatus, EgressHandlers } from "../host/adapter";
 import type { AdapterId } from "../host/adapter-ids";
 import { HostRequests } from "../host/host-requests";
@@ -70,7 +69,7 @@ async function setup() {
   const scope = new ScopedBus({
     scope: "host",
     client: bus,
-    grants: { publishes: [], subscribes: [CAPABILITIES, FIELD_OPTIONS].flatMap(subjectSpellings), requests: [] },
+    grants: { publishes: [], subscribes: [CAPABILITIES, FIELD_OPTIONS], requests: [] },
     limits: { concurrency: 16, queueCap: 16 },
     logger,
     counters: new ScopeCounters(),
@@ -115,7 +114,7 @@ async function setup() {
 
 const running: AdapterStatus = { state: "connected", since: 0 };
 
-describe("platform.gateway.capabilities", () => {
+describe("platform.capabilities.get", () => {
   test("reports each platform's state, link and supported actions", async () => {
     const { platforms, capabilities } = await setup();
     platforms.set("twitch", linked, running);
@@ -150,7 +149,7 @@ describe("platform.gateway.capabilities", () => {
   });
 });
 
-describe("platform.gateway.field_options", () => {
+describe("platform.field_options.get", () => {
   test.each<[EgressActionId, PlatformId[]]>([
     ["chat.send", ["twitch", KICK]],
     ["chat.announce", ["twitch"]],

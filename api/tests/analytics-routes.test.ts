@@ -9,7 +9,7 @@ import type {
   ViewerTotals,
   ViewerTotalsQuery,
 } from "@woofx3/api";
-import { canonicalName, sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
+import { sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import { analyticsRoutes, SESSION_EVENT_KINDS } from "../src/routes/analytics";
@@ -297,13 +297,13 @@ describe("getStreamSessionEvents", () => {
     const api = setup({
       sessionEvents: {
         events: [
-          userEvent("channel.cheer", "2026-09-27T20:00:01Z", { userName: "Alice", amount: 100n }),
-          userEvent("channel.cheer", "2026-09-27T20:00:02Z", { amount: 50n }),
-          userEvent("channel.follow", "2026-09-27T20:01:00Z", { userName: "Bob" }),
-          userEvent("channel.subscribe", "2026-09-27T20:02:00Z", { userName: "Cara" }),
-          userEvent("channel.resub", "2026-09-27T20:03:00Z", { userName: "Dan", amount: 1n }),
-          userEvent("channel.subscriptionGift", "2026-09-27T20:04:00Z", { userName: "Eve", amount: 5n }),
-          userEvent("channel.raid", "2026-09-27T20:05:00.250Z", { userName: "Finn", amount: 42n }),
+          userEvent("bits.cheered", "2026-09-27T20:00:01Z", { userName: "Alice", amount: 100n }),
+          userEvent("bits.cheered", "2026-09-27T20:00:02Z", { amount: 50n }),
+          userEvent("follow.received", "2026-09-27T20:01:00Z", { userName: "Bob" }),
+          userEvent("subscription.started", "2026-09-27T20:02:00Z", { userName: "Cara" }),
+          userEvent("subscription.renewed", "2026-09-27T20:03:00Z", { userName: "Dan", amount: 1n }),
+          userEvent("subscription.gifted", "2026-09-27T20:04:00Z", { userName: "Eve", amount: 5n }),
+          userEvent("raid.received", "2026-09-27T20:05:00.250Z", { userName: "Finn", amount: 42n }),
         ],
         total: 9n,
       },
@@ -345,7 +345,7 @@ describe("getStreamSessionEvents", () => {
 
   test("refuses a type that is not a counted kind", async () => {
     const api = setup({
-      sessionEvents: { events: [userEvent("channelpoints.redeem", "2026-09-27T20:00:00Z")], total: 1n },
+      sessionEvents: { events: [userEvent("reward.redeemed", "2026-09-27T20:00:00Z")], total: 1n },
     });
     await expect(api.sessionEvents({ sessionId: SESSION })).rejects.toThrow("not a counted kind");
   });
@@ -353,6 +353,6 @@ describe("getStreamSessionEvents", () => {
 
 describe("SESSION_EVENT_KINDS", () => {
   test("names exactly the types the session total policy holds for", () => {
-    expect(Object.keys(SESSION_EVENT_KINDS).sort()).toEqual(staticTypes(sessionTotal).map(canonicalName).sort());
+    expect(Object.keys(SESSION_EVENT_KINDS).sort()).toEqual(staticTypes(sessionTotal).sort());
   });
 });

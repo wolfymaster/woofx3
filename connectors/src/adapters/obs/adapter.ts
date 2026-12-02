@@ -46,13 +46,13 @@ function json(value: unknown): Uint8Array {
   return encoder.encode(JSON.stringify(value));
 }
 
-/** The `engine.obs.status` reply while the adapter cannot answer: nothing is trying to reach OBS. */
+/** The `engine.obs_status.get` reply while the adapter cannot answer: nothing is trying to reach OBS. */
 export function obsStatusUnavailableReply(): Uint8Array {
   return json({ state: "stopped", failure: null, address: null } satisfies ObsStatusReply);
 }
 
 /**
- * Answers `engine.obs.browser_source.refresh` whatever the adapter's state:
+ * Answers `engine.browser_source.refresh` whatever the adapter's state:
  * latches a valid request in the host state and accepts it, idempotently per
  * boot id. The running adapter, or the next one to start, acts on it.
  */

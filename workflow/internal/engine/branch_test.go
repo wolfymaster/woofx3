@@ -595,7 +595,7 @@ func TestRegisteringAWorkflowWithAnUnbuildableGraphIsRefused(t *testing.T) {
 			err := e.RegisterWorkflow(&types.WorkflowDefinition{
 				ID:      "wf-bad",
 				Name:    "wf-bad",
-				Trigger: &types.TriggerConfig{Type: "event", Event: "channel.cheer"},
+				Trigger: &types.TriggerConfig{Type: "event", Event: "bits.cheered"},
 				Tasks:   tc.tasks,
 			})
 			if err == nil || !strings.Contains(err.Error(), tc.want) {

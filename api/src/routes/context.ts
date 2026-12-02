@@ -31,7 +31,6 @@ import {
   integrationEnabledSettingKey,
 } from "@woofx3/common/integrations/integration-settings";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { busName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import { TwitchOAuthClient } from "@woofx3/twitch/oauth";
 import { RpcTarget } from "capnweb";
@@ -417,7 +416,7 @@ export class ApiRouteHost extends RpcTarget {
   ): Promise<void> {
     // `platform` is a top-level CloudEvents extension attribute, not payload:
     // event types are platform-agnostic, so it is the only thing telling a
-    // workflow where a `channel.follow` came from. Omitted rather than empty
+    // workflow where a `follow.received` came from. Omitted rather than empty
     // for events with no originating platform.
     //
     // `correlation` is likewise extension attributes rather than payload, and
@@ -425,10 +424,9 @@ export class ApiRouteHost extends RpcTarget {
     // supplies a triggerId is waiting on the run the event causes, and the
     // engine echoes both onto the lifecycle events it emits. Omitted entirely
     // for the events nobody is waiting on, which is most of them.
-    const busType = busName(eventType);
     const event = Event<Record<string, unknown>>(
       {
-        type: busType,
+        type: eventType,
         source,
         ...(platform ? { platform } : {}),
         ...(correlation?.triggerId ? { triggerId: correlation.triggerId } : {}),
@@ -437,8 +435,8 @@ export class ApiRouteHost extends RpcTarget {
       },
       data
     );
-    await this.publishBytes(subject ? busName(subject) : busType, encode(event), {
-      eventType: busType,
+    await this.publishBytes(subject ?? eventType, encode(event), {
+      eventType,
       eventId: event.id,
     });
   }
@@ -457,17 +455,16 @@ export class ApiRouteHost extends RpcTarget {
     correlation?: { triggerId?: string; triggeredBy?: string },
     timeoutMs = ENGINE_REQUEST_TIMEOUT_MS
   ): Promise<T> {
-    const busType = busName(eventType);
     const event = Event<Record<string, unknown>>(
       {
-        type: busType,
+        type: eventType,
         source: "api",
         ...(correlation?.triggerId ? { triggerId: correlation.triggerId } : {}),
         ...(correlation?.triggeredBy ? { triggeredBy: correlation.triggeredBy } : {}),
       },
       data
     );
-    return this.requestBytes<T>(busType, encode(event), timeoutMs);
+    return this.requestBytes<T>(eventType, encode(event), timeoutMs);
   }
 
   /** Send a plain JSON body as a NATS request and decode the JSON reply. */

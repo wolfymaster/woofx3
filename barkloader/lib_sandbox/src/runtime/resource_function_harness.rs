@@ -262,10 +262,6 @@ fn manifest_event_types() -> HashSet<String> {
         .into_iter()
         .flatten()
         .filter(|trigger| trigger["type"] == "eventbus")
-        .filter_map(|trigger| {
-            trigger["event"]
-                .as_str()
-                .map(woofx3_eventrules::canonical_name)
-        })
+        .filter_map(|trigger| trigger["event"].as_str().map(str::to_string))
         .collect()
 }

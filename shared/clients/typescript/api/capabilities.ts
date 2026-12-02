@@ -98,8 +98,7 @@ export const ENGINE_CAPABILITIES = {
   /**
    * Every event the engine publishes carries its canonical name, and workflow
    * triggers, stored event names and the bus all use it. An engine without the
-   * id publishes the older names. The managed fleet is moved to an engine with
-   * the id only after it reads both spellings.
+   * id publishes the names used before the grammar.
    */
   eventsCanonicalNames: "events.canonicalNames",
 } as const;

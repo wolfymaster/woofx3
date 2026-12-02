@@ -18,7 +18,7 @@ func newSrc() WorkflowSource {
 
 func TestExtractWorkflowEdges_TriggerRefProducesTriggerEdge(t *testing.T) {
 	steps := `[]`
-	trigger := `{"$ref": "twitch_platform:trigger:channel_cheer", "type": "event", "eventType": "channel.cheer"}`
+	trigger := `{"$ref": "twitch_platform:trigger:channel_cheer", "type": "event", "eventType": "bits.cheered"}`
 
 	edges := ExtractWorkflowEdges(newSrc(), steps, trigger)
 
@@ -43,7 +43,7 @@ func TestExtractWorkflowEdges_TriggerWithoutRefProducesNoEdge(t *testing.T) {
 	}{
 		{"empty string", ""},
 		{"empty object", "{}"},
-		{"object without $ref", `{"type": "event", "eventType": "channel.cheer"}`},
+		{"object without $ref", `{"type": "event", "eventType": "bits.cheered"}`},
 		{"empty $ref", `{"$ref": ""}`},
 		{"malformed JSON", `{"this is not json`},
 	}

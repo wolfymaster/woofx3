@@ -380,7 +380,7 @@ export type WorkflowHealthStatus = "ok" | "error";
 
 /**
  * One workflow's health, as returned by getWorkflowHealth and carried by the
- * `workflow.health.changed` and `workflow.health.snapshot` webhooks.
+ * `workflow.health.changed` and `workflow.health.reported` webhooks.
  *
  * A workflow with no entry is ok as far as the engine knows: disabled,
  * deleted, and healthy workflows all look the same here. Only an `"error"`
@@ -932,7 +932,7 @@ export interface DashboardStats {
 
 /** One platform event, as the dashboard's activity feed shows it. */
 export interface RecentActivity {
-  /** The event type, e.g. `channel.cheer`. */
+  /** The event type, e.g. `bits.cheered`. */
   type: string;
   /** e.g. `twitch`. */
   platform: string;
@@ -2913,7 +2913,7 @@ export interface Woofx3EngineApi {
 
   /** Run a chat command as though `username` typed `!<commandName> <text>`
    *  in chat: `text` is parsed into args and `argumentPattern` variables the
-   *  same way, the command's actions run, and `chat.command.<slug>` fires for
+   *  same way, the command's actions run, and `command.<slug>.invoked` fires for
    *  workflows. Authorization is enforced by db-proxy when it resolves the
    *  command, so a caller without permission is refused rather than silently
    *  ignored. Cooldown is not applied. */
@@ -3000,7 +3000,7 @@ export interface Woofx3EngineApi {
    *
    *  With `types`, exactly those event types (CloudEvent `type`) are pushed
    *  that are in `EventLogSettings.offered`, so never chat messages
-   *  (`user.message`, which has its own channel); others are ignored, and
+   *  (`chat.message.posted`, which has its own channel); others are ignored, and
    *  start being pushed if a module offering them is installed. Calling again
    *  on the same session replaces the previous registration and its types.
    *  Without `types`, the fixed set

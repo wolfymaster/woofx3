@@ -36,7 +36,7 @@ func newWorkflowTestService(t *testing.T) (client.WorkflowService, *gorm.DB) {
 func createWorkflow(t *testing.T, svc client.WorkflowService, req *client.CreateWorkflowRequest) *client.Workflow {
 	t.Helper()
 	if req.TriggerJson == "" {
-		req.TriggerJson = `{"type":"event","event":"channel.cheer"}`
+		req.TriggerJson = `{"type":"event","event":"bits.cheered"}`
 	}
 	res, err := svc.CreateWorkflow(context.Background(), req)
 	if err != nil {
@@ -224,9 +224,9 @@ func TestCreateWorkflow_ModuleWorkflowsLineUpPerEvent(t *testing.T) {
 		moduleID, manifestID, event string
 		want                        int
 	}{
-		{"credits", "cheers", "channel.cheer", 0},
-		{"board", "cheers", "channel.cheer", 1},
-		{"credits", "chatters", "user.message", 0},
+		{"credits", "cheers", "bits.cheered", 0},
+		{"board", "cheers", "bits.cheered", 1},
+		{"credits", "chatters", "chat.message.posted", 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.moduleID+"/"+tt.manifestID, func(t *testing.T) {
@@ -243,9 +243,9 @@ func TestCreateWorkflow_ModuleWorkflowFollowsTheStreamersOrderedTriggers(t *test
 	svc, _ := newWorkflowTestService(t)
 	createWorkflow(t, svc, &client.CreateWorkflowRequest{
 		Name:        "mine",
-		TriggerJson: `{"type":"event","event":"channel.cheer","order":4}`,
+		TriggerJson: `{"type":"event","event":"bits.cheered","order":4}`,
 	})
-	wf := createWorkflow(t, svc, moduleWorkflowRequest("credits", "cheers", "channel.cheer"))
+	wf := createWorkflow(t, svc, moduleWorkflowRequest("credits", "cheers", "bits.cheered"))
 	if order := triggerOrder(t, wf); order == nil || *order != 5 {
 		t.Fatalf("order = %v, want 5", order)
 	}
@@ -253,10 +253,10 @@ func TestCreateWorkflow_ModuleWorkflowFollowsTheStreamersOrderedTriggers(t *test
 
 func TestCreateWorkflow_ModuleUpgradeKeepsTheOrder(t *testing.T) {
 	svc, _ := newWorkflowTestService(t)
-	createWorkflow(t, svc, moduleWorkflowRequest("credits", "cheers", "channel.cheer"))
-	createWorkflow(t, svc, moduleWorkflowRequest("board", "cheers", "channel.cheer"))
+	createWorkflow(t, svc, moduleWorkflowRequest("credits", "cheers", "bits.cheered"))
+	createWorkflow(t, svc, moduleWorkflowRequest("board", "cheers", "bits.cheered"))
 
-	upgraded := createWorkflow(t, svc, moduleWorkflowRequest("credits", "cheers", "channel.cheer"))
+	upgraded := createWorkflow(t, svc, moduleWorkflowRequest("credits", "cheers", "bits.cheered"))
 	if order := triggerOrder(t, upgraded); order == nil || *order != 0 {
 		t.Fatalf("order after upgrade = %v, want 0", order)
 	}
@@ -272,7 +272,7 @@ func TestCreateWorkflow_UserWorkflowGetsNoOrderOfItsOwn(t *testing.T) {
 
 func TestCreateWorkflow_ModuleWorkflowWithUnreadableTriggerIsRefused(t *testing.T) {
 	svc, _ := newWorkflowTestService(t)
-	req := moduleWorkflowRequest("credits", "cheers", "channel.cheer")
+	req := moduleWorkflowRequest("credits", "cheers", "bits.cheered")
 	req.TriggerJson = "{"
 	if _, err := svc.CreateWorkflow(context.Background(), req); err == nil {
 		t.Fatal("expected the unreadable trigger to be refused")

@@ -150,14 +150,14 @@ func TestPlanResumeUsesLatestAttempt(t *testing.T) {
 // The replay belongs to whoever asked for it, so correlation is replaced -- on
 // a copy, never on the recorded event itself.
 func TestReplayEventReplacesCorrelationOnACopy(t *testing.T) {
-	original := &types.Event{ID: "ev-1", Type: "channel.follow", Source: "twitch", TriggerID: "old", TriggeredBy: "twitch"}
+	original := &types.Event{ID: "ev-1", Type: "follow.received", Source: "twitch", TriggerID: "old", TriggeredBy: "twitch"}
 
 	event := replayEvent(ReplayRequest{TriggerEvent: original, TriggerID: "new", TriggeredBy: "dashboard"})
 
 	if event.TriggerID != "new" || event.TriggeredBy != "dashboard" {
 		t.Errorf("correlation not replaced: %+v", event)
 	}
-	if event.Type != "channel.follow" || event.ID != "ev-1" {
+	if event.Type != "follow.received" || event.ID != "ev-1" {
 		t.Errorf("original event not carried: %+v", event)
 	}
 	if original.TriggerID != "old" || original.TriggeredBy != "twitch" {
@@ -174,7 +174,7 @@ func TestReplayRefusalAnnouncesAFailedRun(t *testing.T) {
 
 	err := engine.Replay(ReplayRequest{
 		WorkflowID:   "missing",
-		TriggerEvent: &types.Event{ID: "ev-1", Type: "channel.follow", Source: "twitch"},
+		TriggerEvent: &types.Event{ID: "ev-1", Type: "follow.received", Source: "twitch"},
 		TriggerID:    "corr-1",
 		TriggeredBy:  "dashboard",
 	})

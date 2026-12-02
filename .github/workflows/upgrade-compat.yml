@@ -49,6 +49,9 @@ env:
   PORT: "8080"
   POSTGRES_PASSWORD: upgrade-compat
   DATABASE_NAME: woofx3_upgrade_compat
+  # The oldest release an engine may be upgraded from, straight to the latest.
+  FLOOR_VERSION: v0.78.0
+  FLOOR_DATABASE_NAME: woofx3_upgrade_floor
 
 jobs:
   scope:
@@ -75,7 +78,7 @@ jobs:
           # exercised before it merges.
           changed="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PULL_REQUEST}/files" --paginate --jq '.[].filename')"
           if echo "$changed" | grep --quiet --extended-regexp \
-            '^(db/database/migrate/|\.github/workflows/upgrade-compat\.yml$|\.github/scripts/upgrade-compat-check\.sh$)'; then
+            '^(db/database/migrate/|\.github/workflows/upgrade-compat\.yml$|\.github/scripts/upgrade-compat-(check\.sh|floor-seed\.sql)$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "No migration changed; nothing to check."
@@ -229,4 +232,24 @@ jobs:
           OLD_CHECKOUT: previous-release
           PORT: ${{ env.PORT }}
           DATABASE_URL: postgres://woofx3:${{ env.POSTGRES_PASSWORD }}@127.0.0.1:5432/${{ env.DATABASE_NAME }}?sslmode=disable
+        run: .github/scripts/upgrade-compat-check.sh
+
+      # The other direction: a database written by the oldest supported
+      # release, with rows under its own event spellings, upgrades straight to
+      # this one and comes up under the current names.
+      - name: Create the floor release's database
+        run: psql "postgres://woofx3:${POSTGRES_PASSWORD}@127.0.0.1:5432/${DATABASE_NAME}?sslmode=disable" --command "CREATE DATABASE ${FLOOR_DATABASE_NAME}"
+
+      - name: Pull the floor release
+        run: docker pull --quiet "${IMAGE_NAME}:${FLOOR_VERSION}"
+
+      - name: Upgrade a database written by the floor release
+        env:
+          NEW_IMAGE: ${{ steps.releases.outputs.new_image }}
+          FLOOR_IMAGE: ${{ env.IMAGE_NAME }}:${{ env.FLOOR_VERSION }}
+          FLOOR_SEED_SQL: .github/scripts/upgrade-compat-floor-seed.sql
+          CONTAINER_NAME: woofx3-upgrade-floor
+          VOLUME_NAME: woofx3-upgrade-floor-data
+          PORT: ${{ env.PORT }}
+          DATABASE_URL: postgres://woofx3:${{ env.POSTGRES_PASSWORD }}@127.0.0.1:5432/${{ env.FLOOR_DATABASE_NAME }}?sslmode=disable
         run: .github/scripts/upgrade-compat-check.sh

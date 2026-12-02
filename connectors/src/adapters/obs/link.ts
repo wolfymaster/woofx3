@@ -14,8 +14,8 @@ export const OBS_CONTROL_PERMISSION = "obs.control";
  * CompleteModuleInstall and CompleteModuleDelete). Switching a module on or
  * off announces nothing, so that change is picked up by the backstop pass.
  */
-export const MODULE_INSTALLED_SUBJECT = "db.module.installed.*";
-export const MODULE_DELETED_SUBJECT = "db.module.deleted.*";
+export const MODULE_INSTALLED_SUBJECT = "db.module.installed";
+export const MODULE_DELETED_SUBJECT = "db.module.deleted";
 
 export interface ObsLinkConfig {
   /** WOOFX3_OBS_HOST holds a value: OBS runs whatever is installed. */

@@ -2,15 +2,13 @@ import type { FieldOptionsReference } from "@woofx3/api";
 import { EngineEventType } from "@woofx3/api/webhooks";
 import { ModuleFieldOptionsRequestType } from "@woofx3/common/cloudevents/messages.gen";
 import { validateModuleFieldOptionsRequest } from "@woofx3/common/cloudevents/messages.validate.gen";
-import { busName } from "@woofx3/contracts/eventrules";
 import { fieldOptionsDescriptorFor, parseFieldOptionsReference } from "../field-options-reference";
 import { parseStoredManifestJson } from "../stored-manifest";
 import { routeModule } from "./context";
 
 /**
  * The reason a worker gave for not listing options, when its reply is the
- * field-options failure shape `{ error: string }` (what `twitchapi` answers
- * with, and what a module's field-options function returns when it cannot
+ * field-options failure shape `{ error: string }` (what a module's field-options function returns when it cannot
  * list, such as OBS not being connected), else null. Relayed as a failed
  * request so the UI can say why a picker is empty rather than showing no
  * options at all.
@@ -56,7 +54,7 @@ export const fieldOptionsRoutes = routeModule({
     }
     const descriptor = fieldOptionsDescriptorFor(manifest, parsed);
 
-    const requestEvent = busName(descriptor.request.event);
+    const requestEvent = descriptor.request.event;
     const eventId = crypto.randomUUID();
     const requestEnvelope = {
       id: eventId,

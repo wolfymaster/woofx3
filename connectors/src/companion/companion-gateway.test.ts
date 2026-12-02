@@ -155,11 +155,9 @@ describe("EngineCompanionGateway claims", () => {
       { subject: "engine.companion_module.request", budgetMs: 4_500 },
     ]);
     expect([...scope.handlers.keys()]).toEqual([
-      "db.module.setting.updated.*",
+      "db.module_setting.updated",
       "engine.relay_config.set",
-      "engine.companion.relay_config.set",
       "engine.companion_module.request",
-      "engine.companion.module.request",
     ]);
   });
 });
@@ -329,7 +327,7 @@ describe("EngineCompanionGateway route changes", () => {
     const stop = handle.onRouteChange(OBS_ENDPOINT, (why) => heard.push(why));
 
     scope.deliver(
-      "db.module.setting.updated.system",
+      "db.module_setting.updated",
       bytes(JSON.stringify({ type: "module.setting.updated", data: { moduleId: "woofx3_obs", key: "host" } }))
     );
     scope.deliver("engine.relay_config.set", bytes(JSON.stringify({ config: null })));
@@ -340,7 +338,7 @@ describe("EngineCompanionGateway route changes", () => {
 
     stop();
     scope.deliver(
-      "db.module.setting.updated.system",
+      "db.module_setting.updated",
       bytes(JSON.stringify({ type: "module.setting.updated", data: { moduleId: "woofx3_obs", key: "host" } }))
     );
     expect(heard).toHaveLength(2);

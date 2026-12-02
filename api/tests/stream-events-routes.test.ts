@@ -16,7 +16,7 @@ function event(overrides: Partial<user_event.UserEvent>): user_event.UserEvent {
     id: ROW_ID,
     eventId: "ce-1",
     source: "twitch",
-    eventType: "channel.cheer",
+    eventType: "bits.cheered",
     platform: "twitch",
     eventValue: '{"amount":100}',
     occurredAt: { seconds: 1_790_000_000n, nanos: 123_456_789 },
@@ -51,7 +51,7 @@ describe("listEvents", () => {
       events: [
         {
           id: "ce-1",
-          type: "channel.cheer",
+          type: "bits.cheered",
           source: "twitch",
           time: "2026-09-21T14:13:20.123Z",
           platform: "twitch",
@@ -65,20 +65,20 @@ describe("listEvents", () => {
   test("hands back the last event's exact position as the cursor of the next page", async () => {
     const first = setup({ events: [event({ id: "7f0c5a1e-0000-4000-8000-000000000009" }), event({})], more: true });
 
-    const page = await first.listEvents({ types: ["channel.cheer", "kofi.donation"], limit: 2 });
+    const page = await first.listEvents({ types: ["bits.cheered", "kofi.donation.received"], limit: 2 });
 
     expect(page.nextCursor).not.toBeNull();
     const second = setup({ events: [], more: false });
-    await second.listEvents({ cursor: page.nextCursor ?? undefined, types: ["channel.cheer"] });
+    await second.listEvents({ cursor: page.nextCursor ?? undefined, types: ["bits.cheered"] });
     expect(second.requests).toEqual([
       {
         limit: 50,
         skipTotal: true,
-        eventTypes: ["channel.cheer"],
+        eventTypes: ["bits.cheered"],
         before: { occurredAt: { seconds: 1_790_000_000n, nanos: 123_456_789 }, id: ROW_ID },
       },
     ]);
-    expect(first.requests[0]?.eventTypes).toEqual(["channel.cheer", "kofi.donation"]);
+    expect(first.requests[0]?.eventTypes).toEqual(["bits.cheered", "kofi.donation.received"]);
   });
 
   test("an empty type list reads every type", async () => {
@@ -152,9 +152,9 @@ describe("subscribeStreamEvents", () => {
 describe("event log settings", () => {
   const settings: EventLogSettings = {
     selection: { shown: [], hidden: [] },
-    defaults: ["channel.follow"],
-    offered: ["channel.follow"],
-    enabled: ["channel.follow"],
+    defaults: ["follow.received"],
+    offered: ["follow.received"],
+    enabled: ["follow.received"],
   };
   const get = streamEventsRoutes.getEventLogSettings as unknown as () => Promise<EventLogSettings>;
   const set = streamEventsRoutes.setEventLogSelection as unknown as (

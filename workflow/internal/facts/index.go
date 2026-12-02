@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"slices"
 	"sort"
 	"strings"
 
@@ -27,12 +26,11 @@ type index struct {
 	patterns []string
 }
 
-// wildcardSources are the sources that share one wildcard pattern. tokens
-// holds the pattern as written and each canonical pattern it covers, so an
-// event matches in either spelling of its name.
+// wildcardSources are the sources that share one wildcard pattern, split into
+// its tokens.
 type wildcardSources struct {
 	pattern string
-	tokens  [][]string
+	tokens  []string
 	sources []*compiledSource
 }
 
@@ -86,11 +84,10 @@ func buildIndex(defs []FactDefinition) (*index, error) {
 			}
 			pattern := cs.source.EventPattern
 			if !isWildcard(pattern) {
-				name := eventrules.CanonicalName(pattern)
-				if _, seen := idx.exact[name]; !seen {
+				if _, seen := idx.exact[pattern]; !seen {
 					idx.patterns = append(idx.patterns, pattern)
 				}
-				idx.exact[name] = append(idx.exact[name], cs)
+				idx.exact[pattern] = append(idx.exact[pattern], cs)
 				continue
 			}
 			slot, seen := wildcards[pattern]
@@ -99,7 +96,7 @@ func buildIndex(defs []FactDefinition) (*index, error) {
 				wildcards[pattern] = slot
 				idx.wildcard = append(idx.wildcard, wildcardSources{
 					pattern: pattern,
-					tokens:  patternTokens(pattern),
+					tokens:  strings.Split(pattern, "."),
 				})
 				idx.patterns = append(idx.patterns, pattern)
 			}
@@ -218,21 +215,17 @@ func atomKey(path, op string, value any) string {
 // declaration order. The result may be the index's own slice and must not be
 // modified.
 func (idx *index) sourcesFor(eventType string) []*compiledSource {
-	canonical := eventrules.CanonicalName(eventType)
-	exact := idx.exact[canonical]
+	exact := idx.exact[eventType]
 	if len(idx.wildcard) == 0 {
 		return exact
 	}
-	subjects := [][]string{strings.Split(canonical, ".")}
-	if canonical != eventType {
-		subjects = append(subjects, strings.Split(eventType, "."))
-	}
+	subject := strings.Split(eventType, ".")
 	var groups [][]*compiledSource
 	if len(exact) > 0 {
 		groups = append(groups, exact)
 	}
 	for i := range idx.wildcard {
-		if matchesAny(idx.wildcard[i].tokens, subjects) {
+		if eventrules.MatchesTokens(idx.wildcard[i].tokens, subject) {
 			groups = append(groups, idx.wildcard[i].sources)
 		}
 	}
@@ -252,30 +245,6 @@ func (idx *index) sourcesFor(eventType string) []*compiledSource {
 		return matched[i].order < matched[j].order
 	})
 	return matched
-}
-
-// patternTokens splits a wildcard pattern as written together with every
-// canonical pattern it covers.
-func patternTokens(pattern string) [][]string {
-	covered := append([]string{pattern}, eventrules.CanonicalPattern(pattern)...)
-	tokens := make([][]string, 0, len(covered))
-	for i, one := range covered {
-		if !slices.Contains(covered[:i], one) {
-			tokens = append(tokens, strings.Split(one, "."))
-		}
-	}
-	return tokens
-}
-
-func matchesAny(patterns, subjects [][]string) bool {
-	for _, pattern := range patterns {
-		for _, subject := range subjects {
-			if eventrules.MatchesTokens(pattern, subject) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func isWildcard(pattern string) bool {

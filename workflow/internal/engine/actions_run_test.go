@@ -12,7 +12,7 @@ import (
 func commandEvent() *types.Event {
 	return &types.Event{
 		ID:     "e1",
-		Type:   "chat.command.hug",
+		Type:   "command.hug.invoked",
 		Source: "test",
 		Time:   time.Now(),
 		Data:   map[string]any{"command": "hug", "argsText": "everyone"},

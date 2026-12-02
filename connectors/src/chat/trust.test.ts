@@ -8,7 +8,7 @@ function envelope(
 ): Record<string, unknown> {
   return {
     id: "evt-1",
-    type: "user.message",
+    type: "chat.message.posted",
     source: TRUSTED_LINE_SOURCES.twitch,
     platform: "twitch",
     ...overrides,

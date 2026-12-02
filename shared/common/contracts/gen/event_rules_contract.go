@@ -56,13 +56,12 @@ func requiredPolicies() []string {
 type eventRules struct {
 	RulesVersion      int                        `json:"rulesVersion"`
 	Axes              ruleAxes                   `json:"axes"`
-	SimulatedSources  []string                   `json:"simulatedSources"`
 	Namespaces        []ruleNamespace            `json:"namespaces"`
 	Kinds             []ruleKind                 `json:"kinds"`
 	Policies          map[string]json.RawMessage `json:"policies"`
 	RetentionDefaults map[string]string          `json:"retentionDefaults"`
 	Freshness         ruleFreshness              `json:"freshness"`
-	Renames           ruleRenames                `json:"renames"`
+	Grammar           ruleGrammar                `json:"grammar"`
 
 	// Filled by validation.
 	platforms       []string
@@ -192,9 +191,6 @@ func (r *eventRules) validate() error {
 			return err
 		}
 	}
-	if err := validateEnum("simulatedSources", r.SimulatedSources); err != nil {
-		return err
-	}
 	if err := r.validateRetention(); err != nil {
 		return err
 	}
@@ -204,7 +200,7 @@ func (r *eventRules) validate() error {
 	if err := r.validateKinds(); err != nil {
 		return err
 	}
-	if err := r.validateRenames(); err != nil {
+	if err := r.validateGrammar(); err != nil {
 		return err
 	}
 	if err := r.validatePolicies(); err != nil {

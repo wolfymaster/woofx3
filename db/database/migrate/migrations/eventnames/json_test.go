@@ -64,7 +64,7 @@ func TestRewritersRefuseTheWrongShape(t *testing.T) {
 	}
 }
 
-func TestDecide(t *testing.T) {
+func TestDecideJudgesStoredNames(t *testing.T) {
 	tests := []struct {
 		name, want string
 		outcome    Outcome
@@ -78,11 +78,11 @@ func TestDecide(t *testing.T) {
 		{"*.changed", "", Unchanged},
 		{">", "", Unchanged},
 		{"follow.received", "", Unchanged},
-		{"acme.thing.happened", "", Unknown},
+		{"acme.thing.happened", "", Unchanged},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			got := decide(newRun(nil, Dialect{}, modeApply).catalog, test.name)
+			got := decide(test.name)
 			if got.outcome != test.outcome || got.next != test.want {
 				t.Fatalf("decide(%q) = %+v, want %s %q", test.name, got, test.outcome, test.want)
 			}

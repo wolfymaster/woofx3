@@ -44,7 +44,7 @@ func cheerRequest(eventID string) *client.RecordUserEventRequest {
 	return &client.RecordUserEventRequest{
 		EventId:        eventID,
 		Source:         "twitch",
-		EventType:      "channel.cheer",
+		EventType:      "bits.cheered",
 		Platform:       "twitch",
 		PlatformUserId: strPtr("1001"),
 		UserName:       strPtr("Viewer"),
@@ -171,7 +171,7 @@ func TestAnAnonymousEventIsStoredWithoutAViewer(t *testing.T) {
 
 	// Channel totals include it; nothing groups it under a viewer.
 	var total int64
-	if err := db.Raw(`SELECT SUM(amount) FROM user_events WHERE event_type = 'channel.cheer'`).
+	if err := db.Raw(`SELECT SUM(amount) FROM user_events WHERE event_type = 'bits.cheered'`).
 		Scan(&total).Error; err != nil {
 		t.Fatalf("sum: %v", err)
 	}

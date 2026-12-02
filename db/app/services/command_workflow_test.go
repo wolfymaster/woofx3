@@ -511,7 +511,7 @@ func TestWorkflowService_RefusesToChangeACommandsWorkflow(t *testing.T) {
 
 	_, err := workflows.UpdateWorkflow(ctx, &client.UpdateWorkflowRequest{Id: cmd.WorkflowId, Name: "renamed"})
 	assertCode(t, err, twirp.FailedPrecondition)
-	_, err = workflows.UpdateWorkflow(ctx, &client.UpdateWorkflowRequest{Id: cmd.WorkflowId, TriggerJson: `{"type":"event","event":"chat.command.hello"}`})
+	_, err = workflows.UpdateWorkflow(ctx, &client.UpdateWorkflowRequest{Id: cmd.WorkflowId, TriggerJson: `{"type":"event","event":"command.hello.invoked"}`})
 	assertCode(t, err, twirp.FailedPrecondition)
 	_, err = workflows.UpdateWorkflow(ctx, &client.UpdateWorkflowRequest{Id: cmd.WorkflowId, Enabled: &disabled})
 	assertCode(t, err, twirp.FailedPrecondition)
@@ -521,11 +521,11 @@ func TestWorkflowService_RefusesToChangeACommandsWorkflow(t *testing.T) {
 		t.Fatalf("the command's workflow changed: %+v", wf)
 	}
 
-	commandTrigger := `{"type":"command","event":"chat.command.hello"}`
+	commandTrigger := `{"type":"command","event":"command.hello.invoked"}`
 	_, err = workflows.CreateWorkflow(ctx, &client.CreateWorkflowRequest{Name: "loose", TriggerJson: commandTrigger, StepsJson: helloActions})
 	assertCode(t, err, twirp.FailedPrecondition)
 
-	other, err := workflows.CreateWorkflow(ctx, &client.CreateWorkflowRequest{Name: "other", TriggerJson: `{"type":"event","event":"channel.cheer"}`, StepsJson: helloActions})
+	other, err := workflows.CreateWorkflow(ctx, &client.CreateWorkflowRequest{Name: "other", TriggerJson: `{"type":"event","event":"bits.cheered"}`, StepsJson: helloActions})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}

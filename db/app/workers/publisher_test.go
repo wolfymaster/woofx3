@@ -255,8 +255,7 @@ func TestStampEnvelopeNamesSurviveEncoding(t *testing.T) {
 	if err := json.Unmarshal(wire, &rules); err != nil {
 		t.Fatal(err)
 	}
-	stamp, err := eventrules.FromLegacy(rules)
-	if err != nil || stamp.Origin != eventrules.EnvelopeOriginEngine || stamp.Simulated {
-		t.Fatalf("FromLegacy = %+v, %v; want an unsimulated engine event", stamp, err)
+	if rules.Origin != string(eventrules.EnvelopeOriginEngine) || rules.Simulated {
+		t.Fatalf("stamp = %q, simulated %v; want an unsimulated engine event", rules.Origin, rules.Simulated)
 	}
 }

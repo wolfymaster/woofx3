@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -49,7 +48,7 @@ func where(t *testing.T, raw string) *expression.ConditionTree {
 func chatSource(w *expression.ConditionTree) FactSource {
 	return FactSource{
 		Trigger:           "twitch:user_message",
-		EventPattern:      "user.message",
+		EventPattern:      "chat.message.posted",
 		IdentityPath:      "chatterId",
 		AnonymousWhenPath: "chatterIsAnonymous",
 		DisplayNamePath:   "chatterName",
@@ -64,7 +63,7 @@ func definition(id, fn string, sources ...FactSource) FactDefinition {
 func chatEvent(data map[string]any) *types.Event {
 	return &types.Event{
 		ID:        "evt-1",
-		Type:      "user.message",
+		Type:      "chat.message.posted",
 		Source:    "twitch",
 		Platform:  "twitch",
 		SessionID: "sess-9",
@@ -124,7 +123,7 @@ func TestProjectMakesNoCallWhenNothingMatches(t *testing.T) {
 		t.Fatalf("project: %v", err)
 	}
 	other := chatEvent(map[string]any{"chatterId": "u1", "message": "apple"})
-	other.Type = "channel.cheer"
+	other.Type = "bits.cheered"
 	if _, err := p.Project(context.Background(), other); err != nil {
 		t.Fatalf("project: %v", err)
 	}
@@ -139,6 +138,8 @@ func TestProjectSkipsEventsThatAreNotAViewerAction(t *testing.T) {
 
 	api := chatEvent(data)
 	api.Source = "api"
+	api.Origin = "dashboard"
+	api.Simulated = true
 	dry := chatEvent(data)
 	dry.DryRun = true
 	noPlatform := chatEvent(data)
@@ -221,11 +222,11 @@ func TestProjectDeltaValueFollowsTheAggregate(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.fn+"/"+tc.path, func(t *testing.T) {
-			def := definition("f", tc.fn, FactSource{EventPattern: "channel.cheer", IdentityPath: "userId"})
+			def := definition("f", tc.fn, FactSource{EventPattern: "bits.cheered", IdentityPath: "userId"})
 			def.Aggregate.Path = tc.path
 			p, _ := newProjector(t, def)
 			req, err := p.Request(&types.Event{
-				ID: "c1", Type: "channel.cheer", Source: "twitch", Platform: "twitch", Time: eventTime,
+				ID: "c1", Type: "bits.cheered", Source: "twitch", Platform: "twitch", Time: eventTime,
 				Data: map[string]any{
 					"userId": "u1", "bits": float64(250), "message": "Cheer250 hi",
 					"isVip": true, "badges": []any{"vip"},
@@ -270,10 +271,10 @@ func TestProjectUsesNowWhenTheEventHasNoTime(t *testing.T) {
 }
 
 func TestProjectSkipsASourceWithoutItsValue(t *testing.T) {
-	def := definition("f", AggregateSum, FactSource{EventPattern: "channel.cheer", IdentityPath: "userId", Value: "bits"})
+	def := definition("f", AggregateSum, FactSource{EventPattern: "bits.cheered", IdentityPath: "userId", Value: "bits"})
 	p, client := newProjector(t, def)
 	if _, err := p.Project(context.Background(), &types.Event{
-		ID: "c1", Type: "channel.cheer", Source: "twitch", Platform: "twitch", Data: map[string]any{"userId": "u1"},
+		ID: "c1", Type: "bits.cheered", Source: "twitch", Platform: "twitch", Data: map[string]any{"userId": "u1"},
 	}); err != nil {
 		t.Fatalf("project: %v", err)
 	}
@@ -284,11 +285,11 @@ func TestProjectSkipsASourceWithoutItsValue(t *testing.T) {
 
 func TestProjectReportsAWrongTypeAndKeepsTheOtherDeltas(t *testing.T) {
 	p, client := newProjector(t,
-		definition("bits", AggregateSum, FactSource{Trigger: "cheer", EventPattern: "channel.cheer", IdentityPath: "userId", Value: "bits"}),
-		definition("cheers", AggregateCount, FactSource{Trigger: "cheer", EventPattern: "channel.cheer", IdentityPath: "userId"}),
+		definition("bits", AggregateSum, FactSource{Trigger: "cheer", EventPattern: "bits.cheered", IdentityPath: "userId", Value: "bits"}),
+		definition("cheers", AggregateCount, FactSource{Trigger: "cheer", EventPattern: "bits.cheered", IdentityPath: "userId"}),
 	)
 	_, err := p.Project(context.Background(), &types.Event{
-		ID: "c1", Type: "channel.cheer", Source: "twitch", Platform: "twitch", Time: eventTime,
+		ID: "c1", Type: "bits.cheered", Source: "twitch", Platform: "twitch", Time: eventTime,
 		Data: map[string]any{"userId": "u1", "bits": "lots"},
 	})
 	if err == nil || !strings.Contains(err.Error(), "fact bits from cheer: sum value bits is string") {
@@ -301,13 +302,13 @@ func TestProjectReportsAWrongTypeAndKeepsTheOtherDeltas(t *testing.T) {
 
 func TestProjectMultiSourceCountsAnEventOncePerViewer(t *testing.T) {
 	support := definition("user:fact:support", AggregateCount,
-		FactSource{Trigger: "cheer", EventPattern: "channel.cheer", IdentityPath: "userId"},
-		FactSource{Trigger: "sub", EventPattern: "channel.subscribe", IdentityPath: "userId"},
-		FactSource{Trigger: "big cheer", EventPattern: "channel.*", IdentityPath: "userId",
+		FactSource{Trigger: "cheer", EventPattern: "bits.cheered", IdentityPath: "userId"},
+		FactSource{Trigger: "sub", EventPattern: "subscription.started", IdentityPath: "userId"},
+		FactSource{Trigger: "big cheer", EventPattern: "*.*", IdentityPath: "userId",
 			Where: where(t, `{"path":"bits","op":"gte","value":100}`)},
 	)
 	p, client := newProjector(t, support)
-	for _, typ := range []string{"channel.cheer", "channel.subscribe", "channel.follow"} {
+	for _, typ := range []string{"bits.cheered", "subscription.started", "follow.received"} {
 		if _, err := p.Project(context.Background(), &types.Event{
 			ID: typ, Type: typ, Source: "twitch", Platform: "twitch", Time: eventTime,
 			Data: map[string]any{"userId": "u1", "bits": float64(500)},
@@ -360,7 +361,7 @@ func TestReplaceSkipsDefinitionsThatAreNotActiveOrDoNotCompile(t *testing.T) {
 	badRegex := definition("bad_regex", AggregateCount, chatSource(&expression.ConditionTree{Path: "message", Op: "regex", Value: "("}))
 	noValue := definition("no_value", AggregateMax, chatSource(nil))
 	unknownFn := definition("unknown_fn", "median", chatSource(nil))
-	noIdentity := definition("no_identity", AggregateCount, FactSource{EventPattern: "user.message"})
+	noIdentity := definition("no_identity", AggregateCount, FactSource{EventPattern: "chat.message.posted"})
 
 	client := &fakeClient{defs: []FactDefinition{good, unresolved, badRegex, noValue, unknownFn, noIdentity}}
 	p := NewProjector(client)
@@ -388,17 +389,17 @@ func TestLoadKeepsTheCurrentDefinitionsWhenListingFails(t *testing.T) {
 	if err := p.Load(context.Background()); err == nil {
 		t.Fatal("expected the list error")
 	}
-	if got := p.Patterns(); !reflect.DeepEqual(got, []string{"user.message"}) {
+	if got := p.Patterns(); !reflect.DeepEqual(got, []string{"chat.message.posted"}) {
 		t.Fatalf("patterns %v", got)
 	}
 }
 
 func TestPatternsListsEachPatternOnce(t *testing.T) {
 	p, _ := newProjector(t,
-		definition("a", AggregateCount, chatSource(nil), FactSource{EventPattern: "channel.>", IdentityPath: "userId"}),
-		definition("b", AggregateCount, chatSource(nil), FactSource{EventPattern: "channel.>", IdentityPath: "userId"}),
+		definition("a", AggregateCount, chatSource(nil), FactSource{EventPattern: "follow.>", IdentityPath: "userId"}),
+		definition("b", AggregateCount, chatSource(nil), FactSource{EventPattern: "follow.>", IdentityPath: "userId"}),
 	)
-	if got := p.Patterns(); !reflect.DeepEqual(got, []string{"user.message", "channel.>"}) {
+	if got := p.Patterns(); !reflect.DeepEqual(got, []string{"chat.message.posted", "follow.>"}) {
 		t.Fatalf("patterns %v", got)
 	}
 }
@@ -451,11 +452,11 @@ func TestProjectRejectsANonStringIdInAList(t *testing.T) {
 
 func TestProjectFirstMatchingSourceSetsTheValue(t *testing.T) {
 	p, _ := newProjector(t, definition("f", AggregateSum,
-		FactSource{EventPattern: "channel.cheer", IdentityPath: "userId", Value: "bits"},
-		FactSource{EventPattern: "channel.*", IdentityPath: "userId", Value: "bonus"},
+		FactSource{EventPattern: "bits.cheered", IdentityPath: "userId", Value: "bits"},
+		FactSource{EventPattern: "*.*", IdentityPath: "userId", Value: "bonus"},
 	))
 	req, err := p.Request(&types.Event{
-		ID: "c1", Type: "channel.cheer", Source: "twitch", Platform: "twitch", Time: eventTime,
+		ID: "c1", Type: "bits.cheered", Source: "twitch", Platform: "twitch", Time: eventTime,
 		Data: map[string]any{"userId": "u1", "bits": float64(100), "bonus": float64(7)},
 	})
 	if err != nil {
@@ -468,13 +469,13 @@ func TestProjectFirstMatchingSourceSetsTheValue(t *testing.T) {
 
 func TestProjectSecondSourceCountsWhenTheFirstSkips(t *testing.T) {
 	p, _ := newProjector(t, definition("f", AggregateSum,
-		FactSource{EventPattern: "channel.cheer", IdentityPath: "userId", Value: "bits",
+		FactSource{EventPattern: "bits.cheered", IdentityPath: "userId", Value: "bits",
 			Where: where(t, `{"path":"bits","op":"gt","value":1000}`)},
-		FactSource{EventPattern: "channel.cheer", IdentityPath: "userId", Value: "missing"},
-		FactSource{EventPattern: "channel.cheer", IdentityPath: "userId", Value: "bonus"},
+		FactSource{EventPattern: "bits.cheered", IdentityPath: "userId", Value: "missing"},
+		FactSource{EventPattern: "bits.cheered", IdentityPath: "userId", Value: "bonus"},
 	))
 	req, err := p.Request(&types.Event{
-		ID: "c1", Type: "channel.cheer", Source: "twitch", Platform: "twitch", Time: eventTime,
+		ID: "c1", Type: "bits.cheered", Source: "twitch", Platform: "twitch", Time: eventTime,
 		Data: map[string]any{"userId": "u1", "bits": float64(100), "bonus": float64(7)},
 	})
 	if err != nil {
@@ -487,10 +488,10 @@ func TestProjectSecondSourceCountsWhenTheFirstSkips(t *testing.T) {
 
 func TestProjectAnonymousWhenSkipsAListIdentity(t *testing.T) {
 	p, client := newProjector(t, definition("f", AggregateCount, FactSource{
-		EventPattern: "channel.gift", IdentityPath: "recipientIds", AnonymousWhenPath: "isAnonymous",
+		EventPattern: "subscription.gifted", IdentityPath: "recipientIds", AnonymousWhenPath: "isAnonymous",
 	}))
 	data := map[string]any{"recipientIds": []any{"a", "b"}, "isAnonymous": true}
-	event := &types.Event{ID: "g1", Type: "channel.gift", Source: "twitch", Platform: "twitch", Time: eventTime, Data: data}
+	event := &types.Event{ID: "g1", Type: "subscription.gifted", Source: "twitch", Platform: "twitch", Time: eventTime, Data: data}
 	if _, err := p.Project(context.Background(), event); err != nil {
 		t.Fatalf("project: %v", err)
 	}
@@ -509,7 +510,7 @@ func TestProjectAnonymousWhenSkipsAListIdentity(t *testing.T) {
 func TestReplaceRunsConcurrentlyWithRequest(t *testing.T) {
 	defs := []FactDefinition{
 		definition("a", AggregateCount, chatSource(where(t, `{"path":"message","op":"regex","value":"apple"}`))),
-		definition("b", AggregateCount, FactSource{EventPattern: "user.*", IdentityPath: "chatterId"}),
+		definition("b", AggregateCount, FactSource{EventPattern: "chat.>", IdentityPath: "chatterId"}),
 	}
 	p, _ := newProjector(t, defs...)
 	var wg sync.WaitGroup
@@ -539,8 +540,6 @@ func TestReplaceRunsConcurrentlyWithRequest(t *testing.T) {
 func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 	p, _ := newProjector(t, definition("f", AggregateCount, chatSource(where(t, `{"path":"message","op":"eq","value":"hi"}`))))
 	filteredOut := chatEvent(map[string]any{"chatterId": "u1", "message": "bye"})
-	simulated := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
-	simulated.Source = "api"
 	stampedSimulation := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
 	stampedSimulation.Origin = "dashboard"
 	stampedSimulation.Simulated = true
@@ -550,7 +549,7 @@ func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 	dryRun := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
 	dryRun.DryRun = true
 	other := chatEvent(map[string]any{"chatterId": "u1"})
-	other.Type = "channel.raid"
+	other.Type = "raid.received"
 
 	for _, tc := range []struct {
 		name  string
@@ -559,7 +558,6 @@ func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 	}{
 		{"a matching event", chatEvent(map[string]any{"chatterId": "u1", "message": "hi"}), true},
 		{"an event the where filter rejects", filteredOut, true},
-		{"a dashboard simulation", simulated, false},
 		{"a stamped simulation", stampedSimulation, false},
 		{"a stamped platform event, whatever its source", stampedPlatformEvent, true},
 		{"a dry run", dryRun, false},
@@ -569,15 +567,5 @@ func TestProjectReportsWhetherADefinitionListened(t *testing.T) {
 		if err != nil || listened != tc.want {
 			t.Errorf("%s: listened = %v, err = %v, want %v", tc.name, listened, err, tc.want)
 		}
-	}
-}
-
-func TestProjectRefusesAnOriginTheRulesDoNotKnow(t *testing.T) {
-	p, _ := newProjector(t, definition("f", AggregateCount, chatSource(where(t, `{"path":"message","op":"eq","value":"hi"}`))))
-	event := chatEvent(map[string]any{"chatterId": "u1", "message": "hi"})
-	event.Origin = "viewer"
-
-	if _, err := p.Request(event); !errors.Is(err, eventrules.ErrMalformedEnvelope) {
-		t.Fatalf("Request: got %v, want ErrMalformedEnvelope", err)
 	}
 }

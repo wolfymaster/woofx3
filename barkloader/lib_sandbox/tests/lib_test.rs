@@ -1077,7 +1077,7 @@ fn test_ctx_result_publishes_declared_events_and_returns_only_the_value() {
 #[test]
 fn test_ctx_result_with_an_undeclared_event_fails_and_publishes_nothing() {
     let code =
-        r#"function run(ctx) { return ctx.result(null, [{ type: "channel.cheer", data: {} }]); }"#;
+        r#"function run(ctx) { return ctx.result(null, [{ type: "bits.cheered", data: {} }]); }"#;
     let (result, nats) = invoke_announcer(announcing_module("run", code, "js"), "run", None);
     let err = result.unwrap_err();
     assert!(err.contains("not an eventbus trigger"), "{err}");

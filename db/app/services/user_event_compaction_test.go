@@ -10,7 +10,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/twitchtv/twirp"
 	client "github.com/wolfymaster/woofx3/clients/db"
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/db/database/dbtest"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	repo "github.com/wolfymaster/woofx3/db/database/repository"
@@ -61,7 +60,7 @@ func (f *compactionFixture) seed(t *testing.T) {
 		{eventType: models.UserEventTypeFollow, user: "4001", name: "Zed", at: in},
 		{eventType: models.UserEventTypeCheer, user: "4001", amount: 5, at: in.Add(-time.Minute)},
 		// Bob renames himself on an event no total counts, after his last cheer.
-		{eventType: "channelpoints.redeem", user: "1002", name: "Robert", amount: 10, at: in.Add(time.Minute)},
+		{eventType: "reward.redeemed", user: "1002", name: "Robert", amount: 10, at: in.Add(time.Minute)},
 		// A cheer with no amount still counts as a cheer.
 		{eventType: models.UserEventTypeCheer, user: "1002", at: in.Add(2 * time.Minute)},
 		// A self-paid sub and a gifted one from a named viewer.
@@ -114,7 +113,6 @@ func (f *compactionFixture) readEverything(t *testing.T) string {
 				}
 				for _, event := range events.Events {
 					event.EventValue = ""
-					event.EventType = eventrules.BusName(event.EventType, eventrules.BusNamesLegacy)
 				}
 				events.Status = nil
 				add(fmt.Sprintf("events %s limit %d", label, limit), events, nil)
@@ -358,51 +356,5 @@ func TestPruningKeepsWhatNoCompactionCovers(t *testing.T) {
 		if int(left) != later {
 			t.Fatalf("rows in the uncompacted and open sessions = %d after a full prune, want %d", left, later)
 		}
-	})
-}
-
-// respell rewrites every row of `table` stored under the legacy spelling of
-// `eventType` to the canonical one.
-func (f *compactionFixture) respell(t *testing.T, table, eventType string) {
-	t.Helper()
-	canonical := eventrules.CanonicalName(eventType)
-	if canonical == eventType {
-		t.Fatalf("%s has no canonical spelling to respell to", eventType)
-	}
-	if err := f.db.Exec("UPDATE "+table+" SET event_type = ? WHERE event_type = ?", canonical, eventType).Error; err != nil {
-		t.Fatalf("respell %s in %s: %v", eventType, table, err)
-	}
-}
-
-// Rows stored under the canonical spelling, or a mix of both, read exactly
-// like rows stored under the legacy one: totals, timelines, viewer totals and
-// leaderboards, from the raw log and from a compaction.
-func TestReadsMatchRowsStoredUnderEitherSpelling(t *testing.T) {
-	counted := []string{
-		models.UserEventTypeCheer,
-		models.UserEventTypeSubscriptionGift,
-		models.UserEventTypeSubscribe,
-		models.UserEventTypeResub,
-		models.UserEventTypeFollow,
-		models.UserEventTypeRaid,
-	}
-	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
-		f := newCompactionFixture(t, db)
-		f.seed(t)
-		want := f.readEverything(t)
-
-		for _, eventType := range counted {
-			f.respell(t, "user_events", eventType)
-			assertSameReads(t, "respelling "+eventType+" in the raw log", f.readEverything(t), want)
-		}
-
-		f.compact(t, f.first)
-		f.compact(t, f.second)
-		assertSameReads(t, "compacting canonical rows", f.readEverything(t), want)
-
-		for _, eventType := range counted {
-			f.respell(t, "session_timeline_events", eventType)
-		}
-		assertSameReads(t, "respelling the timeline", f.readEverything(t), want)
 	})
 }

@@ -11,7 +11,7 @@ import {
   unreadEventMetrics,
   unreadPlatformMetrics,
 } from "../../host/testing";
-import type { TwitchAppContext } from "./application";
+import type { TwitchApiRequest, TwitchAppContext } from "./application";
 import { SelfSentRegistry } from "./lib/self-sent";
 
 /** Whether listeners confirm subscriptions; false leaves TwitchEventBus waiting to settle. */
@@ -136,7 +136,6 @@ const running = new AbortController().signal;
 type Handler = (msg: { data: Uint8Array }) => unknown;
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 function newApp(): InstanceType<typeof TwitchApplication> {
   return new TwitchApplication({
@@ -176,10 +175,9 @@ function event(body: unknown): { data: Uint8Array } {
   return { data: encoder.encode(JSON.stringify(body)) };
 }
 
-/** Asks for `command` as the sandbox does, with a bare `{ command, args }`, and decodes the reply. */
-async function ask(app: InstanceType<typeof TwitchApplication>, ctx: TwitchAppContext, body: unknown) {
-  const reply = await app.handleTwitchApiRequest(ctx, encoder.encode(JSON.stringify(body)), Number.MAX_SAFE_INTEGER);
-  return JSON.parse(decoder.decode(reply)) as { type: string; source: string; data: { error: string; code?: string } };
+/** Asks for `command` as api.execute does. */
+async function ask(app: InstanceType<typeof TwitchApplication>, ctx: TwitchAppContext, request: TwitchApiRequest) {
+  return app.executeApi(ctx, request, Number.MAX_SAFE_INTEGER);
 }
 
 const CREDENTIALS: TwitchConfig = {
@@ -266,17 +264,16 @@ describe("TwitchApplication before Twitch is linked", () => {
     expect(ctx.twitchApi).toBeUndefined();
   });
 
-  test("answers a twitchapi request with an error rather than failing", async () => {
+  test("answers an api.execute command with an error rather than failing", async () => {
     reset();
     const { ctx } = context();
     const app = newApp();
     await app.start(ctx, running);
 
-    const reply = await ask(app, ctx, { data: { command: "getStreamInfo" } });
+    const answer = await ask(app, ctx, { command: "getStreamInfo" });
 
-    expect(reply.type).toBe("twitchapi.error");
-    expect(reply.source).toBe("twitchapi");
-    expect(reply.data.error).toContain("not linked");
+    expect(answer.ok).toBe(false);
+    expect(answer.ok ? "" : answer.error).toContain("not linked");
   });
 
   test("codes the not-linked refusal for helix only, as the other commands' contract has no code for it", async () => {
@@ -286,26 +283,11 @@ describe("TwitchApplication before Twitch is linked", () => {
     await app.start(ctx, running);
 
     const helix = await ask(app, ctx, { command: "helix", args: { operation: "getChannelInformation" } });
-    expect(helix.type).toBe("twitchapi.error");
-    expect(helix.data.code).toBe("not_linked");
-    expect(helix.data.error).toContain("not linked");
+    expect(helix).toMatchObject({ ok: false, code: "not_linked" });
+    expect(helix.ok ? "" : helix.error).toContain("not linked");
 
     const other = await ask(app, ctx, { command: "getStreamInfo", args: { operation: "getChannelInformation" } });
-    expect(other.data.code).toBeUndefined();
-  });
-
-  // The sandbox's ctx.twitch and the chatbot publish the request without a
-  // CloudEvent around it; it must reach the dispatcher all the same.
-  test("reads a bare { command, args } request as well as a CloudEvent one", async () => {
-    reset();
-    const { ctx } = context();
-    const app = newApp();
-    await app.start(ctx, running);
-
-    const reply = await ask(app, ctx, { command: "getStreamInfo", args: {} });
-
-    expect(reply.data.error).not.toContain("Missing command");
-    expect(reply.data.error).toContain("not linked");
+    expect(other.ok ? undefined : other.code).toBeUndefined();
   });
 });
 
@@ -397,8 +379,8 @@ describe("TwitchApplication relinked while connected", () => {
 
     const codes = [];
     for (const command of ["helix", "getStreamInfo"]) {
-      const reply = await ask(app, ctx, { command, args: {} });
-      codes.push(reply.data.code);
+      const answer = await ask(app, ctx, { command, args: {} });
+      codes.push(answer.ok ? undefined : answer.code);
     }
     initGate = null;
     release();

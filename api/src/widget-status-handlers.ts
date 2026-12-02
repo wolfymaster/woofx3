@@ -72,7 +72,7 @@ export function parseWidgetStatusUpdated(ce: Record<string, unknown>): WidgetSta
 
 /**
  * Initialise the NATS subscription for the widget-status outbox
- * (`db.widget_status.updated.*`) and project it onto the
+ * (`db.widget_status.updated`) and project it onto the
  * WIDGET_STATUS_CHANGED webhook — same boundary pattern as the alert /
  * module / scene / workflow projections.
  */
@@ -83,7 +83,7 @@ export async function initWidgetStatusHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.widget_status.updated.*",
+      subject: "db.widget_status.updated",
       name: "db.widget_status.updated",
       parse: (ce) => {
         const event = parseWidgetStatusUpdated(ce);

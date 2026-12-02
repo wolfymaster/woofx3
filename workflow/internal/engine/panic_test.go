@@ -110,10 +110,10 @@ func TestPanickingActionFailsItsRunAndTheEngineCarriesOn(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newPanicHarness(t)
-			h.register(t, "wf-boom", "channel.cheer", tc.steps...)
-			h.register(t, "wf-next", "channel.follow", types.TaskDefinition{ID: "next", Type: "action", Action: "mark"})
+			h.register(t, "wf-boom", "bits.cheered", tc.steps...)
+			h.register(t, "wf-next", "follow.received", types.TaskDefinition{ID: "next", Type: "action", Action: "mark"})
 
-			failed := h.fire(t, "channel.cheer", "wf-boom")
+			failed := h.fire(t, "bits.cheered", "wf-boom")
 			if failed.Status != types.ExecutionStatusFailed {
 				t.Fatalf("panicking run status = %s, want failed", failed.Status)
 			}
@@ -128,7 +128,7 @@ func TestPanickingActionFailsItsRunAndTheEngineCarriesOn(t *testing.T) {
 				t.Errorf("panicking run settled %v, want exactly once", got)
 			}
 
-			next := h.fire(t, "channel.follow", "wf-next")
+			next := h.fire(t, "follow.received", "wf-next")
 			if next.Status != types.ExecutionStatusCompleted {
 				t.Fatalf("next run status = %s (%s), want completed", next.Status, next.Error)
 			}
@@ -169,13 +169,13 @@ func TestPanicOnAWaitTimerFailsItsRun(t *testing.T) {
 	def := &types.WorkflowDefinition{
 		ID:      "wf-delay",
 		Name:    "delay",
-		Trigger: &types.TriggerConfig{Type: "event", Event: "channel.raid"},
+		Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
 		Tasks: []types.TaskDefinition{
 			{ID: "pause", Type: "wait", Wait: &types.WaitConfig{Type: tasks.WaitTypeDelay, DurationMs: 20}},
 			{ID: "after", Type: "action", Action: "mark", DependsOn: []string{"pause"}},
 		},
 	}
-	trigger := &types.Event{ID: "raid-1", Type: "channel.raid", Source: "test", Time: time.Now(), Data: map[string]any{}}
+	trigger := &types.Event{ID: "raid-1", Type: "raid.received", Source: "test", Time: time.Now(), Data: map[string]any{}}
 	e.startRun(def, trigger, e.newViewerLoader(viewerTrigger(def), trigger))
 
 	var executionID string
@@ -243,9 +243,9 @@ func TestSubWorkflowParametersThatDoNotResolveFailTheTask(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newPanicHarness(t)
 			h.register(t, "wf-child", "child.run", types.TaskDefinition{ID: "child-mark", Type: "action", Action: "mark"})
-			h.register(t, "wf-parent", "channel.cheer", tc.call)
+			h.register(t, "wf-parent", "bits.cheered", tc.call)
 
-			execution := h.fire(t, "channel.cheer", "wf-parent")
+			execution := h.fire(t, "bits.cheered", "wf-parent")
 			if execution.Status != types.ExecutionStatusFailed {
 				t.Fatalf("status = %s, want failed", execution.Status)
 			}
@@ -269,12 +269,12 @@ func TestSubWorkflowParametersThatDoNotResolveFailTheTask(t *testing.T) {
 func TestSubWorkflowParametersResolveOnce(t *testing.T) {
 	h := newPanicHarness(t)
 	h.register(t, "wf-child", "child.run", types.TaskDefinition{ID: "child-mark", Type: "action", Action: "mark"})
-	h.register(t, "wf-parent", "channel.chat", types.TaskDefinition{ID: "call", Type: "workflow", Parameters: map[string]any{
+	h.register(t, "wf-parent", "chat.message.posted", types.TaskDefinition{ID: "call", Type: "workflow", Parameters: map[string]any{
 		"workflowId": "wf-child",
 		"eventData":  map[string]any{"message": "${trigger.data.message}"},
 	}})
 
-	event := &types.Event{ID: "chat-1", Type: "channel.chat", Source: "test", Time: time.Now(), Data: map[string]any{"message": "${trigger.id}"}}
+	event := &types.Event{ID: "chat-1", Type: "chat.message.posted", Source: "test", Time: time.Now(), Data: map[string]any{"message": "${trigger.id}"}}
 	if err := h.engine.HandleEvent(event); err != nil {
 		t.Fatalf("HandleEvent: %v", err)
 	}

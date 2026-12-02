@@ -133,7 +133,7 @@ func TestDispatchRefusesBadArguments(t *testing.T) {
 // validContract is the smallest contract the generator accepts; each case
 // below breaks one rule of it.
 const validContract = `{
-  "subjects": {"send": "platform.gateway.send", "capabilities": "platform.gateway.capabilities", "fieldOptions": "platform.gateway.field_options", "apiExecute": "platform.gateway.api.execute", "tokenGet": "platform.gateway.token.get"},
+  "subjects": {"send": "platform.gateway.send", "capabilities": "platform.capabilities.get", "fieldOptions": "platform.field_options.get", "apiExecute": "platform.gateway.api.execute", "tokenGet": "platform.gateway.token.get"},
   "replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result", "apiExecute": "platform.gateway.api.execute.result"},
   "platforms": [{"id": "twitch", "displayName": "Twitch"}],
   "requesters": ["workflow"],
@@ -212,8 +212,8 @@ func TestParseRefusesBadContracts(t *testing.T) {
 		{"duplicate requester", `["workflow"]`, `["workflow", "workflow"]`, "duplicate value"},
 		{"duplicate action", `"actions": [`, `"actions": [{"id": "chat.send", "fields": [{"name": "message", "type": "string", "required": true, "maxLength": 1}]}, `, "duplicate action"},
 		{"duplicate field", `"maxLength": 500}]`, `"maxLength": 500}, {"name": "message", "type": "string", "required": false, "maxLength": 5}]`, "duplicate field"},
-		{"shared subject", `"platform.gateway.capabilities"`, `"platform.gateway.send"`, "is also"},
-		{"bad subject", `"platform.gateway.field_options"`, `"Field Options"`, "not a dotted lowercase name"},
+		{"shared subject", `"platform.capabilities.get"`, `"platform.gateway.send"`, "is also"},
+		{"bad subject", `"platform.field_options.get"`, `"Field Options"`, "not a dotted lowercase name"},
 		{"missing reply types", `"replyTypes": {"send": "platform.gateway.send.result", "capabilities": "platform.gateway.capabilities.result", "fieldOptions": "platform.gateway.field_options.result", "apiExecute": "platform.gateway.api.execute.result"},`, ``, "replyTypes.send"},
 		{"bad reply type", `"platform.gateway.send.result"`, `"send result"`, "replyTypes.send"},
 		{"shared reply type", `"platform.gateway.field_options.result"`, `"platform.gateway.capabilities.result"`, "is also replyTypes.capabilities"},
@@ -287,7 +287,7 @@ func TestRunWritesCompanionOutputs(t *testing.T) {
 // validCompanionContract is a small companion contract the generator
 // accepts; each case below breaks one rule of it.
 const validCompanionContract = `{
-  "subjects": [{"name": "moduleRequest", "subject": "engine.companion.module.request", "request": "req", "reply": "rep"}],
+  "subjects": [{"name": "moduleRequest", "subject": "engine.companion_module.request", "request": "req", "reply": "rep"}],
   "limits": [{"name": "maxPair", "value": 9}],
   "formats": [{"name": "id", "pattern": "^[a-z0-9_-]{1,40}$"}],
   "enums": [{"name": "code", "values": ["busy"]}],
@@ -352,8 +352,8 @@ func TestParseCompanionRefusesBadContracts(t *testing.T) {
 	}{
 		{"unknown top-level key", `"formats"`, `"patterns": [], "formats"`, "unknown field"},
 		{"unknown field key", `"format": "id"}`, `"format": "id", "pattern": "x"}`, "unknown field"},
-		{"no subjects", `"subjects": [{"name": "moduleRequest", "subject": "engine.companion.module.request", "request": "req", "reply": "rep"}]`, `"subjects": []`, "subjects: is required"},
-		{"bad subject", `"engine.companion.module.request"`, `"Module Request"`, "not a dotted lowercase name"},
+		{"no subjects", `"subjects": [{"name": "moduleRequest", "subject": "engine.companion_module.request", "request": "req", "reply": "rep"}]`, `"subjects": []`, "subjects: is required"},
+		{"bad subject", `"engine.companion_module.request"`, `"Module Request"`, "not a dotted lowercase name"},
 		{"undeclared request", `"request": "req"`, `"request": "nope"`, "not a declared message"},
 		{"message carried twice", `"reply": "rep"`, `"reply": "req"`, "is also"},
 		{"message carried by no subject", `"messages": [`, `"messages": [{"name": "spare", "discriminant": "kind", "variants": [{"tag": "a", "name": "spareA", "fields": [{"name": "x", "type": "integer", "required": true, "min": 0, "max": 1}]}, {"tag": "b", "name": "spareB", "fields": [{"name": "y", "type": "integer", "required": true, "min": 0, "max": 1}]}]},`, "carried by no subject"},
@@ -554,7 +554,7 @@ func TestRenamePackage(t *testing.T) {
 // validEventRules is the smallest rules file the generator accepts; each case
 // below breaks one rule of it.
 const validEventRules = `{
-  "rulesVersion": 3,
+  "rulesVersion": 6,
   "axes": {
     "domain": ["activity", "stream"],
     "kind": ["fact", "lifecycle"],
@@ -563,7 +563,6 @@ const validEventRules = `{
     "origin": ["platform", "engine"],
     "lifecycle": ["stream.start"]
   },
-  "simulatedSources": ["api"],
   "namespaces": [
     {"prefix": "bits.", "kind": "fact", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
     {"prefix": "stream.started", "kind": "lifecycle", "origin": "platform", "publishers": ["engine"], "declaredBy": "anyModule"},
@@ -585,17 +584,7 @@ const validEventRules = `{
   },
   "retentionDefaults": {"log": "P7D", "compacted": "forever"},
   "freshness": {"defaultMaxAge": "PT1M", "appliesTo": {"eq": ["origin", "platform"]}},
-  "renames": {
-    "busNames": "legacy",
-    "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]},
-    "retiredPrefixes": ["channel"],
-    "names": [
-      {"old": "channel.cheer", "new": "bits.cheered"},
-      {"old": "stream.online", "new": "stream.started"}
-    ],
-    "families": [{"old": "chat.command.{slug}", "new": "command.{slug}.awarded"}],
-    "outbox": {"prefix": "db", "scope": "system", "entities": ["badge", "module.trigger"]}
-  }
+  "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]}
 }`
 
 func parseEventRulesText(t *testing.T, rules string) (eventRules, error) {
@@ -638,7 +627,7 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		to      string
 		wantErr string
 	}{
-		{"unknown top-level field", `"simulatedSources"`, `"simulatedSourcez": [], "simulatedSources"`, "unknown field"},
+		{"unknown top-level field", `"namespaces"`, `"namespacez": [], "namespaces"`, "unknown field"},
 		{"unknown kind field", `"unit": "none", "lifecycle"`, `"unit": "none", "colour": "red", "lifecycle"`, "unknown field"},
 		{"origin stated on a kind", `"unit": "none"}`, `"unit": "none", "origin": "engine"}`, "unknown field"},
 		{"unknown axis value", `"domain": "stream"`, `"domain": "weather"`, `"weather" is not a value of axis domain`},
@@ -650,22 +639,8 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"non-grammar new name", `"badge.awarded"`, `"badge.award"`, "naming grammar"},
 		{"camelCase new name", `"badge.awarded"`, `"badge.wasAwarded"`, "naming grammar"},
 		{"platform in a new name", `"badge.awarded"`, `"badge.twitch.awarded"`, "naming grammar"},
-		{"new name that is no participle", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "channel.cheer", "new": "bits.cheer"}`, "does not follow the naming grammar"},
-		{"new name in camelCase", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "channel.cheer", "new": "bits.Cheered"}`, "does not follow the naming grammar"},
-		{"duplicate old name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.online", "new": "badge.granted"}`, "duplicate old name"},
-		{"two old names to one new name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.begin", "new": "stream.started"}`, "already the new name"},
-		{"new name equal to another row's old name", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "stream.started", "new": "badge.granted"}`, "old name of another row"},
-		{"row renaming to itself", `{"old": "channel.cheer", "new": "bits.cheered"}`, `{"old": "bits.cheered", "new": "bits.cheered"}`, "renames to itself"},
-		{"wildcard in an old name", `"old": "channel.cheer"`, `"old": "channel.*"`, "no wildcard"},
-		{"kind keyed by an old spelling", `{"old": "stream.online", "new": "stream.started"}`, `{"old": "stream.online", "new": "stream.started"}, {"old": "badge.awarded", "new": "badge.granted"}`, "is an old spelling"},
-		{"bus names that are neither era", `"busNames": "legacy"`, `"busNames": "both"`, "busNames"},
 		{"word that is a participle and an imperative", `"imperatives": ["get", "refresh"]`, `"imperatives": ["get", "started"]`, "both a participle and an imperative"},
 		{"no participles", `"participles": ["awarded", "cheered", "created", "granted", "started"]`, `"participles": []`, "participles"},
-		{"family without its placeholder", `"new": "command.{slug}.awarded"`, `"new": "command.all.awarded"`, "must each name {slug}"},
-		{"family naming a wildcard", `"old": "chat.command.{slug}"`, `"old": "chat.command.*.{slug}"`, "no wildcard"},
-		{"family whose new name breaks the grammar", `"new": "command.{slug}.awarded"`, `"new": "command.{slug}.award"`, "naming grammar"},
-		{"outbox entities that fold together", `"entities": ["badge", "module.trigger"]`, `"entities": ["module.trigger", "module_trigger"]`, "folds to"},
-		{"outbox entity in camelCase", `"entities": ["badge", "module.trigger"]`, `"entities": ["badge", "moduleTrigger"]`, "snake_case"},
 		{"duplicate entry", `{"type": "badge.awarded"`, `{"type": "bits.cheered", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits"}, {"type": "badge.awarded"`, "duplicate entry"},
 		{"type under no namespace", `"badge.awarded"`, `"medal.awarded"`, "falls under no namespace"},
 		{"unknown policy", `"alwaysLogged": "metric"`, `"glows": "metric", "alwaysLogged": "metric"`, "unknown policy"},
@@ -684,8 +659,8 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"no default retention class", `"log": "P7D", `, ``, `must define "log"`},
 		{"calendar duration", `"P7D"`, `"P1M"`, "not a duration"},
 		{"forever freshness", `"PT1M"`, `"forever"`, "not a duration"},
-		{"zero rules version", `"rulesVersion": 3`, `"rulesVersion": 0`, "rulesVersion"},
-		{"trailing data", "}\n  }\n}", "}\n  }\n} {}", "trailing data"},
+		{"zero rules version", `"rulesVersion": 6`, `"rulesVersion": 0`, "rulesVersion"},
+		{"trailing data", "\"refresh\"]}\n}", "\"refresh\"]}\n} {}", "trailing data"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -722,7 +697,7 @@ func TestConformsToGrammar(t *testing.T) {
 		{"engine.obs_options.get", true, true},
 		{"engine.widget_queue.skip", false, false},
 		{"badge.awarded", true, false},
-		{"channel.cheer", false, false},
+		{"bits.cheered", false, false},
 		{"badge", false, false},
 		{"a.b.c.d.awarded", false, false},
 		{"badge.wasAwarded", false, false},

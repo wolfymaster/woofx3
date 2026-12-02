@@ -44,11 +44,11 @@ describe("simulateTwitchEvent", () => {
   // events never take.
   test("publishes the event type verbatim, with no platform prefix", async () => {
     const { published, routes, ctx } = harness();
-    await routes.simulateTwitchEvent.call(ctx, "channel.follow", { userName: "alice" });
+    await routes.simulateTwitchEvent.call(ctx, "follow.received", { userName: "alice" });
 
     expect(published).toHaveLength(1);
-    expect(published[0]?.subject).toBe("channel.follow");
-    expect(published[0]?.payload.type).toBe("channel.follow");
+    expect(published[0]?.subject).toBe("follow.received");
+    expect(published[0]?.payload.type).toBe("follow.received");
   });
 
   // Event types are platform-agnostic since the event refactor, so `platform`
@@ -56,14 +56,14 @@ describe("simulateTwitchEvent", () => {
   // it a simulated event cannot satisfy a `${trigger.platform}` filter.
   test("stamps the originating platform", async () => {
     const { published, routes, ctx } = harness();
-    await routes.simulateTwitchEvent.call(ctx, "channel.cheer", { amount: 100 });
+    await routes.simulateTwitchEvent.call(ctx, "bits.cheered", { amount: 100 });
 
     expect(published[0]?.payload.platform).toBe("twitch");
   });
 
   test("carries the event data through unchanged", async () => {
     const { published, routes, ctx } = harness();
-    await routes.simulateTwitchEvent.call(ctx, "channel.follow", { userName: "bob" });
+    await routes.simulateTwitchEvent.call(ctx, "follow.received", { userName: "bob" });
 
     expect(published[0]?.payload.data).toEqual({ userName: "bob" });
   });
@@ -72,7 +72,7 @@ describe("simulateTwitchEvent", () => {
 describe("simulation stamping", () => {
   test("a simulated event is marked simulated with a dashboard origin", async () => {
     const { published, routes, ctx } = harness();
-    await routes.simulateTwitchEvent.call(ctx, "channel.follow", {});
+    await routes.simulateTwitchEvent.call(ctx, "follow.received", {});
 
     expect(published[0]?.stamp).toEqual({ origin: "dashboard", simulated: true });
   });
@@ -88,13 +88,13 @@ describe("simulation stamping", () => {
 describe("simulateTwitchEvent guard", () => {
   test.each([
     "db.workflow.created",
-    "action.execute",
+    "workflow.action.execute",
     "platform.gateway.send",
     "custom.thing",
     "channel.*",
     "channel.>",
     "",
-    "channel.follow x",
+    "follow.received x",
     "channel.",
     "channel..follow",
   ])("refuses %p and publishes nothing", async (eventType) => {
@@ -105,7 +105,7 @@ describe("simulateTwitchEvent guard", () => {
 
   test("logs the event type without the event data", async () => {
     const { logged, routes, ctx } = harness();
-    await routes.simulateTwitchEvent.call(ctx, "channel.follow", { secretField: "hunter2" });
+    await routes.simulateTwitchEvent.call(ctx, "follow.received", { secretField: "hunter2" });
 
     expect(JSON.stringify(logged)).not.toContain("hunter2");
   });
@@ -113,16 +113,16 @@ describe("simulateTwitchEvent guard", () => {
 
 describe("triggerEvent guard", () => {
   test.each([
-    "action.execute",
+    "workflow.action.execute",
     "workflow.command.execute",
     "platform.gateway.send",
-    "platform.gateway.capabilities",
-    "platform.gateway.field_options",
+    "platform.capabilities.get",
+    "platform.field_options.get",
     "db.workflow.created.x",
     "engine.obs.x",
-    "command.created",
-    "module.change.add",
-    "chat.command.sr",
+    "db.command.created",
+    "module.installed",
+    "command.sr.invoked",
     "custom.*",
     "custom.>",
     "",

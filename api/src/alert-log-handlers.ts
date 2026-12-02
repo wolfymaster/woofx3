@@ -18,7 +18,7 @@ import type { WebhookClient } from "./webhook-client";
 /**
  * The callback for each status an alert row can move to. A status with no
  * entry has no update callback: `sent` is the status a row is created with,
- * and `dispatched` is published on `db.alert.updated.*` but no receiver needs
+ * and `dispatched` is published on `db.alert.updated` but no receiver needs
  * it apart from the verdict that follows.
  */
 interface AlertUpdatedEventByStatus {
@@ -32,7 +32,7 @@ interface AlertUpdatedEventByStatus {
 
 type AlertUpdatedStatus = keyof AlertUpdatedEventByStatus;
 
-/** Union of every webhook event projected from `db.alert.updated.*`. */
+/** Union of every webhook event projected from `db.alert.updated`. */
 export type AlertUpdatedEvent = AlertUpdatedEventByStatus[AlertUpdatedStatus];
 
 // The db proxy publishes alert lifecycle events on
@@ -184,7 +184,7 @@ function isUpdatedStatus(status: string): status is AlertUpdatedStatus {
 }
 
 /**
- * Project a `db.alert.updated.*` outbox event to the webhook event named for
+ * Project a `db.alert.updated` outbox event to the webhook event named for
  * the row's new status (see AlertUpdatedEventByStatus). Any other status parses to
  * null.
  */
@@ -210,7 +210,7 @@ export async function initAlertLogHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.alert.created.*",
+      subject: "db.alert.created",
       name: "db.alert.created",
       parse: (ce) => {
         const { clientId, event } = parseAlertCreated(ce);
@@ -218,7 +218,7 @@ export async function initAlertLogHandlers(
       },
     },
     {
-      subject: "db.alert.updated.*",
+      subject: "db.alert.updated",
       name: "db.alert.updated",
       // A status with no callback parses to null on purpose -- see
       // AlertUpdatedEventByStatus.

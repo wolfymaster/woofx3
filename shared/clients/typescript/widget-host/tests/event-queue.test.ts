@@ -291,11 +291,11 @@ describe("EventQueueManager.pending", () => {
 });
 
 describe("toWidgetEvent", () => {
-  const frame = { eventId: "e1", type: "channel.follow", key: "channel.follow" };
+  const frame = { eventId: "e1", type: "follow.received", key: "follow.received" };
 
   it("carries the delivery's type, id and value, stamped with the time given", () => {
     const event = toWidgetEvent({ ...frame, value: { userName: "someone" } }, Date.UTC(2026, 9, 18, 12));
-    expect(event.type).toBe("channel.follow");
+    expect(event.type).toBe("follow.received");
     expect(event.eventId).toBe("e1");
     expect(event.data).toEqual({ userName: "someone" });
     expect(event.time).toBe("2026-10-18T12:00:00.000Z");

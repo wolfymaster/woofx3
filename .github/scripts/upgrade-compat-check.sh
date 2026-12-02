@@ -10,6 +10,12 @@
 # release has to work on the schema and the data the new one left behind (see
 # "Rollback compatibility" in docs/operations/releases.md).
 #
+# With FLOOR_IMAGE set it checks the other direction instead: the oldest
+# release a database may come from. That release migrates an empty database
+# and writes a data volume, rows named by its own event spellings are added,
+# and the new image then upgrades the database straight to its own schema and
+# comes up with the rows under the current names.
+#
 # Used by .github/workflows/upgrade-compat.yml, and runnable by hand on any
 # machine with docker, a Postgres it may write to, and room for both images:
 #
@@ -23,9 +29,15 @@
 set -euo pipefail
 
 NEW_IMAGE="${NEW_IMAGE:?NEW_IMAGE is required (the image whose migrations are being checked)}"
-OLD_IMAGE="${OLD_IMAGE:?OLD_IMAGE is required (the image of the previous release)}"
-# The version the previous release reports; it is the tag it was built as.
-OLD_VERSION="${OLD_VERSION:?OLD_VERSION is required (the version OLD_IMAGE must report)}"
+FLOOR_IMAGE="${FLOOR_IMAGE:-}"
+FLOOR_VERSION="${FLOOR_VERSION:-}"
+# Rows the floor release's database is seeded with before the new image upgrades it.
+FLOOR_SEED_SQL="${FLOOR_SEED_SQL:-}"
+if [ -z "$FLOOR_IMAGE" ]; then
+  OLD_IMAGE="${OLD_IMAGE:?OLD_IMAGE is required (the image of the previous release)}"
+  # The version the previous release reports; it is the tag it was built as.
+  OLD_VERSION="${OLD_VERSION:?OLD_VERSION is required (the version OLD_IMAGE must report)}"
+fi
 # Where Postgres is reachable from this machine. The containers get the same
 # URL with the host rewritten to host.docker.internal.
 DATABASE_URL="${DATABASE_URL:?DATABASE_URL is required (an empty database the check may write to)}"
@@ -164,8 +176,75 @@ if [ -n "$OLD_CHECKOUT" ]; then
   require bun
 fi
 
+# The number a query answers, for the checks that count rows.
+sql_scalar() {
+  psql "$DATABASE_URL" --tuples-only --no-align --command "$1"
+}
+
+check_sql() {
+  local query="$1" expected="$2" name="$3" actual
+  actual="$(sql_scalar "$query")"
+  if [ "$actual" = "$expected" ]; then
+    pass "$name"
+  else
+    fail "$name" "expected $expected, got $actual"
+  fi
+}
+
+# The oldest release a database may come from upgrades straight to this one.
+check_floor_upgrade() {
+  : "${FLOOR_VERSION:?FLOOR_VERSION is required with FLOOR_IMAGE}"
+  : "${FLOOR_SEED_SQL:?FLOOR_SEED_SQL is required with FLOOR_IMAGE}"
+
+  echo "Starting the floor release, $FLOOR_IMAGE, on an empty database"
+  start_engine "$FLOOR_IMAGE"
+  wait_ready "the floor release"
+  check_ready_field '.version' "$FLOOR_VERSION" "the floor release reports $FLOOR_VERSION"
+  docker stop --time "$STOP_TIMEOUT_SECONDS" "$CONTAINER_NAME" >/dev/null
+
+  echo "Seeding rows named by the floor release's own event spellings"
+  psql "$DATABASE_URL" --set ON_ERROR_STOP=1 --quiet --file "$FLOOR_SEED_SQL"
+
+  echo "Starting the new release, $NEW_IMAGE, on that database and volume"
+  start_engine "$NEW_IMAGE"
+  wait_ready "the new release"
+  check_ready_field '.ready' 'true' 'the new release reports ready'
+  check_ready_field '.migrations.pending' '0' 'the new release reports no pending migrations'
+  check_ready_field '.services.dbProxy' 'true' 'the new release reports db-proxy up'
+
+  # The engine adds rows of its own while it starts, so each check names the
+  # rows the seed script wrote.
+  check_sql "SELECT count(*) FROM triggers WHERE id::text LIKE '00000000-0000-0000-0000-0000000000a_' AND event IN ('channel.follow', 'chat.command.1up', 'user.message', 'stream.online')" '0' \
+    'no seeded trigger keeps a legacy event name'
+  check_sql "SELECT string_agg(event, ',' ORDER BY event) FROM triggers WHERE id::text LIKE '00000000-0000-0000-0000-0000000000a_'" \
+    'chat.message.posted,command.1up.invoked,follow.received,stream.started' 'the seeded triggers hold the current names'
+  check_sql "SELECT trigger->>'event' || ' ' || (steps->1->'wait'->>'event') FROM workflow_definitions WHERE id = '00000000-0000-0000-0000-0000000000b1'" \
+    'follow.received chat.message.posted' 'a workflow trigger and its wait hold the current names'
+  check_sql "SELECT count(*) FROM commands WHERE actions::text LIKE '%channel.follow%'" '0' \
+    'no command wait keeps a legacy event name'
+  check_sql "SELECT value::jsonb->'shown'->>0 FROM settings WHERE key = 'eventLog.selection'" 'follow.received' \
+    'the event log selection holds the current names'
+  check_sql "SELECT count(*) FROM session_timeline_events WHERE event_type = 'follow.received'" '3' \
+    'the session timeline holds the current names'
+  check_sql "SELECT count(*) FROM session_timeline_events WHERE event_type = 'channel.follow'" '0' \
+    'no timeline row keeps a legacy event name'
+  check_sql "SELECT nats_subject FROM worker_events WHERE id = '00000000-0000-0000-0000-0000000000f1'" 'db.workflow.created' \
+    'a pending outbox row holds the current subject'
+  check_sql "SELECT to_regclass('public.event_name_migrations') IS NULL" 't' 'the restore journal is gone'
+}
+
 docker volume rm --force "$VOLUME_NAME" >/dev/null 2>&1 || true
 docker volume create "$VOLUME_NAME" >/dev/null
+
+if [ -n "$FLOOR_IMAGE" ]; then
+  check_floor_upgrade
+  if [ "$failed" -ne 0 ]; then
+    echo "upgrade-compat-check: FAILED" >&2
+    exit 1
+  fi
+  echo "upgrade-compat-check: the floor release upgrades"
+  exit 0
+fi
 
 # --- the new release migrates the database and writes the volume ----------
 echo "Starting the new release, $NEW_IMAGE"

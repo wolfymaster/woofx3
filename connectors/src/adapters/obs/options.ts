@@ -1,10 +1,10 @@
-// The `engine.obs.options` request/reply handler: lists OBS's scenes, sources
+// The `engine.obs_options.get` request/reply handler: lists OBS's scenes, sources
 // or inputs as field options. barkloader's `ctx.obs.listScenes`, `listSources`
 // and `listInputs` send the request, and a module's field-options function
 // returns the reply to the UI as-is, so the reply is already in the UI's option
 // shape.
 //
-// Read-only on purpose, and a subject apart from `engine.obs.command`, so that
+// Read-only on purpose, and a subject apart from `engine.obs.execute`, so that
 // reading OBS's names never needs the permission that changing OBS does.
 
 import {
@@ -163,7 +163,7 @@ export async function executeObsOptionsRequest(
   }
 }
 
-/** Decode an `engine.obs.options` CloudEvent and list what it asks for. Never throws. */
+/** Decode an `engine.obs_options.get` CloudEvent and list what it asks for. Never throws. */
 export async function handleObsOptionsRequest(
   obs: ObsControlClient | null,
   raw: Uint8Array,
@@ -174,7 +174,7 @@ export async function handleObsOptionsRequest(
   try {
     envelope = JSON.parse(new TextDecoder().decode(raw)) as { data?: unknown };
   } catch {
-    logger.warn("engine.obs.options: malformed JSON payload");
+    logger.warn("engine.obs_options.get: malformed JSON payload");
     return { error: "invalid OBS options request: payload is not JSON" };
   }
   const parsed = requestSchema.safeParse(envelope?.data);
@@ -183,14 +183,14 @@ export async function handleObsOptionsRequest(
       const path = issue.path.join(".");
       return path ? `${path}: ${issue.message}` : issue.message;
     });
-    logger.warn("engine.obs.options: refused", { issues });
+    logger.warn("engine.obs_options.get: refused", { issues });
     return { error: `invalid OBS options request: ${issues.join("; ")}` };
   }
   const reply = await executeObsOptionsRequest(obs, parsed.data.list, options);
   if (Array.isArray(reply)) {
-    logger.debug("engine.obs.options: listed", { list: parsed.data.list, count: reply.length });
+    logger.debug("engine.obs_options.get: listed", { list: parsed.data.list, count: reply.length });
   } else {
-    logger.warn("engine.obs.options: failed", { list: parsed.data.list, error: reply.error });
+    logger.warn("engine.obs_options.get: failed", { list: parsed.data.list, error: reply.error });
   }
   return reply;
 }

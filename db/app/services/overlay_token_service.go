@@ -33,8 +33,8 @@ import (
 //   - Revocation tombstones, never deletes.
 //
 // Outbox publishing is opt-in via `publisher`, same as sceneService:
-// `db.overlay_token.created.system` on mint and on the new
-// half of rotate, `db.overlay_token.updated.system` on revoke
+// `db.overlay_token.created` on mint and on the new
+// half of rotate, `db.overlay_token.updated` on revoke
 // and on the tombstoned half of rotate.
 type overlayTokenService struct {
 	repo      *repo.OverlayTokenRepository

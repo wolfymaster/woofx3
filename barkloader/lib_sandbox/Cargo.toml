@@ -4,7 +4,6 @@ edition = "2024"
 
 [dependencies]
 woofx3-cloudevents = { path = "../../shared/common/rust/cloudevents" }
-woofx3-eventrules = { path = "../../shared/common/rust/eventrules" }
 woofx3-logging = { path = "../../shared/common/rust/logging" }
 opentelemetry = { version = "0.32", default-features = false, features = ["metrics"] }
 anyhow = "1.0.98"

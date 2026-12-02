@@ -41,8 +41,8 @@ function buildTokenPrefix(token: string): string {
  * project them onto webhook callbacks.
  *
  * Subscriptions:
- *   db.overlay_token.created.*  → OVERLAY_TOKEN_MINTED webhook
- *   db.overlay_token.updated.*  → OVERLAY_TOKEN_REVOKED webhook (only when status=revoked)
+ *   db.overlay_token.created  → OVERLAY_TOKEN_MINTED webhook
+ *   db.overlay_token.updated  → OVERLAY_TOKEN_REVOKED webhook (only when status=revoked)
  *
  * Invariant: the webhook payload NEVER includes the plaintext token.
  * Only `tokenId`, `tokenPrefix`, `sceneId`, and `label` are forwarded.
@@ -101,7 +101,7 @@ export async function initOverlayTokenHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.overlay_token.created.*",
+      subject: "db.overlay_token.created",
       name: "db.overlay_token.created",
       parse: (ce) => {
         const event = parseOverlayTokenMinted(ce);
@@ -110,7 +110,7 @@ export async function initOverlayTokenHandlers(
       context: (event) => ({ tokenId: (event as OverlayTokenMintedEvent).tokenId }),
     },
     {
-      subject: "db.overlay_token.updated.*",
+      subject: "db.overlay_token.updated",
       name: "db.overlay_token.updated",
       // Updates fire on lastUsedAt refreshes too; only revocations project.
       interested: (ce) => readTokenFields(ce).status === "revoked",

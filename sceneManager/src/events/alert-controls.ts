@@ -21,6 +21,9 @@ import {
 import type { AlertMetrics } from "./alert-metrics";
 import type { DeliveryStore, OpenDeliveryRef } from "./delivery-store";
 
+/** Alerts the engine hands over for display. */
+export const ALERT_ENQUEUE_SUBJECT = "engine.alert.enqueue";
+
 /** Operator requests the api forwards; request/reply, answered by this service. */
 export const ALERT_SKIP_SUBJECT = "engine.widget_queue.skip";
 export const ALERT_CLEAR_SUBJECT = "engine.widget_queue.clear";

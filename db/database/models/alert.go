@@ -7,7 +7,7 @@ import (
 )
 
 // Alert is one row in the engine's append-only log of dispatched
-// alert envelopes (`ui.notify.alert` NATS publishes). Mirrors the
+// alert envelopes (`engine.alert.enqueue` NATS publishes). Mirrors the
 // `Scene` and `WorkflowDefinition` shape: typed audit columns + an
 // opaque JSONB `payload` the engine never inspects.
 //

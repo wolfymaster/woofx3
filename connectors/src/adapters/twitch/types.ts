@@ -31,6 +31,6 @@ export interface Context {
   clock: Clock;
   /** Timers that outlive one callback, such as the synthesized ad break end. */
   timers: Timers;
-  /** Told when stream.online / stream.offline arrives, after it is published. */
+  /** Told when stream.started / stream.ended arrives, after it is published. */
   onStreamLiveChange?: (live: boolean, startedAt?: string) => void;
 }

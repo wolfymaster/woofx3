@@ -1,4 +1,4 @@
-// The `engine.obs.status` reply: how the OBS connection is doing, for the OBS
+// The `engine.obs_status.get` reply: how the OBS connection is doing, for the OBS
 // module's page. Built from ObsConnection's own state, so it answers without
 // touching OBS and is instant whether OBS is up or not.
 

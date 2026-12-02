@@ -10,7 +10,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
@@ -105,16 +104,7 @@ func (p *Projector) request(event *types.Event) (*ApplyFactDeltasRequest, bool, 
 	}
 	// A simulated event is not something a viewer did, so it never counts
 	// toward a fact.
-	stamp, stampErr := eventrules.FromLegacy(eventrules.Envelope{
-		Source:    event.Source,
-		Platform:  event.Platform,
-		Origin:    event.Origin,
-		Simulated: event.Simulated,
-	})
-	if stampErr != nil {
-		return nil, false, fmt.Errorf("event %s: %w", event.ID, stampErr)
-	}
-	if stamp.Simulated {
+	if event.Simulated {
 		return nil, false, nil
 	}
 	idx := p.index.Load()

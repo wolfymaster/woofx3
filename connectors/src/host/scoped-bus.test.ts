@@ -4,8 +4,8 @@ import { bytes, FakeBus, FakeTime, flush, RecordingLogger } from "./testing";
 
 const grants: SubjectGrants = {
   publishes: ["twitch.events.>"],
-  subscribes: ["setting.integration.*.updated", "twitchapi"],
-  requests: ["engine.twitch.token"],
+  subscribes: ["setting.integration.*.updated", "platform.gateway.api.execute"],
+  requests: ["platform.gateway.token.get"],
 };
 
 function setup(limits = { concurrency: 2, queueCap: 1 }) {
@@ -29,8 +29,8 @@ function setup(limits = { concurrency: 2, queueCap: 1 }) {
 
 describe("subjectCovered", () => {
   const cases: Array<[pattern: string, subject: string, covered: boolean]> = [
-    ["twitchapi", "twitchapi", true],
-    ["twitchapi", "twitchapi.extra", false],
+    ["platform.gateway.api.execute", "platform.gateway.api.execute", true],
+    ["platform.gateway.api.execute", "platform.gateway.api.execute.extra", false],
     ["a.*.c", "a.b.c", true],
     ["a.*.c", "a.b.d", false],
     ["a.*", "a", false],
@@ -52,7 +52,7 @@ describe("ScopedBus", () => {
     const { bus, client, counters } = setup();
     const refusals: Array<() => Promise<unknown>> = [
       () => bus.publish("chat.message.send", bytes("{}")),
-      () => bus.subscribe("engine.obs.command", () => {}),
+      () => bus.subscribe("engine.obs.execute", () => {}),
       () => bus.request("db.anything", bytes("{}"), { timeout: 100 }),
     ];
     for (const attempt of refusals) {
@@ -76,42 +76,46 @@ describe("ScopedBus", () => {
   test("a throwing handler is counted and reported, and the subscription keeps delivering", async () => {
     const { bus, client, counters, errors, logger } = setup();
     let calls = 0;
-    await bus.subscribe("twitchapi", () => {
+    await bus.subscribe("platform.gateway.api.execute", () => {
       calls++;
       if (calls === 1) {
         throw new Error("boom");
       }
     });
-    client.deliver("twitchapi", bytes("1"));
-    client.deliver("twitchapi", bytes("2"));
+    client.deliver("platform.gateway.api.execute", bytes("1"));
+    client.deliver("platform.gateway.api.execute", bytes("2"));
     await flush();
 
     expect(calls).toBe(2);
-    expect(counters.snapshot().subscriptions.twitchapi).toEqual({
+    expect(counters.snapshot().subscriptions["platform.gateway.api.execute"]).toEqual({
       received: 2,
       handled: 1,
       handlerErrors: 1,
       dropped: 0,
     });
-    expect(errors).toEqual(["twitchapi"]);
-    expect(logger.at("error")[0].metadata).toMatchObject({ scope: "twitch", subject: "twitchapi", error: "boom" });
+    expect(errors).toEqual(["platform.gateway.api.execute"]);
+    expect(logger.at("error")[0].metadata).toMatchObject({
+      scope: "twitch",
+      subject: "platform.gateway.api.execute",
+      error: "boom",
+    });
   });
 
   test("runs at most `concurrency` handlers, queues up to `queueCap` and drops the rest", async () => {
     const { bus, client, counters, logger } = setup({ concurrency: 2, queueCap: 1 });
     const releases: Array<() => void> = [];
     let started = 0;
-    await bus.subscribe("twitchapi", () => {
+    await bus.subscribe("platform.gateway.api.execute", () => {
       started++;
       return new Promise<void>((resolve) => releases.push(resolve));
     });
 
     for (let i = 0; i < 5; i++) {
-      client.deliver("twitchapi", bytes(String(i)));
+      client.deliver("platform.gateway.api.execute", bytes(String(i)));
     }
     await flush();
     expect(started).toBe(2);
-    expect(counters.snapshot().subscriptions.twitchapi.dropped).toBe(2);
+    expect(counters.snapshot().subscriptions["platform.gateway.api.execute"].dropped).toBe(2);
     expect(logger.at("warn")).toHaveLength(1);
 
     releases.shift()?.();
@@ -123,17 +127,17 @@ describe("ScopedBus", () => {
     const { bus, client } = setup();
     let release: (() => void) | undefined;
     let finished = false;
-    await bus.subscribe("twitchapi", async () => {
+    await bus.subscribe("platform.gateway.api.execute", async () => {
       await new Promise<void>((resolve) => {
         release = resolve;
       });
       finished = true;
     });
-    client.deliver("twitchapi", bytes("held"));
+    client.deliver("platform.gateway.api.execute", bytes("held"));
     await flush();
 
     const closing = bus.closeAll();
-    expect(client.active("twitchapi")).toBe(0);
+    expect(client.active("platform.gateway.api.execute")).toBe(0);
     release?.();
     await closing;
     expect(finished).toBe(true);
@@ -142,7 +146,7 @@ describe("ScopedBus", () => {
 
   test("closeAll closes every subscription and then reports the ones that failed", async () => {
     const { bus, client } = setup();
-    await bus.subscribe("twitchapi", () => {});
+    await bus.subscribe("platform.gateway.api.execute", () => {});
     await bus.subscribe("setting.integration.token.updated", () => {});
     client.failUnsubscribe = true;
 

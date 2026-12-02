@@ -96,5 +96,6 @@ func All() []*gormigrate.Migration {
 		AddClientEventsTarget(),
 		AddModuleMarketplaceLicenseKey(),
 		CanonicalEventNames(),
+		DropEventNameJournal(),
 	}
 }

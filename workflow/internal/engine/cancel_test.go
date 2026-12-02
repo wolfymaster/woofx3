@@ -165,7 +165,7 @@ func (h *cancelHarness) start(t *testing.T, wf *types.WorkflowDefinition) string
 	}
 	result, err := h.engine.RunManual(ManualRun{
 		WorkflowID: wf.ID,
-		Request:    &types.Event{ID: "req-1", Type: "workflow.execute", Source: "test", Time: time.Now(), TriggerID: "corr-1"},
+		Request:    &types.Event{ID: "req-1", Type: "workflow.run.start", Source: "test", Time: time.Now(), TriggerID: "corr-1"},
 	})
 	if err != nil {
 		t.Fatalf("RunManual: %v", err)
@@ -183,7 +183,7 @@ func (h *cancelHarness) startUnvalidated(t *testing.T, wf *types.WorkflowDefinit
 	h.engine.workflowRegistry.mu.Unlock()
 	result, err := h.engine.RunManual(ManualRun{
 		WorkflowID: wf.ID,
-		Request:    &types.Event{ID: "req-1", Type: "workflow.execute", Source: "test", Time: time.Now(), TriggerID: "corr-1"},
+		Request:    &types.Event{ID: "req-1", Type: "workflow.run.start", Source: "test", Time: time.Now(), TriggerID: "corr-1"},
 	})
 	if err != nil || result.ExecutionID == "" {
 		t.Fatalf("RunManual: %+v, %v", result, err)
@@ -471,7 +471,7 @@ func TestCancelRacingCompletionSettlesOnce(t *testing.T) {
 		if err := e.RegisterWorkflow(wf); err != nil {
 			t.Fatalf("RegisterWorkflow: %v", err)
 		}
-		result, err := e.RunManual(ManualRun{WorkflowID: wf.ID, Request: &types.Event{ID: "r", Type: "workflow.execute", Time: time.Now()}})
+		result, err := e.RunManual(ManualRun{WorkflowID: wf.ID, Request: &types.Event{ID: "r", Type: "workflow.run.start", Time: time.Now()}})
 		if err != nil {
 			t.Fatalf("RunManual: %v", err)
 		}

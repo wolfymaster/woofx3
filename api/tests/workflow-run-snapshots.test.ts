@@ -24,7 +24,7 @@ function storedRun(id: string, workflowId: string, startedAt: typeof EARLY) {
     createdAt: startedAt,
     updatedAt: startedAt,
     steps: [],
-    triggerEventJson: '{"type":"channel.follow"}',
+    triggerEventJson: '{"type":"follow.received"}',
     triggeredBy: "twitch",
     dryRun: true,
   };
@@ -81,7 +81,7 @@ describe("listWorkflowRunSnapshots", () => {
       workflowId: "wf-raid",
       status: "failed",
       triggeredBy: "twitch",
-      triggerEvent: '{"type":"channel.follow"}',
+      triggerEvent: '{"type":"follow.received"}',
       dryRun: true,
       error: "boom",
     });
