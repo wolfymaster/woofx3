@@ -473,7 +473,7 @@ func (x *OpenStreamSessionSegmentRequest) GetStartedAt() *timestamppb.Timestamp 
 }
 
 // Closes whichever segment is currently open. Takes no segment id because the
-// caller reacting to `stream.offline` knows the channel, not which segment it
+// caller reacting to `stream.ended` knows the channel, not which segment it
 // opened.
 type CloseStreamSessionSegmentRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`

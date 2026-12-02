@@ -53,7 +53,7 @@ export interface Command {
    * {id?, action, function?, parameters?, $ref?, dependsOn?}. Replying in
    * chat is an action (`chat.reply`) rather than a kind of command, which is
    * what lets a command do anything a workflow step can. An empty array is a
-   * command that only announces itself on `chat.command.<slug>`.
+   * command that only announces itself on `command.<slug>.invoked`.
    *
    * Only a command with no workflow (see workflow_id) runs these. Linking a
    * command to its workflow moves its actions into the workflow and leaves

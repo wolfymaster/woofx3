@@ -9,7 +9,7 @@ pub struct UserEvent {
     pub event_id: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub source: ::prost::alloc::string::String,
-    /// The CloudEvent `type`, e.g. `channel.cheer`.
+    /// The CloudEvent `type`, e.g. `bits.cheered`.
     #[prost(string, tag="4")]
     pub event_type: ::prost::alloc::string::String,
     /// The CloudEvent `platform` extension, e.g. `twitch`.
