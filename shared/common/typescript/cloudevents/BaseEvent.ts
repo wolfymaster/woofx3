@@ -97,13 +97,13 @@ export interface BaseEvent<T> {
    * the engine itself originates. Only a host-side publisher sets it; module
    * code never does.
    */
-  occurredAt?: Date;
+  occurredat?: Date;
   /**
    * CloudEvents extension attribute carrying the source's own id for the event
    * (Twitch `message_id`), the key for deduplicating a redelivery. Only a
    * host-side publisher sets it; module code never does.
    */
-  platformEventId?: string;
+  platformeventid?: string;
   /** The standard CloudEvents `dataschema` attribute: a URI ending `@<version>`. */
   dataschema?: string;
   /**
@@ -141,7 +141,7 @@ export default function Event<T>(opts: Partial<BaseEvent<T>>, data: T): BaseEven
     type: "unknown",
     source: "unknown",
     origin: EventOrigin.Engine,
-    occurredAt: time,
+    occurredat: time,
     dataschema: dataschemaFor(opts.type ?? "unknown"),
     // CloudEvents makes `source` + `id` the uniqueness key, so a fixed default
     // would leave every event from a given source indistinguishable from every

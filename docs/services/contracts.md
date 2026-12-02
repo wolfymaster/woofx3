@@ -96,9 +96,10 @@ beside the generated code does the lookups.
 The three expose the same functions, in each language's naming: `Catalog.static()`
 and `Catalog.with(entries)`, `classify(catalog, envelope)`, `kindFromTrigger(catalog,
 trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`,
-`alwaysLogged`, `browserDefault`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
-`mayPublish(publisher, type)`, `mayDeclare(moduleId, trigger, provenance)`,
-`isPattern(subject)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
+`alwaysLogged`, `browserDefault`, `logWithheld`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
+`mayPublish(publisher, type)`, `mayPublishAsModule(moduleId, provenance, type)`,
+`mayDeclare(moduleId, trigger, provenance)`,
+`isPattern(subject)`, `isDefaultAlertTaxonomy(entry)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
 malformed envelope is an error, and so is a second entry for a type the catalog
 already holds. `classify`'s `simulated` fact is the envelope's own `simulated`
@@ -121,23 +122,29 @@ not a data shape is an error.
 - `namespaces`: blocks of event names, matched in order. A prefix ending in `.`
   holds every name it starts, any other prefix exactly that name. Each names the
   `kind` and `origin` of the events in it, the `publishers` that may publish there
-  (`engine`, `workflow`), and which modules may declare events there
+  (`engine`, `workflow`, `module`), and which modules may declare events there
   (`declaredBy`: `anyModule`, `systemModule` or `noModule`). `ownNamespace` lets a
-  module declare events under `<prefix><module id>.`. `mayPublish` matches a
+  module declare events under `<prefix><module id>.`, and publish there too
+  (`mayPublishAsModule`); a system module may publish any well-formed name.
+  `mayPublish` matches a
   prefix without a trailing dot exactly; `mayDeclare` matches every prefix as a
   prefix, so a manifest cannot declare a near-twin of a reserved name.
 - `kinds`: one entry per event type, with its axes, the payload paths of its
   viewer (`actor`, with `anonymousWhen`) and amount, the platform whose stream
   tallies count it (`tallyPlatform`), the payload path of a boolean that keeps
   an event of the type out of the metrics when true (`metricUnless`: a
-  subscribe a gift paid for, `isGift`), and its retention class. Its origin is the
+  subscribe a gift paid for, `isGift`), whether it fires at chat rate
+  (`highVolume`), and its retention class. Its origin is the
   origin of its namespace. Platform ids are read from `platform-gateway.json`.
 - `policies`: named predicates over facts, never over event types or platforms.
   The language is closed: `all`, `any`, `not`, `eq`, `in`, a policy name and a
-  boolean fact (`simulated`, `tallied`, and `exempt`, true when the payload
-  holds true at the entry's `metricUnless` path). The generator compiles each to a typed
+  boolean fact (`simulated`, `tallied`, `highVolume`, and `exempt`, true when the
+  payload holds true at the entry's `metricUnless` path). The generator compiles each to a typed
   function and refuses an unknown field, an axis value no axis has, a cycle, and
   an unknown operator, so no rule can sniff a prefix.
+- `alertTaxonomy`: the `root` of the taxonomy entries that make a module's
+  event an alert, and the `notDefault` entries, with everything under them,
+  that are offered but not on by default.
 - `retentionDefaults` (ISO 8601 durations or `forever`) and
   `freshness` (a default maximum age and the predicate it applies to).
 - `grammar`: the participles and imperatives a name's last segment may use.
@@ -149,25 +156,30 @@ not a data shape is an error.
 
 ### Envelope extension names
 
-The envelope extensions `origin`, `simulated`, `occurredAt`, `platformEventId`
-and `dataschema` have one spelling on every message contract, and `occurredAt`
-and `platformEventId` are camelCase, which deviates from the CloudEvents rule
-that extension names are lowercase. The outbox contract keeps the lowercase
-names its own attributes already use. See
+The envelope extensions `origin`, `simulated`, `occurredat`, `platformeventid`
+and `dataschema` have one spelling on every message contract, and it is
+lowercase, as CloudEvents requires of extension names. See
 [CloudEvents](./cloudevents.md#envelope-extensions).
 
-### Lists still kept by hand
+### Log and alert defaults
 
-Two rules about the event catalog have no policy in the rules file, because no
-predicate over the axes reproduces today's behaviour, and each stays in
-`api/src/event-catalog.ts`:
+Two questions about the event catalog are answered by the rules, from what the
+old hand-kept lists did:
 
-- `NOT_DEFAULT_ALERT_ROOTS` and `isDefaultTaxonomy`: whether a module's event is
-  on by default is read from the taxonomy its trigger declares, and module events
-  have no kind entry to derive it from.
-- `isExcludedSubject`, kept in step with `EventLogSettings.offered`: which events
-  the streamer is offered for the log. `chat.message.posted` has the same axes as
-  `chat.announcement.posted`, so only a new field or axis value could single it out.
+- Which events the streamer is offered for the event log. `logWithheld` is true
+  for an event that fires at chat rate (`chat.message.posted`, the only
+  `highVolume` entry, which has its own channel) or that happened in another
+  channel (the `otherChannel` audience: every `shared.*` event). Every other
+  subject is offered, including every event a module declares, since an event
+  with no kind entry is never withheld. A wildcard pattern is not an event and is
+  left out with `isPattern`.
+- Whether a module's event is on by default as an alert. A module declares the
+  taxonomy of its triggers in its manifest, so this is a predicate over one
+  taxonomy entry, `isDefaultAlertTaxonomy`: an entry under the `alertTaxonomy`
+  root, except the `notDefault` entries (`alert.chat`: chat alerts fire per
+  message; `alert.shared`: they are about another channel) and what lies under
+  them. Which entries make an event an alert at all is the dashboard's Alerts
+  menu, which this repository does not hold.
 
 ### Conformance vectors
 

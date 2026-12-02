@@ -2711,6 +2711,7 @@ dependencies = [
  "url",
  "uuid",
  "woofx3-cloudevents",
+ "woofx3-eventrules",
  "woofx3-logging",
 ]
 

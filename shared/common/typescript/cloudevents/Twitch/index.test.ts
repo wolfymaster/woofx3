@@ -65,13 +65,13 @@ describe("TwitchEvents", () => {
       userName: "pup",
     });
 
-    expect(decoded(bytes)).toMatchObject({ occurredAt: occurredAt.toISOString(), platformEventId: "msg-9" });
+    expect(decoded(bytes)).toMatchObject({ occurredat: occurredAt.toISOString(), platformeventid: "msg-9" });
   });
 
   test("leaves the platform id off an event built without a stamp", () => {
     const [, bytes] = new TwitchEvents("twitch").follow({ userId: "1", userName: "pup" });
 
-    expect(decoded(bytes)).not.toHaveProperty("platformEventId");
+    expect(decoded(bytes)).not.toHaveProperty("platformeventid");
   });
 
   test("leaves the chain off a chat message no workflow said", () => {

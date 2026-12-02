@@ -268,6 +268,21 @@ func IsFresh(f Facts, now time.Time, maxAge *time.Duration) bool {
 	return now.Sub(*f.Time) <= limit
 }
 
+// IsDefaultAlertTaxonomy reports whether a taxonomy entry of a module trigger
+// makes its event an alert that is on by default: an entry under the alert
+// root, except the not-default entries and everything under them.
+func IsDefaultAlertTaxonomy(entry string) bool {
+	if !strings.HasPrefix(entry, alertTaxonomyRoot+".") {
+		return false
+	}
+	for _, off := range alertTaxonomyNotDefault() {
+		if entry == off || strings.HasPrefix(entry, off+".") {
+			return false
+		}
+	}
+	return true
+}
+
 // IsPattern reports whether subject is a NATS subscription pattern: one of
 // its tokens is a "*" or ">" wildcard.
 func IsPattern(subject string) bool {
@@ -359,6 +374,27 @@ func MayPublish(publisher Publisher, eventType string) error {
 	}
 	for _, ns := range namespaces() {
 		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, publisher) {
+			return refusalOf(ns)
+		}
+	}
+	return nil
+}
+
+// MayPublishAsModule returns nil when function code of the module moduleID, of
+// provenance, may publish eventType, otherwise a *Refusal. A system module may
+// publish anything well-formed; any other module may publish into its own
+// namespace (see inOwnNamespace) and into every namespace that lists
+// PublisherModule.
+func MayPublishAsModule(moduleID string, provenance Provenance, eventType string) error {
+	if isMalformedSubject(eventType) {
+		return &Refusal{Code: RefusalMalformed}
+	}
+	if provenance == ProvenanceSystem {
+		return nil
+	}
+	for _, ns := range namespaces() {
+		if namespaceHolds(ns.Prefix, eventType) && !slices.Contains(ns.Publishers, PublisherModule) &&
+			!inOwnNamespace(ns, moduleID, eventType) {
 			return refusalOf(ns)
 		}
 	}

@@ -11,6 +11,8 @@
 import {
   type Actor,
   type ActorPaths,
+  ALERT_TAXONOMY_NOT_DEFAULT,
+  ALERT_TAXONOMY_ROOT,
   type AmountPath,
   AUDIENCES,
   type DeclaredBy,
@@ -190,6 +192,7 @@ export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
   const actor = parseActorPaths(raw.actor);
   const amount = parseAmountPath(raw.amount);
   const metricUnless = optionalText(raw, "metricUnless");
+  const highVolume = raw.highVolume ?? false;
   if (
     !isOneOf(DOMAINS, domain) ||
     !isOneOf(KINDS, kind) ||
@@ -200,6 +203,7 @@ export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
     (lifecycle !== null && !isOneOf(LIFECYCLES, lifecycle)) ||
     tallyPlatform === undefined ||
     metricUnless === undefined ||
+    typeof highVolume !== "boolean" ||
     actor === undefined ||
     amount === undefined
   ) {
@@ -217,6 +221,7 @@ export function parseKindEntry(raw: unknown): RulesResult<KindEntry> {
     actor,
     amount,
     metricUnless,
+    highVolume,
     retention,
   });
 }
@@ -364,6 +369,18 @@ export function isFresh(f: Facts, nowMs: number, maxAgeMs?: number): boolean {
   return nowMs - f.timeMs <= (maxAgeMs ?? FRESHNESS_DEFAULT_MAX_AGE_MS);
 }
 
+/**
+ * Whether a taxonomy entry of a module trigger makes its event an alert that
+ * is on by default: an entry under the alert root, except the not-default
+ * entries and everything under them.
+ */
+export function isDefaultAlertTaxonomy(entry: string): boolean {
+  if (!entry.startsWith(`${ALERT_TAXONOMY_ROOT}.`)) {
+    return false;
+  }
+  return !ALERT_TAXONOMY_NOT_DEFAULT.some((off) => entry === off || entry.startsWith(`${off}.`));
+}
+
 /** Whether subject is a NATS subscription pattern: one of its tokens is a "*" or ">" wildcard. */
 export function isPattern(subject: string): boolean {
   return subject.split(".").some((token) => token === "*" || token === ">");
@@ -439,6 +456,28 @@ export function mayPublish(publisher: Publisher, eventType: string): Verdict {
     return { ok: false, code: "malformed", namespace: null };
   }
   const refusing = NAMESPACES.find((ns) => namespaceHolds(ns.prefix, eventType) && !ns.publishers.includes(publisher));
+  return refusing === undefined ? ALLOWED : refusalOf(refusing);
+}
+
+/**
+ * Whether function code of the module moduleId, of provenance, may publish
+ * eventType. A system module may publish anything well-formed; any other module
+ * may publish into its own namespace and into every namespace that lists the
+ * "module" publisher.
+ */
+export function mayPublishAsModule(moduleId: string, provenance: Provenance, eventType: string): Verdict {
+  if (isMalformedSubject(eventType)) {
+    return { ok: false, code: "malformed", namespace: null };
+  }
+  if (provenance === "system") {
+    return ALLOWED;
+  }
+  const refusing = NAMESPACES.find(
+    (ns) =>
+      namespaceHolds(ns.prefix, eventType) &&
+      !ns.publishers.includes("module") &&
+      !inOwnNamespace(ns, moduleId, eventType)
+  );
   return refusing === undefined ? ALLOWED : refusalOf(refusing);
 }
 

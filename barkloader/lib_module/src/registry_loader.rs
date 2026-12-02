@@ -16,7 +16,7 @@ use lib_sandbox::protected_settings::{
 use lib_sandbox::{ModuleMetadata, ModuleRegistry, ModuleState, RegisteredModule};
 use std::collections::{HashMap, HashSet};
 use tracing::{error, info, warn};
-use woofx3_eventrules::{Publisher, may_publish};
+use woofx3_eventrules::may_publish_as_module;
 
 /// Everything a module declares for the scheduler: cron background tasks
 /// and the deadlines its functions may schedule.
@@ -439,9 +439,11 @@ fn function_actions(module: &ModuleRecord) -> HashMap<String, String> {
 /// not a licence to produce it: the event rules refuse a module's functions
 /// publishing it, so it is left out here. A user module's own `module.<id>.`
 /// events stay publishable, and the system module is exempt, as it is above.
-fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
+///
+/// Each event maps to the platform its trigger declares, if any.
+fn eventbus_event_types(module: &ModuleRecord) -> HashMap<String, Option<String>> {
     let Some(manifest) = stored_manifest(module) else {
-        return HashSet::new();
+        return HashMap::new();
     };
     let provenance = if manifest.id == SYSTEM_MODULE_ID {
         InstallProvenance::System
@@ -463,18 +465,17 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashSet<String> {
             reservation.is_none()
         })
         .filter(|trigger| {
-            let may_publish = provenance == InstallProvenance::System
-                || trigger.event.starts_with(&format!("module.{}.", manifest.id))
-                || may_publish(Publisher::Workflow, &trigger.event).is_ok();
-            if !may_publish {
+            let producible =
+                may_publish_as_module(&manifest.id, provenance.into(), &trigger.event).is_ok();
+            if !producible {
                 warn!(
                     "Module {} listens to engine event {:?}; its functions may not publish it",
                     module.name, trigger.event
                 );
             }
-            may_publish
+            producible
         })
-        .map(|trigger| trigger.event.clone())
+        .map(|trigger| (trigger.event.clone(), trigger.platform.clone()))
         .collect()
 }
 
@@ -631,6 +632,8 @@ pub fn unregister_schedule<S: ScheduleRegistrar>(scheduler: &S, module_key: &str
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::{
         BackgroundTaskJson, ModuleRecord, declared_permissions, eventbus_event_types,
         function_actions, functions_failed_to_load, local_endpoints, module_schedule,
@@ -639,6 +642,10 @@ mod tests {
     use lib_sandbox::protected_settings::{
         LocalEndpointProtocol, ProtectedReason, RegisteredLocalEndpoint,
     };
+
+    fn event_names(module: &ModuleRecord) -> HashSet<String> {
+        eventbus_event_types(module).into_keys().collect()
+    }
 
     fn module_with_manifest(manifest_json: Option<&str>) -> ModuleRecord {
         ModuleRecord {
@@ -659,11 +666,25 @@ mod tests {
             { "id": "a", "name": "A", "type": "eventbus", "event": "counter.changed" },
             { "id": "b", "name": "B", "type": "webhook", "handler": "h" }
         ] }"#;
-        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        let events = event_names(&module_with_manifest(Some(manifest)));
         assert_eq!(
             events,
             ["counter.changed".to_string()].into_iter().collect()
         );
+    }
+
+    #[test]
+    fn an_event_announces_the_platform_its_trigger_declares() {
+        let manifest = r#"{ "id": "woofx3", "name": "woofx3", "triggers": [
+            { "id": "a", "name": "A", "type": "eventbus", "event": "kofi.donation.received", "platform": "kofi" },
+            { "id": "b", "name": "B", "type": "eventbus", "event": "counter.changed" }
+        ] }"#;
+        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        assert_eq!(
+            events.get("kofi.donation.received"),
+            Some(&Some("kofi".to_string()))
+        );
+        assert_eq!(events.get("counter.changed"), Some(&None));
     }
 
     // What `ctx.resources.run` may run: the module's own function actions,
@@ -675,7 +696,7 @@ mod tests {
             { "id": "b", "name": "B", "type": "eventbus", "event": "kofi.order.placed" }
         ] }"#;
         let module = module_with_manifest(Some(manifest));
-        let events = eventbus_event_types(&module);
+        let events = event_names(&module);
         assert_eq!(
             events,
             [
@@ -720,7 +741,7 @@ mod tests {
                     {{ "id": "a", "name": "A", "type": "eventbus", "event": "{root}.zzz.happened" }}
                 ] }}"#
             );
-            let events = eventbus_event_types(&module_with_manifest(Some(&manifest)));
+            let events = event_names(&module_with_manifest(Some(&manifest)));
             assert!(events.is_empty(), "{root}: {events:?}");
         }
     }
@@ -753,7 +774,7 @@ mod tests {
             { "id": "d", "name": "D", "type": "eventbus", "event": "module.mymod.x" },
             { "id": "e", "name": "E", "type": "eventbus", "event": "counter.changed" }
         ] }"#;
-        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        let events = event_names(&module_with_manifest(Some(manifest)));
         assert_eq!(
             events,
             ["module.mymod.x".to_string(), "counter.changed".to_string()]
@@ -770,7 +791,7 @@ mod tests {
             { "id": "c", "name": "C", "type": "eventbus", "event": "module.mymod.x" },
             { "id": "d", "name": "D", "type": "eventbus", "event": "mymod.order.created" }
         ] }"#;
-        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        let events = event_names(&module_with_manifest(Some(manifest)));
         assert_eq!(
             events,
             [
@@ -787,14 +808,14 @@ mod tests {
         let manifest = r#"{ "id": "woofx3", "name": "woofx3", "triggers": [
             { "id": "a", "name": "A", "type": "eventbus", "event": "command.sr.invoked" }
         ] }"#;
-        let events = eventbus_event_types(&module_with_manifest(Some(manifest)));
+        let events = event_names(&module_with_manifest(Some(manifest)));
         assert!(events.contains("command.sr.invoked"));
     }
 
     #[test]
     fn a_missing_or_unreadable_manifest_allows_no_events() {
-        assert!(eventbus_event_types(&module_with_manifest(None)).is_empty());
-        assert!(eventbus_event_types(&module_with_manifest(Some("not json"))).is_empty());
+        assert!(event_names(&module_with_manifest(None)).is_empty());
+        assert!(event_names(&module_with_manifest(Some("not json"))).is_empty());
     }
 
     #[test]

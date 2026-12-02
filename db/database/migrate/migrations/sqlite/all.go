@@ -91,5 +91,6 @@ func All() []*gormigrate.Migration {
 		AddModuleMarketplaceLicenseKey(),
 		CanonicalEventNames(),
 		DropEventNameJournal(),
+		PurgeForgedPlatformEvents(),
 	}
 }

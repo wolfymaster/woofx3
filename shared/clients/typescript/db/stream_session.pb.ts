@@ -98,7 +98,7 @@ export interface OpenStreamSessionSegmentRequest {
 
 /**
  * Closes whichever segment is currently open. Takes no segment id because the
- * caller reacting to `stream.offline` knows the channel, not which segment it
+ * caller reacting to `stream.ended` knows the channel, not which segment it
  * opened.
  */
 export interface CloseStreamSessionSegmentRequest {
@@ -330,7 +330,7 @@ export async function ListStreamSessionsJSON(
  * cover several online/offline cycles, because a stream can end by accident or
  * end briefly and be continuous with what follows.
  *
- * A session is always present. `stream.online` and `stream.offline` are inputs
+ * A session is always present. `stream.started` and `stream.ended` are inputs
  * to a decision rather than boundaries in themselves, so a session may be
  * entirely offline and no event ever carries an empty session.
  *

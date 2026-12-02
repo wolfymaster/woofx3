@@ -13,7 +13,7 @@ a runtime generated from another version must not run them.
   `proxySubscriptions` is the list `proxySubscriptions()` returns, in order, and
   `staticTypes` the list `staticTypes(policy)` returns for every policy.
 - `declare.json`: `declare` cases give `mayDeclare` verdicts, `publish` cases
-  `mayPublish` verdicts, `patterns` the answers of `isPattern`, and `emits`
+  `mayPublish` verdicts, `publishAsModule` cases `mayPublishAsModule` verdicts, `alertTaxonomy` cases the answers of `isDefaultAlertTaxonomy`, `patterns` the answers of `isPattern`, and `emits`
   the `marked` flag and actor paths `emitsActor` reads from a trigger's emits,
   or the error it refuses with.
 

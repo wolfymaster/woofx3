@@ -295,11 +295,14 @@ impl Sandbox {
         let source = format!("module/{module_id}");
         for event in events {
             let bus_type = event.event_type;
-            let envelope = BaseEvent::new(&bus_type, &source, event.data)
+            let mut envelope = BaseEvent::new(&bus_type, &source, event.data)
                 .with_origin(EventOrigin::Module)
                 .with_time(now_iso8601())
-                .with_workflow_chain(workflow_chain.clone())
-                .to_value();
+                .with_workflow_chain(workflow_chain.clone());
+            if let Some(platform) = self.registry.event_platform(module_id, &bus_type) {
+                envelope = envelope.with_platform(platform);
+            }
+            let envelope = envelope.to_value();
             let published = envelope
                 .map_err(|err| err.to_string())
                 .and_then(|envelope| self.host_ctx.nats.publish(&bus_type, envelope));
@@ -545,7 +548,7 @@ mod tests {
                     },
                     functions: Default::default(),
                     state: ModuleState::Active,
-                    event_types: [event.to_string()].into_iter().collect(),
+                    event_types: [(event.to_string(), None)].into_iter().collect(),
                     permissions: Default::default(),
                     protected_settings: Default::default(),
                     local_endpoints: Default::default(),

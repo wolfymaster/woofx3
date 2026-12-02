@@ -44,7 +44,7 @@ use super::module_manifest::{
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
-use woofx3_eventrules::{Provenance, RulesError, may_declare};
+use woofx3_eventrules::{Provenance, RulesError, may_declare, platform_gateway};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -570,9 +570,8 @@ fn field_options_subject() -> String {
 /// any method of the platform's client, writes included (a shoutout, adding a
 /// moderator), so a form may request only the reads listed in
 /// `GATEWAY_FORM_READS`. It names the platform in the payload, so a form is
-/// checked on `payload.platform` as well. Must match `apiExecute` in
-/// shared/common/contracts/platform-gateway.json.
-const GATEWAY_API_EXECUTE_SUBJECT: &str = "platform.gateway.api.execute";
+/// checked on `payload.platform` as well.
+const GATEWAY_API_EXECUTE_SUBJECT: &str = platform_gateway::SUBJECT_API_EXECUTE;
 
 /// The platform an uploaded module's form may name on `GATEWAY_API_EXECUTE_SUBJECT`.
 const TWITCH_PLATFORM: &str = "twitch";
@@ -779,6 +778,10 @@ fn validate_trigger_transports(
     for (i, trigger) in manifest.triggers.iter().enumerate() {
         let label = format!("trigger #{i} ({})", trigger.id);
         if trigger.trigger_type != WEBHOOK_TRIGGER_TYPE {
+            if let Some(platform) = &trigger.platform {
+                validate_event_platform(platform, provenance)
+                    .map_err(|err| anyhow!("{label}: `platform`: {err}"))?;
+            }
             if !trigger.handler.is_empty() {
                 return Err(anyhow!(
                     "{label}: `handler` is only valid on `type: \"webhook\"` triggers"
@@ -818,6 +821,11 @@ fn validate_trigger_transports(
                 "{label}: a webhook trigger cannot declare `schema`; nothing binds to it"
             ));
         }
+        if trigger.platform.is_some() {
+            return Err(anyhow!(
+                "{label}: a webhook trigger cannot declare `platform`; declare it on the eventbus trigger its handler returns"
+            ));
+        }
         if trigger.emits.is_some() {
             return Err(anyhow!(
                 "{label}: a webhook trigger cannot declare `emits`; declare it on the eventbus trigger its handler returns"
@@ -833,6 +841,31 @@ fn validate_trigger_transports(
                 "{label}: a webhook trigger cannot set `allowVariants`; nothing binds to it"
             ));
         }
+    }
+    Ok(())
+}
+
+/// Widest platform id `user_events.platform` holds.
+const PLATFORM_ID_MAX_LEN: usize = 50;
+
+/// A platform an event declares is a lowercase id the event log can store. An
+/// uploaded module may not name a platform the engine integrates itself:
+/// events carrying `twitch` are read as Twitch's own.
+fn validate_event_platform(platform: &str, provenance: InstallProvenance) -> Result<()> {
+    let well_formed = !platform.is_empty()
+        && platform.len() <= PLATFORM_ID_MAX_LEN
+        && platform
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-');
+    if !well_formed {
+        return Err(anyhow!(
+            "{platform:?} must be 1 to {PLATFORM_ID_MAX_LEN} characters of [a-z0-9_-]"
+        ));
+    }
+    if provenance == InstallProvenance::User && platform == TWITCH_PLATFORM {
+        return Err(anyhow!(
+            "{platform:?} is a platform the engine integrates itself"
+        ));
     }
     Ok(())
 }
@@ -5003,6 +5036,45 @@ mod tests {
             "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }]"#,
         );
         validate(&m).expect("validate ok");
+    }
+
+    #[test]
+    fn an_eventbus_trigger_may_declare_a_platform() {
+        let m = minimal(
+            r#",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "platform": "kofi" }]"#,
+        );
+        validate(&m).expect("validate ok");
+    }
+
+    #[test]
+    fn rejects_a_platform_the_log_cannot_store_or_an_upload_may_not_claim() {
+        for (platform, expected) in [
+            ("Ko-fi", "must be 1 to 50 characters"),
+            ("", "must be 1 to 50 characters"),
+            ("twitch", "integrates itself"),
+        ] {
+            let m = minimal(&format!(
+                r#",
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "platform": "{platform}" }}]"#
+            ));
+            let msg = validate(&m).expect_err("must fail").to_string();
+            assert!(
+                msg.contains("trigger #0 (t1)") && msg.contains(expected),
+                "{platform:?}: {msg}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_a_platform_on_a_webhook_trigger() {
+        let m = minimal(
+            r#",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "webhook", "handler": "f1", "platform": "kofi" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }]"#,
+        );
+        let msg = validate(&m).expect_err("must fail").to_string();
+        assert!(msg.contains("cannot declare `platform`"), "{msg}");
     }
 
     #[test]

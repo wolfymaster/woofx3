@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 6;
+pub const RULES_VERSION: u32 = 8;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -306,6 +306,8 @@ pub enum Publisher {
     Engine,
     #[serde(rename = "workflow")]
     Workflow,
+    #[serde(rename = "module")]
+    Module,
 }
 
 impl std::fmt::Display for Publisher {
@@ -313,6 +315,7 @@ impl std::fmt::Display for Publisher {
         f.write_str(match self {
             Publisher::Engine => "engine",
             Publisher::Workflow => "workflow",
+            Publisher::Module => "module",
         })
     }
 }
@@ -324,6 +327,7 @@ impl std::str::FromStr for Publisher {
         match value {
             "engine" => Ok(Publisher::Engine),
             "workflow" => Ok(Publisher::Workflow),
+            "module" => Ok(Publisher::Module),
             _ => Err(RulesError::UnknownValue {
                 axis: "Publisher",
                 value: value.to_string(),
@@ -406,6 +410,9 @@ pub struct KindEntry {
     /// the metrics.
     #[serde(default)]
     pub metric_unless: Option<String>,
+    /// True for an event that fires at chat rate.
+    #[serde(default)]
+    pub high_volume: bool,
     pub retention: RetentionClass,
 }
 
@@ -464,6 +471,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: true,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -484,6 +492,7 @@ fn static_entries() -> Vec<KindEntry> {
                 path: "amount".to_string(),
             }),
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -502,6 +511,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -516,6 +526,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -536,6 +547,7 @@ fn static_entries() -> Vec<KindEntry> {
                 path: "viewers".to_string(),
             }),
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -556,6 +568,7 @@ fn static_entries() -> Vec<KindEntry> {
                 path: "rewardCost".to_string(),
             }),
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -570,6 +583,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -584,6 +598,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -602,6 +617,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: Some("isGift".to_string()),
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -622,6 +638,7 @@ fn static_entries() -> Vec<KindEntry> {
                 path: "amount".to_string(),
             }),
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -640,6 +657,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -658,6 +676,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -676,6 +695,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -690,6 +710,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -708,6 +729,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -722,6 +744,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -736,6 +759,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -750,6 +774,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -764,6 +789,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -778,6 +804,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -792,6 +819,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -806,6 +834,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -820,6 +849,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -834,6 +864,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -848,6 +879,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -862,6 +894,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -876,6 +909,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -890,6 +924,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -904,6 +939,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -918,6 +954,7 @@ fn static_entries() -> Vec<KindEntry> {
             actor: None,
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
         KindEntry {
@@ -936,6 +973,7 @@ fn static_entries() -> Vec<KindEntry> {
             }),
             amount: None,
             metric_unless: None,
+            high_volume: false,
             retention: RetentionClass::Log,
         },
     ]
@@ -1019,7 +1057,7 @@ const NAMESPACES: &[Namespace] = &[
         prefix: "workflow.",
         kind: Kind::Lifecycle,
         origin: Origin::Engine,
-        publishers: &[Publisher::Engine, Publisher::Workflow],
+        publishers: &[Publisher::Engine, Publisher::Workflow, Publisher::Module],
         declared_by: DeclaredBy::SystemModule,
         own_namespace: None,
     },
@@ -1128,7 +1166,7 @@ const NAMESPACES: &[Namespace] = &[
         prefix: "moderation.",
         kind: Kind::Fact,
         origin: Origin::Engine,
-        publishers: &[Publisher::Engine, Publisher::Workflow],
+        publishers: &[Publisher::Engine, Publisher::Workflow, Publisher::Module],
         declared_by: DeclaredBy::AnyModule,
         own_namespace: None,
     },
@@ -1311,6 +1349,13 @@ fn retention_max_age_ms(class: RetentionClass) -> Option<i64> {
     }
 }
 
+/// The first segment of a taxonomy entry that makes an event an alert.
+const ALERT_TAXONOMY_ROOT: &str = "alert";
+
+/// Alert entries, with everything under them, that are offered but not on by
+/// default.
+const ALERT_TAXONOMY_NOT_DEFAULT: &[&str] = &["alert.chat", "alert.shared"];
+
 /// How old an event [`is_fresh`] accepts when the caller names no limit.
 const FRESHNESS_DEFAULT_MAX_AGE_MS: i64 = 60000;
 
@@ -1349,6 +1394,17 @@ pub fn browser_default(f: &Facts) -> bool {
     let p3 = p1 && p2;
     let p4 = e.tally_platform.is_some();
     p3 || p4
+}
+
+/// Whether the event is never offered to the streamer for the event log: it fires at chat rate or happened in another channel.
+/// False for a type the catalog does not hold.
+pub fn log_withheld(f: &Facts) -> bool {
+    let Some(e) = &f.entry else {
+        return false;
+    };
+    let p1 = e.high_volume;
+    let p2 = e.audience == Audience::OtherChannel;
+    p1 || p2
 }
 
 /// Whether the event counts toward a metric: viewer activity totals add it up.

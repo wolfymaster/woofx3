@@ -175,7 +175,7 @@ func TestPolicyVectors(t *testing.T) {
 		StaticTypes        map[string][]string `json:"staticTypes"`
 	}](t, "policies.json")
 	policies := map[string]func(Facts) bool{
-		"alwaysLogged": AlwaysLogged, "browserDefault": BrowserDefault, "metric": Metric,
+		"alwaysLogged": AlwaysLogged, "browserDefault": BrowserDefault, "logWithheld": LogWithheld, "metric": Metric,
 		"proxySubscription": ProxySubscription, "sessionTotal": SessionTotal, "streamTally": StreamTally,
 		"wakesEngine": WakesEngine,
 	}
@@ -275,6 +275,18 @@ func TestDeclareVectors(t *testing.T) {
 			Type      string      `json:"type"`
 			Verdict   wantVerdict `json:"verdict"`
 		} `json:"publish"`
+		PublishAsModule []struct {
+			Name       string      `json:"name"`
+			ModuleID   string      `json:"moduleId"`
+			Provenance Provenance  `json:"provenance"`
+			Type       string      `json:"type"`
+			Verdict    wantVerdict `json:"verdict"`
+		} `json:"publishAsModule"`
+		AlertTaxonomy []struct {
+			Name    string `json:"name"`
+			Entry   string `json:"entry"`
+			Default bool   `json:"default"`
+		} `json:"alertTaxonomy"`
 		Patterns []struct {
 			Subject string `json:"subject"`
 			Pattern bool   `json:"pattern"`
@@ -331,6 +343,18 @@ func TestDeclareVectors(t *testing.T) {
 				t.Fatalf("unknown publisher %q", tc.Publisher)
 			}
 			checkVerdict(t, MayPublish(tc.Publisher, tc.Type), tc.Verdict)
+		})
+	}
+	for _, tc := range vectors.PublishAsModule {
+		t.Run(tc.Name, func(t *testing.T) {
+			checkVerdict(t, MayPublishAsModule(tc.ModuleID, tc.Provenance, tc.Type), tc.Verdict)
+		})
+	}
+	for _, tc := range vectors.AlertTaxonomy {
+		t.Run(tc.Name, func(t *testing.T) {
+			if got := IsDefaultAlertTaxonomy(tc.Entry); got != tc.Default {
+				t.Fatalf("IsDefaultAlertTaxonomy(%q) = %v; want %v", tc.Entry, got, tc.Default)
+			}
 		})
 	}
 	for _, tc := range vectors.Patterns {

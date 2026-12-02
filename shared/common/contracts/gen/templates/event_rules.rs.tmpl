@@ -95,6 +95,9 @@ pub struct KindEntry {
     /// the metrics.
     #[serde(default)]
     pub metric_unless: Option<String>,
+    /// True for an event that fires at chat rate.
+    #[serde(default)]
+    pub high_volume: bool,
     pub retention: RetentionClass,
 }
 
@@ -168,6 +171,7 @@ fn static_entries() -> Vec<KindEntry> {
             amount: None,
 {{- end}}
             metric_unless: {{if .MetricUnless}}Some({{quote .MetricUnless}}.to_string()){{else}}None{{end}},
+            high_volume: {{if .HighVolume}}true{{else}}false{{end}},
             retention: {{rsVariant "RetentionClass" .Retention}},
         },
 {{- end}}
@@ -205,6 +209,13 @@ fn retention_max_age_ms(class: RetentionClass) -> Option<i64> {
 {{- end}}
     }
 }
+
+/// The first segment of a taxonomy entry that makes an event an alert.
+const ALERT_TAXONOMY_ROOT: &str = {{quote .Alert.Root}};
+
+/// Alert entries, with everything under them, that are offered but not on by
+/// default.
+const ALERT_TAXONOMY_NOT_DEFAULT: &[&str] = &[{{range $i, $e := .Alert.NotDefault}}{{if $i}}, {{end}}{{quote $e}}{{end}}];
 
 /// How old an event [`is_fresh`] accepts when the caller names no limit.
 const FRESHNESS_DEFAULT_MAX_AGE_MS: i64 = {{.FreshMs}};

@@ -33,6 +33,12 @@ use serde_json::{Map, Value};
 
 include!("rules_gen.rs");
 
+/// The platform gateway's subjects and reply types, generated from
+/// `shared/common/contracts/platform-gateway.json`.
+pub mod platform_gateway {
+    include!("platform_gateway_gen.rs");
+}
+
 /// JavaScript's `Number.MAX_SAFE_INTEGER`. An amount above it is refused so
 /// all three runtimes read the same amounts.
 const MAX_SAFE_INTEGER: u64 = (1 << 53) - 1;
@@ -510,6 +516,22 @@ pub fn is_fresh(f: &Facts, now_ms: i64, max_age_ms: Option<i64>) -> bool {
     now_ms - time_ms <= max_age_ms.unwrap_or(FRESHNESS_DEFAULT_MAX_AGE_MS)
 }
 
+/// Whether a taxonomy entry of a module trigger makes its event an alert that
+/// is on by default: an entry under the alert root, except the not-default
+/// entries and everything under them.
+pub fn is_default_alert_taxonomy(entry: &str) -> bool {
+    let under_root = entry
+        .strip_prefix(ALERT_TAXONOMY_ROOT)
+        .is_some_and(|rest| rest.starts_with('.'));
+    under_root
+        && !ALERT_TAXONOMY_NOT_DEFAULT.iter().any(|off| {
+            entry == *off
+                || entry
+                    .strip_prefix(off)
+                    .is_some_and(|rest| rest.starts_with('.'))
+        })
+}
+
 /// Whether `subject` is a NATS subscription pattern: one of its tokens is a
 /// `*` or `>` wildcard.
 pub fn is_pattern(subject: &str) -> bool {
@@ -592,6 +614,34 @@ pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesEr
         .iter()
         .find(|ns| namespace_holds(ns.prefix, event_type) && !ns.publishers.contains(&publisher))
     {
+        return Err(refusal_of(ns));
+    }
+    Ok(())
+}
+
+/// Whether function code of the module `module_id`, of `provenance`, may
+/// publish `event_type`; a refusal is [`RulesError::Refused`]. A system module
+/// may publish anything well-formed; any other module may publish into its own
+/// namespace and into every namespace that lists [`Publisher::Module`].
+pub fn may_publish_as_module(
+    module_id: &str,
+    provenance: Provenance,
+    event_type: &str,
+) -> Result<(), RulesError> {
+    if is_malformed_subject(event_type) {
+        return Err(RulesError::Refused {
+            code: RefusalCode::Malformed,
+            namespace: None,
+        });
+    }
+    if provenance == Provenance::System {
+        return Ok(());
+    }
+    if let Some(ns) = NAMESPACES.iter().find(|ns| {
+        namespace_holds(ns.prefix, event_type)
+            && !ns.publishers.contains(&Publisher::Module)
+            && !in_own_namespace(ns, module_id, event_type)
+    }) {
         return Err(refusal_of(ns));
     }
     Ok(())

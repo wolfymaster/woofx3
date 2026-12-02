@@ -95,25 +95,25 @@ describe("Event envelope extensions", () => {
     { name: "a dashboard event", opts: { origin: EventOrigin.Dashboard }, origin: "dashboard" },
   ] as const;
 
-  test.each(stamped)("stamps origin and an occurredAt equal to time for $name", ({ opts, origin }) => {
+  test.each(stamped)("stamps origin and an occurredat equal to time for $name", ({ opts, origin }) => {
     const event = Event({ type: "follow.received", source: "twitch", ...opts }, {});
 
     expect(event.origin).toBe(origin);
-    expect(event.occurredAt).toEqual(event.time);
+    expect(event.occurredat).toEqual(event.time);
   });
 
-  test("an explicit time carries into the default occurredAt", () => {
+  test("an explicit time carries into the default occurredat", () => {
     const time = new Date("2026-01-01T00:00:00.000Z");
 
-    expect(Event({ type: "t", source: "s", time }, {}).occurredAt).toEqual(time);
+    expect(Event({ type: "t", source: "s", time }, {}).occurredat).toEqual(time);
   });
 
-  test("an explicit occurredAt and platformEventId are kept", () => {
-    const occurredAt = new Date("2026-01-01T00:00:00.000Z");
-    const event = Event({ type: "t", source: "s", occurredAt, platformEventId: "msg-1" }, {});
+  test("an explicit occurredat and platformeventid are kept", () => {
+    const occurredat = new Date("2026-01-01T00:00:00.000Z");
+    const event = Event({ type: "t", source: "s", occurredat, platformeventid: "msg-1" }, {});
 
-    expect(event.occurredAt).toEqual(occurredAt);
-    expect(event.platformEventId).toBe("msg-1");
+    expect(event.occurredat).toEqual(occurredat);
+    expect(event.platformeventid).toBe("msg-1");
   });
 
   test("simulated is absent unless set", () => {

@@ -17,9 +17,9 @@ use crate::permissions::{TWITCH_CHANNEL, TWITCH_MODERATION};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
+use woofx3_eventrules::platform_gateway;
 
-/// Must match `PLATFORM_GATEWAY_SUBJECTS.apiExecute` in platform-gateway.json.
-const SUBJECT: &str = "platform.gateway.api.execute";
+const SUBJECT: &str = platform_gateway::SUBJECT_API_EXECUTE;
 const PLATFORM: &str = "twitch";
 const NAMESPACE: &str = "twitch";
 

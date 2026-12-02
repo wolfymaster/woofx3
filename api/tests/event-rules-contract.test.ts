@@ -12,7 +12,10 @@ import {
   isPattern,
   type KindEntry,
   kindFromTrigger,
+  isDefaultAlertTaxonomy,
+  logWithheld,
   mayDeclare,
+  mayPublishAsModule,
   mayPublish,
   metric,
   type Provenance,
@@ -115,6 +118,7 @@ describe("classify vectors", () => {
 const POLICIES: Readonly<Record<string, (f: Facts) => boolean>> = {
   alwaysLogged,
   browserDefault,
+  logWithheld,
   metric,
   proxySubscription,
   sessionTotal,
@@ -175,6 +179,17 @@ describe("declare vectors", () => {
         throw new Error(`unknown publisher ${String(c.publisher)}`);
       }
       expect(verdictView(mayPublish(publisher, String(c.type)))).toEqual(c.verdict as Json);
+    });
+  }
+  for (const c of list(vectors, "publishAsModule")) {
+    test(String(c.name), () => {
+      const verdict = mayPublishAsModule(String(c.moduleId), provenanceOf(c.provenance), String(c.type));
+      expect(verdictView(verdict)).toEqual(c.verdict as Json);
+    });
+  }
+  for (const c of list(vectors, "alertTaxonomy")) {
+    test(String(c.name), () => {
+      expect(isDefaultAlertTaxonomy(String(c.entry))).toBe(c.default === true);
     });
   }
   for (const c of list(vectors, "patterns")) {

@@ -8,9 +8,10 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
-    always_logged, browser_default, classify, emits_actor, is_fresh, is_pattern, kind_from_trigger,
-    may_declare, may_publish, metric, proxy_subscription, proxy_subscriptions, retention,
-    session_total, static_types, stream_tally, wakes_engine,
+    always_logged, browser_default, classify, emits_actor, is_default_alert_taxonomy, is_fresh,
+    is_pattern, kind_from_trigger, log_withheld, may_declare, may_publish, may_publish_as_module,
+    metric, proxy_subscription, proxy_subscriptions, retention, session_total, static_types,
+    stream_tally, wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -119,9 +120,10 @@ fn test_vectors_classify() {
 #[test]
 fn test_vectors_policies() {
     let vectors = read_vectors("policies.json");
-    let policies: [NamedPolicy; 7] = [
+    let policies: [NamedPolicy; 8] = [
         ("alwaysLogged", always_logged),
         ("browserDefault", browser_default),
+        ("logWithheld", log_withheld),
         ("metric", metric),
         ("proxySubscription", proxy_subscription),
         ("sessionTotal", session_total),
@@ -190,6 +192,23 @@ fn test_vectors_declare_and_publish() {
         let verdict = verdict_view(may_publish(publisher, case["type"].as_str().unwrap()));
         if verdict != case["verdict"] {
             failures.push(format!("{}: {verdict}", case["name"]));
+        }
+    }
+    for case in cases(&vectors, "publishAsModule") {
+        let provenance: Provenance = case["provenance"].as_str().unwrap().parse().unwrap();
+        let verdict = verdict_view(may_publish_as_module(
+            case["moduleId"].as_str().unwrap(),
+            provenance,
+            case["type"].as_str().unwrap(),
+        ));
+        if verdict != case["verdict"] {
+            failures.push(format!("{}: {verdict}", case["name"]));
+        }
+    }
+    for case in cases(&vectors, "alertTaxonomy") {
+        let entry = case["entry"].as_str().unwrap();
+        if json!(is_default_alert_taxonomy(entry)) != case["default"] {
+            failures.push(format!("alert taxonomy {entry}"));
         }
     }
     for case in cases(&vectors, "patterns") {

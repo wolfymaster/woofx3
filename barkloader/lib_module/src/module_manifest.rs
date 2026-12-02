@@ -57,6 +57,12 @@ pub struct ManifestTrigger {
     /// against it. It answers "which paths can be referenced".
     #[serde(default)]
     pub emits: Option<ManifestDataShape>,
+    /// The platform the events of an eventbus trigger come from (`kofi`),
+    /// stamped on each one the module publishes. Viewers are identified by
+    /// `(platform, id)`, so naming one makes the event about a viewer of that
+    /// platform. Absent publishes the event with no platform.
+    #[serde(default)]
+    pub platform: Option<String>,
     /// A one-line English template the UI renders for a configured instance
     /// of this trigger, e.g. `"{reward} is redeemed"`. Each `{fieldId}` names
     /// a field in `schema`; the UI substitutes the configured value, that

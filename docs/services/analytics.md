@@ -218,9 +218,10 @@ either logged or not, and the streamer decides.
 
 - **Offered** (`EventLogSettings.offered`): the event catalog
   (`api/src/event-catalog.ts`), every subject an installed `eventbus` trigger
-  fires, so installing a module offers its events. It leaves out chat
+  fires, so installing a module offers its events. It leaves out what the event
+  rules' `logWithheld` names, chat
   (`chat.message.posted`: it fires at chat rate, no total is built from it, and it
-  has its own channel), the `shared.*` events (they happened in another
+  has its own channel) and the `shared.*` events (they happened in another
   channel during shared chat), and wildcard trigger patterns
   (`command.*.invoked`), which name a family of subjects rather than one event.
   The catalog re-reads the triggers on every trigger registration or
@@ -228,7 +229,7 @@ either logged or not, and the streamer decides.
   backoff until its first read succeeds.
 - **On by default** (`defaults`): offered types with a trigger whose taxonomy
   has an `alert.*` entry, the set the Alerts menu offers, except `alert.chat`,
-  `alert.shared` and anything under them.
+  `alert.shared` and anything under them (`isDefaultAlertTaxonomy`).
 - **The selection** (`EventLogSelection`): one per engine, stored in the
   engine's settings under `eventLog.selection` as overrides on the defaults,
   `{ shown, hidden }`, keyed by event type. `enabled` is

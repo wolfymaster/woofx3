@@ -14,8 +14,9 @@ const (
 	// The committed outputs, relative to this package. They double as the
 	// golden files, so CI fails on an edit to the contract, a template or an
 	// emitter that was not regenerated.
-	goOutputPath = "../../golang/platformgateway/catalog_gen.go"
-	tsOutputPath = "../../../clients/typescript/api/platform-gateway.gen.ts"
+	goOutputPath   = "../../golang/platformgateway/catalog_gen.go"
+	tsOutputPath   = "../../../clients/typescript/api/platform-gateway.gen.ts"
+	rustOutputPath = "../../rust/eventrules/src/platform_gateway_gen.rs"
 
 	companionContractPath   = "../companion-gateway.json"
 	companionTSOutputPath   = "../../typescript/cloudevents/Companion/module-request.gen.ts"
@@ -44,6 +45,7 @@ func TestGoldenOutputs(t *testing.T) {
 	}{
 		{"go", goOutputPath, emitGo},
 		{"ts", tsOutputPath, emitTS},
+		{"rust", rustOutputPath, emitPlatformRust},
 	}
 	for _, e := range emitters {
 		t.Run(e.name, func(t *testing.T) {
@@ -98,11 +100,11 @@ func TestCompanionGoldenOutputs(t *testing.T) {
 
 func TestRunWritesBothOutputs(t *testing.T) {
 	dir := t.TempDir()
-	goPath, tsPath := filepath.Join(dir, "out.go"), filepath.Join(dir, "out.ts")
-	if err := dispatch([]string{"platform-gateway", contractPath, goPath, tsPath}); err != nil {
+	goPath, tsPath, rustPath := filepath.Join(dir, "out.go"), filepath.Join(dir, "out.ts"), filepath.Join(dir, "out.rs")
+	if err := dispatch([]string{"platform-gateway", contractPath, goPath, tsPath, rustPath}); err != nil {
 		t.Fatalf("dispatch: %v", err)
 	}
-	for _, path := range []string{goPath, tsPath} {
+	for _, path := range []string{goPath, tsPath, rustPath} {
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
@@ -580,8 +582,10 @@ const validEventRules = `{
     "alwaysLogged": "metric",
     "browserDefault": "tallied",
     "wakesEngine": {"eq": ["lifecycle", "stream.start"]},
+    "logWithheld": {"any": ["highVolume", {"eq": ["audience", "otherChannel"]}]},
     "proxySubscription": {"any": ["metric", "wakesEngine"]}
   },
+  "alertTaxonomy": {"root": "alert", "notDefault": ["alert.chat"]},
   "retentionDefaults": {"log": "P7D", "compacted": "forever"},
   "freshness": {"defaultMaxAge": "PT1M", "appliesTo": {"eq": ["origin", "platform"]}},
   "grammar": {"participles": ["awarded", "cheered", "created", "granted", "started"], "imperatives": ["get", "refresh"]}
@@ -634,6 +638,9 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"unknown axis value in a policy", `{"eq": ["kind", "fact"]}]}`, `{"eq": ["kind", "rumour"]}]}`, `"rumour" is not a value of axis kind`},
 		{"unknown platform", `"tallyPlatform": "twitch"`, `"tallyPlatform": "myspace"`, "not a platform"},
 		{"metricUnless that is no payload path", `"unit": "bits", "tallyPlatform"`, `"unit": "bits", "metricUnless": "is gift", "tallyPlatform"`, "dotted payload path"},
+		{"alert root with a dot", `"root": "alert"`, `"root": "alert.x"`, "one non-empty segment"},
+		{"alert entry outside the root", `"alert.chat"`, `"other.chat"`, "not an entry under"},
+		{"duplicate alert entry", `["alert.chat"]`, `["alert.chat", "alert.chat"]`, "duplicate entry"},
 		{"policy cycle", `"wakesEngine": {"eq": ["lifecycle", "stream.start"]}`, `"wakesEngine": "proxySubscription"`, "cycle"},
 		{"self cycle", `"browserDefault": "tallied"`, `"browserDefault": "browserDefault"`, "cycle"},
 		{"non-grammar new name", `"badge.awarded"`, `"badge.award"`, "naming grammar"},
@@ -651,7 +658,7 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"comparing two axes", `{"eq": ["platform", {"fact": "tallyPlatform"}]}`, `{"eq": ["domain", {"fact": "kind"}]}`, "platform facts"},
 		{"in with one value", `{"in": ["unit", ["bits", "none"]]}`, `{"in": ["unit", ["bits"]]}`, "use eq for one"},
 		{"bare unknown name", `"browserDefault": "tallied"`, `"browserDefault": "shiny"`, "neither a policy nor a boolean fact"},
-		{"unknown publisher", `"publishers": ["engine", "workflow"]`, `"publishers": ["engine", "anyone"]`, "not one of engine, workflow"},
+		{"unknown publisher", `"publishers": ["engine", "workflow"]`, `"publishers": ["engine", "anyone"]`, "not one of engine, workflow, module"},
 		{"unknown declaredBy", `"declaredBy": "anyModule"}
   ],`, `"declaredBy": "everyone"}
   ],`, "not one of anyModule"},

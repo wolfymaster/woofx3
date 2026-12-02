@@ -260,7 +260,7 @@ func (s *ChatCommandEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -273,12 +273,12 @@ func (s *ChatCommandEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -291,7 +291,7 @@ func (s *ChatCommandEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -686,7 +686,7 @@ func (s *DatabaseRecordChangedEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -699,12 +699,12 @@ func (s *DatabaseRecordChangedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -717,7 +717,7 @@ func (s *DatabaseRecordChangedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -1066,7 +1066,7 @@ func (s *HeartbeatEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -1079,12 +1079,12 @@ func (s *HeartbeatEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -1097,7 +1097,7 @@ func (s *HeartbeatEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -1614,7 +1614,7 @@ func (s *SceneCommandRequest) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -1627,12 +1627,12 @@ func (s *SceneCommandRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -1645,7 +1645,7 @@ func (s *SceneCommandRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -2323,7 +2323,7 @@ func (s *UserPageFormSubmittedEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -2336,12 +2336,12 @@ func (s *UserPageFormSubmittedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -2354,7 +2354,7 @@ func (s *UserPageFormSubmittedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -2696,7 +2696,7 @@ func (s *ViewerSegmentEnteredEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -2709,12 +2709,12 @@ func (s *ViewerSegmentEnteredEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -2727,7 +2727,7 @@ func (s *ViewerSegmentEnteredEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -2969,7 +2969,7 @@ func (s *ViewerSegmentLeftEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -2982,12 +2982,12 @@ func (s *ViewerSegmentLeftEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -3000,7 +3000,7 @@ func (s *ViewerSegmentLeftEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -3331,7 +3331,7 @@ func (s *WorkflowCommandExecuteRequest) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -3344,12 +3344,12 @@ func (s *WorkflowCommandExecuteRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -3362,7 +3362,7 @@ func (s *WorkflowCommandExecuteRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -3825,7 +3825,7 @@ func (s *WorkflowExecuteRequest) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -3838,12 +3838,12 @@ func (s *WorkflowExecuteRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -3856,7 +3856,7 @@ func (s *WorkflowExecuteRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -4174,7 +4174,7 @@ func (s *WorkflowHealthChangedEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -4187,12 +4187,12 @@ func (s *WorkflowHealthChangedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -4205,7 +4205,7 @@ func (s *WorkflowHealthChangedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -4485,7 +4485,7 @@ func (s *WorkflowHealthSnapshotEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -4498,12 +4498,12 @@ func (s *WorkflowHealthSnapshotEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -4516,7 +4516,7 @@ func (s *WorkflowHealthSnapshotEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -4807,7 +4807,7 @@ func (s *WorkflowReplayRequest) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -4820,12 +4820,12 @@ func (s *WorkflowReplayRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -4838,7 +4838,7 @@ func (s *WorkflowReplayRequest) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -5081,7 +5081,7 @@ func (s *WorkflowRunCancelledEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -5094,12 +5094,12 @@ func (s *WorkflowRunCancelledEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -5112,7 +5112,7 @@ func (s *WorkflowRunCancelledEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -5428,7 +5428,7 @@ func (s *WorkflowRunCompletedEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -5441,12 +5441,12 @@ func (s *WorkflowRunCompletedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -5459,7 +5459,7 @@ func (s *WorkflowRunCompletedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -5711,7 +5711,7 @@ func (s *WorkflowRunFailedEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -5724,12 +5724,12 @@ func (s *WorkflowRunFailedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -5742,7 +5742,7 @@ func (s *WorkflowRunFailedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}
@@ -5994,7 +5994,7 @@ func (s *WorkflowRunStartedEvent) Validate() error {
 		})
 	}
 	if err := func() error {
-		if value, ok := s.OccurredAt.Get(); ok {
+		if value, ok := s.Occurredat.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -6007,12 +6007,12 @@ func (s *WorkflowRunStartedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "occurredAt",
+			Name:  "occurredat",
 			Error: err,
 		})
 	}
 	if err := func() error {
-		if value, ok := s.PlatformEventId.Get(); ok {
+		if value, ok := s.Platformeventid.Get(); ok {
 			if err := func() error {
 				if err := value.Validate(); err != nil {
 					return err
@@ -6025,7 +6025,7 @@ func (s *WorkflowRunStartedEvent) Validate() error {
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "platformEventId",
+			Name:  "platformeventid",
 			Error: err,
 		})
 	}

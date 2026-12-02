@@ -422,7 +422,7 @@ export async function DeleteAlertJSON(
  * `payload` the engine never inspects.
  *
  * Replay path: the api gateway calls `GetAlert` to fetch the row,
- * re-publishes `payload` to the `ui.notify.alert` NATS subject (so
+ * re-publishes `payload` to the `engine.alert.enqueue` NATS subject (so
  * sceneManager delivers it to overlays exactly like the original
  * dispatch), then calls `UpdateAlertStatus(..., "replayed")`.
  *

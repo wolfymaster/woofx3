@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 6
+const RulesVersion = 8
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -149,12 +149,13 @@ type Publisher string
 const (
 	PublisherEngine   Publisher = "engine"
 	PublisherWorkflow Publisher = "workflow"
+	PublisherModule   Publisher = "module"
 )
 
 // Valid reports whether v is one of the Publisher values.
 func (v Publisher) Valid() bool {
 	switch v {
-	case PublisherEngine, PublisherWorkflow:
+	case PublisherEngine, PublisherWorkflow, PublisherModule:
 		return true
 	}
 	return false
@@ -207,8 +208,10 @@ type KindEntry struct {
 	Amount        *AmountPath `json:"amount,omitempty"`
 	// MetricUnless is the payload path of a boolean that, when true, keeps
 	// the event out of the metrics.
-	MetricUnless string         `json:"metricUnless,omitempty"`
-	Retention    RetentionClass `json:"retention"`
+	MetricUnless string `json:"metricUnless,omitempty"`
+	// HighVolume marks an event that fires at chat rate.
+	HighVolume bool           `json:"highVolume,omitempty"`
+	Retention  RetentionClass `json:"retention"`
 }
 
 // OwnNamespace lets a module declare events under <prefix><module id>.,
@@ -252,13 +255,14 @@ type Facts struct {
 func staticEntries() []KindEntry {
 	return []KindEntry{
 		{
-			Type:      "chat.message.posted",
-			Domain:    DomainChat,
-			Kind:      KindFact,
-			Audience:  AudienceSelf,
-			Unit:      UnitNone,
-			Origin:    OriginPlatform,
-			Retention: RetentionClassLog,
+			Type:       "chat.message.posted",
+			Domain:     DomainChat,
+			Kind:       KindFact,
+			Audience:   AudienceSelf,
+			Unit:       UnitNone,
+			Origin:     OriginPlatform,
+			HighVolume: true,
+			Retention:  RetentionClassLog,
 		},
 		{
 			Type:          "bits.cheered",
@@ -626,7 +630,7 @@ func namespaces() []Namespace {
 			Prefix:     "workflow.",
 			Kind:       KindLifecycle,
 			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine, PublisherWorkflow},
+			Publishers: []Publisher{PublisherEngine, PublisherWorkflow, PublisherModule},
 			DeclaredBy: DeclaredBySystemModule,
 		},
 		{
@@ -718,7 +722,7 @@ func namespaces() []Namespace {
 			Prefix:     "moderation.",
 			Kind:       KindFact,
 			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine, PublisherWorkflow},
+			Publishers: []Publisher{PublisherEngine, PublisherWorkflow, PublisherModule},
 			DeclaredBy: DeclaredByAnyModule,
 		},
 		{
@@ -883,6 +887,16 @@ func retentionMaxAge(class RetentionClass) (maxAge time.Duration, ok bool) {
 	return 0, false
 }
 
+// alertTaxonomyRoot is the first segment of a taxonomy entry that makes an
+// event an alert.
+const alertTaxonomyRoot = "alert"
+
+// alertTaxonomyNotDefault are alert entries, with everything under them, that
+// are offered but not on by default.
+func alertTaxonomyNotDefault() []string {
+	return []string{"alert.chat", "alert.shared"}
+}
+
 // freshnessDefaultMaxAge is how old an event IsFresh accepts when the caller
 // names no limit.
 const freshnessDefaultMaxAge = 60000 * time.Millisecond
@@ -925,6 +939,18 @@ func BrowserDefault(f Facts) bool {
 	p3 := p1 && p2
 	p4 := e.TallyPlatform != ""
 	return p3 || p4
+}
+
+// LogWithheld reports whether the event is never offered to the streamer for the event log: it fires at chat rate or happened in another channel.
+// It is false for a type the catalog does not hold.
+func LogWithheld(f Facts) bool {
+	if f.Entry == nil {
+		return false
+	}
+	e := f.Entry
+	p1 := e.HighVolume
+	p2 := e.Audience == AudienceOtherChannel
+	return p1 || p2
 }
 
 // Metric reports whether the event counts toward a metric: viewer activity totals add it up.

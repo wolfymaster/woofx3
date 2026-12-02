@@ -139,7 +139,7 @@ describe("EventSub notifications are stamped from the message envelope", () => {
 
     expect(published).toHaveLength(1);
     const wire = JSON.parse(new TextDecoder().decode(published[0]));
-    expect(wire.occurredAt).toBe(MESSAGE_TIMESTAMP);
-    expect(wire.platformEventId).toBe(MESSAGE_ID);
+    expect(wire.occurredat).toBe(MESSAGE_TIMESTAMP);
+    expect(wire.platformeventid).toBe(MESSAGE_ID);
   });
 });

@@ -110,10 +110,10 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
         simulated:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
-        occurredAt:
+        occurredat:
           description: When the event happened at its source; `time` is publish time.
           $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
-        platformEventId:
+        platformeventid:
           $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
         dataschema:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
@@ -155,10 +155,10 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
         simulated:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
-        occurredAt:
+        occurredat:
           description: When the event happened at its source; `time` is publish time.
           $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
-        platformEventId:
+        platformeventid:
           $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
         dataschema:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
@@ -200,10 +200,10 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
         simulated:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
-        occurredAt:
+        occurredat:
           description: When the event happened at its source; `time` is publish time.
           $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
-        platformEventId:
+        platformeventid:
           $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
         dataschema:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
@@ -245,10 +245,10 @@ components:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventOrigin"
         simulated:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventSimulated"
-        occurredAt:
+        occurredat:
           description: When the event happened at its source; `time` is publish time.
           $ref: "../common/cloudevents.yaml#/components/schemas/EventTime"
-        platformEventId:
+        platformeventid:
           $ref: "../common/cloudevents.yaml#/components/schemas/PlatformEventId"
         dataschema:
           $ref: "../common/cloudevents.yaml#/components/schemas/EventDataSchema"
