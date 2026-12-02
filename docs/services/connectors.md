@@ -264,13 +264,11 @@ it for the host:
   (`@woofx3/common/cloudevents/Twitch/events`), subscribes to
   `setting.integration.token.updated`, requests `platform.gateway.token.get` and
   `engine.shoutout.enqueue` from the api, and serves `platform.gateway.api.execute`
-  and the older `twitchapi` (the same handler behind the gateway's request
-  and reply shapes; callers have moved, the old subject stays until it is removed) each with a 9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
+  with a 9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
   api, the sandbox's `ctx.twitch` and the chat dispatcher's built-in commands wait,
   and above a Helix call's own 8_000 ms deadline. A served `helix` call gets
   the smaller of that deadline and the time left in the budget.
-- **While it is down**, the host answers every `platform.gateway.api.execute` request (and every
-  `twitchapi` command, with a `twitchapi.error`) as `ok: false` coded `not_linked` when no account is linked, else
+- **While it is down**, the host answers every `platform.gateway.api.execute` request as `ok: false` coded `not_linked` when no account is linked, else
   `integration_unavailable` (turned off, still connecting, or parked). The api
   reports the second as `unavailable`.
 - **`/health` detail.** `broadcasterId` and `eventSub`
@@ -667,7 +665,7 @@ fix what parked it.
       "replies": { "delivered": 10, "failed": 1 },
       "bus": { "refusals": 0, "subscriptions": {} }
     },
-    "hostRequests": { "twitchapi": { "received": 3, "replied": 3, "invalid": 0, "internal": 0, "expired": 0, "noInbox": 0 } },
+    "hostRequests": { "platform.gateway.api.execute": { "received": 3, "replied": 3, "invalid": 0, "internal": 0, "expired": 0, "noInbox": 0 } },
     "hostBus": { "refusals": 0, "subscriptions": {} },
     "gateway": {
       "outcomes": { "twitch": { "chat.send": { "delivered": 12, "unavailable": 1 } } },

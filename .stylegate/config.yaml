@@ -133,5 +133,5 @@ rules:
   ANY-NAM-004:
     notes: >
       Bus subjects are lowercase, dot-separated snake_case tokens (e.g.
-      platform.gateway.field_options); CloudEvent extension names are
+      platform.field_options.get); CloudEvent extension names are
       lowercase alphanumerics only.

@@ -15,18 +15,17 @@ dashboard's Twitch widgets make their Helix calls through the engine's Twitch
 methods when the engine advertises them, and straight to Helix otherwise (see
 [Dashboard Helix calls](#dashboard-helix-calls)).
 
-## The `twitchapi` subject
+## The `api.execute` subject
 
-A request is `{ command, args }`, sent either bare or as the `data` of a
-CloudEvent; both are read. A sender that uses NATS request/reply gets a
-CloudEvent back:
-
-```jsonc
-// success
-{ "type": "twitchapi.<command>.result", "source": "twitchapi", "data": <result> }
-// refusal: invalid input, Twitch not linked, unknown command, or Twitch's own error
-{ "type": "twitchapi.error", "source": "twitchapi", "data": { "error": "<message>", "code"?: "<code>" } }
-```
+A request is `{ platform, command, args?, requestedBy? }`, sent either bare or as
+the `data` of a CloudEvent; both are read. `args`, when present, must be an
+object. The reply is one CloudEvent of type
+`platform.gateway.api.execute.result` whose data is
+`{ ok: true, platform, command, result }` or
+`{ ok: false, platform?, error, code? }`. The refusal covers invalid input,
+Twitch not linked, an unknown command, or Twitch's own error. A Helix answer
+that is not 2xx is still a result (`{ ok: false, status, body }` inside
+`result`), apart from a refusal.
 
 `code` is present only on a refusal a caller may act on without reading the
 message:
@@ -40,20 +39,9 @@ message:
 | `not_linked` | No Twitch account is linked. While the adapter is stopped, the connectors host answers every command with this code; a running adapter that finds no account sends it for `helix` only. While a running adapter reconnects after a relink to another account, it answers every command `integration_unavailable`. |
 | `integration_unavailable` | Twitch is linked, but the adapter is turned off (`integration.twitch.enabled` is false), still connecting, or parked after failing repeatedly. The connectors host sends it for every command. See [Connectors host](./connectors.md). |
 
-### The same commands on the platform gateway
-
-`platform.gateway.api.execute` answers the same commands with the platform
-named in the request, so a second platform needs no subject of its own. The
-request is `{ platform, command, args?, requestedBy? }`, bare or as the `data`
-of a CloudEvent. The reply is one CloudEvent of type
-`platform.gateway.api.execute.result` whose data is
-`{ ok: true, platform, command, result }` or
-`{ ok: false, platform?, error, code? }`, where `result` is what the
-`twitchapi` reply carries as its data. A Helix answer that is not 2xx is still
-a result (`{ ok: false, status, body }` inside `result`), apart from a refusal.
-`code` takes the values above plus `unsupported_platform` (the platform is not
-`twitch`) and `unsupported_command`. Both subjects are served by one handler
-and answer equivalently. Every engine caller (the api, the chat dispatcher, the sandbox's `ctx.twitch`) now asks `api.execute`; `twitchapi` stays served for modules built against an older engine until the alias-removal release deletes it.
+`code` also takes `unsupported_platform` (the platform is not `twitch`) and
+`unsupported_command`. Every engine caller (the api, the chat dispatcher, the
+sandbox's `ctx.twitch`) asks `api.execute`.
 
 Only the commands below are served (`TWITCHAPI_COMMANDS` in
 `shared/common/typescript/cloudevents/Twitch/commands.ts`, each checked against
@@ -73,8 +61,8 @@ must be an object.
 | `clip` | none | `{ id, url }` | `clips:edit` |
 | `listChannelPointRewards` | none | `[{ value, label, cost, prompt, isEnabled }]` | `channel:read:redemptions` |
 | `addChannelModerator` | `{ userId }` | `{ ok, userId }` | `channel:manage:moderators` |
-| `getAdSchedule` | none | see [Ad breaks](#twitchapi-ad-commands) | `channel:read:ads` |
-| `snoozeNextAd` | none | see [Ad breaks](#twitchapi-ad-commands) | `channel:manage:ads` |
+| `getAdSchedule` | none | see [Ad breaks](#ad-commands) | `channel:read:ads` |
+| `snoozeNextAd` | none | see [Ad breaks](#ad-commands) | `channel:manage:ads` |
 | `helix` | `{ operation, params? }` | `{ ok: true, body }` or `{ ok: false, status, body }`; see [Dashboard Helix calls](#dashboard-helix-calls) | per operation |
 
 ### Shoutouts are queued
@@ -692,7 +680,7 @@ delivers at least once, so a begin with the same start time as the pending
 break is treated as a redelivery and ignored. A Twitch adapter restart or
 disconnect during a break drops the pending end.
 
-### `twitchapi` ad commands
+### Ad commands
 
 ```ts
 getAdSchedule(): Promise<{
@@ -729,7 +717,7 @@ available or no ad is scheduled, and the error reply carries Twitch's reason.
 The scheduler calls `getAdSchedule` in process rather than over NATS.
 
 A refusal carries `missing_scope`, `unauthorized` or `rate_limited` as its
-`code` (see [the `twitchapi` subject](#the-twitchapi-subject), whose codes `api.execute` shares); any other
+`code` (see [the `api.execute` subject](#the-api-execute-subject)); any other
 failure carries none. The scheduler reads the same codes in process to tell
 "relink" from "wait".
 

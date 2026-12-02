@@ -22,7 +22,7 @@ Every event, command and request/reply subject on the bus has one name, built fr
 - **Module namespaces.** A module may publish and declare events under `module.<its id>.` only. The roots the engine owns (the namespaces in `shared/common/contracts/event-rules.json`) are reserved: a module's manifest may not declare an event under them, and a module's functions may not publish them. See [Engine integrity](./engine-integrity.md#reserved-subjects).
 - **Not events.** Bus plumbing (`db.ack.<id>`, `_HEALTH.<app>.ping`, `_INBOX.*`) is outside the grammar.
 
-Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar, its allowed participles and imperatives, and the rename data are in the rules file; [Event rules](./contracts.md#event-rules) describes the library that reads it. The names an engine published before the grammar are listed in [Renamed events](./renamed-events.md), and [Canonical event names rollout](../operations/canonical-event-names.md) covers how an engine moves from one spelling to the other.
+Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar and its allowed participles and imperatives are in the rules file; [Event rules](./contracts.md#event-rules) describes the library that reads it. [Event names in stored data](../operations/canonical-event-names.md) covers how a database written under earlier names is brought up to date.
 
 ## Base Event Structure
 
@@ -89,19 +89,12 @@ Module code never stamps `occurredAt` or `platformEventId`: the engine stamps
 them after the module returns, and an event a webhook handler returns with an
 envelope field of its own is refused whole.
 
-An envelope from an engine that predates these attributes is read with
-`fromLegacy` (event rules library): no `origin` and a `platform` with a source
-that is not a simulation source is `platform`; a `platform` with a simulation
-source is `dashboard` and simulated; anything else is `engine`. It goes once
-every engine reports the `events.envelope` capability.
+Whether an event is a simulation is the envelope's `simulated` extension, read
+through `classify` (its `simulated` fact), never inferred from the source. The
+event log and the viewer facts projector skip a simulated event.
 
-Whether an event is a simulation is the stamp's answer, read through
-`classify` (its `simulated` fact) or `fromLegacy`, never from the source
-alone. The event log and the viewer facts projector skip a simulated event;
-an api event that names no platform, such as `session.started` from an
-engine that does not stamp, is the engine's own and is not skipped.
-
-Events the db outbox publisher writes (`db.*`) carry none of these attributes; a consumer reads them through `fromLegacy`.
+Events the db outbox publisher writes (`db.*`) carry `origin`, `occurredAt` and
+`dataschema` and never `simulated` or `platformEventId`.
 
 ## EventFactory
 

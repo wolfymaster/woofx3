@@ -33,13 +33,13 @@ statement: >
   must also check a module's events against its own declared eventbus
   triggers. Copying the reserved prefixes into a local list instead of
   reading the registry is also a violation. A subject that is an
-  engine-defined constant (`engine.obs.command`, `SUBJECT_MODULE_REQUEST`)
+  engine-defined constant (`engine.obs.execute`, `SUBJECT_MODULE_REQUEST`)
   with only its payload taken from module code is not a violation.
 rationale: >
   The bus is the engine's control plane: triggers, workflows, chat commands
   and outbox events all travel on it. A subject passed through verbatim
   lets module or workflow code impersonate any event source (a
-  `channel.cheer`, a `db.*` outbox event, another module's subjects), drive
+  `bits.cheered`, a `db.*` outbox event, another module's subjects), drive
   a platform through `platform.gateway.*` or skip the engine's validation,
   caps and provenance. The registry exists once so that the workflow
   engine, the api and barkloader refuse the same names; a hand-copied list

@@ -306,12 +306,12 @@ Events → Fact Updates → Rete Network → Rule Evaluation → Actions/Fire
 
 | Subject | Trigger |
 |---------|---------|
-| `user.message` | Chat message received |
-| `channel.cheer` | Bits cheered |
-| `channel.follow` | New follow |
-| `channel.subscribe` | Subscription event |
-| `channel.raid` | Raid incoming |
-| `stream.online`, `stream.offline` | Stream state change |
+| `chat.message.posted` | Chat message received |
+| `bits.cheered` | Bits cheered |
+| `follow.received` | New follow |
+| `subscription.started` | Subscription event |
+| `raid.received` | Raid incoming |
+| `stream.started`, `stream.ended` | Stream state change |
 
 The full list lives in `shared/common/typescript/cloudevents/Twitch/events.ts`
 and [CloudEvents](docs/services/cloudevents.md).

@@ -27,7 +27,7 @@ statement: >
   `shared/common/contracts/` (`platform-gateway.json`,
   `companion-gateway.json`, `event-rules.json`) defines, instead of
   importing it from that contract's generated code: a subject
-  (`platform.gateway.send`, `engine.companion.module.request`), a limit or
+  (`platform.gateway.send`, `engine.companion_module.request`), a limit or
   timeout (the gateway caller timeout, a budget or frame-size bound, the
   pin duration range), a set of allowed values (failure codes, reply
   types, Twitch announcement colours, platform names) or a reserved

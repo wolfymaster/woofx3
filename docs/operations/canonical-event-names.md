@@ -1,21 +1,14 @@
-# Canonical event names rollout
+# Event names in stored data
 
-The engine moves to the one event-name grammar (see [Event names](../services/cloudevents.md#event-names)) in two releases, so that a failed upgrade can always be rolled back one release.
+Every event name follows one grammar (see [Event names](../services/cloudevents.md#event-names)). The engine publishes, subscribes to and stores those names only. An engine that is upgraded from a database that still holds the names used before the grammar is rewritten by a migration, once, as part of the upgrade.
 
-| Release | What it does |
-|---|---|
-| R1, read both | Every consumer accepts either spelling of a name. Publishers and stored data are unchanged. |
-| R2, flip | Publishers emit the canonical names, a migration rewrites the names the database stores, and the engine advertises the capability `events.canonicalNames`. |
+## Supported upgrade path
 
-The bus carries exactly one spelling of an event at any time: nothing publishes both an old and a new name, so nothing fires twice. Which spelling a release publishes is one generated constant (`busNames` in the rules file), not runtime configuration. The [renamed events](../services/renamed-events.md) page lists the old and new names.
-
-## What the capability means
-
-`events.canonicalNames` (see [Engine capabilities](../services/engine-capabilities.md)) says the engine publishes canonical names and stores canonical names. A client that cares which spelling a subscription sees gates on it. R2 is not offered to managed engines until the fleet is gated on it (woofx3-maintenance #246), because an engine that skips R1 has no consumer that reads both spellings.
+An engine at v0.78.0 upgrades straight to the latest release, skipping every release in between. Everything that upgrade needs happens in the database migrations, so no other release has to run first. `events.canonicalNames` (see [Engine capabilities](../services/engine-capabilities.md)) says the engine publishes and stores the grammar's names; a client that depends on them gates on it.
 
 ## The stored-name migration
 
-R2 ships the migration `0083_canonical_event_names`. It rewrites, inside the migration's transaction:
+The migration `0083_canonical_event_names` carries its own table of the earlier names and the names that replace them. It does not read the event rules, so later changes to the rules cannot change what it does to an old database. Inside the migration's transaction it rewrites:
 
 | Store | What is rewritten |
 |---|---|
@@ -28,63 +21,19 @@ R2 ships the migration `0083_canonical_event_names`. It rewrites, inside the mig
 
 It does not rewrite, on purpose:
 
-- `user_events` and `workflow_executions.trigger_event`: raw input, pruned after 7 days, and replay canonicalises the type.
-- `modules.manifest`: the module's own input; every derivation from it canonicalises.
+- `user_events` and `workflow_executions.trigger_event`: raw input, pruned after 7 days.
+- `modules.manifest`: the module's own input; a module declares canonical names.
 - `fact_definitions.definition`: it holds trigger ids, not event names.
 - `widgets.alert_types`, `module_resource_instances` and `viewer_session_totals`.
 
-A name the rules do not know (a third-party event, a name a module published through `publish_event`) is counted and left alone. A wildcard over a retired prefix, which expands to several names, is journaled as `unmappable` and left alone, and a stored value that does not parse as the expected JSON is journaled as `unparseable` and left alone. Both keep their old spelling and work only because the engine still accepts both spellings. Removing that alias (the removal of the rename map, #694 and #695) breaks them, so check the journal for such rows before it ships.
+A name the table does not know (a third-party event, a name a module published through `publish_event`) is left alone. A wildcard over a retired prefix that expands to several names, and a stored value that does not parse as the expected JSON, are counted in the migration's log line and left alone. The migration is idempotent: a second run changes no row.
 
-The migration is idempotent: a second run changes no row and leaves the journal as it was.
+The migration is not reversible by a down migration. A database that has run it holds the grammar's names only.
 
-## The journal
+## The earlier journal
 
-Every rewrite is recorded in the table `event_name_migrations`:
+Releases before this one kept a journal of every rewrite in the table `event_name_migrations`. Migration `0084_drop_event_name_journal` drops it where it exists; a database that never created it passes.
 
-| Column | Meaning |
-|---|---|
-| `store`, `row_key`, `field_path` | Which value, unique together. |
-| `old_value`, `new_value` | The value before and after. |
-| `status` | `rewritten`, `unmappable` or `unparseable`. |
-| `row_count` | How many rows the entry stands for. A timeline entry is one `(old, new)` pair with a count, not one entry per row. |
-| `migrated_at` | When the migration recorded it. |
+## Guarding the publishers
 
-Only the migrator reads the table. The table is dropped by a later migration once the rollback window has closed.
-
-## Planning and restoring
-
-The migrator has two commands beside `up` and `down`:
-
-```bash
-migrate -cmd event-names-plan      # counts per store and outcome; changes nothing
-migrate -cmd event-names-restore   # puts the journaled old values back
-```
-
-`event-names-plan` runs the rewrite in a transaction it rolls back, so the counts are what the migration would do to the database as it is now; the plan and the migration that follows return equal counts. `event-names-restore` is idempotent. It restores each journaled value whose store still holds the new one. Timeline rows are restored by `(old, new)` pair, because the journal records only the pair and a count: a row the engine wrote with the canonical name after the migration is restored too.
-
-## Rolling back
-
-Rolling back from R2 to R1 needs no down migration and no restore: R1 reads both spellings, so it runs on the rewritten data, and the extra journal table is ignored. `0083` has an empty rollback for that reason.
-
-Rolling back past R1, to the release before it, is the case that needs `event-names-restore`, because that release reads only the old spellings.
-
-## Saving names after the flip
-
-A retired spelling is refused when a workflow is saved, rather than stored: once the rename map is gone it would be an unknown name that never matches. The save refuses a trigger event or a wait event that is a retired name or pattern, and the error names the spelling to use, in the form `trigger.event: "<old>" is a retired event name; use "<new>"`. The same check covers a workflow in an imported bundle and the steps of a chat command. A name the rules do not know is accepted as written.
-
-The workflow service holds every definition it registers with its trigger event and event waits in the canonical spelling, so a row saved before the flip, or one the migration left alone, keeps matching until the map is removed. Fact sources take their event from the trigger row, which a module install writes (see the manifest work), so they are not checked at a save of their own.
-
-Order for the removal of the rename map (#695): the save-time refusal ships first (it is in R2), the stored-name migration runs, and the journal is checked for `unmappable` and `unparseable` rows. Only then is the map deleted.
-
-## Known risks
-
-- **Skipping R1.** An engine that upgrades straight from the release before R1 to R2 rewrites its data and then has no release that reads both spellings to roll back to. Nothing refuses the skip yet; the guard comes with the removal of the rename map (#695). Managed engines are protected by fleet gating, a self-hosted engine is not.
-- **Skipped rows.** The `unmappable` and `unparseable` rows described above depend on the alias until #694 and #695 land.
-
-## Guarding the publish sites
-
-`api/tests/bus-name-guard.test.ts` fails when a source file calls a publish function and neither picks the spelling through a bus-name function (`busName`, `BusName`, `bus_name`, `busSubject`, `busSubjectFor`) nor sits behind a route the test lists with the reason it needs none. A new publisher therefore cannot skip the choice of spelling unnoticed.
-
-## Documentation check
-
-`api/tests/docs-event-names.test.ts` fails when `docs/` or `README.md` names an event by its old spelling outside [Renamed events](../services/renamed-events.md). That page is generated from the rules file by `.github/scripts/renamed-events.mts`, and the same test fails when the committed page is out of date.
+`api/tests/bus-name-guard.test.ts` fails when a source file publishes or requests a literal subject that the event rules neither list nor reserve a namespace for, so a misspelled or ungoverned name cannot reach the bus unnoticed.
