@@ -688,6 +688,46 @@ mod tests {
         assert_eq!(module.manifest_json.as_deref(), Some(manifest));
     }
 
+    // Both spellings of a root stay out of a module's reach while the bus
+    // carries either: platform roots are subscriptions, engine roots are
+    // reserved, and neither may be announced by a module.
+    #[test]
+    fn a_module_cannot_announce_under_a_legacy_or_a_new_root() {
+        let roots = [
+            "channel",
+            "channelpoints",
+            "chat",
+            "follow",
+            "bits",
+            "subscription",
+            "raid",
+            "hype_train",
+            "reward",
+            "charity",
+            "watch_streak",
+            "ad_break",
+            "shared",
+            "command",
+            "db",
+            "connectors",
+            "service",
+            "bus",
+            "engine",
+            "barkloader",
+            "workflow",
+            "module",
+        ];
+        for root in roots {
+            let manifest = format!(
+                r#"{{ "id": "mymod", "name": "mymod", "triggers": [
+                    {{ "id": "a", "name": "A", "type": "eventbus", "event": "{root}.zzz.happened" }}
+                ] }}"#
+            );
+            let events = eventbus_event_types(&module_with_manifest(Some(&manifest)));
+            assert!(events.is_empty(), "{root}: {events:?}");
+        }
+    }
+
     #[test]
     fn runnable_actions_are_the_modules_own_function_actions_but_not_system_only_ones() {
         let manifest = r#"{ "id": "woofx3", "name": "woofx3",
