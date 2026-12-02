@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 1
+const RulesVersion = 2
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -195,17 +195,20 @@ type AmountPath struct {
 // its payload names a viewer and an amount. Origin is the origin of the
 // namespace the type falls under.
 type KindEntry struct {
-	Type          string         `json:"type"`
-	Domain        Domain         `json:"domain"`
-	Kind          Kind           `json:"kind"`
-	Audience      Audience       `json:"audience"`
-	Unit          Unit           `json:"unit"`
-	Origin        Origin         `json:"origin"`
-	Lifecycle     Lifecycle      `json:"lifecycle,omitempty"`
-	TallyPlatform string         `json:"tallyPlatform,omitempty"`
-	Actor         *ActorPaths    `json:"actor,omitempty"`
-	Amount        *AmountPath    `json:"amount,omitempty"`
-	Retention     RetentionClass `json:"retention"`
+	Type          string      `json:"type"`
+	Domain        Domain      `json:"domain"`
+	Kind          Kind        `json:"kind"`
+	Audience      Audience    `json:"audience"`
+	Unit          Unit        `json:"unit"`
+	Origin        Origin      `json:"origin"`
+	Lifecycle     Lifecycle   `json:"lifecycle,omitempty"`
+	TallyPlatform string      `json:"tallyPlatform,omitempty"`
+	Actor         *ActorPaths `json:"actor,omitempty"`
+	Amount        *AmountPath `json:"amount,omitempty"`
+	// MetricUnless is the payload path of a boolean that, when true, keeps
+	// the event out of the metrics.
+	MetricUnless string         `json:"metricUnless,omitempty"`
+	Retention    RetentionClass `json:"retention"`
 }
 
 // OwnNamespace lets a module declare events under <prefix><module id>.,
@@ -239,9 +242,11 @@ type Facts struct {
 	Type      string
 	Platform  string
 	Simulated bool
-	Actor     *Actor
-	Amount    *int64
-	Time      *time.Time
+	// Exempt is true when the payload holds true at the entry's MetricUnless path.
+	Exempt bool
+	Actor  *Actor
+	Amount *int64
+	Time   *time.Time
 }
 
 func staticEntries() []KindEntry {
@@ -339,6 +344,7 @@ func staticEntries() []KindEntry {
 			Origin:        OriginPlatform,
 			TallyPlatform: "twitch",
 			Actor:         &ActorPaths{ID: "userId", Login: "userName"},
+			MetricUnless:  "isGift",
 			Retention:     RetentionClassLog,
 		},
 		{
@@ -919,12 +925,14 @@ func Metric(f Facts) bool {
 	p1 := (e.Origin == OriginPlatform || e.Origin == OriginModule)
 	p2 := f.Simulated
 	p3 := !p2
-	p4 := e.Audience == AudienceSelf
-	p5 := (e.Domain == DomainActivity || e.Domain == DomainMonetization)
-	p6 := e.Kind == KindFact
-	p7 := e.Unit == UnitMoney
-	p8 := !p7
-	return p1 && p3 && p4 && p5 && p6 && p8
+	p4 := f.Exempt
+	p5 := !p4
+	p6 := e.Audience == AudienceSelf
+	p7 := (e.Domain == DomainActivity || e.Domain == DomainMonetization)
+	p8 := e.Kind == KindFact
+	p9 := e.Unit == UnitMoney
+	p10 := !p9
+	return p1 && p3 && p5 && p6 && p7 && p8 && p10
 }
 
 // ProxySubscription reports whether the event is one a platform proxy subscribes to on a sleeping engine's behalf.
