@@ -9,6 +9,7 @@ import {
   WAIT_TIMEOUT_MIN_MS,
 } from "@woofx3/api/workflow-definition";
 import { parseMaxEventAge } from "@woofx3/common/max-event-age";
+import { canonicalPattern } from "@woofx3/contracts/eventrules";
 import { publishedEventTypeProblem } from "./reserved-subjects";
 
 export interface ValidationError {
@@ -94,6 +95,19 @@ export function parseGoDurationMs(value: string): number | null {
   return value.startsWith("-") ? -total : total;
 }
 
+// A retired spelling of an event name or pattern would be stored and then
+// never match once the rename map is gone, so it is refused with the name to
+// use. A name the rules do not know (a module's own event) is left alone.
+function retiredEventProblem(event: string, path: string, errors: ValidationError[]): void {
+  const canonical = canonicalPattern(event);
+  if (!canonical.includes(event)) {
+    errors.push({
+      path,
+      message: `${JSON.stringify(event)} is a retired event name; use ${canonical.map((c) => JSON.stringify(c)).join(" or ")}`,
+    });
+  }
+}
+
 // Empty values count as absent, as they do in the engine, so a field an editor
 // cleared rather than removed is not refused.
 function isEmpty(value: unknown): boolean {
@@ -162,6 +176,8 @@ function validateWait(wait: unknown, prefix: string, errors: ValidationError[]):
   }
   if (typeof w.event !== "string" || w.event.length === 0) {
     errors.push({ path: `${prefix}.event`, message: "required string" });
+  } else {
+    retiredEventProblem(w.event, `${prefix}.event`, errors);
   }
   if (type === "aggregation" && (!w.aggregation || typeof w.aggregation !== "object")) {
     errors.push({ path: `${prefix}.aggregation`, message: "required object for aggregation waits" });
@@ -285,6 +301,8 @@ export function validateWorkflowDefinition(input: unknown, options: ValidationOp
   } else if (def.trigger.type === "event" || def.trigger.type === TRIGGER_TYPE_COMMAND) {
     if (typeof def.trigger.event !== "string" || def.trigger.event.length === 0) {
       errors.push({ path: "trigger.event", message: "required string" });
+    } else {
+      retiredEventProblem(def.trigger.event, "trigger.event", errors);
     }
     validateConditions(def.trigger.conditions, "trigger.conditions", errors);
     if (def.trigger.type === "event") {

@@ -121,7 +121,7 @@ func TestWorkflowExecuteReplies(t *testing.T) {
 			data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.execute","source":"api","time":"2026-11-20T10:00:00Z","triggeredBy":"test",` +
 				`"data":{"workflowId":"wf-raid","triggerData":{"viewers":25},"platform":"twitch"}}`),
 		}))
-		if reply.Outcome != "started" || reply.ExecutionID == "" || reply.EventType != "channel.raid" {
+		if reply.Outcome != "started" || reply.ExecutionID == "" || reply.EventType != "raid.received" {
 			t.Fatalf("reply = %+v", reply)
 		}
 	})
