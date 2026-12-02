@@ -905,8 +905,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -940,8 +940,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -962,8 +962,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1003,8 +1003,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1028,8 +1028,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1053,8 +1053,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1090,8 +1090,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1129,8 +1129,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1182,8 +1182,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1215,8 +1215,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1232,8 +1232,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -1262,8 +1262,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAdBreakEnd"];
         };
@@ -1295,8 +1295,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAdBreakBegin"];
         };
@@ -1323,8 +1323,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAdBreakUpcoming"];
         };
@@ -1350,8 +1350,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAnnouncement"];
         };
@@ -1384,8 +1384,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPayItForward"];
         };
@@ -1420,8 +1420,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPrimePaidUpgrade"];
         };
@@ -1454,8 +1454,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelGiftPaidUpgrade"];
         };
@@ -1490,8 +1490,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelResub"];
         };
@@ -1532,8 +1532,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSharedRaid"];
         };
@@ -1568,8 +1568,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSharedSubscriptionGift"];
         };
@@ -1606,8 +1606,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSharedSubscribe"];
         };
@@ -1644,8 +1644,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelWatchStreak"];
         };
@@ -1679,8 +1679,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelBitsBadgeTier"];
         };
@@ -1713,8 +1713,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelCharityDonation"];
         };
@@ -1749,8 +1749,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelAnnouncement"];
         };
@@ -1770,8 +1770,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPayItForward"];
         };
@@ -1791,8 +1791,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelUnraid"];
         };
@@ -1824,8 +1824,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPrimePaidUpgrade"];
         };
@@ -1845,8 +1845,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelGiftPaidUpgrade"];
         };
@@ -1866,8 +1866,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelResub"];
         };
@@ -1887,8 +1887,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSubscriptionGift"];
         };
@@ -1916,8 +1916,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSubscribe"];
         };
@@ -1945,8 +1945,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["StreamOffline"];
         };
@@ -1971,8 +1971,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["StreamOnline"];
         };
@@ -1998,8 +1998,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelPointsRedeem"];
         };
@@ -2029,8 +2029,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelRaid"];
         };
@@ -2056,8 +2056,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelHypeTrain"];
         };
@@ -2099,8 +2099,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelFollow"];
         };
@@ -2125,8 +2125,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelCheer"];
         };
@@ -2153,8 +2153,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             /** @description Correlates the event with whoever asked for it; absent unless a caller waits on the outcome. */
             triggerId?: components["schemas"]["EntityId"];
@@ -2205,8 +2205,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             /** @description Set on a line a workflow said, which the platform handed back. */
             workflowChain?: components["schemas"]["WorkflowChain"];
@@ -2247,8 +2247,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -2270,8 +2270,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -2312,8 +2312,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -2346,8 +2346,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["DatabaseRecordChange"];
         };
@@ -2388,8 +2388,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -2417,8 +2417,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];
@@ -2440,8 +2440,8 @@ export interface components {
             origin?: components["schemas"]["EventOrigin"];
             simulated?: components["schemas"]["EventSimulated"];
             /** @description When the event happened at its source; `time` is publish time. */
-            occurredAt?: components["schemas"]["EventTime"];
-            platformEventId?: components["schemas"]["PlatformEventId"];
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
             dataschema?: components["schemas"]["EventDataSchema"];
             traceparent?: components["schemas"]["Traceparent"];
             tracestate?: components["schemas"]["Tracestate"];

@@ -284,8 +284,8 @@ type ChatCommandEvent struct {
 	Origin    OptEventOrigin    `json:"origin"`
 	Simulated OptEventSimulated `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	// Correlates the event with whoever asked for it; absent unless a caller waits on the outcome.
 	TriggerId OptEntityId `json:"triggerId"`
@@ -353,14 +353,14 @@ func (s *ChatCommandEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *ChatCommandEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *ChatCommandEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *ChatCommandEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *ChatCommandEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -448,14 +448,14 @@ func (s *ChatCommandEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *ChatCommandEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *ChatCommandEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *ChatCommandEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *ChatCommandEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -679,8 +679,8 @@ type DatabaseRecordChangedEvent struct {
 	Origin          OptEventOrigin                      `json:"origin"`
 	Simulated       OptEventSimulated                   `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime         `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId   `json:"platformEventId"`
+	Occurredat      OptEventTime         `json:"occurredat"`
+	Platformeventid OptPlatformEventId   `json:"platformeventid"`
 	Dataschema      OptEventDataSchema   `json:"dataschema"`
 	Data            DatabaseRecordChange `json:"data"`
 }
@@ -755,14 +755,14 @@ func (s *DatabaseRecordChangedEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *DatabaseRecordChangedEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *DatabaseRecordChangedEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *DatabaseRecordChangedEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *DatabaseRecordChangedEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -845,14 +845,14 @@ func (s *DatabaseRecordChangedEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *DatabaseRecordChangedEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *DatabaseRecordChangedEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *DatabaseRecordChangedEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *DatabaseRecordChangedEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -1256,8 +1256,8 @@ type HeartbeatEvent struct {
 	Origin      OptEventOrigin        `json:"origin"`
 	Simulated   OptEventSimulated     `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -1304,14 +1304,14 @@ func (s *HeartbeatEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *HeartbeatEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *HeartbeatEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *HeartbeatEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *HeartbeatEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -1374,14 +1374,14 @@ func (s *HeartbeatEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *HeartbeatEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *HeartbeatEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *HeartbeatEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *HeartbeatEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -2886,8 +2886,8 @@ type SceneCommandRequest struct {
 	Origin      OptEventOrigin          `json:"origin"`
 	Simulated   OptEventSimulated       `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -2929,14 +2929,14 @@ func (s *SceneCommandRequest) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *SceneCommandRequest) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *SceneCommandRequest) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *SceneCommandRequest) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *SceneCommandRequest) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -2994,14 +2994,14 @@ func (s *SceneCommandRequest) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *SceneCommandRequest) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *SceneCommandRequest) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *SceneCommandRequest) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *SceneCommandRequest) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -3343,8 +3343,8 @@ type UserPageFormSubmittedEvent struct {
 	Origin          OptEventOrigin                      `json:"origin"`
 	Simulated       OptEventSimulated                   `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime           `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId     `json:"platformEventId"`
+	Occurredat      OptEventTime           `json:"occurredat"`
+	Platformeventid OptPlatformEventId     `json:"platformeventid"`
 	Dataschema      OptEventDataSchema     `json:"dataschema"`
 	Data            UserPageFormSubmission `json:"data"`
 }
@@ -3419,14 +3419,14 @@ func (s *UserPageFormSubmittedEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *UserPageFormSubmittedEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *UserPageFormSubmittedEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *UserPageFormSubmittedEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *UserPageFormSubmittedEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -3509,14 +3509,14 @@ func (s *UserPageFormSubmittedEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *UserPageFormSubmittedEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *UserPageFormSubmittedEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *UserPageFormSubmittedEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *UserPageFormSubmittedEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -3725,8 +3725,8 @@ type ViewerSegmentEnteredEvent struct {
 	Origin          OptEventOrigin                     `json:"origin"`
 	Simulated       OptEventSimulated                  `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Data            ViewerSegmentEdge  `json:"data"`
 }
@@ -3801,14 +3801,14 @@ func (s *ViewerSegmentEnteredEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *ViewerSegmentEnteredEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *ViewerSegmentEnteredEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *ViewerSegmentEnteredEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *ViewerSegmentEnteredEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -3891,14 +3891,14 @@ func (s *ViewerSegmentEnteredEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *ViewerSegmentEnteredEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *ViewerSegmentEnteredEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *ViewerSegmentEnteredEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *ViewerSegmentEnteredEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -4000,8 +4000,8 @@ type ViewerSegmentLeftEvent struct {
 	Origin          OptEventOrigin                  `json:"origin"`
 	Simulated       OptEventSimulated               `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Data            ViewerSegmentEdge  `json:"data"`
 }
@@ -4076,14 +4076,14 @@ func (s *ViewerSegmentLeftEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *ViewerSegmentLeftEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *ViewerSegmentLeftEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *ViewerSegmentLeftEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *ViewerSegmentLeftEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -4166,14 +4166,14 @@ func (s *ViewerSegmentLeftEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *ViewerSegmentLeftEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *ViewerSegmentLeftEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *ViewerSegmentLeftEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *ViewerSegmentLeftEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -4418,8 +4418,8 @@ type WorkflowCommandExecuteRequest struct {
 	Origin      OptEventOrigin                    `json:"origin"`
 	Simulated   OptEventSimulated                 `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime           `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId     `json:"platformEventId"`
+	Occurredat      OptEventTime           `json:"occurredat"`
+	Platformeventid OptPlatformEventId     `json:"platformeventid"`
 	Dataschema      OptEventDataSchema     `json:"dataschema"`
 	Traceparent     OptTraceparent         `json:"traceparent"`
 	Tracestate      OptTracestate          `json:"tracestate"`
@@ -4466,14 +4466,14 @@ func (s *WorkflowCommandExecuteRequest) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowCommandExecuteRequest) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowCommandExecuteRequest) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowCommandExecuteRequest) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowCommandExecuteRequest) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -4556,14 +4556,14 @@ func (s *WorkflowCommandExecuteRequest) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowCommandExecuteRequest) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowCommandExecuteRequest) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowCommandExecuteRequest) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowCommandExecuteRequest) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -4848,8 +4848,8 @@ type WorkflowExecuteRequest struct {
 	Origin      OptEventOrigin             `json:"origin"`
 	Simulated   OptEventSimulated          `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -4896,14 +4896,14 @@ func (s *WorkflowExecuteRequest) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowExecuteRequest) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowExecuteRequest) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowExecuteRequest) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowExecuteRequest) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -4986,14 +4986,14 @@ func (s *WorkflowExecuteRequest) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowExecuteRequest) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowExecuteRequest) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowExecuteRequest) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowExecuteRequest) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -5137,8 +5137,8 @@ type WorkflowHealthChangedEvent struct {
 	Origin    OptEventOrigin                   `json:"origin"`
 	Simulated OptEventSimulated                `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -5175,14 +5175,14 @@ func (s *WorkflowHealthChangedEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowHealthChangedEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowHealthChangedEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowHealthChangedEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowHealthChangedEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -5235,14 +5235,14 @@ func (s *WorkflowHealthChangedEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowHealthChangedEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowHealthChangedEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowHealthChangedEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowHealthChangedEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -5411,8 +5411,8 @@ type WorkflowHealthSnapshotEvent struct {
 	Origin    OptEventOrigin                    `json:"origin"`
 	Simulated OptEventSimulated                 `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime           `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId     `json:"platformEventId"`
+	Occurredat      OptEventTime           `json:"occurredat"`
+	Platformeventid OptPlatformEventId     `json:"platformeventid"`
 	Dataschema      OptEventDataSchema     `json:"dataschema"`
 	Traceparent     OptTraceparent         `json:"traceparent"`
 	Tracestate      OptTracestate          `json:"tracestate"`
@@ -5449,14 +5449,14 @@ func (s *WorkflowHealthSnapshotEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowHealthSnapshotEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowHealthSnapshotEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowHealthSnapshotEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowHealthSnapshotEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -5509,14 +5509,14 @@ func (s *WorkflowHealthSnapshotEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowHealthSnapshotEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowHealthSnapshotEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowHealthSnapshotEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowHealthSnapshotEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -5723,8 +5723,8 @@ type WorkflowReplayRequest struct {
 	Origin      OptEventOrigin            `json:"origin"`
 	Simulated   OptEventSimulated         `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -5771,14 +5771,14 @@ func (s *WorkflowReplayRequest) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowReplayRequest) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowReplayRequest) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowReplayRequest) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowReplayRequest) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -5861,14 +5861,14 @@ func (s *WorkflowReplayRequest) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowReplayRequest) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowReplayRequest) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowReplayRequest) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowReplayRequest) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -5963,8 +5963,8 @@ type WorkflowRunCancelledEvent struct {
 	Origin    OptEventOrigin                  `json:"origin"`
 	Simulated OptEventSimulated               `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -6008,14 +6008,14 @@ func (s *WorkflowRunCancelledEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowRunCancelledEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowRunCancelledEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowRunCancelledEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowRunCancelledEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -6098,14 +6098,14 @@ func (s *WorkflowRunCancelledEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowRunCancelledEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowRunCancelledEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowRunCancelledEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowRunCancelledEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -6277,8 +6277,8 @@ type WorkflowRunCompletedEvent struct {
 	Origin    OptEventOrigin                  `json:"origin"`
 	Simulated OptEventSimulated               `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -6322,14 +6322,14 @@ func (s *WorkflowRunCompletedEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowRunCompletedEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowRunCompletedEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowRunCompletedEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowRunCompletedEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -6412,14 +6412,14 @@ func (s *WorkflowRunCompletedEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowRunCompletedEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowRunCompletedEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowRunCompletedEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowRunCompletedEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -6553,8 +6553,8 @@ type WorkflowRunFailedEvent struct {
 	Origin    OptEventOrigin               `json:"origin"`
 	Simulated OptEventSimulated            `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -6598,14 +6598,14 @@ func (s *WorkflowRunFailedEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowRunFailedEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowRunFailedEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowRunFailedEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowRunFailedEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -6688,14 +6688,14 @@ func (s *WorkflowRunFailedEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowRunFailedEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowRunFailedEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowRunFailedEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowRunFailedEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
@@ -6829,8 +6829,8 @@ type WorkflowRunStartedEvent struct {
 	Origin    OptEventOrigin                `json:"origin"`
 	Simulated OptEventSimulated             `json:"simulated"`
 	// When the event happened at its source; `time` is publish time.
-	OccurredAt      OptEventTime       `json:"occurredAt"`
-	PlatformEventId OptPlatformEventId `json:"platformEventId"`
+	Occurredat      OptEventTime       `json:"occurredat"`
+	Platformeventid OptPlatformEventId `json:"platformeventid"`
 	Dataschema      OptEventDataSchema `json:"dataschema"`
 	Traceparent     OptTraceparent     `json:"traceparent"`
 	Tracestate      OptTracestate      `json:"tracestate"`
@@ -6874,14 +6874,14 @@ func (s *WorkflowRunStartedEvent) GetSimulated() OptEventSimulated {
 	return s.Simulated
 }
 
-// GetOccurredAt returns the value of OccurredAt.
-func (s *WorkflowRunStartedEvent) GetOccurredAt() OptEventTime {
-	return s.OccurredAt
+// GetOccurredat returns the value of Occurredat.
+func (s *WorkflowRunStartedEvent) GetOccurredat() OptEventTime {
+	return s.Occurredat
 }
 
-// GetPlatformEventId returns the value of PlatformEventId.
-func (s *WorkflowRunStartedEvent) GetPlatformEventId() OptPlatformEventId {
-	return s.PlatformEventId
+// GetPlatformeventid returns the value of Platformeventid.
+func (s *WorkflowRunStartedEvent) GetPlatformeventid() OptPlatformEventId {
+	return s.Platformeventid
 }
 
 // GetDataschema returns the value of Dataschema.
@@ -6964,14 +6964,14 @@ func (s *WorkflowRunStartedEvent) SetSimulated(val OptEventSimulated) {
 	s.Simulated = val
 }
 
-// SetOccurredAt sets the value of OccurredAt.
-func (s *WorkflowRunStartedEvent) SetOccurredAt(val OptEventTime) {
-	s.OccurredAt = val
+// SetOccurredat sets the value of Occurredat.
+func (s *WorkflowRunStartedEvent) SetOccurredat(val OptEventTime) {
+	s.Occurredat = val
 }
 
-// SetPlatformEventId sets the value of PlatformEventId.
-func (s *WorkflowRunStartedEvent) SetPlatformEventId(val OptPlatformEventId) {
-	s.PlatformEventId = val
+// SetPlatformeventid sets the value of Platformeventid.
+func (s *WorkflowRunStartedEvent) SetPlatformeventid(val OptPlatformEventId) {
+	s.Platformeventid = val
 }
 
 // SetDataschema sets the value of Dataschema.
