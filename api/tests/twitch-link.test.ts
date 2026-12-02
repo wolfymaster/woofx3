@@ -54,7 +54,13 @@ function engine(opts: {
       if (helix instanceof Error) {
         throw helix;
       }
-      const reply = { id: "1", type: "twitchapi.helix.result", source: "twitchapi", time: "", data: helix };
+      const reply = {
+        id: "1",
+        type: "platform.gateway.api.execute.result",
+        source: "platform.gateway.api.execute",
+        time: "",
+        data: { ok: true, platform: "twitch", command: "helix", result: helix },
+      };
       return { data: new TextEncoder().encode(JSON.stringify(reply)) };
     }),
   };
@@ -119,7 +125,9 @@ describe("getTwitchLink", () => {
       authFailedAt: null,
     });
     expect(JSON.stringify(link)).not.toContain("secret");
-    expect(helixAsked).toEqual([{ command: "helix", args: { operation: "getUsers", params: { id: "42" } } }]);
+    expect(helixAsked).toEqual([
+      { platform: "twitch", command: "helix", args: { operation: "getUsers", params: { id: "42" } } },
+    ]);
   });
 
   test("asks Helix once for repeated reads", async () => {
