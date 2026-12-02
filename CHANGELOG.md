@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.87.1](https://github.com/wolfymaster/woofx3/compare/v0.87.0...v0.87.1) (2026-12-02)
+
+### Bug Fixes
+
+* finish moving literal event names to the canonical spelling ([68bcbb3](https://github.com/wolfymaster/woofx3/commit/68bcbb37680dbd02d0359a32a5fbcc1cd91bcf54))
+
 ## [0.87.0](https://github.com/wolfymaster/woofx3/compare/v0.86.1...v0.87.0) (2026-12-02)
 
 ### Features
