@@ -6,7 +6,7 @@ pub struct SceneEvent {
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub scene_id: ::prost::alloc::string::String,
-    /// Event class, e.g. "widget.event", "alert" — mirrors the
+    /// Event class, e.g. "counter.updated", "alert" — mirrors the
     /// `OverlayWidgetEvent`/CloudEvent `type` convention used elsewhere.
     #[prost(string, tag="4")]
     pub r#type: ::prost::alloc::string::String,
