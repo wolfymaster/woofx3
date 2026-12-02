@@ -158,28 +158,6 @@ mod tests {
         }
     }
 
-    /// The bus carries canonical names, so a bundled trigger that names an
-    /// event by its legacy spelling would subscribe to a subject nothing
-    /// publishes on.
-    #[test]
-    fn every_bundled_trigger_event_is_canonical() {
-        for m in BUNDLED_MODULES {
-            for trigger in manifest_of(m)
-                .triggers
-                .iter()
-                .filter(|t| t.trigger_type == "eventbus")
-            {
-                assert_eq!(
-                    woofx3_eventrules::canonical_pattern(&trigger.event),
-                    vec![trigger.event.clone()],
-                    "bundled trigger {:?} names {:?} by a legacy spelling",
-                    trigger.id,
-                    trigger.event
-                );
-            }
-        }
-    }
-
     /// The reserved id is only installable as System. If a bundled manifest
     /// passed user validation it would mean the reservation had regressed.
     #[test]

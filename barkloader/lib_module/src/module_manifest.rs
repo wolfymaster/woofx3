@@ -5,8 +5,6 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap};
 use tracing::{info, warn};
 
-use woofx3_eventrules::{BUS_NAMES, bus_name, is_pattern};
-
 use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
 
@@ -1547,11 +1545,7 @@ impl ManifestTrigger {
         } else {
             &self.event
         };
-        // Renames are defined for concrete names only; a wildcard is kept.
-        if is_pattern(declared) {
-            return declared.clone();
-        }
-        bus_name(declared, BUS_NAMES)
+        declared.clone()
     }
 }
 
@@ -1851,7 +1845,7 @@ impl ManifestCommand {
     /// runs, when it declared `workflow`. `resolved_steps` holds the resolution
     /// of each of its `actions`, index for index. A command declaring neither
     /// runs nothing: it still matches and still announces itself on
-    /// `chat.command.<slug>` for workflows listening to it.
+    /// `command.<slug>.invoked` for workflows listening to it.
     pub async fn register(
         &self,
         module_name: &str,
@@ -2237,15 +2231,9 @@ mod tests {
     }
 
     #[test]
-    fn test_event_subject_is_the_bus_spelling_for_either_declared_spelling() {
+    fn test_event_subject_is_the_declared_name() {
         let cases = [
-            ("legacy", "kofi.donation", "kofi.donation.received"),
-            (
-                "canonical",
-                "kofi.donation.received",
-                "kofi.donation.received",
-            ),
-            ("family", "kofi.shop_order", "kofi.order.placed"),
+            ("named", "kofi.donation.received", "kofi.donation.received"),
             ("unknown", "mymod.thing.happened", "mymod.thing.happened"),
             ("wildcard", "kofi.*", "kofi.*"),
         ];

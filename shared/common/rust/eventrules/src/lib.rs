@@ -13,7 +13,7 @@
 //! use woofx3_eventrules::{Catalog, Envelope, Publisher, classify, is_fresh, may_publish, metric};
 //!
 //! let envelope: Envelope = serde_json::from_value(serde_json::json!({
-//!     "type": "channel.cheer",
+//!     "type": "bits.cheered",
 //!     "source": "twitch",
 //!     "platform": "twitch",
 //!     "time": "2026-01-02T03:04:05Z",
@@ -24,7 +24,7 @@
 //! assert_eq!(facts.amount, Some(100));
 //! assert!(metric(&facts));
 //! assert!(is_fresh(&facts, 1_767_323_075_000, None));
-//! assert!(may_publish(Publisher::Workflow, "channel.cheer").is_err());
+//! assert!(may_publish(Publisher::Workflow, "bits.cheered").is_err());
 //! ```
 
 use std::collections::HashMap;
@@ -187,48 +187,6 @@ impl std::str::FromStr for EnvelopeOrigin {
     }
 }
 
-/// The provenance a consumer reads off an envelope.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Stamp {
-    pub origin: EnvelopeOrigin,
-    pub simulated: bool,
-}
-
-/// The [`Stamp`] of an envelope. One that names an origin is read as stamped.
-/// One from an engine that does not stamp is inferred: a platform and a source
-/// that is not a simulation source is a platform event; a platform with a
-/// simulation source is a simulated dashboard event; anything else is the
-/// engine's own. Old engines only: it goes once every engine stamps.
-pub fn from_legacy(envelope: &Envelope) -> Result<Stamp, RulesError> {
-    if let Some(origin) = envelope.origin.as_deref().filter(|o| !o.is_empty()) {
-        let origin = origin.parse().map_err(|_| {
-            RulesError::MalformedEnvelope(format!("origin {origin:?} is not an envelope origin"))
-        })?;
-        return Ok(Stamp {
-            origin,
-            simulated: envelope.simulated.unwrap_or(false),
-        });
-    }
-    if envelope.platform.as_deref().is_none_or(str::is_empty) {
-        return Ok(Stamp {
-            origin: EnvelopeOrigin::Engine,
-            simulated: false,
-        });
-    }
-    let simulated = envelope
-        .source
-        .as_deref()
-        .is_some_and(|source| SIMULATED_SOURCES.contains(&source));
-    Ok(Stamp {
-        origin: if simulated {
-            EnvelopeOrigin::Dashboard
-        } else {
-            EnvelopeOrigin::Platform
-        },
-        simulated,
-    })
-}
-
 /// The kind entries [`classify`] looks types up in: the static ones from the
 /// rules and any added at run time, such as a module's own events.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -242,7 +200,7 @@ impl Catalog {
     pub fn static_catalog() -> Self {
         let entries = static_entries()
             .into_iter()
-            .map(|entry| (catalog_key(&entry.r#type), entry))
+            .map(|entry| (entry.r#type.clone(), entry))
             .collect();
         Catalog { entries }
     }
@@ -257,25 +215,18 @@ impl Catalog {
             if entry.r#type.is_empty() || is_pattern(&entry.r#type) {
                 return Err(RulesError::InvalidEntry(entry.r#type));
             }
-            let key = catalog_key(&entry.r#type);
-            if next.entries.contains_key(&key) {
+            if next.entries.contains_key(&entry.r#type) {
                 return Err(RulesError::DuplicateEntry(entry.r#type));
             }
-            next.entries.insert(key, entry);
+            next.entries.insert(entry.r#type.clone(), entry);
         }
         Ok(next)
     }
 
     /// The entry of `event_type`, if the catalog holds it.
     pub fn lookup(&self, event_type: &str) -> Option<&KindEntry> {
-        self.entries.get(&catalog_key(event_type))
+        self.entries.get(event_type)
     }
-}
-
-/// The spelling a catalog files a type under, so either spelling of a renamed
-/// type finds the same entry.
-fn catalog_key(event_type: &str) -> String {
-    bus_name(event_type, BUS_NAMES)
 }
 
 /// The entry of the one type a trigger names.
@@ -292,10 +243,15 @@ pub fn kind_from_trigger(catalog: &Catalog, trigger: &str) -> Result<KindEntry, 
 /// What the rules need to know about one event. An unknown type is not an
 /// error: its facts have no entry and every policy answers false for it, so a
 /// consumer never fails on an event it does not know. Whether the event is
-/// simulated is its [`from_legacy`] stamp's answer.
+/// simulated is the envelope's own `simulated` extension.
 pub fn classify(catalog: &Catalog, envelope: &Envelope) -> Result<Facts, RulesError> {
     if envelope.r#type.is_empty() {
         return Err(RulesError::MalformedEnvelope("no type".to_string()));
+    }
+    if let Some(origin) = envelope.origin.as_deref().filter(|o| !o.is_empty()) {
+        origin.parse::<EnvelopeOrigin>().map_err(|_| {
+            RulesError::MalformedEnvelope(format!("origin {origin:?} is not an envelope origin"))
+        })?;
     }
     let time_ms = match envelope.time.as_deref() {
         None | Some("") => None,
@@ -320,7 +276,7 @@ pub fn classify(catalog: &Catalog, envelope: &Envelope) -> Result<Facts, RulesEr
         entry,
         r#type: envelope.r#type.clone(),
         platform: envelope.platform.clone().filter(|p| !p.is_empty()),
-        simulated: from_legacy(envelope)?.simulated,
+        simulated: envelope.simulated.unwrap_or(false),
         exempt,
         actor,
         amount,
@@ -621,22 +577,10 @@ fn namespace_holds(prefix: &str, event_type: &str) -> bool {
     }
 }
 
-/// The spellings a name is judged under: as given, and canonical, so a legacy
-/// spelling is held to the canonical rules too.
-fn spellings(name: &str) -> Vec<String> {
-    let canonical = canonical_name(name);
-    if canonical == name {
-        vec![name.to_string()]
-    } else {
-        vec![name.to_string(), canonical]
-    }
-}
-
 /// Whether `publisher` may publish `event_type`; a refusal is
 /// [`RulesError::Refused`]. A namespace ending in `.` holds every name it
 /// starts, any other exactly its name, so `workflow.cancel` leaves
-/// `workflow.cancelled` open. A legacy spelling is refused wherever its
-/// canonical spelling is.
+/// `workflow.cancelled` open.
 pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesError> {
     if is_malformed_subject(event_type) {
         return Err(RulesError::Refused {
@@ -644,13 +588,11 @@ pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesEr
             namespace: None,
         });
     }
-    for name in spellings(event_type) {
-        if let Some(ns) = NAMESPACES
-            .iter()
-            .find(|ns| namespace_holds(ns.prefix, &name) && !ns.publishers.contains(&publisher))
-        {
-            return Err(refusal_of(ns));
-        }
+    if let Some(ns) = NAMESPACES
+        .iter()
+        .find(|ns| namespace_holds(ns.prefix, event_type) && !ns.publishers.contains(&publisher))
+    {
+        return Err(refusal_of(ns));
     }
     Ok(())
 }
@@ -692,12 +634,10 @@ pub fn may_declare(
     trigger: &str,
     provenance: Provenance,
 ) -> Result<(), RulesError> {
-    for name in spellings(trigger) {
-        if let Some(ns) = NAMESPACES.iter().find(|ns| {
-            name.starts_with(ns.prefix) && !may_declare_in(ns, module_id, &name, provenance)
-        }) {
-            return Err(refusal_of(ns));
-        }
+    if let Some(ns) = NAMESPACES.iter().find(|ns| {
+        trigger.starts_with(ns.prefix) && !may_declare_in(ns, module_id, trigger, provenance)
+    }) {
+        return Err(refusal_of(ns));
     }
     Ok(())
 }
@@ -734,7 +674,7 @@ mod tests {
     #[test]
     fn test_catalog_with_refuses_duplicates() {
         let cheer = Catalog::static_catalog()
-            .lookup("channel.cheer")
+            .lookup("bits.cheered")
             .cloned()
             .unwrap();
         let err = Catalog::static_catalog().with([cheer]).unwrap_err();

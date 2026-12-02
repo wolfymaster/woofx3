@@ -5,7 +5,6 @@ use lib_sandbox::SandboxFactory;
 use lib_sandbox::models::request::InvokeRequest;
 use serde_json::{Value, json};
 use tracing::{Instrument, error, info, warn};
-use woofx3_eventrules::{canonical_name, legacy_name};
 
 use super::nats::consumer_span;
 use woofx3_cloudevents::messages_gen::{
@@ -17,17 +16,6 @@ const REQUEST_SCHEMA: &str = "ModuleFieldOptionsRequest";
 /// The subject the contract fixes as the request's `type`.
 fn subject() -> String {
     ModuleFieldOptionsRequestType::BarkloaderFieldOptionsGet.to_string()
-}
-
-/// Every subject the request is served on: the contract's and its legacy
-/// spelling, which are one event, so a caller that has not moved is answered.
-fn subjects() -> Vec<String> {
-    let contract = subject();
-    let legacy = legacy_name(&contract);
-    if legacy == contract {
-        return vec![contract];
-    }
-    vec![contract, legacy]
 }
 
 /// A validator for the request schema of the embedded contract document.
@@ -45,12 +33,7 @@ fn parse_request(
     validator: &Validator,
     payload: &[u8],
 ) -> Result<ModuleFieldOptionsRequest, String> {
-    let mut value: Value = serde_json::from_slice(payload).map_err(|e| e.to_string())?;
-    // The contract names the event canonically; a request that names it by
-    // its legacy spelling is the same request.
-    if let Some(event_type) = value.get("type").and_then(Value::as_str) {
-        value["type"] = Value::String(canonical_name(event_type));
-    }
+    let value: Value = serde_json::from_slice(payload).map_err(|e| e.to_string())?;
     validator.validate(&value).map_err(|e| e.to_string())?;
     serde_json::from_value(value).map_err(|e| e.to_string())
 }
@@ -63,7 +46,7 @@ fn parse_request(
 /// module function, invokes it in the sandbox, and publishes the result back
 /// on the reply inbox.
 pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory) {
-    let subjects = subjects();
+    let subject = subject();
     let validator = match request_validator() {
         Ok(v) => v,
         Err(e) => {
@@ -71,19 +54,15 @@ pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory
             return;
         }
     };
-    let mut subscribers = Vec::with_capacity(subjects.len());
-    for subject in &subjects {
-        match client.subscribe(subject.clone()).await {
-            Ok(s) => subscribers.push(s),
-            Err(e) => {
-                error!("field_options: failed to subscribe to {}: {}", subject, e);
-                return;
-            }
+    let mut subscriber = match client.subscribe(subject.clone()).await {
+        Ok(s) => s,
+        Err(e) => {
+            error!("field_options: failed to subscribe to {}: {}", subject, e);
+            return;
         }
-    }
-    let mut subscriber = futures::stream::select_all(subscribers);
+    };
 
-    info!("field_options: subscribed to {}", subjects.join(", "));
+    info!("field_options: subscribed to {}", subject);
 
     while let Some(msg) = subscriber.next().await {
         let reply_subject = match msg.reply.clone() {
@@ -167,10 +146,7 @@ pub async fn run_field_options_responder(client: Client, sandbox: SandboxFactory
         );
     }
 
-    warn!(
-        "field_options: subscriber for {} closed",
-        subjects.join(", ")
-    );
+    warn!("field_options: subscriber for {} closed", subject);
 }
 
 #[cfg(test)]
@@ -201,11 +177,11 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_request_reads_a_request_naming_the_canonical_subject() {
+    fn test_parse_request_reads_a_request_naming_the_contract_subject() {
         let validator = request_validator().unwrap();
         let payload = serde_json::to_vec(&json!({
             "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
-            "type": canonical_name(&subject()),
+            "type": subject(),
             "source": "api",
             "time": "2026-11-19T10:15:30.123Z",
             "data": { "moduleId": "spotify", "functionId": "get_devices" },
@@ -213,17 +189,6 @@ mod tests {
         .unwrap();
         let parsed = parse_request(&validator, &payload).unwrap();
         assert_eq!(*parsed.data.function_id, "get_devices");
-    }
-
-    #[test]
-    fn test_subjects_serve_the_contract_subject_and_its_legacy_spelling() {
-        assert_eq!(
-            subjects(),
-            [
-                "barkloader.field_options.get",
-                "barkloader.module.field_options"
-            ]
-        );
     }
 
     #[test]
