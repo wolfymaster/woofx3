@@ -141,15 +141,32 @@ not a data shape is an error.
   an unknown operator, so no rule can sniff a prefix.
 - `simulatedSources`, `retentionDefaults` (ISO 8601 durations or `forever`) and
   `freshness` (a default maximum age and the predicate it applies to).
-- `grandfathered`: the wire names in use before the naming grammar
-  (`<domain-noun>[.<noun>].<past_verb>`, two to four lowercase snake_case
-  segments, no platform id). A new type must follow the grammar. The list can
-  only shrink: the generator holds every name that may ever be on it.
+- `renames`: the only place a pre-grammar event name may appear, as the left
+  side of a row. Every catalog key and every right side follows the naming
+  grammar (`<root>.<noun>.<participle>` for a fact or lifecycle event,
+  `<root>.<noun>.<imperative>` for a command; two to four lowercase snake_case
+  segments, no platform id; the last segment may carry one qualifier, as in
+  `gift_upgraded`), with the participles and imperatives listed in `grammar`.
+  The generator refuses a non-conforming name, a duplicate old name, two old
+  names with one new name, and a new name that is another row's old name.
+  `families` rename names with a slug segment (`chat.command.{slug}` to
+  `command.{slug}.invoked`), and `outbox` describes the database outbox subjects
+  (`db.<entity>.<op>.system` to `db.<entity_snake>.<op>`). `retiredPrefixes` name
+  the legacy prefixes whose every name is renamed, so a pattern under one expands
+  to canonical names alone. `busNames` says which spelling the bus carries in the
+  release the code is generated for: `legacy` until the flip, then `canonical`.
+
+The TypeScript runtime generates `canonicalName`, `legacyName`,
+`canonicalPattern` and `busName` from `renames`. The catalog is keyed by the
+spelling the bus carries, so a lookup by either spelling finds one entry, and
+`mayPublish` and `mayDeclare` judge a legacy spelling by its canonical one too.
+The Go and Rust runtimes read the same data in later work; until then they
+classify the legacy spellings the bus carries.
 
 ### Conformance vectors
 
 `shared/common/contracts/testdata/event-rules` holds plain JSON cases (`classify.json`,
-`policies.json`, `declare.json`) and a README on how to run them. Each runtime runs
+`policies.json`, `declare.json`, `legacy.json`, `renames.json`) and a README on how to run them. Each runtime runs
 all of them in one table test, so a case one language fails fails CI.
 
 ### Changing the rules
