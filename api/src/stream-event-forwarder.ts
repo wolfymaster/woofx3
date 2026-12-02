@@ -4,7 +4,7 @@ import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type EventCatalog, SubjectSubscriptions } from "./event-catalog";
 import type { EventLogSelectionSource } from "./event-log-selection";
-import { LEGACY_STREAM_EVENT_TYPES, toFrame } from "./stream-event-broadcaster";
+import { DEFAULT_STREAM_EVENT_TYPES, toFrame } from "./stream-event-broadcaster";
 import { ALWAYS_RECORDED_EVENT_TYPES } from "./user-event-recorder";
 import type { WebhookClient } from "./webhook-client";
 
@@ -16,7 +16,7 @@ import type { WebhookClient } from "./webhook-client";
  *
  * It forwards what the streamer's selection enables, the types always
  * recorded, and the types the dashboard's widgets read whatever the selection
- * (`LEGACY_STREAM_EVENT_TYPES`). The catalog never offers chat, so this is
+ * (`DEFAULT_STREAM_EVENT_TYPES`). The catalog never offers chat, so this is
  * human pace. The dashboard narrows to the types a widget asked for.
  */
 export class StreamEventForwarder {
@@ -47,7 +47,7 @@ export class StreamEventForwarder {
   }
 
   private follow(enabled: readonly string[]): Promise<void> {
-    this.forwarded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES, ...LEGACY_STREAM_EVENT_TYPES]);
+    this.forwarded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES, ...DEFAULT_STREAM_EVENT_TYPES]);
     return this.subscriptions.sync(this.forwarded);
   }
 

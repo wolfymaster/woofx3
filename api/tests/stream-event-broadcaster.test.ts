@@ -4,7 +4,7 @@ import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { EventCatalog, LoggedEvent } from "../src/event-catalog";
-import { LEGACY_STREAM_EVENT_TYPES, StreamEventBroadcaster } from "../src/stream-event-broadcaster";
+import { DEFAULT_STREAM_EVENT_TYPES, StreamEventBroadcaster } from "../src/stream-event-broadcaster";
 
 const logger = { info() {}, warn() {}, error() {}, debug() {} } as unknown as SharedLogger;
 
@@ -77,7 +77,7 @@ describe("StreamEventBroadcaster", () => {
 
     const { frames, subscriber } = collector();
     await broadcaster.subscribe(subscriber, undefined, {}, null);
-    expect([...handlers.keys()].sort()).toEqual([...LEGACY_STREAM_EVENT_TYPES].sort());
+    expect([...handlers.keys()].sort()).toEqual([...DEFAULT_STREAM_EVENT_TYPES].sort());
 
     deliver("channel.ad_break.upcoming", {
       id: "evt-1",

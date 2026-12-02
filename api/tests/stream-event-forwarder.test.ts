@@ -5,7 +5,7 @@ import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { EventCatalog } from "../src/event-catalog";
 import type { EventLogSelectionSource } from "../src/event-log-selection";
-import { LEGACY_STREAM_EVENT_TYPES } from "../src/stream-event-broadcaster";
+import { DEFAULT_STREAM_EVENT_TYPES } from "../src/stream-event-broadcaster";
 import { StreamEventForwarder } from "../src/stream-event-forwarder";
 import { ALWAYS_RECORDED_EVENT_TYPES } from "../src/user-event-recorder";
 
@@ -49,7 +49,7 @@ describe("StreamEventForwarder", () => {
   test("binds the enabled, always-recorded and widget types", async () => {
     const { forwarder, handlers } = setup(["goal.reached"]);
     await forwarder.start();
-    const expected = new Set(["goal.reached", ...ALWAYS_RECORDED_EVENT_TYPES, ...LEGACY_STREAM_EVENT_TYPES]);
+    const expected = new Set(["goal.reached", ...ALWAYS_RECORDED_EVENT_TYPES, ...DEFAULT_STREAM_EVENT_TYPES]);
     expect(new Set(handlers.keys())).toEqual(expected);
   });
 
@@ -78,6 +78,6 @@ describe("StreamEventForwarder", () => {
     await forwarder.start();
     await change([]);
     expect(handlers.has("goal.reached")).toBe(false);
-    expect(handlers.has(LEGACY_STREAM_EVENT_TYPES[0] as string)).toBe(true);
+    expect(handlers.has(DEFAULT_STREAM_EVENT_TYPES[0] as string)).toBe(true);
   });
 });
