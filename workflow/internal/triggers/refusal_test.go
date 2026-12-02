@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -35,7 +36,7 @@ func TestScheduleRegistrar_EmptyScheduleIsARefusal(t *testing.T) {
 
 func TestEventRegistrar_EmptyEventIsARefusal(t *testing.T) {
 	fs := newFakeSubscriber()
-	r := NewEventTriggerRegistrar(fs, nil, nil)
+	r := NewEventTriggerRegistrar(fs, nil, nil, eventrules.BusNamesLegacy)
 
 	err := r.Register("wf-1", &types.TriggerConfig{Type: "event"})
 

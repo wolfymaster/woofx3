@@ -472,3 +472,52 @@ func TestWaitTimeoutContinuesWithEmptyData(t *testing.T) {
 		t.Fatalf("params = %v, want an empty user", params)
 	}
 }
+
+// A wait written in either spelling of an event name is released by the event
+// in either spelling.
+func TestWaitReleasedByEitherSpellingOfTheEvent(t *testing.T) {
+	spellings := []string{"channel.follow", "follow.received"}
+	for _, waitsFor := range spellings {
+		for _, arrives := range spellings {
+			t.Run(waitsFor+"<-"+arrives, func(t *testing.T) {
+				h := newWaitHarness(t)
+				h.fire(t, &types.WaitConfig{Type: tasks.WaitTypeEvent, Event: waitsFor})
+				h.awaitArmed(t)
+
+				arrival := &types.Event{ID: "follow-1", Type: arrives, Source: "test", Time: time.Now(), Data: map[string]any{}}
+				if err := h.engine.HandleEvent(arrival); err != nil {
+					t.Fatalf("HandleEvent: %v", err)
+				}
+				execution := h.recorder.awaitSettled(t, 2*time.Second)
+				if execution.Status != types.ExecutionStatusCompleted {
+					t.Fatalf("status = %s, want completed", execution.Status)
+				}
+				if h.armedWaitCount() != 0 {
+					t.Fatalf("%d waits still armed", h.armedWaitCount())
+				}
+			})
+		}
+	}
+}
+
+func TestCancelClaimsAWaitKeyedByTheOtherSpelling(t *testing.T) {
+	h := newWaitHarness(t)
+	h.fire(t, &types.WaitConfig{Type: tasks.WaitTypeEvent, Event: "follow.received"})
+	h.awaitArmed(t)
+
+	h.engine.waitingMu.RLock()
+	var executionID string
+	for w := range h.engine.armedWaits {
+		executionID = w.ExecutionID
+	}
+	h.engine.waitingMu.RUnlock()
+
+	if claimed := h.engine.claimWaits(executionID); len(claimed) != 1 {
+		t.Fatalf("claimed %d waits, want 1", len(claimed))
+	}
+	h.engine.waitingMu.RLock()
+	defer h.engine.waitingMu.RUnlock()
+	if len(h.engine.waitingExecutions) != 0 {
+		t.Fatalf("event index still holds %v", h.engine.waitingExecutions)
+	}
+}
