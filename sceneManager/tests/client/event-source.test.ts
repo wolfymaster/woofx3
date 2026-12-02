@@ -21,8 +21,8 @@ describe("SceneEventSource", () => {
     const frames: unknown[] = [];
     const connectionEvents: boolean[] = [];
     const body = streamFromChunks([
-      'event: delivery\ndata: {"eventId":"e1","instanceId":"i1","type":"widget.event","key":"count","value":1}\n\n',
-      'event: delivery\ndata: {"eventId":"e2","instanceId":"i1","type":"widget.event","key":"count","value":2}\n\n',
+      'event: delivery\ndata: {"eventId":"e1","instanceId":"i1","type":"counter.updated","key":"count","value":1}\n\n',
+      'event: delivery\ndata: {"eventId":"e2","instanceId":"i1","type":"counter.updated","key":"count","value":2}\n\n',
     ]);
     const fetchFn = (async () => new Response(body, { status: 200 })) as unknown as typeof fetch;
     const source = new SceneEventSource({ url: "https://example.test/events", fetchFn });
@@ -38,8 +38,8 @@ describe("SceneEventSource", () => {
     // delivered both frames before that happened.
     expect(connectionEvents[0]).toBe(true);
     expect(frames).toEqual([
-      { eventId: "e1", instanceId: "i1", type: "widget.event", key: "count", value: 1 },
-      { eventId: "e2", instanceId: "i1", type: "widget.event", key: "count", value: 2 },
+      { eventId: "e1", instanceId: "i1", type: "counter.updated", key: "count", value: 1 },
+      { eventId: "e2", instanceId: "i1", type: "counter.updated", key: "count", value: 2 },
     ]);
     source.stop();
   });

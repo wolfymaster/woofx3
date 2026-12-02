@@ -88,7 +88,6 @@ describe("createMockHost", () => {
     ctrl.host.reportComplete("goal hit");
     expect(reports).toHaveLength(2);
     expect(reports[0]).toMatchObject({
-      kind: "widget.event",
       moduleId: "counter",
       instanceId: "inst-1",
       key: "count",

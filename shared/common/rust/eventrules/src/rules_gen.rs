@@ -1204,14 +1204,6 @@ const NAMESPACES: &[Namespace] = &[
         own_namespace: None,
     },
     Namespace {
-        prefix: "widget.event",
-        kind: Kind::Fact,
-        origin: Origin::Engine,
-        publishers: &[Publisher::Engine],
-        declared_by: DeclaredBy::AnyModule,
-        own_namespace: None,
-    },
-    Namespace {
         prefix: "workflow.health.",
         kind: Kind::State,
         origin: Origin::Engine,

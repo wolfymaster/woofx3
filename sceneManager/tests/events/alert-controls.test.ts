@@ -328,7 +328,7 @@ describe("skipCurrentAlerts", () => {
     const obs = fakeOverlay(store, "scene-1");
     await store.recordEvent({
       sceneId: "scene-1",
-      type: "widget.event",
+      type: "counter.updated",
       key: "count",
       value: 1,
       targetInstanceIds: ["c"],
@@ -486,7 +486,7 @@ describe("readAlertQueue", () => {
       setup: async (store) => {
         await store.recordEvent({
           sceneId: "scene-1",
-          type: "widget.event",
+          type: "counter.updated",
           key: "k",
           value: 1,
           targetInstanceIds: ["c"],
@@ -992,7 +992,7 @@ describe("presentAlertDeliveries", () => {
     const base = { eventId: "e1", instanceId: "i1", key: "k" };
 
     expect(present({ ...base, type: "alert", value: 1 }).value).toEqual({ signed: 1 });
-    expect(present({ ...base, type: "widget.event", value: 1 }).value).toBe(1);
+    expect(present({ ...base, type: "counter.updated", value: 1 }).value).toBe(1);
   });
 });
 

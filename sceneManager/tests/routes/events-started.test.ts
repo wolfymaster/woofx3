@@ -37,7 +37,7 @@ describe("reportAlertsPlaying", () => {
     await reportAlertsPlaying(db, fakeLogger(), [
       { type: "alert", key: "alert-a", value: { alertId: "alert-a", rowId: "row-1" } },
       { type: "alert", key: "alert-a", value: { alertId: "alert-a", rowId: "row-1" } },
-      { type: "widget.event", key: "count", value: 1 },
+      { type: "counter.updated", key: "count", value: 1 },
     ]);
 
     expect(calls).toEqual([{ id: "row-1", envelopeId: "alert-a", status: "playing" }]);
@@ -84,7 +84,7 @@ describe("reportAlertsCompleted", () => {
       [
         { type: "alert", key: "alert-a", value: { alertId: "alert-a", rowId: "row-1" } },
         { type: "alert", key: "alert-a", value: { alertId: "alert-a", rowId: "row-1" } },
-        { type: "widget.event", key: "count", value: 1 },
+        { type: "counter.updated", key: "count", value: 1 },
       ],
       unread()
     );
@@ -103,7 +103,7 @@ describe("reportAlertsCompleted", () => {
         { type: "alert", key: "alert-a", value: { alertId: "alert-a", rowId: "row-1" } },
         { type: "alert", key: "alert-a", value: { alertId: "alert-a", rowId: "row-1" } },
         { type: "alert", key: "alert-b", value: { alertId: "alert-b", rowId: "row-2" } },
-        { type: "widget.event", key: "count", value: 1 },
+        { type: "counter.updated", key: "count", value: 1 },
       ],
       new AlertMetrics(harness.meter)
     );

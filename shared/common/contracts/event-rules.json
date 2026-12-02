@@ -214,13 +214,6 @@
     },
     { "prefix": "viewer.", "kind": "fact", "origin": "engine", "publishers": ["engine"], "declaredBy": "systemModule" },
     {
-      "prefix": "widget.event",
-      "kind": "fact",
-      "origin": "engine",
-      "publishers": ["engine"],
-      "declaredBy": "anyModule"
-    },
-    {
       "prefix": "workflow.health.",
       "kind": "state",
       "origin": "engine",

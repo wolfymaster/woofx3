@@ -416,7 +416,7 @@ Streamware's runtime implementation imports these types; there's no
 parallel definition.
 
 For the runtime / wire details (event channels, persistence,
-upstream NATS subjects), see [Widget event channel](../services/widget-events.md).
+upstream NATS subjects), see [Widget status reports](../services/widget-events.md).
 
 ## Local widget preview
 

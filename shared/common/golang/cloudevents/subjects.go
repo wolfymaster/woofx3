@@ -98,17 +98,6 @@ const (
 	// partial.
 	SubjectWorkflowHealthGet Subject = "workflow.health.get"
 
-	// Unified widget event channel (R2 of the widget refactor).
-	// Single inbound subject for everything an overlay reports about a
-	// widget — alert lifecycle acks, counter increments, timer state,
-	// goal hits, generic completion. CloudEvent data shape:
-	//   { moduleId, instanceId, widgetCanonicalId?,
-	//     key, value, occurredAt }
-	// Dispatch on `key`:
-	//   "alert.lifecycle" → AlertQueueManager.handleStatus
-	//   anything else     → db.upsertWidgetStatus
-	SubjectWidgetEvent Subject = "widget.event"
-
 	// Backend-authoritative alert dispatch (Phase 2). The workflow alert
 	// action publishes to `ui.notify.alert` (intent); only the api
 	// subscribes and enqueues. The api's AlertQueueManager publishes
@@ -153,9 +142,6 @@ const (
 	// CloudEvents `type` is the canonical, non-wildcard string.
 	SubjectModuleStorageChanged        Subject = "module.storage.changed"
 	SubjectModuleStorageChangedPattern Subject = "module.storage.*.changed"
-
-	// (Phase 4 `module.widget.status.changed` collapsed into
-	//  `widget.event` during R2 — see SubjectWidgetEvent above.)
 
 	// DB-proxy outbox patterns. Format mirrors publisher.go:
 	// "db.{entityType}.{operation}.{appId}". The api/ TypeScript service

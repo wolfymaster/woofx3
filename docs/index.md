@@ -13,7 +13,7 @@ WoofX3 is a unified streaming control plane consisting of various services that 
 - **[Engine capabilities](/services/engine-capabilities)** - How the UI detects which features a connected engine supports, and the rule for adding capability ids
 - **[Engine callbacks](/services/engine-callbacks)** - How the engine reaches its clients: webhooks to a callback URL and the event stream over the capnweb session, the requests it asks, and which client and transport each goes to
 - **[CloudEvents](/services/cloudevents)** - Inter-service messaging format and the canonical NATS subject list
-- **[Widget event channel](/services/widget-events)** - The unified `widget.event` channel and `widgetHost` API contract
+- **[Widget status reports](/services/widget-events)** - How widgets report status, and the `widgetHost` API contract
 - **[Widget storage](/services/widget-storage)** - Design: how an overlay widget reads and follows a module's stored values
 - **[Asset delivery](/services/asset-delivery)** - How module and user assets reach the browser: URL shape, the sceneManager relay, and barkloader's presigned redirects
 - **[Engine settings the UI configures](/services/engine-settings-ui)** - DB-backed settings (asset base URLs, etc.) surfaced through `getEngineInfo()` / `set*()` on `Woofx3EngineApi`
