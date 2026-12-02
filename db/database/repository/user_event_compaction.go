@@ -105,7 +105,11 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 
 		args := eventTypeArgs()
 		args["session"] = session.ID
-		args["types"] = sessionEventTypes()
+		args["types"] = sessionTotalTypes()
+		exempt, err := r.exemptRows("e.", args)
+		if err != nil {
+			return err
+		}
 
 		timeline := tx.Exec(fmt.Sprintf(`INSERT INTO session_timeline_events (session_id, user_event_id,
 			event_id, source, event_type, platform, platform_user_id, user_name, stamped_session_id,
@@ -116,7 +120,7 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 			JOIN stream_session_compactions c
 				ON e.occurred_at >= c.window_started_at AND e.occurred_at < c.window_ended_at
 			WHERE c.session_id = @session AND e.event_type IN @types
-				AND NOT (e.event_type = @subscribe AND COALESCE(%s, FALSE))`, r.isGiftedSub()), args)
+				AND NOT COALESCE(%s, FALSE)`, exempt), args)
 		if timeline.Error != nil {
 			return fmt.Errorf("copy timeline: %w", timeline.Error)
 		}
@@ -137,14 +141,14 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 					COUNT(CASE WHEN e.event_type = @cheer THEN 1 END) AS cheers,
 					CAST(COALESCE(SUM(CASE WHEN e.event_type = @gift THEN e.amount END), 0) AS BIGINT) AS gifted_subs,
 					COUNT(CASE WHEN e.event_type = @gift THEN 1 END) AS gifts,
-					COUNT(CASE WHEN e.event_type = @resub
-						OR (e.event_type = @subscribe AND NOT COALESCE(%s, FALSE)) THEN 1 END) AS subs
+					COUNT(CASE WHEN (e.event_type = @resub OR e.event_type = @subscribe)
+						AND NOT COALESCE(%s, FALSE) THEN 1 END) AS subs
 				FROM user_events e
 				JOIN stream_session_compactions c
 					ON e.occurred_at >= c.window_started_at AND e.occurred_at < c.window_ended_at
 				WHERE c.session_id = @session AND e.platform_user_id IS NOT NULL
 				GROUP BY c.session_id, e.platform, e.platform_user_id
-			) t`, r.isGiftedSub()), args)
+			) t`, exempt), args)
 		if viewers.Error != nil {
 			return fmt.Errorf("copy viewer totals: %w", viewers.Error)
 		}

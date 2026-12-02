@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/db/database"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
@@ -98,20 +99,22 @@ type LeaderboardEntry struct {
 // Subscribe per recipient, and both are in the log; the gift side is
 // GiftedSubs, so the recipients' rows are left out here.
 func (r *UserEventRepository) Totals(window EventWindow) (*SessionEventTotals, error) {
+	args := eventTypeArgs()
+	args["types"] = sessionTotalTypes()
+	exempt, err := r.exemptRows("", args)
+	if err != nil {
+		return nil, err
+	}
 	query := fmt.Sprintf(`SELECT
 		CAST(COALESCE(SUM(CASE WHEN event_type = @cheer THEN amount END), 0) AS BIGINT) AS bits,
 		COUNT(CASE WHEN event_type = @cheer THEN 1 END) AS cheers,
-		COUNT(CASE WHEN event_type = @resub
-			OR (event_type = @subscribe AND NOT COALESCE(%s, FALSE)) THEN 1 END) AS subs,
+		COUNT(CASE WHEN event_type = @resub OR event_type = @subscribe THEN 1 END) AS subs,
 		CAST(COALESCE(SUM(CASE WHEN event_type = @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
 		COUNT(CASE WHEN event_type = @follow THEN 1 END) AS follows,
 		COUNT(CASE WHEN event_type = @raid THEN 1 END) AS raids,
 		CAST(COALESCE(SUM(CASE WHEN event_type = @raid THEN amount END), 0) AS BIGINT) AS raiders
 		FROM user_events
-		WHERE event_type IN @types AND %s`, r.isGiftedSub(), windowClause(&window))
-
-	args := eventTypeArgs()
-	args["types"] = sessionEventTypes()
+		WHERE event_type IN @types AND NOT COALESCE(%s, FALSE) AND %s`, exempt, windowClause(&window))
 	addWindowArgs(args, &window)
 
 	var totals SessionEventTotals
@@ -198,12 +201,15 @@ func (r *UserEventRepository) Recent(query RecentQuery) (*RecentPage, error) {
 // already the gifter's SubscriptionGift row. Events at the same instant are
 // ordered by id, so a read is stable across calls.
 func (r *UserEventRepository) SessionEvents(window EventWindow, limit int) ([]*models.UserEvent, int64, error) {
-	where := fmt.Sprintf(`event_type IN @types
-		AND NOT (event_type = @subscribe AND COALESCE(%s, FALSE))
-		AND %s`, r.isGiftedSub(), windowClause(&window))
-
 	args := eventTypeArgs()
-	args["types"] = sessionEventTypes()
+	args["types"] = sessionTotalTypes()
+	exempt, err := r.exemptRows("", args)
+	if err != nil {
+		return nil, 0, err
+	}
+	where := fmt.Sprintf(`event_type IN @types
+		AND NOT COALESCE(%s, FALSE)
+		AND %s`, exempt, windowClause(&window))
 	addWindowArgs(args, &window)
 
 	span := r.db.Model(&models.UserEvent{}).Where(where, args)
@@ -407,27 +413,47 @@ func (r *UserEventRepository) latestUserNames(viewers []viewerKey) (map[viewerKe
 	return names, nil
 }
 
-// isGiftedSub is the SQL that is true for a Subscribe row a gift paid for.
-// Twitch marks it only in the event payload, so it is read out of the JSON,
-// which each dialect spells differently. It is evaluated only for Subscribe
-// rows inside the window, never across the log.
-func (r *UserEventRepository) isGiftedSub() string {
-	if database.Dialect(r.db.Dialector.Name()) == database.DialectPostgres {
-		return `(event_value->>'isGift') = 'true'`
+// exemptRows is the SQL that is true for a row the event rules exempt from
+// the metrics: a session total type whose kind entry names a metricUnless
+// payload path, with true at that path (a subscribe a gift paid for). The
+// payload is read out of the JSON, which each dialect spells differently,
+// and only for rows of those types. alias qualifies the columns ("e." or "");
+// the types and paths go into args.
+func (r *UserEventRepository) exemptRows(alias string, args map[string]interface{}) (string, error) {
+	catalog := eventrules.StaticCatalog()
+	postgres := database.Dialect(r.db.Dialector.Name()) == database.DialectPostgres
+	var clauses []string
+	for _, eventType := range sessionTotalTypes() {
+		entry, err := eventrules.KindFromTrigger(catalog, eventType)
+		if err != nil {
+			return "", fmt.Errorf("session total type: %w", err)
+		}
+		if entry.MetricUnless == "" {
+			continue
+		}
+		key := fmt.Sprintf("exempt%d", len(clauses))
+		args[key+"Type"] = eventType
+		segments := strings.Split(entry.MetricUnless, ".")
+		var holds string
+		if postgres {
+			args[key+"Path"] = "{" + strings.Join(segments, ",") + "}"
+			holds = fmt.Sprintf(`(%sevent_value #>> CAST(@%sPath AS text[])) = 'true'`, alias, key)
+		} else {
+			args[key+"Path"] = "$." + entry.MetricUnless
+			holds = fmt.Sprintf(`json_extract(%sevent_value, @%sPath) = 1`, alias, key)
+		}
+		clauses = append(clauses, fmt.Sprintf(`(%sevent_type = @%sType AND %s)`, alias, key, holds))
 	}
-	return `json_extract(event_value, '$.isGift') = 1`
+	if len(clauses) == 0 {
+		return "FALSE", nil
+	}
+	return "(" + strings.Join(clauses, " OR ") + ")", nil
 }
 
-// sessionEventTypes are the types the session totals and timeline count.
-func sessionEventTypes() []string {
-	return []string{
-		models.UserEventTypeCheer,
-		models.UserEventTypeResub,
-		models.UserEventTypeSubscribe,
-		models.UserEventTypeSubscriptionGift,
-		models.UserEventTypeFollow,
-		models.UserEventTypeRaid,
-	}
+// sessionTotalTypes are the types the session totals and timeline count: the
+// event rules' sessionTotal types.
+func sessionTotalTypes() []string {
+	return eventrules.StaticTypes(eventrules.SessionTotal)
 }
 
 func eventTypeArgs() map[string]interface{} {
