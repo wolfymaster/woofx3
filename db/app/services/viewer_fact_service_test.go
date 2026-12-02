@@ -402,7 +402,7 @@ func TestChangingWhatAFactComputesResetsItsValues(t *testing.T) {
 			t.Fatalf("outbox = %+v, want created, renamed and revised", events)
 		}
 		for i, wantRevision := range []float64{1, 1, 2} {
-			if events[i].subject != "db.viewer.fact.upserted.system" || events[i].id != "user:fact:messages" || events[i].revision != wantRevision {
+			if events[i].subject != "db.viewer_fact.upserted" || events[i].id != "user:fact:messages" || events[i].revision != wantRevision {
 				t.Fatalf("outbox[%d] = %+v, want upserted rev %v", i, events[i], wantRevision)
 			}
 		}
@@ -447,7 +447,7 @@ func TestDeleteFactDefinitionDeletesItsValuesAndAnnouncesIt(t *testing.T) {
 			t.Fatalf("values after delete = %d, want 0", len(values))
 		}
 		events := factOutbox(t, db)
-		if last := events[len(events)-1]; last.subject != "db.viewer.fact.deleted.system" || last.id != "user:fact:messages" {
+		if last := events[len(events)-1]; last.subject != "db.viewer_fact.deleted" || last.id != "user:fact:messages" {
 			t.Fatalf("last outbox event = %+v, want deleted", last)
 		}
 
