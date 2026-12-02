@@ -26,8 +26,9 @@ pub struct RegisteredModule {
     pub functions: HashMap<String, Function>,
     pub state: ModuleState,
     /// The `event` of every eventbus trigger the module declares: the only
-    /// event types its functions may ask the engine to publish.
-    pub event_types: HashSet<String>,
+    /// event types its functions may ask the engine to publish, each with the
+    /// platform the trigger declares (`None`: published without one).
+    pub event_types: HashMap<String, Option<String>>,
     /// The manifest's `permissions`: the privileged host functions this
     /// module's code may call. See `crate::permissions`.
     pub permissions: HashSet<String>,
@@ -179,8 +180,16 @@ impl ModuleRegistry {
         let modules = self.modules.read().unwrap();
         modules
             .get(name)
-            .map(|m| m.event_types.clone())
+            .map(|m| m.event_types.keys().cloned().collect())
             .unwrap_or_default()
+    }
+
+    /// The platform the module's trigger for `event_type` declares, if any.
+    pub fn event_platform(&self, name: &str, event_type: &str) -> Option<String> {
+        let modules = self.modules.read().unwrap();
+        modules
+            .get(name)
+            .and_then(|m| m.event_types.get(event_type).cloned().flatten())
     }
 
     /// The permissions the module declares; none for a module that is not
