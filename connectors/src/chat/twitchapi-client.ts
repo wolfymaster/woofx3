@@ -1,9 +1,8 @@
+import { PLATFORM_GATEWAY_REPLY_TYPES } from "@woofx3/api/platform-gateway";
 import type { CreateMarkerArgs, TimeoutArgs, UpdateStreamArgs } from "@woofx3/common/cloudevents/Twitch/commands";
 import TwitchApiEvents, {
-  TWITCHAPI_ERROR_TYPE,
   TWITCHAPI_REPLY_CODES,
   type TwitchApiReplyCode,
-  twitchApiResultType,
 } from "@woofx3/common/cloudevents/Twitch/commands";
 import { requestFailureKind } from "@woofx3/nats";
 import { z } from "zod";
@@ -15,7 +14,7 @@ function isReplyCode(code: unknown): code is TwitchApiReplyCode {
 }
 
 /**
- * Why a `twitchapi` call produced no result:
+ * Why a Twitch api call produced no result:
  * - no_answer: nothing came back in time; Twitch may still have acted;
  * - unreachable: nothing serves the subject;
  * - refused: the adapter answered with an error, with a `code` when the caller can act on it;
@@ -31,13 +30,16 @@ export type TwitchApiResult<T> = { ok: true; value: T } | { ok: false; failure: 
 
 const updateStreamResult = z.object({ title: z.string().optional(), categoryName: z.string().optional() });
 const markerResult = z.object({ positionSeconds: z.number().finite().nonnegative() });
-const refusalData = z.object({ error: z.string(), code: z.unknown().optional() });
-const replyEnvelope = z.object({ type: z.string(), data: z.unknown() });
+const apiExecuteData = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true), result: z.unknown() }),
+  z.object({ ok: z.literal(false), error: z.string(), code: z.unknown().optional() }),
+]);
+const replyEnvelope = z.object({ type: z.string(), data: apiExecuteData });
 
 export type UpdateStreamResult = z.infer<typeof updateStreamResult>;
 export type StreamMarkerResult = z.infer<typeof markerResult>;
 
-/** The `twitchapi` calls the built-in commands make. */
+/** The Twitch api calls the built-in commands make. */
 export interface TwitchApiPort {
   timeout(args: TimeoutArgs): Promise<TwitchApiResult<null>>;
   updateStream(args: UpdateStreamArgs): Promise<TwitchApiResult<UpdateStreamResult>>;
@@ -51,7 +53,7 @@ export interface TwitchApiClientDeps {
 }
 
 /**
- * A typed client for the Twitch adapter's `twitchapi` request subject. Every
+ * A typed client for the Twitch adapter's `platform.gateway.api.execute` request subject. Every
  * call settles with a result; none rejects, so a command handler maps a
  * failure to a chat line instead of catching.
  */
@@ -60,42 +62,37 @@ export class TwitchApiClient implements TwitchApiPort {
 
   constructor(private readonly deps: TwitchApiClientDeps) {
     if (!(Number.isInteger(deps.timeoutMs) && deps.timeoutMs > 0)) {
-      throw new Error(`the twitchapi timeout must be a positive whole number of milliseconds, got ${deps.timeoutMs}`);
+      throw new Error(`the api.execute timeout must be a positive whole number of milliseconds, got ${deps.timeoutMs}`);
     }
   }
 
   timeout(args: TimeoutArgs): Promise<TwitchApiResult<null>> {
     return this.call(
       this.events.timeout(args),
-      twitchApiResultType("timeout"),
       z.unknown().transform(() => null)
     );
   }
 
   updateStream(args: UpdateStreamArgs): Promise<TwitchApiResult<UpdateStreamResult>> {
-    return this.call(this.events.updateStream(args), twitchApiResultType("updateStream"), updateStreamResult);
+    return this.call(this.events.updateStream(args), updateStreamResult);
   }
 
   createMarker(args: CreateMarkerArgs): Promise<TwitchApiResult<StreamMarkerResult>> {
-    return this.call(this.events.createMarker(args), twitchApiResultType("createMarker"), markerResult);
+    return this.call(this.events.createMarker(args), markerResult);
   }
 
-  private async call<T>(
-    [subject, data]: [string, Uint8Array],
-    resultType: string,
-    schema: z.ZodType<T>
-  ): Promise<TwitchApiResult<T>> {
+  private async call<T>([subject, data]: [string, Uint8Array], schema: z.ZodType<T>): Promise<TwitchApiResult<T>> {
     let reply: Uint8Array;
     try {
       reply = (await this.deps.bus.request(subject, data, { timeout: this.deps.timeoutMs })).data;
     } catch (error) {
       return { ok: false, failure: requestFailure(error) };
     }
-    return readReply(reply, resultType, schema);
+    return readReply(reply, schema);
   }
 }
 
-function readReply<T>(reply: Uint8Array, resultType: string, schema: z.ZodType<T>): TwitchApiResult<T> {
+function readReply<T>(reply: Uint8Array, schema: z.ZodType<T>): TwitchApiResult<T> {
   let body: unknown;
   try {
     body = JSON.parse(new TextDecoder().decode(reply));
@@ -103,21 +100,17 @@ function readReply<T>(reply: Uint8Array, resultType: string, schema: z.ZodType<T
     return failed("the Twitch adapter sent a reply that is not JSON");
   }
   const envelope = replyEnvelope.safeParse(body);
-  if (!envelope.success) {
-    return failed("the Twitch adapter sent a reply that is not an event");
+  if (!envelope.success || envelope.data.type !== PLATFORM_GATEWAY_REPLY_TYPES.apiExecute) {
+    return failed("the Twitch adapter sent a reply that is not an api.execute reply");
   }
-  if (envelope.data.type === TWITCHAPI_ERROR_TYPE) {
-    const refusal = refusalData.safeParse(envelope.data.data);
-    if (!refusal.success) {
-      return failed("the Twitch adapter refused the request");
-    }
-    const { error, code } = refusal.data;
-    return { ok: false, failure: { kind: "refused", message: error, code: isReplyCode(code) ? code : undefined } };
+  const { data } = envelope.data;
+  if (!data.ok) {
+    return {
+      ok: false,
+      failure: { kind: "refused", message: data.error, code: isReplyCode(data.code) ? data.code : undefined },
+    };
   }
-  if (envelope.data.type !== resultType) {
-    return failed(`the Twitch adapter sent a reply of an unexpected type (${envelope.data.type})`);
-  }
-  const value = schema.safeParse(envelope.data.data);
+  const value = schema.safeParse(data.result);
   if (!value.success) {
     return failed("the Twitch adapter sent a reply of an unexpected shape");
   }
