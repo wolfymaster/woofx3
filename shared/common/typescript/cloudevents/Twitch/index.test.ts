@@ -54,7 +54,7 @@ describe("TwitchEvents", () => {
   test("stamps a chat message with the workflow chain that said it", () => {
     const [topic, bytes] = new TwitchEvents("twitch").chatMessage(CHAT_MESSAGE, { workflowChain: "wf-a,wf-b" });
 
-    expect(topic).toBe("user.message");
+    expect(topic).toBe("chat.message.posted");
     expect(decoded(bytes)).toMatchObject({ workflowChain: "wf-a,wf-b", platform: "twitch", data: CHAT_MESSAGE });
   });
 
@@ -84,7 +84,7 @@ describe("TwitchEvents", () => {
     const [topic, bytes] = new TwitchEvents("twitch").hypeTrainBegin(HYPE_TRAIN);
     const event = JSON.parse(new TextDecoder().decode(bytes));
 
-    expect(topic).toBe("channel.hypetrain");
+    expect(topic).toBe("hype_train.started");
     expect(event.platform).toBe("twitch");
     expect(event.data).toEqual(HYPE_TRAIN);
   });
@@ -151,7 +151,7 @@ describe("TwitchEvents contract check", () => {
     const missing = { ...CHAT_MESSAGE, channelId: undefined } as unknown as ChatMessage;
 
     expect(() => new TwitchEvents("twitch").chatMessage(missing)).toThrow(
-      "user.message event does not match its contract"
+      "chat.message.posted event does not match its contract"
     );
   });
 
