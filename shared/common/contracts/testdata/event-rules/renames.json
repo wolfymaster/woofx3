@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 4,
+  "rulesVersion": 5,
   "canonicalName": [
     { "name": "user.message", "want": "chat.message.posted" },
     { "name": "channel.follow", "want": "follow.received" },

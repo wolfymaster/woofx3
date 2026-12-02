@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 4,
+  "rulesVersion": 5,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -646,7 +646,7 @@
     }
   },
   "renames": {
-    "busNames": "legacy",
+    "busNames": "canonical",
     "grammar": {
       "participles": [
         "added",

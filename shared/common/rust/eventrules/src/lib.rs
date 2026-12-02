@@ -242,7 +242,7 @@ impl Catalog {
     pub fn static_catalog() -> Self {
         let entries = static_entries()
             .into_iter()
-            .map(|entry| (entry.r#type.clone(), entry))
+            .map(|entry| (catalog_key(&entry.r#type), entry))
             .collect();
         Catalog { entries }
     }
@@ -257,18 +257,25 @@ impl Catalog {
             if entry.r#type.is_empty() || is_pattern(&entry.r#type) {
                 return Err(RulesError::InvalidEntry(entry.r#type));
             }
-            if next.entries.contains_key(&entry.r#type) {
+            let key = catalog_key(&entry.r#type);
+            if next.entries.contains_key(&key) {
                 return Err(RulesError::DuplicateEntry(entry.r#type));
             }
-            next.entries.insert(entry.r#type.clone(), entry);
+            next.entries.insert(key, entry);
         }
         Ok(next)
     }
 
     /// The entry of `event_type`, if the catalog holds it.
     pub fn lookup(&self, event_type: &str) -> Option<&KindEntry> {
-        self.entries.get(event_type)
+        self.entries.get(&catalog_key(event_type))
     }
+}
+
+/// The spelling a catalog files a type under, so either spelling of a renamed
+/// type finds the same entry.
+fn catalog_key(event_type: &str) -> String {
+    bus_name(event_type, BUS_NAMES)
 }
 
 /// The entry of the one type a trigger names.
@@ -731,7 +738,7 @@ mod tests {
             .cloned()
             .unwrap();
         let err = Catalog::static_catalog().with([cheer]).unwrap_err();
-        assert!(matches!(err, RulesError::DuplicateEntry(t) if t == "channel.cheer"));
+        assert!(matches!(err, RulesError::DuplicateEntry(t) if t == "bits.cheered"));
     }
 
     #[test]

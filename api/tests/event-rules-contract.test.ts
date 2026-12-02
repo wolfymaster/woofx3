@@ -276,9 +276,9 @@ describe("rename vectors", () => {
       });
     }
   }
-  test("the bus carries the legacy spelling in this release", () => {
-    expect(BUS_NAMES).toBe("legacy");
-    expect(busName("follow.received")).toBe("channel.follow");
+  test("the bus carries the canonical spelling in this release", () => {
+    expect(BUS_NAMES).toBe("canonical");
+    expect(busName("channel.follow")).toBe("follow.received");
   });
   for (const name of list(vectors, "grammar")) {
     test(`${String(name)} is a name the catalog may hold`, () => {
@@ -302,13 +302,13 @@ describe("a legacy spelling meets the canonical rules", () => {
       expect<Json>(verdict.ok ? { ok: true } : { code: verdict.code }).toEqual(c.verdict as Json);
     });
   }
-  test("a legacy type classifies as its canonical entry", () => {
+  test("either spelling classifies as the canonical entry", () => {
     const catalog = Catalog.static();
     expect(unwrap(kindFromTrigger(catalog, "follow.received"))).toBe(
       unwrap(kindFromTrigger(catalog, "channel.follow"))
     );
-    const facts = unwrap(classify(catalog, { type: "follow.received", source: "twitch", platform: "twitch" }));
-    expect(facts.entry?.type).toBe("channel.follow");
+    const facts = unwrap(classify(catalog, { type: "channel.follow", source: "twitch", platform: "twitch" }));
+    expect(facts.entry?.type).toBe("follow.received");
   });
   test("a catalog refuses an entry under the other spelling of a type it holds", () => {
     const entry = unwrap(
