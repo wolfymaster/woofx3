@@ -14,8 +14,9 @@ const (
 	// The committed outputs, relative to this package. They double as the
 	// golden files, so CI fails on an edit to the contract, a template or an
 	// emitter that was not regenerated.
-	goOutputPath = "../../golang/platformgateway/catalog_gen.go"
-	tsOutputPath = "../../../clients/typescript/api/platform-gateway.gen.ts"
+	goOutputPath   = "../../golang/platformgateway/catalog_gen.go"
+	tsOutputPath   = "../../../clients/typescript/api/platform-gateway.gen.ts"
+	rustOutputPath = "../../rust/eventrules/src/platform_gateway_gen.rs"
 
 	companionContractPath   = "../companion-gateway.json"
 	companionTSOutputPath   = "../../typescript/cloudevents/Companion/module-request.gen.ts"
@@ -44,6 +45,7 @@ func TestGoldenOutputs(t *testing.T) {
 	}{
 		{"go", goOutputPath, emitGo},
 		{"ts", tsOutputPath, emitTS},
+		{"rust", rustOutputPath, emitPlatformRust},
 	}
 	for _, e := range emitters {
 		t.Run(e.name, func(t *testing.T) {
@@ -98,11 +100,11 @@ func TestCompanionGoldenOutputs(t *testing.T) {
 
 func TestRunWritesBothOutputs(t *testing.T) {
 	dir := t.TempDir()
-	goPath, tsPath := filepath.Join(dir, "out.go"), filepath.Join(dir, "out.ts")
-	if err := dispatch([]string{"platform-gateway", contractPath, goPath, tsPath}); err != nil {
+	goPath, tsPath, rustPath := filepath.Join(dir, "out.go"), filepath.Join(dir, "out.ts"), filepath.Join(dir, "out.rs")
+	if err := dispatch([]string{"platform-gateway", contractPath, goPath, tsPath, rustPath}); err != nil {
 		t.Fatalf("dispatch: %v", err)
 	}
-	for _, path := range []string{goPath, tsPath} {
+	for _, path := range []string{goPath, tsPath, rustPath} {
 		raw, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
