@@ -505,11 +505,12 @@ fn refusal_of(ns: &Namespace) -> RulesError {
 }
 
 /// Must refuse what isMalformedSubject in the Go and TypeScript runtimes
-/// refuses.
+/// refuses. U+FEFF is listed because JavaScript's `\s` matches it and Rust's
+/// `is_whitespace` does not.
 fn is_malformed_subject(subject: &str) -> bool {
     subject
         .chars()
-        .any(|c| c == '*' || c == '>' || c.is_whitespace() || c.is_control())
+        .any(|c| c == '*' || c == '>' || c == '\u{FEFF}' || c.is_whitespace() || c.is_control())
 }
 
 fn namespace_holds(prefix: &str, event_type: &str) -> bool {

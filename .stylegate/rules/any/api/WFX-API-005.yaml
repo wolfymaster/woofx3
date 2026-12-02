@@ -15,7 +15,6 @@ scope:
     - "**/*.gen.ts"
     - "**/*.gen.rs"
     - "**/*_gen.go"
-    - "shared/common/golang/cloudevents/reserved_data.go"
     - "shared/common/contracts/**"
     - "**/node_modules/**"
     - "**/target/**"
@@ -26,7 +25,7 @@ enforcement: llm
 statement: >
   Code restates a value that one of the cross-service contracts in
   `shared/common/contracts/` (`platform-gateway.json`,
-  `companion-gateway.json`, `reserved-subjects.json`) defines, instead of
+  `companion-gateway.json`, `event-rules.json`) defines, instead of
   importing it from that contract's generated code: a subject
   (`platform.gateway.send`, `engine.companion.module.request`), a limit or
   timeout (the gateway caller timeout, a budget or frame-size bound, the
@@ -34,8 +33,10 @@ statement: >
   types, Twitch announcement colours, platform names) or a reserved
   prefix. The generated code is `shared/clients/typescript/api/platform-gateway.gen.ts`,
   `shared/common/typescript/cloudevents/Companion/module-request.gen.ts`,
-  `shared/common/golang/platformgateway`, `shared/common/golang/cloudevents/reserved_data.go`
-  and `barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs`. A
+  `shared/common/golang/platformgateway`, the event rules runtimes
+  (`shared/common/golang/eventrules`, `shared/common/contracts/eventrules`,
+  `shared/common/rust/eventrules`) and
+  `barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs`. A
   hand-written constant with a "must match X in Y" comment is the typical
   form. A value the contract does not define, such as a service's own
   internal timeout that is derived from a contract value (`CallerTimeout -

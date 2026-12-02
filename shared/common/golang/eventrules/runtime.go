@@ -377,10 +377,11 @@ func MayPublish(publisher Publisher, eventType string) error {
 }
 
 // isMalformedSubject must refuse what isMalformedSubject in the TypeScript
-// runtime and is_malformed_subject in the Rust runtime refuse.
+// runtime and is_malformed_subject in the Rust runtime refuse. U+FEFF is
+// listed because JavaScript's \s matches it and unicode.IsSpace does not.
 func isMalformedSubject(subject string) bool {
 	return strings.ContainsFunc(subject, func(r rune) bool {
-		return r == '*' || r == '>' || unicode.IsSpace(r) || unicode.IsControl(r)
+		return r == '*' || r == '>' || r == '\uFEFF' || unicode.IsSpace(r) || unicode.IsControl(r)
 	})
 }
 

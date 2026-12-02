@@ -23,12 +23,13 @@ statement: >
   `action`), from a workflow definition (`publish_event`'s `eventType`,
   including one computed by an expression) or from an api caller (the
   test-fire routes), without first checking it against the reserved-subject
-  registry and refusing a match. The registry is the one in
-  `shared/common/contracts/reserved-subjects.json`, read through
-  `cloudevents.ReservedSubjectMatch` in Go,
+  registry and refusing a match. The registry is the namespaces of
+  `shared/common/contracts/event-rules.json`, read through
+  `eventrules.MayPublish` in Go, `mayPublish` (wrapped by
   `publishedEventTypeProblem` / `testEventProblem` in
-  `api/src/workflow/reserved-subjects.ts`, and
-  `reserved_subjects::declared_event_reservation` in barkloader. Barkloader
+  `api/src/workflow/reserved-subjects.ts`) in TypeScript, and
+  `may_declare` (wrapped by `manifest_validate::declared_event_reservation`)
+  in barkloader. Barkloader
   must also check a module's events against its own declared eventbus
   triggers. Copying the reserved prefixes into a local list instead of
   reading the registry is also a violation. A subject that is an
@@ -73,8 +74,8 @@ non_violation_examples:
       if err != nil {
       	return fmt.Errorf("evaluate event type: %w", err)
       }
-      if entry, reserved := cloudevents.ReservedSubjectMatch(eventType); reserved {
-      	return fmt.Errorf("publish_event: %q is reserved for the engine (%q)", eventType, entry)
+      if err := eventrules.MayPublish(eventrules.PublisherWorkflow, eventType); err != nil {
+      	return fmt.Errorf("publish_event: %q: %w", eventType, err)
       }
       return a.bus.Publish(eventType, in.Payload)
   - note: Rust. Each event is checked against the module's declared triggers and the registry before barkloader publishes it.

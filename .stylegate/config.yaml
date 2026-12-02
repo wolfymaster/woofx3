@@ -78,7 +78,6 @@ exclude:
   - "**/*.gen.ts"
   - "**/*.gen.rs"
   - "**/*_gen.go"
-  - "shared/common/golang/cloudevents/reserved_data.go"
   - ".stylegate/eval/**"
   - "**/testdata/**"
   - "**/fixtures/**"
