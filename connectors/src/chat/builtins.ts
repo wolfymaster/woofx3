@@ -2,7 +2,7 @@ import { errorMessage, type Logger, type RandomSource } from "../host/deps";
 import type { LinkPermits } from "../moderation/permit-store";
 import type { ChatRole, CommandDefinition, CommandHandler } from "./commands";
 import type { DispatcherDb } from "./db-client";
-import { failureReply, type TwitchApiPort } from "./twitchapi-client";
+import { failureReply, type TwitchApiPort } from "./twitch-api-client";
 
 /** The longest !vanish timeout, in seconds; the duration is drawn from 1 to this. */
 export const VANISH_MAX_SECONDS = 600;

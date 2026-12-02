@@ -2556,7 +2556,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": {
                 "fields": [
                     { "path": "bits", "type": "number", "description": "Bits cheered" },
@@ -2577,7 +2577,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": {
                 "fields": [
                     {
@@ -2646,7 +2646,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer",
+            "event": "bits.cheered",
             "emits": { "fields": [{ "path": "bits", "type": "number" }] }
         }))
         .expect("parse");
@@ -2662,7 +2662,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer"
+            "event": "bits.cheered"
         }))
         .expect("parse");
         // "{}" rather than "null": the column is NOT NULL and every consumer
@@ -2677,7 +2677,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_subscribe",
             "name": "Subscribe",
-            "event": "channel.subscribe",
+            "event": "subscription.started",
             "sentence": "Someone subs at {tier}",
             "schema": [{
                 "id": "tier",
@@ -2701,7 +2701,7 @@ mod tests {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "channel_cheer",
             "name": "Cheer",
-            "event": "channel.cheer"
+            "event": "bits.cheered"
         }))
         .expect("parse");
         assert_eq!(t.to_input("test_mod").sentence, "");

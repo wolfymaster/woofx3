@@ -144,7 +144,7 @@ async function closeConnection(connection: Connection): Promise<void> {
 const decoder = new TextDecoder();
 
 /**
- * Twitch for one adapter run: EventSub to bus events, and the `twitchapi`
+ * Twitch for one adapter run: EventSub to bus events, and the api.execute
  * commands. The adapter builds one per start and stops it on stop.
  */
 export default class TwitchApplication {
@@ -432,7 +432,7 @@ export default class TwitchApplication {
     await eventBus.start(TWITCH_DESIRED_SUBSCRIPTIONS, signal);
     signal.throwIfAborted();
     if (!eventBus.isReady()) {
-      // Deliberately not fatal: the `twitchapi` request/reply surface is
+      // Deliberately not fatal: the api.execute request/reply surface is
       // still worth serving, and Twurple keeps retrying refused
       // subscriptions. The adapter's /health detail shows the shortfall.
       ctx.logger.error("Twitch EventSub subscriptions incomplete; no events arrive for the missing ones", {

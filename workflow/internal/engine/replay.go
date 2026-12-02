@@ -101,7 +101,7 @@ func replayEvent(req ReplayRequest) *types.Event {
 	if req.TriggerEvent != nil {
 		event = *req.TriggerEvent
 	} else {
-		event = types.Event{ID: uuid.New().String(), Type: "workflow.replay", Source: "workflow", Time: time.Now()}
+		event = types.Event{ID: uuid.New().String(), Type: "workflow.run.replay", Source: "workflow", Time: time.Now()}
 	}
 	event.TriggerID = req.TriggerID
 	event.TriggeredBy = req.TriggeredBy

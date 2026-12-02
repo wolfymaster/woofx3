@@ -162,7 +162,7 @@ mod tests {
     // The point of the contract: a module announces only what it declared.
     #[test]
     fn refuses_an_event_type_the_module_does_not_declare() {
-        let result = build_result_value(json!(null), json!([{ "type": "channel.cheer" }]));
+        let result = build_result_value(json!(null), json!([{ "type": "bits.cheered" }]));
         let err = resolve_function_result(result, &allowed()).unwrap_err();
         assert!(err.contains("not an eventbus trigger"), "{err}");
     }
