@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { type GatewayReply, type GatewayRequest, PLATFORM_GATEWAY_REPLY_TYPES } from "@woofx3/api/platform-gateway";
-import { canonicalName } from "@woofx3/contracts/eventrules";
 import { CHAT_DEFAULTS, type ChatConfig } from "../config/chat";
 import { ScopeCounters, ScopedBus } from "../host/scoped-bus";
 import { bytes, FakeBus, FakeTime, flush, RecordingLogger, text } from "../host/testing";
@@ -148,14 +147,6 @@ describe("ChatDispatcher", () => {
         requestedBy: { kind: "dispatcher", ref: "chat-dispatcher" },
       },
     ]);
-  });
-
-  test("a line routes the same under its canonical spelling", async () => {
-    await start();
-    bus.deliver(canonicalName(CHAT_LINE_SUBJECT), lineEvent({ message: "!title Canonical", membership: BROADCASTER }));
-    await flush();
-    expect(titles).toEqual(["Canonical"]);
-    expect(dispatcher.snapshot().lines.ran).toBe(1);
   });
 
   test("snapshot tallies how each line ended and how many commands are loaded", async () => {

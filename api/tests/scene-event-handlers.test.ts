@@ -214,7 +214,7 @@ class FakeWebhookClient {
 }
 
 describe("initSceneHandlers", () => {
-  it("db.scene.created.* dispatches a scene.created webhook", async () => {
+  it("db.scene.created dispatches a scene.created webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initSceneHandlers(nats as any, webhook as any, noopLogger);
@@ -227,7 +227,7 @@ describe("initSceneHandlers", () => {
     expect(webhook.sentEvents[0]?.type).toBe(EngineEventType.SCENE_CREATED);
   });
 
-  it("db.scene.deleted.* dispatches a scene.deleted webhook", async () => {
+  it("db.scene.deleted dispatches a scene.deleted webhook", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initSceneHandlers(nats as any, webhook as any, noopLogger);

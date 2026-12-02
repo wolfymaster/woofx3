@@ -252,7 +252,7 @@ describe("CommandStore", () => {
 });
 
 describe("storedCommandDefinition", () => {
-  const event = { id: "evt-1", type: "chat.command.hug" } as ChatCommandEvent;
+  const event = { id: "evt-1", type: "command.hug.invoked" } as ChatCommandEvent;
   const invocation = { line: chatLine(), commandName: "hug", text: "", args: [], variables: {}, event };
 
   test("a command linked to a workflow runs that workflow with the announced event", async () => {

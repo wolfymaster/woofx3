@@ -86,7 +86,7 @@ class FakeWebhookClient {
 // ---------------------------------------------------------------------------
 
 describe("initOverlayTokenHandlers - OVERLAY_TOKEN_MINTED", () => {
-  it("emits OVERLAY_TOKEN_MINTED when db.overlay_token.created.* fires", async () => {
+  it("emits OVERLAY_TOKEN_MINTED when db.overlay_token.created fires", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
@@ -168,7 +168,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_MINTED", () => {
 // ---------------------------------------------------------------------------
 
 describe("initOverlayTokenHandlers - OVERLAY_TOKEN_REVOKED", () => {
-  it("emits OVERLAY_TOKEN_REVOKED when db.overlay_token.updated.* fires with status=revoked", async () => {
+  it("emits OVERLAY_TOKEN_REVOKED when db.overlay_token.updated fires with status=revoked", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);
@@ -191,7 +191,7 @@ describe("initOverlayTokenHandlers - OVERLAY_TOKEN_REVOKED", () => {
     expect("token" in event).toBe(false);
   });
 
-  it("does NOT emit webhook for db.overlay_token.updated.* with non-revoked status", async () => {
+  it("does NOT emit webhook for db.overlay_token.updated with non-revoked status", async () => {
     const nats = new FakeNatsClient();
     const webhook = new FakeWebhookClient();
     await initOverlayTokenHandlers(nats as any, webhook as any, noopLogger);

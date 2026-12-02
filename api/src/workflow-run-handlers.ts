@@ -218,7 +218,7 @@ export async function initWorkflowRunHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.workflow_execution.created.*",
+      subject: "db.workflow_execution.created",
       name: "db.workflow_execution.created",
       parse: (ce) => {
         const { clientId, event } = parseRunRecorded(ce);
@@ -226,7 +226,7 @@ export async function initWorkflowRunHandlers(
       },
     },
     {
-      subject: "db.workflow_execution.updated.*",
+      subject: "db.workflow_execution.updated",
       name: "db.workflow_execution.updated",
       parse: (ce) => {
         const { clientId, event } = parseRunUpdated(ce);
@@ -234,7 +234,7 @@ export async function initWorkflowRunHandlers(
       },
     },
     {
-      subject: "db.workflow_execution_step.recorded.*",
+      subject: "db.workflow_execution_step.recorded",
       name: "db.workflow_execution_step.recorded",
       parse: (ce) => {
         const { clientId, event } = parseRunStepRecorded(ce);

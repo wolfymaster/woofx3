@@ -3,7 +3,7 @@ import { z } from "zod";
 // Logical OBS command intent in the Convex webhook contract, for a Convex-side
 // OBS Controller. It names logical targets; the mapping to OBS scene and source
 // names lives in Convex's PlatformActionMap. See woofx3/browser-source-spec.md.
-// Not the payload of `engine.obs.command`, which is ObsControlCommand below.
+// Not the payload of `engine.obs.execute`, which is ObsControlCommand below.
 
 import { asRecord, err, ok, type ParseResult } from "../utils";
 
@@ -52,7 +52,7 @@ const webUrl = z.string().refine((value) => {
 }, "must be an absolute http:// or https:// URL");
 
 /**
- * One change to OBS, carried as the `data` of an `engine.obs.command`
+ * One change to OBS, carried as the `data` of an `engine.obs.execute`
  * CloudEvent to the OBS connection the connectors host's obs adapter holds.
  * Request/reply: the host answers every command with an `ObsControlReply`.
  *
@@ -114,7 +114,7 @@ export const OBS_STATUS_SUBJECT = "engine.obs_status.get";
 /**
  * What to list, carried as the `data` of an `engine.obs_options.get` CloudEvent.
  * Sent by barkloader's `ctx.obs.listScenes`, `listSources` and `listInputs`.
- * A subject apart from `engine.obs.command`, so that reading OBS's names
+ * A subject apart from `engine.obs.execute`, so that reading OBS's names
  * never needs the permission that changing OBS does.
  */
 export type ObsOptionsRequest = { list: ObsOptionsList };

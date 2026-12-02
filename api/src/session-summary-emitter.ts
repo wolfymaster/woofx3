@@ -5,7 +5,6 @@ import { parseContract } from "@woofx3/common/cloudevents/utils";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
-import { subscribeBus } from "./bus-subject";
 import type { DbClient } from "./db-client";
 import { readStreamSessionTotals } from "./routes/analytics";
 import { readStreamSession } from "./routes/stream-sessions";
@@ -79,7 +78,7 @@ export class SessionSummaryEmitter {
   ) {}
 
   async start(): Promise<void> {
-    await subscribeBus(this.nats, SessionEndedEventType.session_ended, (msg: Msg) => this.handleSessionEnded(msg));
+    await this.nats.subscribe(SessionEndedEventType.session_ended, (msg: Msg) => this.handleSessionEnded(msg));
     this.logger.info("SessionSummaryEmitter started", { subject: SessionEndedEventType.session_ended });
   }
 

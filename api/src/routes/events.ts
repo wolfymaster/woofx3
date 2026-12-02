@@ -18,7 +18,7 @@ export const eventsRoutes = routeModule({
     // Published verbatim, with the platform stamped: a simulated event has to
     // be byte-identical to a real one or it exercises a path real events do
     // not take. `eventType` is the registered trigger's event -- e.g.
-    // `channel.follow`.
+    // `follow.received`.
     this.logger.info("Simulating Twitch event", { eventType, triggerId });
     await this.publishEvent(
       eventType,

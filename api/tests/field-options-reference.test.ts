@@ -7,7 +7,7 @@ const noopLogger = { debug() {}, info() {}, warn() {}, error() {} } as any;
 
 const REWARDS_SOURCE = {
   kind: "internal",
-  request: { event: "twitchapi", payload: { command: "listChannelPointRewards" } },
+  request: { event: "platform.gateway.api.execute", payload: { command: "listChannelPointRewards" } },
   timeoutMs: 10000,
 };
 
@@ -86,7 +86,10 @@ describe("parseFieldOptionsReference", () => {
 
   test("refuses a request descriptor, naming the dashboard update", () => {
     expect(() =>
-      parseFieldOptionsReference({ kind: "internal", request: { event: "twitchapi", payload: { command: "timeout" } } })
+      parseFieldOptionsReference({
+        kind: "internal",
+        request: { event: "platform.gateway.api.execute", payload: { command: "timeout" } },
+      })
     ).toThrow(/Update the dashboard/);
   });
 
@@ -137,7 +140,7 @@ describe("fieldOptionsDescriptorFor", () => {
       declarationId: "counter",
       fieldId: "reward",
     });
-    expect(resource.request.event).toBe("twitchapi");
+    expect(resource.request.event).toBe("platform.gateway.api.execute");
   });
 
   test("reads a settings button's action", () => {
@@ -233,10 +236,10 @@ describe("dispatchFieldOptionsRequest", () => {
     expect(result).toEqual({ dispatched: true });
     expect(request).toHaveBeenCalledTimes(1);
     const [subject, bytes, opts] = request.mock.calls[0] as [string, Uint8Array, { timeout: number }];
-    expect(subject).toBe("twitchapi");
+    expect(subject).toBe("platform.gateway.api.execute");
     expect(opts.timeout).toBe(10000);
     const envelope = JSON.parse(new TextDecoder().decode(bytes));
-    expect(envelope.type).toBe("twitchapi");
+    expect(envelope.type).toBe("platform.gateway.api.execute");
     expect(envelope.data).toEqual({ command: "listChannelPointRewards" });
 
     await Bun.sleep(0);
@@ -296,7 +299,10 @@ describe("dispatchFieldOptionsRequest", () => {
   test("refuses a client-supplied descriptor without sending anything", async () => {
     const { dispatch, request } = routeHost();
     await expect(
-      dispatch({ kind: "internal", request: { event: "twitchapi", payload: { command: "timeout" } } }, "k")
+      dispatch(
+        { kind: "internal", request: { event: "platform.gateway.api.execute", payload: { command: "timeout" } } },
+        "k"
+      )
     ).rejects.toThrow(/no longer accepted by descriptor/);
     await expect(
       dispatch(

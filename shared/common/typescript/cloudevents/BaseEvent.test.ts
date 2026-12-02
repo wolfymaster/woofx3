@@ -16,8 +16,8 @@ afterEach(() => {
 
 describe("Event envelope defaults", () => {
   test("generates a unique id per event", () => {
-    const first = Event({ type: "channel.follow", source: "twitch" }, {});
-    const second = Event({ type: "channel.follow", source: "twitch" }, {});
+    const first = Event({ type: "follow.received", source: "twitch" }, {});
+    const second = Event({ type: "follow.received", source: "twitch" }, {});
 
     expect(first.id).not.toBe(second.id);
     expect(first.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
@@ -27,7 +27,7 @@ describe("Event envelope defaults", () => {
   // leave every event from a source indistinguishable, so no consumer could
   // dedupe and a module reading `ctx.event.id` would see one value forever.
   test("never emits a placeholder id", () => {
-    expect(Event({ type: "user.message", source: "chat" }, {}).id).not.toBe("unknown");
+    expect(Event({ type: "chat.message.posted", source: "chat" }, {}).id).not.toBe("unknown");
   });
 
   test("an explicit id wins, so a caller can carry a correlation id through", () => {
@@ -35,10 +35,10 @@ describe("Event envelope defaults", () => {
   });
 
   test("defaults the rest of the envelope", () => {
-    const event = Event({ type: "channel.follow", source: "twitch" }, { userName: "alice" });
+    const event = Event({ type: "follow.received", source: "twitch" }, { userName: "alice" });
 
     expect(event.specversion).toBe("1.0.0");
-    expect(event.type).toBe("channel.follow");
+    expect(event.type).toBe("follow.received");
     expect(event.source).toBe("twitch");
     expect(event.data).toEqual({ userName: "alice" });
     expect(event.time).toBeInstanceOf(Date);
@@ -47,7 +47,7 @@ describe("Event envelope defaults", () => {
   // The wire form is what consumers parse, and `time` only becomes an ISO
   // string by way of JSON.stringify.
   test("serializes to the envelope consumers parse", () => {
-    const encoded = JSON.parse(JSON.stringify(Event({ type: "channel.follow", source: "twitch" }, {})));
+    const encoded = JSON.parse(JSON.stringify(Event({ type: "follow.received", source: "twitch" }, {})));
 
     expect(encoded.specversion).toBe("1.0.0");
     expect(typeof encoded.id).toBe("string");
@@ -96,7 +96,7 @@ describe("Event envelope extensions", () => {
   ] as const;
 
   test.each(stamped)("stamps origin and an occurredAt equal to time for $name", ({ opts, origin }) => {
-    const event = Event({ type: "channel.follow", source: "twitch", ...opts }, {});
+    const event = Event({ type: "follow.received", source: "twitch", ...opts }, {});
 
     expect(event.origin).toBe(origin);
     expect(event.occurredAt).toEqual(event.time);
@@ -122,12 +122,12 @@ describe("Event envelope extensions", () => {
   });
 
   test("dataschema names the type at version 1 and round-trips through schemaVersion", () => {
-    const event = Event({ type: "channel.follow", source: "twitch" }, {});
+    const event = Event({ type: "follow.received", source: "twitch" }, {});
 
-    expect(event.dataschema).toBe("urn:woofx3:event:channel.follow@1");
+    expect(event.dataschema).toBe("urn:woofx3:event:follow.received@1");
     expect(schemaVersion(event.dataschema)).toBe(1);
-    expect(schemaVersion(dataschemaFor("channel.follow", 3))).toBe(3);
+    expect(schemaVersion(dataschemaFor("follow.received", 3))).toBe(3);
     expect(schemaVersion(undefined)).toBe(1);
-    expect(schemaVersion("urn:woofx3:event:channel.follow")).toBe(1);
+    expect(schemaVersion("urn:woofx3:event:follow.received")).toBe(1);
   });
 });

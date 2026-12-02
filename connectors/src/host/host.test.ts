@@ -7,7 +7,6 @@ import {
   INTEGRATION_ENABLED_UPDATED_SUBJECT,
   INTEGRATION_TOKEN_UPDATED_SUBJECT,
 } from "@woofx3/common/integrations/integration-settings";
-import { canonicalName } from "@woofx3/contracts/eventrules";
 import { FakeDispatcherDb, NO_ROLES, storedCommand } from "../chat/testing";
 import { TRUSTED_LINE_SOURCES } from "../chat/trust";
 import { ChatEnvSchema, chatConfig } from "../config/chat";
@@ -304,26 +303,6 @@ describe("Host", () => {
     bus.deliver(StreamStatusRequestedEventType.connectors_stream_status_refresh, requested);
     await flush();
     expect(observed()).toHaveLength(2);
-    await host.stop();
-  });
-
-  test("a stream status request under its canonical command name is answered once", async () => {
-    const { values, bus, adapter, host, announce } = await setup();
-    await host.start();
-    await host.settled();
-    values.twitch_token = "tok";
-    values["integration.twitch.enabled"] = "true";
-    await announce(true);
-    await adapter.lastContext?.liveStatus.seed(async () => ({ live: true }), new AbortController().signal);
-    const observed = () =>
-      bus.published.filter((m) => m.subject === StreamStatusObservedEventType.stream_status_observed);
-    const before = observed().length;
-
-    const canonical = canonicalName(StreamStatusRequestedEventType.connectors_stream_status_refresh);
-    bus.deliver(canonical, event(canonical));
-    await flush();
-    expect(canonical).toBe("connectors.stream_status.refresh");
-    expect(observed()).toHaveLength(before + 1);
     await host.stop();
   });
 

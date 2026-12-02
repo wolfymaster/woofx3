@@ -1,9 +1,5 @@
 import { PLATFORM_GATEWAY_SUBJECTS } from "@woofx3/api/platform-gateway";
-import {
-  SHOUTOUT_ENQUEUE_SUBJECT,
-  TWITCHAPI_SERVED_BUDGET_MS,
-  TWITCHAPI_SUBJECT,
-} from "@woofx3/common/cloudevents/Twitch/commands";
+import { SHOUTOUT_ENQUEUE_SUBJECT, TWITCHAPI_SERVED_BUDGET_MS } from "@woofx3/common/cloudevents/Twitch/commands";
 import { EventType as TwitchEventType } from "@woofx3/common/cloudevents/Twitch/events";
 import { INTEGRATION_TOKEN_UPDATED_SUBJECT } from "@woofx3/common/integrations/integration-settings";
 import type { Meter } from "@woofx3/common/logging";
@@ -19,7 +15,7 @@ import type {
 } from "../../host/adapter";
 import type { RandomSource, Timers } from "../../host/deps";
 import type { LinkState } from "../../host/link-readers";
-import TwitchApplication, { type TwitchAppContext, type TwitchReplyDeps, twitchApiErrorReply } from "./application";
+import TwitchApplication, { type TwitchApiAnswer, type TwitchAppContext, type TwitchReplyDeps } from "./application";
 import { type TwitchEgressSession, twitchEgress } from "./egress";
 import { gatewayApiRefusal, readGatewayApiRequest, toGatewayApiReply } from "./gateway-api";
 import { EventMetrics } from "./lib/eventMetrics";
@@ -41,16 +37,16 @@ const UNAVAILABLE_MESSAGES: Record<Unavailable["reason"], string> = {
 const NOT_LINKED_MESSAGE = "Twitch is not linked yet: the streamer has to connect Twitch first";
 
 /**
- * The `twitchapi` reply while the adapter cannot answer. Coded for every
- * command, since the host answers before reading the request: `not_linked`
- * when no account is linked, else `integration_unavailable`. A link not read
- * yet counts as linked, because nothing says the streamer has to link.
+ * The answer while the adapter cannot answer. Coded for every command, since
+ * the host answers before reading the request: `not_linked` when no account is
+ * linked, else `integration_unavailable`. A link not read yet counts as
+ * linked, because nothing says the streamer has to link.
  */
-export function twitchApiUnavailableReply(unavailable: Unavailable, deps: TwitchReplyDeps): Uint8Array {
+export function unavailableAnswer(unavailable: Unavailable): TwitchApiAnswer {
   if (unavailable.link !== null && !unavailable.link.connected) {
-    return twitchApiErrorReply(NOT_LINKED_MESSAGE, "not_linked", deps);
+    return { ok: false, error: NOT_LINKED_MESSAGE, code: "not_linked" };
   }
-  return twitchApiErrorReply(UNAVAILABLE_MESSAGES[unavailable.reason], "integration_unavailable", deps);
+  return { ok: false, error: UNAVAILABLE_MESSAGES[unavailable.reason], code: "integration_unavailable" };
 }
 
 export interface TwitchAdapterDeps extends TwitchReplyDeps {
@@ -62,7 +58,7 @@ export interface TwitchAdapterDeps extends TwitchReplyDeps {
 
 /**
  * Twitch as a host adapter: runs while Twitch is linked and enabled, turns
- * EventSub into bus events, answers `twitchapi` through the host, and
+ * EventSub into bus events, answers api.execute through the host, and
  * performs the platform gateway's chat actions. Each start builds a fresh
  * TwitchApplication, so nothing from an earlier run leaks into the next one.
  * The send queue and the record of the engine's own chat lines live as long
@@ -93,17 +89,10 @@ export class TwitchAdapter implements Adapter {
       requests: [TOKEN_GET_SUBJECT, SHOUTOUT_ENQUEUE_SUBJECT],
       serves: [
         {
-          subject: TWITCHAPI_SUBJECT,
-          budgetMs: TWITCHAPI_SERVED_BUDGET_MS,
-          handle: (request, ctx) => this.handle(request, ctx),
-          unavailableReply: (unavailable) => twitchApiUnavailableReply(unavailable, deps),
-        },
-        {
           subject: PLATFORM_GATEWAY_SUBJECTS.apiExecute,
           budgetMs: TWITCHAPI_SERVED_BUDGET_MS,
           handle: (request, ctx) => this.handleGatewayApi(request, ctx),
-          unavailableReply: (unavailable) =>
-            toGatewayApiReply(twitchApiUnavailableReply(unavailable, deps), undefined, deps),
+          unavailableReply: (unavailable) => toGatewayApiReply(unavailableAnswer(unavailable), deps),
         },
       ],
       egress: twitchEgress({ session: () => this.egressSession(), queue, clock: deps.clock }),
@@ -180,21 +169,16 @@ export class TwitchAdapter implements Adapter {
     return { kind: "ready", broadcasterId: broadcaster.id, helix: (args, call) => twitchApi.helix(args, call) };
   }
 
-  private async handle(request: Uint8Array, ctx: ServedRequestContext): Promise<Uint8Array> {
-    const run = this.run;
-    if (run === undefined) {
-      throw new Error("twitchapi reached the twitch adapter while it is not running");
-    }
-    return run.app.handleTwitchApiRequest(run.ctx, request, ctx.deadline);
-  }
-
-  /** The same handler as `twitchapi`, behind the platform gateway's request and reply shapes. */
   private async handleGatewayApi(request: Uint8Array, ctx: ServedRequestContext): Promise<Uint8Array> {
     const read = readGatewayApiRequest(request);
     if (read.kind === "refused") {
       return gatewayApiRefusal(read.reply, this.deps);
     }
-    return toGatewayApiReply(await this.handle(read.legacyBody, ctx), read.command, this.deps);
+    const run = this.run;
+    if (run === undefined) {
+      throw new Error("an api.execute request reached the twitch adapter while it is not running");
+    }
+    return toGatewayApiReply(await run.app.executeApi(run.ctx, read.request, ctx.deadline), this.deps);
   }
 }
 

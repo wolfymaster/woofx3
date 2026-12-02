@@ -99,7 +99,7 @@ describe("onChannelChatNotification", () => {
     });
   });
 
-  test("a raid notice in this channel publishes nothing, since channel.raid already announces it", async () => {
+  test("a raid notice in this channel publishes nothing, since raid.received already announces it", async () => {
     await handler(notice("raid", null, { raiderId: "raider-1", raiderDisplayName: "Raider", viewerCount: 20 }));
     expect(publishedTopics()).toEqual([]);
   });

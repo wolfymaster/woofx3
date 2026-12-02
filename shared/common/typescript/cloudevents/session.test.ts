@@ -24,13 +24,13 @@ afterEach(() => {
 describe("session stamping in Event()", () => {
   test("stamps the current session", () => {
     setCurrentSessionId("session-1");
-    expect(Event({ type: "channel.follow", source: "twitch" }, {}).sessionId).toBe("session-1");
+    expect(Event({ type: "follow.received", source: "twitch" }, {}).sessionId).toBe("session-1");
   });
 
   test("stamps every family, not just the one that sets platform", () => {
     setCurrentSessionId("session-1");
-    const twitch = Event({ type: "channel.follow", source: "twitch", platform: "twitch" }, {});
-    const chat = Event({ type: "user.message", source: "chat" }, {});
+    const twitch = Event({ type: "follow.received", source: "twitch", platform: "twitch" }, {});
+    const chat = Event({ type: "chat.message.posted", source: "chat" }, {});
 
     expect(twitch.sessionId).toBe("session-1");
     expect(chat.sessionId).toBe("session-1");
@@ -59,10 +59,10 @@ describe("session stamping in Event()", () => {
 
   test("the session does not disturb the other defaults", () => {
     setCurrentSessionId("session-1");
-    const event = Event({ type: "channel.follow", source: "twitch" }, { userName: "alice" });
+    const event = Event({ type: "follow.received", source: "twitch" }, { userName: "alice" });
 
     expect(event.specversion).toBe("1.0.0");
-    expect(event.type).toBe("channel.follow");
+    expect(event.type).toBe("follow.received");
     expect(event.source).toBe("twitch");
     expect(event.data).toEqual({ userName: "alice" });
   });

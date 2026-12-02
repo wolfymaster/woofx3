@@ -5,25 +5,25 @@
 
 import { describe, expect, it } from "bun:test";
 import {
-  PROTOCOL_VERSION,
-  WIDGET_PROTOCOL,
+  isOverlayEventsEnvelope,
+  makeOverlayEventsEnvelope,
+  OVERLAY_EVENTS_PROTOCOL,
+  OVERLAY_EVENTS_VERSION,
+  type OverlayEventsFrame,
+} from "../../api/overlay-events";
+import { SDK_VERSION } from "../src/widget-host-shim";
+import {
   decodePlacementBoot,
   encodePlacementBoot,
   isWidgetBootPayload,
   isWidgetProtocolEnvelope,
+  PROTOCOL_VERSION,
   parseHostToWidgetMessage,
   parseWidgetToHostMessage,
+  WIDGET_PROTOCOL,
   type WidgetBootPayload,
   type WidgetProtocolMessage,
 } from "../src/widget-protocol";
-import { SDK_VERSION } from "../src/widget-host-shim";
-import {
-  OVERLAY_EVENTS_PROTOCOL,
-  OVERLAY_EVENTS_VERSION,
-  isOverlayEventsEnvelope,
-  makeOverlayEventsEnvelope,
-  type OverlayEventsFrame,
-} from "../../api/overlay-events";
 
 function jsonRoundTrip<T>(value: T): unknown {
   return JSON.parse(JSON.stringify(value));
@@ -85,7 +85,7 @@ describe("P1 woofx3.widget — envelope guard", () => {
       nonce: "n1",
       type: "events.subscribe",
       subId: "e2",
-      types: ["channel.follow"],
+      types: ["follow.received"],
       queue: { retryTimeoutMs: 5000, maxInFlight: 1, autoComplete: false, priorityExpr: "data.amount ?? 0" },
     },
     { proto: WIDGET_PROTOCOL, v: PROTOCOL_VERSION, nonce: "n1", type: "events.unsubscribe", subId: "e1" },
@@ -96,7 +96,7 @@ describe("P1 woofx3.widget — envelope guard", () => {
       type: "event.deliver",
       subId: "e1",
       event: {
-        type: "channel.follow",
+        type: "follow.received",
         source: "twitch",
         time: "2026-06-12T00:00:00Z",
         data: { userName: "wolfy" },
@@ -183,7 +183,7 @@ describe("P2 woofx3.overlay-events — frame round-trip", () => {
     },
     {
       kind: "event",
-      type: "channel.follow",
+      type: "follow.received",
       source: "twitch",
       time: "2026-06-12T00:00:00Z",
       data: { userName: "wolfy" },

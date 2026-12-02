@@ -4,17 +4,17 @@
 import { afterEach, describe, expect, it, mock, spyOn } from "bun:test";
 import {
   HELLO_RETRY_INTERVAL_MS,
-  SDK_VERSION,
   installWidgetHostShim,
+  SDK_VERSION,
   type ShimMessageEvent,
   type ShimParentWindow,
   type ShimWindow,
 } from "../src/widget-host-shim";
 import {
-  PROTOCOL_VERSION,
-  WIDGET_PROTOCOL,
   encodePlacementBoot,
   isWidgetProtocolEnvelope,
+  PROTOCOL_VERSION,
+  WIDGET_PROTOCOL,
   type WidgetBootPayload,
 } from "../src/widget-protocol";
 
@@ -644,7 +644,7 @@ function fakeDocument() {
 describe("installWidgetHostShim — events", () => {
   function makeEvent(overrides: Record<string, unknown> = {}) {
     return {
-      type: "channel.follow",
+      type: "follow.received",
       source: "twitch",
       time: "2026-06-12T00:00:00Z",
       data: { userName: "wolfy" },

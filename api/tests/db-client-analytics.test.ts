@@ -87,7 +87,7 @@ describe("DbClient analytics reads", () => {
               id: "ue-1",
               eventId: "ce-1",
               source: "twitch",
-              eventType: "channel.cheer",
+              eventType: "bits.cheered",
               platform: "twitch",
               amount: 100n,
               eventValue: "{}",
@@ -103,7 +103,7 @@ describe("DbClient analytics reads", () => {
     const recent = await db().listRecentUserEvents({ since: { seconds: 0n, nanos: 0 }, limit: 1 });
 
     expect(recent.total).toBe(42n);
-    expect(recent.events.map((e) => e.eventType)).toEqual(["channel.cheer"]);
+    expect(recent.events.map((e) => e.eventType)).toEqual(["bits.cheered"]);
   });
 
   test("every session-keyed read is null for a session db-proxy does not have", async () => {

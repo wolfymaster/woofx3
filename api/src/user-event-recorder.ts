@@ -3,11 +3,8 @@ import {
   type ActorPaths,
   actorAt,
   alwaysLogged,
-  busName,
   Catalog,
-  canonicalName,
   classify,
-  fromLegacy,
   metric,
   staticTypes,
 } from "@woofx3/contracts/eventrules";
@@ -124,13 +121,13 @@ export class UserEventRecorder {
   }
 
   private follow(enabled: readonly string[]): Promise<void> {
-    this.recorded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES].map(canonicalName));
+    this.recorded = new Set([...enabled, ...ALWAYS_RECORDED_EVENT_TYPES]);
     return this.subscriptions.sync(this.recorded);
   }
 
   /** Exposed for tests; resolves once the event is recorded or given up on. */
   async handle(busSubject: string, msg: Msg): Promise<void> {
-    const subject = canonicalName(busSubject);
+    const subject = busSubject;
     if (!this.recorded.has(subject)) {
       // Delivered just after its type was turned off or its triggers removed.
       return;
@@ -179,8 +176,7 @@ export class UserEventRecorder {
 
 /**
  * The write for one bus message, or null when it is not an event to record:
- * one with no identity, or a simulation. Throws on an envelope whose stamp the
- * event rules cannot read. Exported for tests.
+ * one with no identity, or a simulation. Exported for tests.
  *
  * `platform` is the CloudEvent's `platform` extension, which every platform
  * integration stamps. A module's own events (a goal reached, a Ko-fi tip
@@ -191,7 +187,7 @@ export class UserEventRecorder {
  * the one place that assigns it.
  */
 export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUserEventRequest | null {
-  const subject = canonicalName(logged.subject);
+  const subject = logged.subject;
   const eventId = text(ce.id);
   const source = text(ce.source);
   const platform = text(ce.platform) ?? text(logged.moduleId);
@@ -199,13 +195,8 @@ export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUs
   if (eventId === undefined || source === undefined || platform === undefined) {
     return null;
   }
-  // The stamp alone, not the whole classification, decides this: classify also
-  // refuses a time or data the log tolerates. A simulated cheer is not a fact.
-  const stamp = fromLegacy(ce);
-  if (!stamp.ok) {
-    throw new Error(stamp.error.message);
-  }
-  if (stamp.value.simulated) {
+  // A simulated cheer is not a fact.
+  if (ce.simulated === true) {
     return null;
   }
   const data = isPayload(ce.data) ? ce.data : {};
@@ -215,7 +206,7 @@ export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUs
   return {
     eventId,
     source,
-    eventType: text(ce.type) ?? busName(subject),
+    eventType: text(ce.type) ?? subject,
     platform,
     ...(platformUserId !== undefined ? { platformUserId } : {}),
     ...(userName !== undefined ? { userName } : {}),

@@ -1,4 +1,4 @@
-// Answers `engine.companion.relay_config.set`: the api forwarding a
+// Answers `engine.relay_config.set`: the api forwarding a
 // dashboard's `setRelayConfig`. The companion gateway is the one writer of
 // `relay.config`, so the dashboard's configuration is stored here, behind the
 // same lock as the writes a credential renewal makes.

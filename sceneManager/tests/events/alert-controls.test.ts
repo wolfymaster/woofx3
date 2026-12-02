@@ -181,7 +181,7 @@ function envelope(target = "default") {
         widgets: [{ id: "t1", widgetCanonicalId: "woofx3:widget:text", position: { x: 0, y: 0 }, settings: {} }],
       },
     },
-    event: { type: "channel.raid", data: { raiders: 50 } },
+    event: { type: "raid.received", data: { raiders: 50 } },
   });
 }
 
@@ -573,7 +573,7 @@ describe("replayAlert", () => {
     const delivered = overlays[0]!.deliveries();
     expect(delivered).toHaveLength(1);
     expect(delivered[0]).toMatchObject({ instanceId: "inst-1", type: "alert", key: "env-replay" });
-    expect(delivered[0].value.event).toEqual({ type: "channel.raid", data: { raiders: 50 } });
+    expect(delivered[0].value.event).toEqual({ type: "raid.received", data: { raiders: 50 } });
     expect(delivered[0].value.rowId).toBe("row-env-replay");
     expect(writes.replayed).toEqual([{ id: "row-1" }]);
   });
@@ -680,7 +680,7 @@ describe("dispatchAlert", () => {
 
     expect(logged).toHaveLength(1);
     expect(logged[0]).toEqual({
-      message: "ui.notify.alert: dispatched",
+      message: "engine.alert.enqueue: dispatched",
       fields: { alertId: "env-original", scenes: 1, layoutMs: 5, framesMs: 5, scenesMs: 5, recordMs: 5, totalMs: 45 },
     });
   });
@@ -831,7 +831,7 @@ describe("dispatchAlert freshness", () => {
       ...base,
       id,
       rowId: "row-1",
-      event: { type: "channel.cheer", source: "twitch", platform: "twitch", data: {}, ...overrides },
+      event: { type: "bits.cheered", source: "twitch", platform: "twitch", data: {}, ...overrides },
       ...extra,
     };
   }

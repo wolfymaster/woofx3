@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { StreamEventFrame } from "@woofx3/api";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { busName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { EventCatalog, LoggedEvent } from "../src/event-catalog";
@@ -78,7 +77,7 @@ describe("StreamEventBroadcaster", () => {
 
     const { frames, subscriber } = collector();
     await broadcaster.subscribe(subscriber, undefined, {}, null);
-    expect([...handlers.keys()].sort()).toEqual(DEFAULT_STREAM_EVENT_TYPES.map((type) => busName(type)).sort());
+    expect([...handlers.keys()].sort()).toEqual([...DEFAULT_STREAM_EVENT_TYPES].sort());
 
     deliver("ad_break.scheduled", {
       id: "evt-1",
@@ -112,7 +111,7 @@ describe("StreamEventBroadcaster", () => {
     const adBreaks = collector();
     await broadcaster.subscribe(widget.subscriber, ["goal.reached", "chat.message.posted", "not.installed"], {}, null);
     await broadcaster.subscribe(adBreaks.subscriber, AD_BREAKS, {}, null);
-    expect([...handlers.keys()].sort()).toEqual(["goal.reached", ...AD_BREAKS].map((type) => busName(type)).sort());
+    expect([...handlers.keys()].sort()).toEqual(["goal.reached", ...AD_BREAKS].sort());
 
     deliver("goal.reached", event("goal.reached", "evt-1"));
     deliver("ad_break.started", event("ad_break.started", "evt-2"));

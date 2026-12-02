@@ -47,7 +47,7 @@ function watch(options: { hosting?: EngineHosting | null; last?: LastRoute | nul
 }
 
 const settingWritten = (moduleId: string): BusMessage => ({
-  subject: "db.module.setting.updated.system",
+  subject: "db.module_setting.updated",
   data: bytes(JSON.stringify({ type: "module.setting.updated", data: { moduleId, key: "host" } })),
   respond: () => false,
 });
@@ -107,12 +107,12 @@ describe("RouteWatch", () => {
     const { routeWatch, heard, record, logger } = watch();
     routeWatch.listen(OBS, record("obs"));
     routeWatch.moduleSettingUpdated({
-      subject: "db.module.setting.updated.system",
+      subject: "db.module_setting.updated",
       data: bytes("not json"),
       respond: () => false,
     });
     routeWatch.moduleSettingUpdated({
-      subject: "db.module.setting.updated.system",
+      subject: "db.module_setting.updated",
       data: bytes("{}"),
       respond: () => false,
     });

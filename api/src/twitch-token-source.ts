@@ -15,15 +15,6 @@ import type { DbClient } from "./db-client";
 
 export const TWITCH_TOKEN_SETTING = "twitch_token";
 
-/**
- * NATS subject the engine's other services ask on for the linked account's
- * Twitch token when this service renews it: a dashboard's, or the engine's
- * public Twitch app's. The request is `{ force?: boolean }`; the reply is
- * `{ token }` or `{ error }`. The platform gateway's `tokenGet` serves the
- * same request with the platform named in the body.
- */
-export const TWITCH_TOKEN_SUBJECT = "engine.twitch.token";
-
 /** The platform this service holds tokens for; `tokenGet` requests name it. */
 const TWITCH_PLATFORM_ID: PlatformId = "twitch";
 
@@ -114,7 +105,7 @@ export interface TwitchTokenSourceOptions {
  * A token from the engine's public Twitch app (a device login) is refreshed
  * here, and only here: Twitch makes its refresh tokens single-use, so a second
  * process refreshing it would spend a token this one had already spent. The
- * engine's other services ask for it on `TWITCH_TOKEN_SUBJECT`, as for a
+ * engine's other services ask for it on the platform gateway's `tokenGet`, as for a
  * dashboard's. Any other token is one the connectors host's Twitch adapter refreshes with the
  * engine's own confidential Twitch app; this only reads it.
  *
@@ -639,28 +630,21 @@ function withoutDashboardClientId({ dashboardClientId: _, ...grant }: StoredDash
 
 /**
  * Answer the engine's other services' requests for the linked account's token
- * on `TWITCH_TOKEN_SUBJECT` and on the platform gateway's `tokenGet`, when it
- * is a dashboard's or the public app's. They never hold the dashboard's
- * address or credentials, or the public app's single-use refresh token; this
- * service is the one that renews either. `tokenGet` names the platform in its
- * body and answers `unsupported platform` for any but Twitch; the older
- * subject is Twitch's alone.
+ * on the platform gateway's `tokenGet`, when it is a dashboard's or the
+ * public app's. They never hold the dashboard's address or credentials, or the
+ * public app's single-use refresh token; this service is the one that renews
+ * either. The request is `{ platform, force?: boolean }`; the reply is
+ * `{ token }` or `{ error }`, and `unsupported platform` for any but Twitch.
  */
 export async function serveTwitchToken(
   nats: NATSClient,
   source: TwitchTokenSource,
   logger: SharedLogger
 ): Promise<void> {
-  await nats.subscribe(TWITCH_TOKEN_SUBJECT, (msg: Msg) => answerTokenRequest(msg, source, logger, false));
-  await nats.subscribe(PLATFORM_GATEWAY_SUBJECTS.tokenGet, (msg: Msg) => answerTokenRequest(msg, source, logger, true));
+  await nats.subscribe(PLATFORM_GATEWAY_SUBJECTS.tokenGet, (msg: Msg) => answerTokenRequest(msg, source, logger));
 }
 
-async function answerTokenRequest(
-  msg: Msg,
-  source: TwitchTokenSource,
-  logger: SharedLogger,
-  namesPlatform: boolean
-): Promise<void> {
+async function answerTokenRequest(msg: Msg, source: TwitchTokenSource, logger: SharedLogger): Promise<void> {
   let body: { force?: unknown; platform?: unknown } | null = null;
   try {
     body = msg.json() as { force?: unknown; platform?: unknown } | null;
@@ -669,7 +653,7 @@ async function answerTokenRequest(
   }
   const force = body?.force === true;
   let reply: { token: TwitchTokenGrant } | { error: string };
-  if (namesPlatform && body?.platform !== TWITCH_PLATFORM_ID) {
+  if (body?.platform !== TWITCH_PLATFORM_ID) {
     reply = { error: "unsupported platform" };
   } else {
     try {

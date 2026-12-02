@@ -13,7 +13,7 @@ import type { DeliveryStore, PresentDelivery } from "./delivery-store";
 
 const MS_PER_SECOND = 1000;
 
-/** The `ui.notify.alert` envelope the workflow engine publishes and records. */
+/** The `engine.alert.enqueue` envelope the workflow engine publishes and records. */
 export interface AlertEnvelope {
   id?: unknown;
   /**
@@ -193,14 +193,14 @@ async function runDispatch(
   const { db, host, logger } = deps;
   const alertId = typeof raw.id === "string" ? raw.id : "";
   if (!alertId) {
-    logger.warn("ui.notify.alert: missing id; dropping");
+    logger.warn("engine.alert.enqueue: missing id; dropping");
     return { ok: false, reason: "the alert has no id", cause: "refused" };
   }
   const target: AlertReportTarget = { rowId: typeof raw.rowId === "string" ? raw.rowId : "", envelopeId: alertId };
   if (!options.replay) {
     const tooOld = staleReason(raw, deps.wallClock ?? Date.now, logger);
     if (tooOld !== null) {
-      logger.info("ui.notify.alert: event too old; dropping", { alertId, reason: tooOld });
+      logger.info("engine.alert.enqueue: event too old; dropping", { alertId, reason: tooOld });
       await reportAlertNotPlayed(db, logger, { target, reason: tooOld });
       return { ok: false, reason: tooOld, cause: "stale" };
     }
@@ -211,18 +211,18 @@ async function runDispatch(
     parseAlertLayout(parameters.layout, await host.loadWidgetCatalog())
   );
   if (!parsed.ok) {
-    logger.warn("ui.notify.alert: unusable parameters.layout; dropping", { alertId, reason: parsed.reason });
+    logger.warn("engine.alert.enqueue: unusable parameters.layout; dropping", { alertId, reason: parsed.reason });
     await reportAlertNotPlayed(db, logger, { target, reason: parsed.reason });
     return { ok: false, reason: parsed.reason, cause: "refused" };
   }
   if (parsed.rejected.length > 0) {
-    logger.warn("ui.notify.alert: dropped layout widgets that cannot play in an alert", {
+    logger.warn("engine.alert.enqueue: dropped layout widgets that cannot play in an alert", {
       alertId,
       rejected: parsed.rejected,
     });
   }
   if (parsed.rejectedBehaviors.length > 0) {
-    logger.warn("ui.notify.alert: dropped layout behaviors the engine cannot play", {
+    logger.warn("engine.alert.enqueue: dropped layout behaviors the engine cannot play", {
       alertId,
       rejected: parsed.rejectedBehaviors,
     });
@@ -235,7 +235,7 @@ async function runDispatch(
       parsed.rejected.length > 0
         ? `no widget in the layout can play in an alert: ${parsed.rejected.map((r) => r.reason).join("; ")}`
         : "the layout contains no widgets";
-    logger.warn("ui.notify.alert: layout has no widgets to play; dropping", { alertId, reason });
+    logger.warn("engine.alert.enqueue: layout has no widgets to play; dropping", { alertId, reason });
     await reportAlertNotPlayed(db, logger, { target, reason });
     return { ok: false, reason, cause: "refused" };
   }
@@ -243,7 +243,7 @@ async function runDispatch(
     // A hidden widget does not play, so this alert would be an empty
     // stretch of the queue.
     const reason = "every widget in the layout is hidden";
-    logger.warn("ui.notify.alert: layout has no visible widget; dropping", { alertId });
+    logger.warn("engine.alert.enqueue: layout has no visible widget; dropping", { alertId });
     await reportAlertNotPlayed(db, logger, { target, reason });
     return { ok: false, reason, cause: "refused" };
   }
@@ -258,7 +258,7 @@ async function runDispatch(
   if (outcome.ok) {
     // One line per alert, so where an alert's time went before any page
     // heard of it can be read off the log. Alert volume is low.
-    logger.info("ui.notify.alert: dispatched", { alertId, scenes: outcome.scenes, ...timings.logFields() });
+    logger.info("engine.alert.enqueue: dispatched", { alertId, scenes: outcome.scenes, ...timings.logFields() });
   }
   return outcome;
 }
@@ -289,7 +289,7 @@ function staleReason(raw: AlertEnvelope, wallClock: () => number, logger: Logger
     time: typeof time === "string" ? time : "",
   });
   if (!facts.ok) {
-    logger.warn("ui.notify.alert: event cannot be judged for freshness", { reason: facts.error.message });
+    logger.warn("engine.alert.enqueue: event cannot be judged for freshness", { reason: facts.error.message });
     return null;
   }
   const now = wallClock();
@@ -306,7 +306,7 @@ function parseEnvelopeMaxEventAge(value: unknown, logger: Logger): number | "nev
   }
   const parsed = parseMaxEventAge(value);
   if (!parsed.ok) {
-    logger.warn("ui.notify.alert: unusable maxEventAge; using the default window", { maxEventAge: value });
+    logger.warn("engine.alert.enqueue: unusable maxEventAge; using the default window", { maxEventAge: value });
     return null;
   }
   return parsed.value.kind === "never" ? "never" : parsed.value.ms;
@@ -333,7 +333,7 @@ export async function reportAlertNotPlayed(
   try {
     await updateAlertLifecycle(db, alert.target, "failed", alert.reason);
   } catch (err) {
-    logger.debug("ui.notify.alert: refusal not recorded", {
+    logger.debug("engine.alert.enqueue: refusal not recorded", {
       alertId: alert.target.envelopeId,
       rowId: alert.target.rowId,
       error: err instanceof Error ? err.message : String(err),
@@ -378,7 +378,7 @@ async function fanOutAlert(
       if (!(err instanceof AlertFrameUnavailableError)) {
         throw err;
       }
-      logger.warn("ui.notify.alert: a widget's frame is unavailable; dropping", {
+      logger.warn("engine.alert.enqueue: a widget's frame is unavailable; dropping", {
         alertId: alert.delivery.alertId,
         reason: err.message,
       });

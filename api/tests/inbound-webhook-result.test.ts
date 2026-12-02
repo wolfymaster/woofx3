@@ -19,12 +19,12 @@ function reason(result: unknown): string {
 describe("validateWebhookHandlerResult", () => {
   test("resolves an announced event to its canonical name before checking the allowed set", () => {
     const allowed = new Set(["kofi.donation.received"]);
-    for (const type of ["kofi.donation", "kofi.donation.received"]) {
+    for (const type of ["kofi.donation.received", "kofi.donation.received"]) {
       expect(validateWebhookHandlerResult({ status: 200, events: [{ type }] }, allowed).ok).toBe(true);
     }
-    expect(validateWebhookHandlerResult({ status: 200, events: [{ type: "kofi.subscription" }] }, allowed).ok).toBe(
-      false
-    );
+    expect(
+      validateWebhookHandlerResult({ status: 200, events: [{ type: "kofi.subscription.paid" }] }, allowed).ok
+    ).toBe(false);
   });
 
   test("accepts a status-only result as an empty response", () => {
@@ -116,7 +116,7 @@ describe("validateWebhookHandlerResult", () => {
   });
 
   test("rejects an event type the module does not declare", () => {
-    expect(reason({ status: 200, events: [{ type: "channel.cheer" }] })).toContain("channel.cheer");
+    expect(reason({ status: 200, events: [{ type: "bits.cheered" }] })).toContain("bits.cheered");
   });
 
   test("rejects malformed or oversized events, and too many of them", () => {

@@ -1,10 +1,10 @@
-// The `engine.obs.options` request/reply handler: lists OBS's scenes, sources
+// The `engine.obs_options.get` request/reply handler: lists OBS's scenes, sources
 // or inputs as field options. barkloader's `ctx.obs.listScenes`, `listSources`
 // and `listInputs` send the request, and a module's field-options function
 // returns the reply to the UI as-is, so the reply is already in the UI's option
 // shape.
 //
-// Read-only on purpose, and a subject apart from `engine.obs.command`, so that
+// Read-only on purpose, and a subject apart from `engine.obs.execute`, so that
 // reading OBS's names never needs the permission that changing OBS does.
 
 import {
@@ -163,7 +163,7 @@ export async function executeObsOptionsRequest(
   }
 }
 
-/** Decode an `engine.obs.options` CloudEvent and list what it asks for. Never throws. */
+/** Decode an `engine.obs_options.get` CloudEvent and list what it asks for. Never throws. */
 export async function handleObsOptionsRequest(
   obs: ObsControlClient | null,
   raw: Uint8Array,

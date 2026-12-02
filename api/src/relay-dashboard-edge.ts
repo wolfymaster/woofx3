@@ -12,7 +12,6 @@ import {
   parseRelayCredentialResponse,
 } from "@woofx3/common/cloudevents/Relay/relay";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { legacyName } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { DashboardRequester } from "./twitch-token-source";
@@ -63,11 +62,7 @@ export async function askDashboardForRelayCredential(
   }
 }
 
-/**
- * Answers the companion gateway's requests on `COMPANION_DASHBOARD_CREDENTIAL_SUBJECT`
- * and on its legacy spelling: a gateway built before the rename, such as one in
- * a desktop app that updates apart from the engine, still asks on that.
- */
+/** Answers the companion gateway's requests on `COMPANION_DASHBOARD_CREDENTIAL_SUBJECT`. */
 export async function serveDashboardRelayCredential(
   nats: NATSClient,
   dashboard: () => RelayDashboard | null,
@@ -86,10 +81,5 @@ export async function serveDashboardRelayCredential(
     }
     msg.respond(encoder.encode(JSON.stringify(reply)));
   };
-  for (const subject of new Set([
-    COMPANION_DASHBOARD_CREDENTIAL_SUBJECT,
-    legacyName(COMPANION_DASHBOARD_CREDENTIAL_SUBJECT),
-  ])) {
-    await nats.subscribe(subject, handle);
-  }
+  await nats.subscribe(COMPANION_DASHBOARD_CREDENTIAL_SUBJECT, handle);
 }

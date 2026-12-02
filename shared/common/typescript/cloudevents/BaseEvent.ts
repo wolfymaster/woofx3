@@ -40,7 +40,7 @@ export interface BaseEvent<T> {
   /**
    * CloudEvents extension attribute naming the platform an event came from
    * ("twitch", ...). Provenance, not payload: `type` says what happened,
-   * `platform` says where, so a subscriber can take `channel.follow` from
+   * `platform` says where, so a subscriber can take `follow.received` from
    * every platform and narrow only when it cares.
    *
    * Absent on events that have no originating platform (module lifecycle,

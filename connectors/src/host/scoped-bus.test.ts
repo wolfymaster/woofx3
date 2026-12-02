@@ -52,7 +52,7 @@ describe("ScopedBus", () => {
     const { bus, client, counters } = setup();
     const refusals: Array<() => Promise<unknown>> = [
       () => bus.publish("chat.message.send", bytes("{}")),
-      () => bus.subscribe("engine.obs.command", () => {}),
+      () => bus.subscribe("engine.obs.execute", () => {}),
       () => bus.request("db.anything", bytes("{}"), { timeout: 100 }),
     ];
     for (const attempt of refusals) {

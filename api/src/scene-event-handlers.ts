@@ -136,7 +136,7 @@ export async function initSceneHandlers(
 ): Promise<void> {
   await subscribeProjections({ nats, webhookClient, logger }, [
     {
-      subject: "db.scene.created.*",
+      subject: "db.scene.created",
       name: "db.scene.created",
       parse: (ce) => {
         const { clientId, event } = parseSceneCreated(ce);
@@ -144,7 +144,7 @@ export async function initSceneHandlers(
       },
     },
     {
-      subject: "db.scene.updated.*",
+      subject: "db.scene.updated",
       name: "db.scene.updated",
       parse: (ce) => {
         const { clientId, event } = parseSceneUpdated(ce);
@@ -152,7 +152,7 @@ export async function initSceneHandlers(
       },
     },
     {
-      subject: "db.scene.deleted.*",
+      subject: "db.scene.deleted",
       name: "db.scene.deleted",
       parse: (ce) => {
         const { clientId, event } = parseSceneDeleted(ce);

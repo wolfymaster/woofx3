@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { AdapterContext, ServedSubject } from "./adapter";
 import { loadAdapters } from "./adapters";
 import { HostRequests } from "./host-requests";
@@ -52,7 +51,7 @@ async function setup(serves: ServedSubject[], hostState?: unknown, adapterUnderT
   const scope = new ScopedBus({
     scope: "host",
     client: bus,
-    grants: { publishes: [], subscribes: serves.flatMap((s) => subjectSpellings(s.subject)), requests: [] },
+    grants: { publishes: [], subscribes: serves.map((s) => s.subject), requests: [] },
     limits: { concurrency: 8, queueCap: 8 },
     logger,
     counters: new ScopeCounters(),
@@ -101,14 +100,14 @@ describe("ServedSubjects", () => {
   });
 
   const renamedServed: Array<[string, string]> = [
-    ["engine.obs.command", "engine.obs.execute"],
-    ["engine.obs.options", "engine.obs_options.get"],
-    ["engine.obs.status", "engine.obs_status.get"],
-    ["engine.obs.browser_source.refresh", "engine.browser_source.refresh"],
-    ["engine.companion.module.request", "engine.companion_module.request"],
-    ["engine.companion.relay_config.set", "engine.relay_config.set"],
-    ["platform.gateway.capabilities", "platform.capabilities.get"],
-    ["platform.gateway.field_options", "platform.field_options.get"],
+    ["engine.obs.execute", "engine.obs.execute"],
+    ["engine.obs_options.get", "engine.obs_options.get"],
+    ["engine.obs_status.get", "engine.obs_status.get"],
+    ["engine.browser_source.refresh", "engine.browser_source.refresh"],
+    ["engine.companion_module.request", "engine.companion_module.request"],
+    ["engine.relay_config.set", "engine.relay_config.set"],
+    ["platform.capabilities.get", "platform.capabilities.get"],
+    ["platform.field_options.get", "platform.field_options.get"],
   ];
   test.each(renamedServed)("%s and %s get the same answer from one handler", async (old, canonical) => {
     let handled = 0;
@@ -143,14 +142,14 @@ describe("ServedSubjects", () => {
 
   test("holds each request only for its own subject's budget", async () => {
     const { adapter, apply, ask, time } = await setup([
-      servedSubject("engine.obs.status", 2_500),
+      servedSubject("engine.obs_status.get", 2_500),
       servedSubject("twitchapi", 9_000),
     ]);
     adapter.startSteps = ["hang"];
     void apply(linked);
     await flush();
 
-    const status = ask("engine.obs.status");
+    const status = ask("engine.obs_status.get");
     const helix = ask("twitchapi");
     await flush();
     await time.advance(2_499);
@@ -217,10 +216,10 @@ describe("ServedSubjects", () => {
       pending: string[];
     }
     const always = (handle: ServedSubject["handle"]): ServedSubject => ({
-      ...servedSubject("engine.obs.browser_source.refresh", 2_500, handle),
+      ...servedSubject("engine.browser_source.refresh", 2_500, handle),
       availability: "always",
     });
-    const subject = "engine.obs.browser_source.refresh";
+    const subject = "engine.browser_source.refresh";
 
     test("answers while stopped", async () => {
       const { apply, ask } = await setup([always(async () => bytes("latched"))]);

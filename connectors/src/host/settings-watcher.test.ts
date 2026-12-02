@@ -257,13 +257,13 @@ describe("SettingsWatcher", () => {
     expect(applied[0].links.obs).toEqual({ connected: false, enabled: false });
 
     settings.modules = [OBS_MODULE];
-    bus.deliver("db.module.installed.system", bytes("{}"));
+    bus.deliver("db.module.installed", bytes("{}"));
     await flush();
     await watcher.idle();
     expect(applied.at(-1)).toEqual({ links: { obs: { connected: true, enabled: true } }, changed: ["obs"] });
 
     settings.modules = [];
-    bus.deliver("db.module.deleted.system", bytes("not json"));
+    bus.deliver("db.module.deleted", bytes("not json"));
     await flush();
     await watcher.idle();
     expect(applied.at(-1)).toEqual({ links: { obs: { connected: false, enabled: false } }, changed: ["obs"] });

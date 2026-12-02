@@ -228,7 +228,7 @@ function hosted(
   /** Installs or removes the OBS module and announces it as db-proxy does. */
   const setInstalled = async (installed: boolean) => {
     modules.splice(0, modules.length, ...(installed ? [obsModule()] : []));
-    bus.deliver(installed ? "db.module.installed.system" : "db.module.deleted.system", bytes("{}"));
+    bus.deliver(installed ? "db.module.installed" : "db.module.deleted", bytes("{}"));
     await flush();
     await host.settled();
   };
@@ -421,14 +421,14 @@ describe("ObsAdapter reconnects", () => {
 
   test("when the OBS module's settings change", async () => {
     const { fake, bus } = await connected();
-    bus.deliver("db.module.setting.updated.system", settingEvent("woofx3_obs"));
+    bus.deliver("db.module_setting.updated", settingEvent("woofx3_obs"));
     await until(() => fake.upgrades.length === 2);
   });
 
   test("not when another module's settings change", async () => {
     const { fake, bus } = await connected();
-    bus.deliver("db.module.setting.updated.system", settingEvent("other"));
-    bus.deliver("db.module.setting.updated.system", bytes("not json"));
+    bus.deliver("db.module_setting.updated", settingEvent("other"));
+    bus.deliver("db.module_setting.updated", bytes("not json"));
     await settle();
     expect(fake.upgrades).toHaveLength(1);
   });

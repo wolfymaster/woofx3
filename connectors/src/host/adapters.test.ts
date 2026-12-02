@@ -24,7 +24,6 @@ describe("loadAdapters", () => {
     );
     expect([...adapters.keys()]).toEqual(["twitch", "obs"]);
     expect(adapters.get("twitch")?.manifest.serves.map((served) => served.subject)).toEqual([
-      "twitchapi",
       "platform.gateway.api.execute",
     ]);
     expect(adapters.get("obs")?.manifest.serves.map((served) => served.subject)).toEqual([

@@ -1,4 +1,4 @@
-// The `engine.scene.command` request/reply handler: the engine asks for a
+// The `engine.scene.apply` request/reply handler: the engine asks for a
 // change to a scene (a workflow step), this service makes it on the scene's
 // published version, and answers whether it could. The change is an op like
 // an editor's, so every open overlay and editor follows it, it is saved with
@@ -10,6 +10,7 @@
 // becomes the step's error in the run log.
 
 import type { CompositionKind } from "@woofx3/api";
+import type { Json0Component, SceneSnapshot } from "@woofx3/api/scene-editor/document";
 import {
   type components,
   SceneCommandAppliedStatus,
@@ -17,7 +18,6 @@ import {
 } from "@woofx3/common/cloudevents/messages.gen";
 import { validateSceneCommandRequest } from "@woofx3/common/cloudevents/messages.validate.gen";
 import type { Logger } from "@woofx3/common/runtime";
-import type { Json0Component, SceneSnapshot } from "@woofx3/api/scene-editor/document";
 import type { SceneVersion } from "./scene-host";
 
 export type SceneControlCommand = components["schemas"]["SceneCommand"];
@@ -40,7 +40,7 @@ const failed = (error: string): SceneControlReply => ({ status: SceneCommandFail
 export type ParsedSceneCommand = { ok: true; command: SceneControlCommand } | { ok: false; error: string };
 
 /**
- * Validate an `engine.scene.command` CloudEvent against the scene contract and
+ * Validate an `engine.scene.apply` CloudEvent against the scene contract and
  * return its command. The contract is closed, so a misspelled field is refused
  * rather than silently ignored.
  */
@@ -101,7 +101,7 @@ export interface SceneCommandMessage {
 }
 
 /**
- * Answer one `engine.scene.command` message. Never throws: every outcome,
+ * Answer one `engine.scene.apply` message. Never throws: every outcome,
  * including a malformed request, is a reply the requester is waiting for.
  *
  * A message with no reply subject is refused before anything changes. The one

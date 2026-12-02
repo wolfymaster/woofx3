@@ -49,7 +49,7 @@ async function projectedEnvelopeIds(rows: Record<string, unknown>[]): Promise<st
   const { nats, deliver } = fakeNats();
   await subscribeProjections({ nats: nats as never, webhookClient, logger }, [
     {
-      subject: "db.workflow.deleted.*",
+      subject: "db.workflow.deleted",
       name: "workflow.deleted",
       parse: (ce) => ({
         event: { type: EngineEventType.WORKFLOW_DELETED, workflowId: String((ce.data as { id: string }).id) },

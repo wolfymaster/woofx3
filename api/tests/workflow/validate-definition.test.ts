@@ -323,7 +323,7 @@ describe("schedule triggers", () => {
   });
 });
 
-describe("retired event names", () => {
+describe("event names", () => {
   const withEvents = (trigger: string, wait: string) =>
     validateWorkflowDefinition({
       id: "x",
@@ -331,30 +331,9 @@ describe("retired event names", () => {
       trigger: { type: "event", event: trigger },
       tasks: [{ id: "pause", type: "wait", wait: { type: "event", event: wait } }],
     });
-  const problems = (r: ReturnType<typeof validateWorkflowDefinition>) =>
-    r.ok ? [] : r.errors.map((e) => `${e.path}: ${e.message}`);
-
-  const cases: { retired: string; canonical: string }[] = [
-    { retired: "channel.follow", canonical: "follow.received" },
-    { retired: "channel.cheer", canonical: "bits.cheered" },
-    { retired: "stream.offline", canonical: "stream.ended" },
-    { retired: "chat.command.hug", canonical: "command.hug.invoked" },
-    { retired: "chat.command.*", canonical: "command.*.invoked" },
-  ];
-
-  for (const { retired, canonical } of cases) {
-    test(`refuses ${retired} in a trigger and a wait, naming ${canonical}`, () => {
-      expect(problems(withEvents(retired, "follow.received"))).toEqual([
-        `trigger.event: "${retired}" is a retired event name; use "${canonical}"`,
-      ]);
-      expect(problems(withEvents("follow.received", retired))).toEqual([
-        `tasks[0].wait.event: "${retired}" is a retired event name; use "${canonical}"`,
-      ]);
-    });
-  }
 
   test("accepts canonical names, patterns over them, and names the rules do not know", () => {
-    for (const name of ["follow.received", "command.*.invoked", "follow.>", "acme.custom"]) {
+    for (const name of ["follow.received", "command.*.invoked", "follow.>", "acme.custom", "channel.follow"]) {
       expect(withEvents(name, name).ok).toBe(true);
     }
   });
