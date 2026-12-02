@@ -109,7 +109,7 @@ describe("initWidgetStatusHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initWidgetStatusHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.widget_status.updated.system", {
+    await nats.dispatch("db.widget_status.updated", {
       data: { module_id: "mod-1", instance_id: "inst-1", key: "viewer_count", value: "42" },
     });
 
@@ -122,7 +122,7 @@ describe("initWidgetStatusHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initWidgetStatusHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.widget_status.updated.system", { data: {} });
+    await nats.dispatch("db.widget_status.updated", { data: {} });
 
     expect(webhook.sentEvents).toHaveLength(0);
   });

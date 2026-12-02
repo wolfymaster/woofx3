@@ -41,18 +41,18 @@ function sourceFiles(dir: string): string[] {
 
 describe("busSubject", () => {
   test.each([
-    ["channel.follow", "channel.follow"],
-    ["follow.received", "channel.follow"],
-    ["stream.started", "stream.online"],
-    ["workflow.health.reported", "workflow.health.snapshot"],
+    ["channel.follow", "follow.received"],
+    ["follow.received", "follow.received"],
+    ["stream.online", "stream.started"],
+    ["workflow.health.snapshot", "workflow.health.reported"],
     ["acme.thing.happened", "acme.thing.happened"],
     ["module.storage.*.changed", "module.storage.*.changed"],
-    ["db.module.trigger.>", "db.module.trigger.>"],
+    ["db.module.trigger.>", "db.module_trigger.>"],
   ])("%s is carried as %s", (name, bus) => {
     expect(busSubject(name)).toBe(bus);
   });
 
-  test("an outbox pattern keeps its wildcard while the bus carries the scope token", () => {
+  test("an outbox pattern becomes the scopeless canonical subject", () => {
     const patterns = new Set<string>();
     for (const file of sourceFiles(SRC)) {
       for (const match of readFileSync(file, "utf8").matchAll(/"(db\.[a-z_.]+\.\*)"/g)) {
@@ -61,8 +61,9 @@ describe("busSubject", () => {
     }
     expect(patterns.size).toBeGreaterThan(20);
     for (const pattern of patterns) {
-      expect(busSubject(pattern)).toBe(pattern);
+      expect(busSubject(pattern)).toMatch(/^db\.[a-z_]+\.[a-z_]+$/);
     }
+    expect(busSubject("db.module.resource.instance.created.*")).toBe("db.module_resource_instance.created");
   });
 });
 
@@ -115,7 +116,7 @@ describe("the catalog", () => {
 
     await subscriptions.sync(["channel.follow", "follow.received", "goal.reached"]);
 
-    expect(bound).toEqual(["channel.follow", "goal.reached"]);
+    expect(bound).toEqual(["follow.received", "goal.reached"]);
     expect(subscriptions.subjects).toEqual(["follow.received", "goal.reached"]);
   });
 });
@@ -160,6 +161,6 @@ describe("test-fire", () => {
     const { api, published } = makeApi();
     await api.simulateTwitchEvent(type, { userName: "alice" });
 
-    expect(published).toEqual([{ subject: "channel.follow", type: "channel.follow" }]);
+    expect(published).toEqual([{ subject: "follow.received", type: "follow.received" }]);
   });
 });

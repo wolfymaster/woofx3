@@ -742,7 +742,7 @@ describe("initModuleHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.module.action.registered.system", {
+    await nats.dispatch("db.module_action.registered", {
       module_key: "twitch:1.0.0:abc",
       module_name: "Twitch",
       version: "1.0.0",
@@ -758,7 +758,7 @@ describe("initModuleHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.module.installed.system", {
+    await nats.dispatch("db.module.installed", {
       module_name: "Twitch",
       module_key: "twitch:1.0.0:abc",
       version: "1.0.0",
@@ -775,7 +775,7 @@ describe("initModuleHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.module.delete_failed.system", {
+    await nats.dispatch("db.module.delete_failed", {
       module_name: "Twitch",
       module_key: "twitch:1.0.0:abc",
       error: "resource in use",
@@ -793,7 +793,7 @@ describe("initModuleHandlers", () => {
     const webhook = new FakeWebhookClient();
     await initModuleHandlers(nats as any, webhook as any, noopLogger);
 
-    await nats.dispatch("db.module.resource.instance.created.system", {
+    await nats.dispatch("db.module_resource_instance.created", {
       id: "res-1",
       module_id: "mod-1",
       kind: "counter",

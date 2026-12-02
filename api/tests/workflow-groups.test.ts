@@ -175,8 +175,8 @@ describe("workflow group outbox", () => {
     const logger = { debug() {}, info() {}, warn() {}, error() {} };
 
     await initWorkflowGroupHandlers(nats as never, webhook as never, logger as never);
-    await handlers.get("db.workflow_group.created.*")?.({ json: () => ({ data }) });
-    await handlers.get("db.workflow_group.deleted.*")?.({ json: () => ({ data: { id: "g-1" } }) });
+    await handlers.get("db.workflow_group.created")?.({ json: () => ({ data }) });
+    await handlers.get("db.workflow_group.deleted")?.({ json: () => ({ data: { id: "g-1" } }) });
 
     expect(sent.map((event) => event.type)).toEqual([
       EngineEventType.WORKFLOW_GROUP_CREATED,

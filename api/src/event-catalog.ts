@@ -6,6 +6,7 @@ import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { DbClient } from "./db-client";
+import { busSubject } from "./bus-subject";
 
 /**
  * One event the event log may record, and what its registered triggers say
@@ -198,7 +199,7 @@ export class EventCatalog {
 
   /** Reads the triggers once, then follows trigger changes. */
   async start(): Promise<void> {
-    await this.nats.subscribe(TRIGGER_CHANGE_SUBJECT, (_msg: Msg) => {
+    await this.nats.subscribe(busSubject(TRIGGER_CHANGE_SUBJECT), (_msg: Msg) => {
       this.request();
     });
     await this.reload();

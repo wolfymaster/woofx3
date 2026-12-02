@@ -151,8 +151,8 @@ describe("EventCatalog", () => {
     expect(seen).toEqual([]);
 
     triggers = [trigger("channel.follow")];
-    handlers.get("db.module.trigger.>")?.({} as Msg);
-    handlers.get("db.module.trigger.>")?.({} as Msg);
+    handlers.get("db.module_trigger.>")?.({} as Msg);
+    handlers.get("db.module_trigger.>")?.({} as Msg);
     await Bun.sleep(20);
     catalog.stop();
 
