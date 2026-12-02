@@ -113,7 +113,6 @@ const (
 	SubjectDbWorkflowDeletedPattern Subject = "db.workflow.deleted.*"
 
 	// Module events
-	SubjectModuleChange               Subject = "module.change"
 	SubjectModuleAdd                  Subject = "module.change.add"
 	SubjectModuleUpdate               Subject = "module.change.update"
 	SubjectModuleDelete               Subject = "module.change.delete"

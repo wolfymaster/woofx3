@@ -642,7 +642,6 @@ The Go shared package defines NATS subjects for module lifecycle events, publish
 ```go
 // shared/common/golang/cloudevents/subjects.go
 const (
-    SubjectModuleChange  Subject = "module.change"
     SubjectModuleAdd     Subject = "module.change.add"
     SubjectModuleUpdate  Subject = "module.change.update"
     SubjectModuleDelete  Subject = "module.change.delete"
@@ -652,7 +651,6 @@ const (
 
 | Subject | Description |
 |---------|-------------|
-| `module.change` | A module definition changed (parent subject) |
 | `module.change.add` | A new module was registered |
 | `module.change.update` | An existing module was updated or reloaded |
 | `module.change.delete` | A module was unregistered |
