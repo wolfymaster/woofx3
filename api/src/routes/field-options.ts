@@ -1,7 +1,8 @@
 import type { FieldOptionsReference } from "@woofx3/api";
+import { EngineEventType } from "@woofx3/api/webhooks";
 import { ModuleFieldOptionsRequestType } from "@woofx3/common/cloudevents/messages.gen";
 import { validateModuleFieldOptionsRequest } from "@woofx3/common/cloudevents/messages.validate.gen";
-import { EngineEventType } from "@woofx3/api/webhooks";
+import { busName } from "@woofx3/contracts/eventrules";
 import { fieldOptionsDescriptorFor, parseFieldOptionsReference } from "../field-options-reference";
 import { parseStoredManifestJson } from "../stored-manifest";
 import { routeModule } from "./context";
@@ -55,10 +56,11 @@ export const fieldOptionsRoutes = routeModule({
     }
     const descriptor = fieldOptionsDescriptorFor(manifest, parsed);
 
+    const requestEvent = busName(descriptor.request.event);
     const eventId = crypto.randomUUID();
     const requestEnvelope = {
       id: eventId,
-      type: descriptor.request.event,
+      type: requestEvent,
       source: "api",
       time: new Date().toISOString(),
       data: descriptor.request.payload ?? {},
@@ -80,7 +82,7 @@ export const fieldOptionsRoutes = routeModule({
 
     this.logger.info("dispatchFieldOptionsRequest dispatching", {
       correlationKey,
-      subject: descriptor.request.event,
+      subject: requestEvent,
       payload: descriptor.request.payload,
       timeoutMs: timeout,
     });
@@ -96,7 +98,7 @@ export const fieldOptionsRoutes = routeModule({
       let lastError: unknown;
       for (let attempt = 0; attempt <= backoffsMs.length; attempt++) {
         try {
-          return await nats.request(descriptor.request.event, requestBytes, { timeout });
+          return await nats.request(requestEvent, requestBytes, { timeout });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           if (!message.includes("no responders")) {
@@ -109,7 +111,7 @@ export const fieldOptionsRoutes = routeModule({
           const delay = backoffsMs[attempt];
           this.logger.info("dispatchFieldOptionsRequest no responders, retrying", {
             correlationKey,
-            subject: descriptor.request.event,
+            subject: requestEvent,
             attempt: attempt + 1,
             nextDelayMs: delay,
           });
@@ -153,7 +155,7 @@ export const fieldOptionsRoutes = routeModule({
         }
         this.logger.info("dispatchFieldOptionsRequest reply received", {
           correlationKey,
-          subject: descriptor.request.event,
+          subject: requestEvent,
           dataSummary,
           willForward: !!this.webhookClient,
         });
@@ -171,7 +173,7 @@ export const fieldOptionsRoutes = routeModule({
         const message = err instanceof Error ? err.message : String(err);
         this.logger.warn("dispatchFieldOptionsRequest reply failed", {
           correlationKey,
-          subject: descriptor.request.event,
+          subject: requestEvent,
           error: message,
         });
         if (this.webhookClient) {

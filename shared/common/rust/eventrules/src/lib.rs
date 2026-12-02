@@ -627,9 +627,9 @@ fn spellings(name: &str) -> Vec<String> {
 
 /// Whether `publisher` may publish `event_type`; a refusal is
 /// [`RulesError::Refused`]. A namespace ending in `.` holds every name it
-/// starts, any other exactly its name, so `message.send` leaves
-/// `message.sent` open. A legacy spelling is refused wherever its canonical
-/// spelling is.
+/// starts, any other exactly its name, so `workflow.cancel` leaves
+/// `workflow.cancelled` open. A legacy spelling is refused wherever its
+/// canonical spelling is.
 pub fn may_publish(publisher: Publisher, event_type: &str) -> Result<(), RulesError> {
     if is_malformed_subject(event_type) {
         return Err(RulesError::Refused {

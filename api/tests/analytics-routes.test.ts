@@ -9,9 +9,10 @@ import type {
   ViewerTotals,
   ViewerTotalsQuery,
 } from "@woofx3/api";
+import { canonicalName, sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
-import { analyticsRoutes } from "../src/routes/analytics";
+import { analyticsRoutes, SESSION_EVENT_KINDS } from "../src/routes/analytics";
 
 const SESSION = "7f0c5a1e-0000-4000-8000-000000000001";
 
@@ -347,5 +348,11 @@ describe("getStreamSessionEvents", () => {
       sessionEvents: { events: [userEvent("channelpoints.redeem", "2026-09-27T20:00:00Z")], total: 1n },
     });
     await expect(api.sessionEvents({ sessionId: SESSION })).rejects.toThrow("not a counted kind");
+  });
+});
+
+describe("SESSION_EVENT_KINDS", () => {
+  test("names exactly the types the session total policy holds for", () => {
+    expect(Object.keys(SESSION_EVENT_KINDS).sort()).toEqual(staticTypes(sessionTotal).map(canonicalName).sort());
   });
 });

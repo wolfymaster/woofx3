@@ -525,24 +525,11 @@ published scene, so it reaches overlays and editors like any other change
 
 ## Go — Widget & Alert Subjects
 
-The widget refactor introduced a single inbound channel from overlays and a small set of NATS request/reply subjects for operator controls. All four are defined in `shared/common/golang/cloudevents/subjects.go` and form the contract between the workflow engine, the api boundary, and the streamware orchestrator.
-
-```go
-// shared/common/golang/cloudevents/subjects.go
-const (
-    // Workflow alert action → streamware (intent).
-    // Subject is conventional, not a constant — the workflow engine
-    // publishes literal "ui.notify.alert" from workflow/actions.go.
-
-    // Streamware queue manager → streamware broadcaster (dispatch).
-    SubjectUIAlertBroadcast Subject = "ui.alert.broadcast"
-)
-```
+The scene manager takes alert intents from the workflow engine and answers the operator's alert queue controls over NATS request/reply:
 
 | Subject | Direction | Payload | Pattern |
 |---------|-----------|---------|---------|
 | `ui.notify.alert` | workflow → sceneManager | `AlertEnvelope` JSON: `{ id, parameters, event, rowId }` (`rowId` absent when the alert log row could not be recorded) | publish/subscribe |
-| `ui.alert.broadcast` | streamware queue → streamware broadcaster | The same `AlertEnvelope`, re-emitted when it's the alert's turn to play | publish/subscribe |
 | `widget.queue.skip` | api → sceneManager | `{}`; reply `{ ok, skipped, reason? }` | NATS request/reply |
 | `widget.queue.clear` | api → sceneManager | `{}`; reply `{ ok, cleared, reason? }` | NATS request/reply |
 | `widget.queue.replay` | api → sceneManager | `{ id }` (alert row id); reply `{ ok, replayEnvelopeId?, reason? }` | NATS request/reply |
@@ -647,7 +634,6 @@ The Go shared package defines NATS subjects for module lifecycle events, publish
 ```go
 // shared/common/golang/cloudevents/subjects.go
 const (
-    SubjectModuleChange  Subject = "module.change"
     SubjectModuleAdd     Subject = "module.change.add"
     SubjectModuleUpdate  Subject = "module.change.update"
     SubjectModuleDelete  Subject = "module.change.delete"
@@ -657,7 +643,6 @@ const (
 
 | Subject | Description |
 |---------|-------------|
-| `module.change` | A module definition changed (parent subject) |
 | `module.change.add` | A new module was registered |
 | `module.change.update` | An existing module was updated or reloaded |
 | `module.change.delete` | A module was unregistered |

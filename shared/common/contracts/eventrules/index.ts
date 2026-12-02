@@ -479,8 +479,8 @@ function spellings(name: string): string[] {
 
 /**
  * Whether publisher may publish eventType. A namespace ending in "." holds
- * every name it starts, any other exactly its name, so "message.send" leaves
- * "message.sent" open. A legacy spelling is refused wherever its canonical
+ * every name it starts, any other exactly its name, so "workflow.cancel" leaves
+ * "workflow.cancelled" open. A legacy spelling is refused wherever its canonical
  * spelling is.
  */
 export function mayPublish(publisher: Publisher, eventType: string): Verdict {
@@ -611,4 +611,14 @@ export function emitsActor(emits: string): RulesResult<{ marked: boolean; actor:
     return ok({ marked: true, actor: null });
   }
   return ok({ marked: true, actor: { id: field.path, login: field.displayName, anonymousWhen: field.anonymousWhen } });
+}
+
+/**
+ * Every spelling a served subject may arrive under: the bus's own and the
+ * canonical one. A subject without a rename has one. Callers move to the
+ * canonical name on their own schedule, so a server answers both until the old
+ * one is retired.
+ */
+export function subjectSpellings(subject: string): string[] {
+  return [...new Set([busName(subject), canonicalName(subject)])];
 }

@@ -1,7 +1,11 @@
 import { PLATFORM_IDS } from "@woofx3/api/platform-gateway";
-import { SessionStartedEventType } from "@woofx3/common/cloudevents/messages.gen";
-import { StreamStatusObservedEventType, StreamStatusRequestedEventType } from "@woofx3/common/cloudevents/messages.gen";
+import {
+  SessionStartedEventType,
+  StreamStatusObservedEventType,
+  StreamStatusRequestedEventType,
+} from "@woofx3/common/cloudevents/messages.gen";
 import { type SessionBus, subscribeToSessionUpdates } from "@woofx3/common/cloudevents/session-subscriber";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type { DispatcherDb } from "../chat/db-client";
 import { ClaimRegistry } from "../companion/claims";
 import { COMPANION_GATEWAY_GRANTS, EngineCompanionGateway } from "../companion/companion-gateway";
@@ -28,6 +32,7 @@ import { LiveStatusBoard } from "./live-status";
 import { type BusClient, ScopeCounters, ScopedBus, subjectCovered } from "./scoped-bus";
 import { ServedSubjects } from "./served-subjects";
 import { SettingsWatcher, watchedSubjects } from "./settings-watcher";
+import { subscribeSpellings } from "./subject-spellings";
 import { Supervisor } from "./supervisor";
 
 /** The scope name of the host's own subscriptions, in refusals and log lines. */
@@ -184,7 +189,7 @@ export class Host {
         subscribes: [
           ...watchedSubjects(deps.readers),
           SessionStartedEventType.session_started,
-          StreamStatusRequestedEventType.stream_status_requested,
+          ...subjectSpellings(StreamStatusRequestedEventType.stream_status_requested),
           ...COMPANION_GATEWAY_GRANTS.subscribes,
           ...this.servedSubjects(),
         ],
@@ -265,7 +270,7 @@ export class Host {
     this.assertStillStarting();
     // Before the watcher starts any adapter, so a request is never missed
     // between an adapter's read and this subscription.
-    await this.scope.subscribe(StreamStatusRequestedEventType.stream_status_requested, () =>
+    await subscribeSpellings(this.scope, StreamStatusRequestedEventType.stream_status_requested, () =>
       this.liveStatus.publishKnown()
     );
     this.assertStillStarting();
@@ -363,7 +368,7 @@ export class Host {
   }
 
   private servedSubjects(): string[] {
-    return this.answered().map((s) => s.subject);
+    return this.answered().flatMap((s) => subjectSpellings(s.subject));
   }
 }
 

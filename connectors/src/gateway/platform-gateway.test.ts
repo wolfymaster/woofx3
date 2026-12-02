@@ -10,6 +10,7 @@ import {
   type PlatformResults,
   parseGatewayReply,
 } from "@woofx3/api/platform-gateway";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import { GATEWAY_DEFAULTS, GatewayEnvSchema, gatewayConfig } from "../config/gateway";
 import type { AdapterManifest, AdapterStatus, EgressContext, EgressHandlerSpec, EgressHandlers } from "../host/adapter";
 import type { AdapterId } from "../host/adapter-ids";
@@ -110,7 +111,11 @@ async function setup(manifests: AdapterManifest[], env: Record<string, unknown> 
   const scope = new ScopedBus({
     scope: "host",
     client: bus,
-    grants: { publishes: [], subscribes: Object.values(PLATFORM_GATEWAY_SUBJECTS), requests: [] },
+    grants: {
+      publishes: [],
+      subscribes: Object.values(PLATFORM_GATEWAY_SUBJECTS).flatMap(subjectSpellings),
+      requests: [],
+    },
     limits: { concurrency: 16, queueCap: 16 },
     logger,
     counters: new ScopeCounters(),

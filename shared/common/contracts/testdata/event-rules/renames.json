@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 3,
+  "rulesVersion": 4,
   "canonicalName": [
     { "name": "user.message", "want": "chat.message.posted" },
     { "name": "channel.follow", "want": "follow.received" },
@@ -148,7 +148,6 @@
     { "name": "engine.twitch.token", "want": "engine.twitch.token" },
     { "name": "widget.queue.state", "want": "widget.queue.state" },
     { "name": "MESSAGEBUS_INIT", "want": "MESSAGEBUS_INIT" },
-    { "name": "widget.event", "want": "widget.event" },
     { "name": "chat.command.so-cool", "want": "command.so-cool.invoked" },
     { "name": "chat.command.1up", "want": "command.1up.invoked" },
     { "name": "chat.command.café", "want": "command.café.invoked" },
@@ -313,7 +312,6 @@
     { "name": "engine.twitch.token", "want": "engine.twitch.token" },
     { "name": "widget.queue.state", "want": "widget.queue.state" },
     { "name": "MESSAGEBUS_INIT", "want": "MESSAGEBUS_INIT" },
-    { "name": "widget.event", "want": "widget.event" },
     { "name": "command.so-cool.invoked", "want": "chat.command.so-cool" },
     { "name": "command.1up.invoked", "want": "chat.command.1up" },
     { "name": "command.café.invoked", "want": "chat.command.café" },

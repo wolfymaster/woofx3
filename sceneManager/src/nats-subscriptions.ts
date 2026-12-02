@@ -1,6 +1,6 @@
 import type { SchemaModuleStorageChangedEvent } from "@woofx3/common/cloudevents/messages.gen";
-import { validateModuleStorageChangedEvent } from "@woofx3/common/cloudevents/messages.validate.gen";
 import { SceneCommandRequestType } from "@woofx3/common/cloudevents/messages.gen";
+import { validateModuleStorageChangedEvent } from "@woofx3/common/cloudevents/messages.validate.gen";
 import {
   COMPOSITION_PREVIEW_TOKEN_SUBJECT,
   type CompositionPreviewTokenReply,
@@ -12,6 +12,7 @@ import {
   type SceneRepairReply,
 } from "@woofx3/common/cloudevents/Scene/editor";
 import type { Logger } from "@woofx3/common/runtime";
+import { subjectSpellings } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { DbClient } from "./db";
@@ -29,6 +30,7 @@ import { type AlertEnvelope, dispatchAlert } from "./events/alert-dispatch";
 import type { AlertMetrics } from "./events/alert-metrics";
 import type { DeliveryStore } from "./events/delivery-store";
 import { closeDeliveriesToRemovedPlacements } from "./events/removed-placements";
+import { SeenAlerts } from "./events/seen-alerts";
 import type { AlertFraming } from "./scene/frame-catalog";
 import { errorText } from "./scene/held-scene";
 import type { ModuleStateWatch } from "./scene/module-state";
@@ -53,6 +55,9 @@ interface InitArgs {
   previewToken: () => Promise<CompositionPreviewTokenReply>;
   logger: Logger;
 }
+
+/** How many recent alert ids are remembered to drop a repeat that arrives under the other spelling of the subject. */
+export const SEEN_ALERTS_CAPACITY = 1024;
 
 interface ModuleSettingUpdatedEnvelope {
   data?: { moduleId?: unknown; key?: unknown };
@@ -131,14 +136,34 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
     return;
   }
 
-  await subscribeJson<AlertEnvelope>(nats, logger, "ui.notify.alert", async (raw, msg) => {
-    await dispatchAlert(raw, { db, host, deliveryStore, framing, logger, metrics });
-  });
+  const seenAlerts = new SeenAlerts(SEEN_ALERTS_CAPACITY);
+  for (const subject of subjectSpellings("ui.notify.alert")) {
+    await subscribeJson<AlertEnvelope>(nats, logger, subject, async (raw) => {
+      const alertId = typeof raw.id === "string" ? raw.id : "";
+      if (alertId && !seenAlerts.claim(alertId)) {
+        logger.info(`${subject}: alert already dispatched; ignoring the repeat`, { alertId });
+        return;
+      }
+      let outcome: Awaited<ReturnType<typeof dispatchAlert>> | undefined;
+      try {
+        outcome = await dispatchAlert(raw, { db, host, deliveryStore, framing, logger, metrics });
+      } finally {
+        if (alertId && !outcome?.ok) {
+          seenAlerts.release(alertId);
+        }
+      }
+    });
+  }
 
   // Only the api's requests are acted on. A plain publish has no one to
   // answer and is not how the api asks, so it is dropped: workflows can
   // publish events, and none of them gets to skip, clear or replay alerts.
-  const answer = (subject: string, run: (body: Record<string, unknown>) => Promise<unknown>) =>
+  const answer = async (name: string, run: (body: Record<string, unknown>) => Promise<unknown>) => {
+    for (const subject of subjectSpellings(name)) {
+      await answerOn(subject, run);
+    }
+  };
+  const answerOn = (subject: string, run: (body: Record<string, unknown>) => Promise<unknown>) =>
     nats.subscribe(subject, async (msg) => {
       if (!msg.reply) {
         logger.warn(`${subject}: not a request; ignored`);
@@ -169,8 +194,9 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
   await answer(ALERT_SKIP_SUBJECT, () => skipCurrentAlerts({ db, host, deliveryStore, logger, metrics }));
   await answer(ALERT_CLEAR_SUBJECT, () => clearQueuedAlerts({ db, host, deliveryStore, logger, metrics }));
   await answer(ALERT_REPLAY_SUBJECT, (body) => replays.replay(typeof body.id === "string" ? body.id : ""));
+  // A request, not a broadcast, and it has no rename row: it keeps its one subject.
   await answer(ALERT_QUEUE_STATE_SUBJECT, () => readAlertQueue({ host, deliveryStore }));
-  logger.info("Answering widget.queue.{skip,clear,replay,state}");
+  logger.info("Answering the alert queue controls and the queue read");
 
   // Published by barkloader on every module storage write, and by the api
   // with a null value for each session-scoped key a session end cleared.
@@ -242,9 +268,9 @@ export async function initSubscriptions(args: InitArgs): Promise<void> {
 
   // A workflow step changing a scene (scene.widget.visibility): applied to
   // the published scene like an edit, and answered so the step knows.
-  await nats.subscribe(SceneCommandRequestType.engine_scene_command, (msg) =>
-    answerSceneCommand(sceneDocuments, msg, logger)
-  );
+  for (const subject of subjectSpellings(SceneCommandRequestType.engine_scene_command)) {
+    await nats.subscribe(subject, (msg) => answerSceneCommand(sceneDocuments, msg, logger));
+  }
   logger.info(`Answering ${SceneCommandRequestType.engine_scene_command}`);
 
   // db-proxy announces every module setting write, naming the setting but

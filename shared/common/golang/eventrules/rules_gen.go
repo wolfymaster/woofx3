@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 3
+const RulesVersion = 4
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -588,13 +588,6 @@ func namespaces() []Namespace {
 			DeclaredBy: DeclaredBySystemModule,
 		},
 		{
-			Prefix:     "message.send",
-			Kind:       KindCommand,
-			Origin:     OriginEngine,
-			Publishers: []Publisher{PublisherEngine},
-			DeclaredBy: DeclaredBySystemModule,
-		},
-		{
 			Prefix:     "ui.notify.",
 			Kind:       KindCommand,
 			Origin:     OriginEngine,
@@ -993,32 +986,6 @@ func freshnessApplies(f Facts) bool {
 	return (e.Origin == OriginPlatform || e.Origin == OriginModule)
 }
 
-// AlertDefaultOn reports whether the event drives an alert unless the streamer turns it off.
-// It is false for a type the catalog does not hold.
-func AlertDefaultOn(f Facts) bool {
-	if f.Entry == nil {
-		return false
-	}
-	e := f.Entry
-	p1 := Alertable(f)
-	p2 := (e.Unit == UnitBits || e.Unit == UnitSubs || e.Unit == UnitViewers || e.Unit == UnitNone)
-	return p1 && p2
-}
-
-// Alertable reports whether the event may drive an alert.
-// It is false for a type the catalog does not hold.
-func Alertable(f Facts) bool {
-	if f.Entry == nil {
-		return false
-	}
-	e := f.Entry
-	p1 := (e.Origin == OriginPlatform || e.Origin == OriginModule)
-	p2 := e.Audience == AudienceSelf
-	p3 := e.Kind == KindFact
-	p4 := (e.Domain == DomainActivity || e.Domain == DomainMonetization)
-	return p1 && p2 && p3 && p4
-}
-
 // AlwaysLogged reports whether the event is written to the event log whatever the streamer selected.
 // It is false for a type the catalog does not hold.
 func AlwaysLogged(f Facts) bool {
@@ -1048,18 +1015,6 @@ func BrowserDefault(f Facts) bool {
 	p3 := p1 && p2
 	p4 := e.TallyPlatform != ""
 	return p3 || p4
-}
-
-// LogOffered reports whether the event is offered to the streamer for the event log.
-// It is false for a type the catalog does not hold.
-func LogOffered(f Facts) bool {
-	if f.Entry == nil {
-		return false
-	}
-	e := f.Entry
-	p1 := (e.Origin == OriginPlatform || e.Origin == OriginModule)
-	p2 := (e.Kind == KindFact || e.Kind == KindLifecycle)
-	return p1 && p2
 }
 
 // Metric reports whether the event counts toward a metric: viewer activity totals add it up.
