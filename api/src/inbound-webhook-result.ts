@@ -47,8 +47,7 @@ function isActiveContentType(value: string): boolean {
  * Fail closed: a result that breaks any rule is rejected whole, so a handler
  * bug can never publish part of what it meant to or answer with a malformed
  * response. `allowedEventTypes` are the `event`s of the module's own active
- * eventbus triggers, by canonical name; a handler cannot publish anything else,
- * and may announce either spelling of an event it declares.
+ * eventbus triggers; a handler cannot publish anything else.
  */
 export function validateWebhookHandlerResult(
   result: unknown,
