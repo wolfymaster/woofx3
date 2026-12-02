@@ -8,6 +8,7 @@ import {
   WAIT_DELAY_MIN_MS,
   WAIT_TIMEOUT_MIN_MS,
 } from "@woofx3/api/workflow-definition";
+import { parseMaxEventAge } from "@woofx3/common/max-event-age";
 import { publishedEventTypeProblem } from "./reserved-subjects";
 
 export interface ValidationError {
@@ -236,6 +237,20 @@ function findFunctionCallProblem(value: unknown, path: string): ValidationError 
   return null;
 }
 
+function validateMaxEventAge(value: unknown, errors: ValidationError[]): void {
+  if (value === undefined || value === "") {
+    return;
+  }
+  if (typeof value !== "string") {
+    errors.push({ path: "trigger.maxEventAge", message: "must be a string" });
+    return;
+  }
+  const parsed = parseMaxEventAge(value);
+  if (!parsed.ok) {
+    errors.push({ path: "trigger.maxEventAge", message: parsed.error });
+  }
+}
+
 export interface ValidationOptions {
   /**
    * Accept a trigger of type "command". Only the command path sets it: such a
@@ -272,6 +287,9 @@ export function validateWorkflowDefinition(input: unknown, options: ValidationOp
       errors.push({ path: "trigger.event", message: "required string" });
     }
     validateConditions(def.trigger.conditions, "trigger.conditions", errors);
+    if (def.trigger.type === "event") {
+      validateMaxEventAge(def.trigger.maxEventAge, errors);
+    }
   } else if (def.trigger.type === "schedule") {
     const schedule = def.trigger.schedule;
     if (typeof schedule !== "string" || schedule.length === 0) {

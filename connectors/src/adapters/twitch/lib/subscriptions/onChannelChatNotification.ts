@@ -7,6 +7,7 @@ import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type EventFactory from "@woofx3/common/cloudevents/EventFactory";
 import type { Context } from "../../types";
 import { type EventTuple, publishEvent } from "../publishEvent";
+import { notificationStamp } from "../platformStamp";
 
 function baseFields(event: EventSubChannelChatNotificationEvent) {
   return {
@@ -43,7 +44,7 @@ function notificationEvent(
   event: Exclude<EventSubChannelChatNotificationEvent, EventSubChannelChatRaidNotificationEvent>
 ): EventTuple {
   const base = baseFields(event);
-  const twitch = events.Twitch();
+  const twitch = events.Twitch(notificationStamp());
 
   switch (event.type) {
     case "sub": {

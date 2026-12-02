@@ -3,6 +3,7 @@ import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { ChatterMembership } from "@woofx3/common/cloudevents/Chat/events";
 import type { Context } from "../../types";
 import { type EventTuple, publishEvent } from "../publishEvent";
+import { notificationStamp } from "../platformStamp";
 
 /**
  * Map Twitch's badges onto the platform-neutral ChatterMembership shape.
@@ -77,7 +78,7 @@ async function chatMessageEvent(ctx: Context, event: EventSubChannelChatMessageE
     ? await ctx.membershipEnricher.enrich(ctx.broadcaster.id, chatterId, badged)
     : badged;
 
-  return ctx.events.Twitch().chatMessage(
+  return ctx.events.Twitch(notificationStamp()).chatMessage(
     {
       messageId,
       amount: bits,

@@ -1,6 +1,13 @@
 import type { EventSubSubscription } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { Context } from "../types";
+import {
+  type DesiredSubscriptions,
+  type OptionalSubscription,
+  SUBSCRIPTION_TYPES,
+  type SubscriptionFailure,
+  type SubscriptionType,
+} from "./transport/types";
 import onChannelAdBreakBegin, { AdBreakAnnouncer } from "./subscriptions/onChannelAdBreakBegin";
 import onChannelChatmessage from "./subscriptions/onChannelChatMessage";
 import onChannelChatNotification from "./subscriptions/onChannelChatNotification";
@@ -12,58 +19,52 @@ import onChannelRedemptionAdd from "./subscriptions/onChannelRedemptionAdd";
 import onStreamOffline from "./subscriptions/onStreamOffline";
 import onStreamOnline from "./subscriptions/onStreamOnline";
 
-/**
- * Every subscription the twitch adapter needs. Kept as data so the expected
- * count is known before any of them is created — readiness is "Twitch
- * confirmed all of these", which cannot be judged without it.
- */
-const SUBSCRIPTION_FACTORIES = [
-  onChannelChatmessage,
-  onChannelChatNotification,
-  onChannelCheer,
-  onChannelFollow,
-  onChannelHypeTrainBegin,
-  onChannelRaid,
-  onChannelRedemptionAdd,
-  onStreamOnline,
-  onStreamOffline,
-] as const;
-
 /** State an optional subscription keeps across resubscribes. */
-interface OptionalSubscriptionDeps {
+interface SubscriptionDeps {
   adBreaks: AdBreakAnnouncer;
 }
 
-type OptionalSubscriptionFactory = (
-  ctx: Context,
-  listener: EventSubWsListener,
-  deps: OptionalSubscriptionDeps
-) => EventSubSubscription;
+type SubscriptionFactory = (ctx: Context, listener: EventSubWsListener, deps: SubscriptionDeps) => EventSubSubscription;
 
-interface OptionalSubscription {
-  name: string;
-  scope: string;
-  factory: OptionalSubscriptionFactory;
-}
+/** How each EventSub type is subscribed to on a Twurple listener; exhaustive over the types. */
+const SUBSCRIPTION_FACTORIES: Record<SubscriptionType, SubscriptionFactory> = {
+  [SUBSCRIPTION_TYPES.ChannelAdBreakBegin]: (ctx, listener, deps) =>
+    onChannelAdBreakBegin(ctx, listener, deps.adBreaks),
+  [SUBSCRIPTION_TYPES.ChannelChatMessage]: onChannelChatmessage,
+  [SUBSCRIPTION_TYPES.ChannelChatNotification]: onChannelChatNotification,
+  [SUBSCRIPTION_TYPES.ChannelCheer]: onChannelCheer,
+  [SUBSCRIPTION_TYPES.ChannelFollow]: onChannelFollow,
+  [SUBSCRIPTION_TYPES.ChannelHypeTrainBegin]: onChannelHypeTrainBegin,
+  [SUBSCRIPTION_TYPES.ChannelPointsRedemptionAdd]: onChannelRedemptionAdd,
+  [SUBSCRIPTION_TYPES.ChannelRaid]: onChannelRaid,
+  [SUBSCRIPTION_TYPES.StreamOffline]: onStreamOffline,
+  [SUBSCRIPTION_TYPES.StreamOnline]: onStreamOnline,
+};
 
 /**
- * Subscriptions that need a scope the streamer may not have granted. They
- * are attempted, but a refusal only costs the events they carry, so they are
- * left out of readiness: an adapter that reports unready over a missing
- * optional scope would be restarted forever for something only a relink in
- * the UI can fix.
+ * Every subscription the twitch adapter needs, kept as data so the expected
+ * count is known before any of them is created: readiness is "Twitch
+ * confirmed all of these", which cannot be judged without it. The optional
+ * ones need a scope the streamer may not have granted; a refusal only costs
+ * the events they carry, so they are left out of readiness. An adapter that
+ * reports unready over a missing optional scope would be restarted forever
+ * for something only a relink in the UI can fix.
  */
-const OPTIONAL_SUBSCRIPTIONS: readonly OptionalSubscription[] = [
-  {
-    name: "channel.ad_break.begin",
-    scope: "channel:read:ads",
-    factory: (ctx, listener, deps) => onChannelAdBreakBegin(ctx, listener, deps.adBreaks),
-  },
+export const TWITCH_DESIRED_SUBSCRIPTIONS: DesiredSubscriptions = [
+  { type: SUBSCRIPTION_TYPES.ChannelChatMessage, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelChatNotification, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelCheer, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelFollow, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelHypeTrainBegin, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelRaid, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelPointsRedemptionAdd, optional: false },
+  { type: SUBSCRIPTION_TYPES.StreamOnline, optional: false },
+  { type: SUBSCRIPTION_TYPES.StreamOffline, optional: false },
+  { type: SUBSCRIPTION_TYPES.ChannelAdBreakBegin, optional: true, scope: "channel:read:ads" },
 ];
 
-export interface SubscriptionFailure {
-  id: string;
-  reason: string;
+function requiredCount(desired: DesiredSubscriptions): number {
+  return desired.filter((subscription) => !subscription.optional).length;
 }
 
 export default class TwitchEventBus {
@@ -73,11 +74,12 @@ export default class TwitchEventBus {
   private readonly optionalById = new Map<string, OptionalSubscription>();
   private readonly optionalWarned = new Set<string>();
   private bindings: { unbind(): void }[] = [];
-  private readonly optionalDeps: OptionalSubscriptionDeps;
+  private readonly optionalDeps: SubscriptionDeps;
 
   constructor(
     private readonly ctx: Context,
-    private readonly listener: EventSubWsListener
+    private readonly listener: EventSubWsListener,
+    private readonly desired: DesiredSubscriptions = TWITCH_DESIRED_SUBSCRIPTIONS
   ) {
     this.optionalDeps = { adBreaks: new AdBreakAnnouncer(ctx) };
   }
@@ -94,7 +96,7 @@ export default class TwitchEventBus {
    * retries land, with no restart needed.
    */
   isReady(): boolean {
-    return this.failedSubscriptions().length === 0 && this.establishedCount() === SUBSCRIPTION_FACTORIES.length;
+    return this.failedSubscriptions().length === 0 && this.establishedCount() === requiredCount(this.desired);
   }
 
   /** Required subscriptions Twitch has refused, for logging and diagnostics. */
@@ -109,7 +111,7 @@ export default class TwitchEventBus {
 
   /** Total subscriptions this bus expects to establish. */
   static get expectedSubscriptionCount(): number {
-    return SUBSCRIPTION_FACTORIES.length;
+    return requiredCount(TWITCH_DESIRED_SUBSCRIPTIONS);
   }
 
   /**
@@ -165,7 +167,7 @@ export default class TwitchEventBus {
    * `isReady()` current.
    */
   private trackSubscriptionOutcomes(signal: AbortSignal, timeoutMs: number): Promise<void> {
-    const expected = SUBSCRIPTION_FACTORIES.length;
+    const expected = requiredCount(this.desired);
     return new Promise<void>((resolve) => {
       let finished = false;
       const finish = () => {
@@ -226,8 +228,8 @@ export default class TwitchEventBus {
     }
     this.optionalWarned.add(id);
     this.ctx.logger.warn(
-      `twitch: optional subscription ${optional.name} refused; its events will not be published. If the reason is a missing scope, reconnect Twitch to grant ${optional.scope}.`,
-      { subscription: optional.name, scope: optional.scope, reason: error.message }
+      `twitch: optional subscription ${optional.type} refused; its events will not be published. If the reason is a missing scope, reconnect Twitch to grant ${optional.scope}.`,
+      { subscription: optional.type, scope: optional.scope, reason: error.message }
     );
   }
 
@@ -243,12 +245,11 @@ export default class TwitchEventBus {
   private registerSubscriptions(): void {
     this.clearSubscriptions();
 
-    for (const f of SUBSCRIPTION_FACTORIES) {
-      this.subscriptions.push(f(this.ctx, this.listener));
-    }
-    for (const optional of OPTIONAL_SUBSCRIPTIONS) {
-      const subscription = optional.factory(this.ctx, this.listener, this.optionalDeps);
-      this.optionalById.set(subscription.id, optional);
+    for (const desired of this.desired) {
+      const subscription = SUBSCRIPTION_FACTORIES[desired.type](this.ctx, this.listener, this.optionalDeps);
+      if (desired.optional) {
+        this.optionalById.set(subscription.id, desired);
+      }
       this.subscriptions.push(subscription);
     }
   }

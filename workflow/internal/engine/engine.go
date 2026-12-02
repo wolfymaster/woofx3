@@ -73,8 +73,8 @@ type Engine[TServices any] struct {
 	retentionMu sync.Mutex
 	retention   RetentionConfig
 	started     bool
-	// now is the engine's clock for run retention, injected so tests can age
-	// settled runs without waiting.
+	// now is the engine's clock for run retention and event freshness,
+	// injected so tests can age settled runs and events without waiting.
 	now                  func() time.Time
 	waitingExecutions    map[string][]*WaitingExecution // eventType -> waiting executions
 	armedWaits           map[*WaitingExecution]struct{} // unsettled waits; see armWaitLocked
@@ -100,6 +100,14 @@ type Engine[TServices any] struct {
 	// stopDrainTimeout and stopSettleTimeout bound the two waits in Stop.
 	stopDrainTimeout  time.Duration
 	stopSettleTimeout time.Duration
+	// catalog is what freshness judges an event's kind by.
+	catalog eventrules.Catalog
+	// clockSkewThreshold is how far ahead of the engine's clock an event may
+	// be stamped before its source is reported; skewWarned holds the sources
+	// already reported, under skewMu.
+	clockSkewThreshold time.Duration
+	skewMu             sync.Mutex
+	skewWarned         map[string]struct{}
 	// turnTimeout bounds an ordered run's turn. Zero means
 	// DefaultOrderedTurnTimeout.
 	turnTimeout time.Duration
@@ -168,6 +176,9 @@ func New[TServices any](logger tasks.Logger) *Engine[TServices] {
 		runs:               newRunTable(),
 		retention:          DefaultRetentionConfig(),
 		now:                time.Now,
+		catalog:            eventrules.StaticCatalog(),
+		clockSkewThreshold: DefaultClockSkewThreshold,
+		skewWarned:         make(map[string]struct{}),
 		waitingExecutions:  make(map[string][]*WaitingExecution),
 		armedWaits:         make(map[*WaitingExecution]struct{}),
 		subWorkflowWaiters: make(map[string][]*SubWorkflowWaiter),
@@ -287,6 +298,11 @@ func (e *Engine[TServices]) validateDefinition(def *types.WorkflowDefinition) er
 	}
 	if err := refuseInvalidFunctionCalls(def); err != nil {
 		return err
+	}
+	if def.Trigger != nil {
+		if _, err := types.ParseMaxEventAge(def.Trigger.MaxEventAge); err != nil {
+			return fmt.Errorf("trigger: %w", err)
+		}
 	}
 	for i := range def.Tasks {
 		task := &def.Tasks[i]
@@ -518,6 +534,9 @@ func (e *Engine[TServices]) HandleEventWith(event *types.Event, opts HandleOptio
 				"event_type", event.Type,
 				"event_id", event.ID,
 				"reason", err.Error())
+			continue
+		}
+		if e.isStale(wf, event) {
 			continue
 		}
 		if wf.Trigger.Order != nil {
@@ -2219,6 +2238,7 @@ func (e *Engine[TServices]) executeTask(ctx context.Context, taskDef *types.Task
 		ExecutionID:  execution.ID,
 		TaskID:       taskDef.ID,
 		TriggerEvent: event,
+		MaxEventAge:  e.triggerMaxEventAge(execution.WorkflowID),
 		Variables:    execution.Variables,
 		TaskExports:  taskExports,
 		Logger:       e.logger,

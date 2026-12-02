@@ -33,7 +33,7 @@ func TestBuildAlertEnvelope_WithTriggerEvent(t *testing.T) {
 		"mediaUrl": "https://example.com/cheer.mp4",
 	}
 
-	payload, _, err := buildAlertEnvelope(params, event)
+	payload, _, err := buildAlertEnvelope(params, event, "")
 	if err != nil {
 		t.Fatalf("buildAlertEnvelope: %v", err)
 	}
@@ -73,7 +73,7 @@ func TestBuildAlertEnvelope_NilTriggerEvent(t *testing.T) {
 		"text":   "manual fire",
 	}
 
-	payload, _, err := buildAlertEnvelope(params, nil)
+	payload, _, err := buildAlertEnvelope(params, nil, "")
 	if err != nil {
 		t.Fatalf("buildAlertEnvelope: %v", err)
 	}
@@ -725,6 +725,42 @@ func TestAnnounceAndPinDryRun(t *testing.T) {
 			got, err := tt.spec.DryRun(tt.params)
 			if (err != nil) != tt.wantErr || got != tt.want {
 				t.Errorf("DryRun(%v) = %q, %v; want %q", tt.params, got, err, tt.want)
+			}
+		})
+	}
+}
+
+func TestBuildAlertEnvelope_CarriesFreshnessFields(t *testing.T) {
+	occurredAt := time.Date(2026, 5, 2, 11, 59, 0, 0, time.UTC)
+	event := &types.Event{ID: "evt-1", Type: "channel.cheer", Source: "twitch", Time: occurredAt.Add(time.Minute), OccurredAt: &occurredAt}
+	tests := []struct {
+		name        string
+		maxEventAge string
+		wantPresent bool
+	}{
+		{name: "an override is carried", maxEventAge: "PT10M", wantPresent: true},
+		{name: "no override is omitted", maxEventAge: ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			payload, _, err := buildAlertEnvelope(map[string]any{"widget": "MediaWidget"}, event, tc.maxEventAge)
+			if err != nil {
+				t.Fatalf("buildAlertEnvelope: %v", err)
+			}
+			var got struct {
+				MaxEventAge *string `json:"maxEventAge"`
+				Event       struct {
+					OccurredAt string `json:"occurredAt"`
+				} `json:"event"`
+			}
+			if err := json.Unmarshal(payload, &got); err != nil {
+				t.Fatalf("unmarshal: %v", err)
+			}
+			if got.Event.OccurredAt != "2026-05-02T11:59:00Z" {
+				t.Errorf("event.occurredAt = %q", got.Event.OccurredAt)
+			}
+			if (got.MaxEventAge != nil) != tc.wantPresent || (tc.wantPresent && *got.MaxEventAge != tc.maxEventAge) {
+				t.Errorf("maxEventAge = %v; want present %v as %q", got.MaxEventAge, tc.wantPresent, tc.maxEventAge)
 			}
 		})
 	}

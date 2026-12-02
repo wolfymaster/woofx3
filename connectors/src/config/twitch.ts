@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { AVAILABLE_TRANSPORT_IDS, TRANSPORT_IDS, type TransportId } from "../adapters/twitch/lib/transport/types";
 import { nonBlank, unsetWhenBlank } from "./env";
 
 /** Defaults for the Twitch adapter's tunables. */
 export const TWITCH_DEFAULTS = {
+  /** Where EventSub notifications come from. */
+  transport: TRANSPORT_IDS.Direct,
   /** Where Twitch sends the browser back after an authorization with the engine's own app. */
   redirectUrl: "http://localhost",
   /** Out-of-band chatter membership enrichment (follower, subscription tier). */
@@ -80,6 +83,8 @@ export const TwitchEnvSchema = z.object({
   woofx3TwitchSendQueueCap: z.number().int().nonnegative().default(TWITCH_DEFAULTS.sendQueueCap),
   woofx3TwitchSelfSentCapacity: z.number().int().positive().default(TWITCH_DEFAULTS.selfSentCapacity),
   woofx3TwitchSelfSentTtlMs: z.number().int().positive().default(TWITCH_DEFAULTS.selfSentTtlMs),
+  // No blank-as-unset: a blank transport is a mistake to surface, not a request for the default.
+  woofx3TwitchTransport: z.enum(AVAILABLE_TRANSPORT_IDS).default(TWITCH_DEFAULTS.transport),
 });
 
 export type TwitchEnv = z.infer<typeof TwitchEnvSchema>;
@@ -104,6 +109,8 @@ export interface TwitchConfig {
   membership:
     | { ttlMs: number; deadlineMs: number; loadTimeoutMs: number; failureTtlMs: number; maxEntries: number }
     | undefined;
+  /** Where EventSub notifications come from. */
+  transport: TransportId;
   /** See TWITCH_DEFAULTS.sendQueueCap. */
   sendQueueCap: number;
   /** See TWITCH_DEFAULTS.selfSentCapacity and selfSentTtlMs. */
@@ -128,6 +135,7 @@ export function twitchConfig(env: TwitchEnv): TwitchConfig {
           maxEntries: TWITCH_DEFAULTS.membershipMaxEntries,
         }
       : undefined,
+    transport: env.woofx3TwitchTransport,
     sendQueueCap: env.woofx3TwitchSendQueueCap,
     selfSent: { capacity: env.woofx3TwitchSelfSentCapacity, ttlMs: env.woofx3TwitchSelfSentTtlMs },
   };

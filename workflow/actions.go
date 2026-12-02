@@ -585,7 +585,7 @@ func NewAlertAction() tasks.ActionFunc[AppServices] {
 		if err := validateAlertParams(params); err != nil {
 			return nil, fmt.Errorf("alert cannot be published: %w", err)
 		}
-		payload, envelopeID, err := buildAlertEnvelope(params, ctx.TriggerEvent)
+		payload, envelopeID, err := buildAlertEnvelope(params, ctx.TriggerEvent, ctx.MaxEventAge)
 		if err != nil {
 			return nil, err
 		}
@@ -604,7 +604,10 @@ func NewAlertAction() tasks.ActionFunc[AppServices] {
 // buildAlertEnvelope constructs the ui.notify.alert payload. Pure for
 // testing — given the same args it always produces the same JSON bytes
 // (modulo Go's map iteration order, which json.Marshal sorts).
-func buildAlertEnvelope(params map[string]any, event *types.Event) ([]byte, string, error) {
+//
+// maxEventAge is the triggering workflow's freshness override, carried so the
+// scene manager judges the alert by the same window; empty omits it.
+func buildAlertEnvelope(params map[string]any, event *types.Event, maxEventAge string) ([]byte, string, error) {
 	// Generate a stable envelope id at publish time so every consumer
 	// (api alert log, streamware broadcaster, overlay widget) keys on
 	// the same value. Honors a caller-supplied `parameters.id` so
@@ -621,6 +624,9 @@ func buildAlertEnvelope(params map[string]any, event *types.Event) ([]byte, stri
 		"id":         envelopeID,
 		"parameters": params,
 		"event":      event,
+	}
+	if maxEventAge != "" {
+		envelope["maxEventAge"] = maxEventAge
 	}
 	payload, err := json.Marshal(envelope)
 	if err != nil {
