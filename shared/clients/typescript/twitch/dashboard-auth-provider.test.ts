@@ -156,7 +156,10 @@ describe("requestTokenOverNats", () => {
       refreshToken: null,
     });
     expect(request.mock.calls[0]?.[0]).toBe(TOKEN_GET_SUBJECT);
-    expect(JSON.parse(new TextDecoder().decode(request.mock.calls[0]?.[1]))).toEqual({ platform: "twitch", force: true });
+    expect(JSON.parse(new TextDecoder().decode(request.mock.calls[0]?.[1]))).toEqual({
+      platform: "twitch",
+      force: true,
+    });
   });
 
   test("rejects with the api service's error or a malformed reply", async () => {
