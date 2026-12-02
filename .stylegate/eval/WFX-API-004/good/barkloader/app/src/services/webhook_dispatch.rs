@@ -3,7 +3,7 @@
 
 use crate::host::{HandlerResult, NatsPublisher};
 use anyhow::{Context, Result, bail};
-use lib_module::reserved_subjects::declared_event_reservation;
+use woofx3_eventrules::{Provenance, may_declare};
 use std::collections::HashSet;
 
 pub struct WebhookDispatch {
@@ -16,7 +16,7 @@ impl WebhookDispatch {
     }
 
     /// Checks every returned event against the module's declared eventbus
-    /// triggers and the reserved subjects before publishing any of them, so
+    /// triggers and the event rules before publishing any of them, so
     /// one refused event publishes nothing.
     pub async fn finish(
         &self,
@@ -28,8 +28,8 @@ impl WebhookDispatch {
             if !declared.contains(&event.event_type) {
                 bail!("{} is not one of the module's eventbus triggers", event.event_type);
             }
-            if let Some(entry) = declared_event_reservation(&event.event_type, module_id) {
-                bail!("{} is reserved for the engine ({entry})", event.event_type);
+            if let Err(refusal) = may_declare(module_id, &event.event_type, Provenance::User) {
+                bail!("{} is reserved for the engine: {refusal}", event.event_type);
             }
         }
         for event in &result.events {
