@@ -185,6 +185,7 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `description` | string | no | Short description. |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification for the module as a whole. **Legacy:** superseded by `category` (single string) on older manifests — see [Taxonomy](#taxonomy). |
 | `category` | string | no | **Legacy.** UI catalog grouping for the module as a whole (e.g. `platform`, `automation`). Still accepted; folded into `taxonomy` at parse time when `taxonomy` is unset. New manifests should use `taxonomy` instead. |
+| `eventNamespace` | string | no | The one event namespace this module claims. See [Declaring events](#declaring-events). |
 | `triggers` | array | no | Event sources; see below. |
 | `actions` | array | no | Module-contributed actions — implementations of the workflow engine's `action` step type. Each carries a `type` — `function` (a sandboxed module function) or `native` (an engine handler; bundled system modules only) — and that type's config (`function` or `handler`). See [Module actions vs. action handlers](#module-actions-vs-action-handlers). |
 | `functions` | array | no | Callable assets (`runtime`, `path` relative to ZIP root). |
@@ -209,7 +210,7 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `name` | string | yes | Display name. Used only for presentation; never used as an identifier. |
 | `description` | string | no | Human-readable summary. |
 | `type` | string | yes | Trigger transport: `eventbus`, `webhook`, `command`, `schedule`. Determines how install wires the trigger up. See [Webhook triggers](#webhook-triggers) for `webhook`. |
-| `event` | string | yes (for `eventbus`) | The NATS subject this trigger fires on (e.g. `subscription.started`). Stored on the trigger row as `event`. The trigger's `id` is the manifest-local identifier and is **not** the same as `event` — earlier versions conflated them. Must not start with `webhook.`, which is reserved. An uploaded module also may not use a subject the engine treats as a command, because a webhook handler can publish its module's eventbus trigger events verbatim: `db.`, `engine.`, `ui.alert.`, `platform.gateway.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute` and `workflow.action.execute` (prefix match). Nor may it claim an event the engine asserts: `command.`, `session.`, `setting.`, `database.`, `userpage.`, `viewer.`, `workflow.`, `barkloader.`, `service.heartbeat.reported`, `MESSAGEBUS_INIT`, or `module.` outside `module.<its id>.`. Platform events such as `bits.*`, `chat.message.posted` and `stream.started` stay open to the platform module that brings them. Such a trigger is a listen declaration: the module receives the event, but its functions and webhook handlers may not produce it. A handler that returns `bits.cheered`, or any other event the engine declares, has the whole result refused and nothing published; the module's own events (its other eventbus triggers and `module.<its id>.`) still publish. Engines built before this rule accept a forged engine event from a module, and marketplace review is the only defence on them. The full list is the namespaces of `shared/common/contracts/event-rules.json` (see [Engine integrity](../services/engine-integrity.md#reserved-subjects)). Rejected on a `webhook` trigger. |
+| `event` | string | yes (for `eventbus`) | The NATS subject this trigger fires on (e.g. `subscription.started`). Stored on the trigger row as `event`. The trigger's `id` is the manifest-local identifier and is **not** the same as `event` — earlier versions conflated them. Must not start with `webhook.`, which is reserved. An uploaded module also may not use a subject the engine treats as a command, because a webhook handler can publish its module's eventbus trigger events verbatim: `db.`, `engine.`, `ui.alert.`, `platform.gateway.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute` and `workflow.action.execute` (prefix match). Nor may it claim an event the engine asserts: `command.`, `session.`, `setting.`, `database.`, `userpage.`, `viewer.`, `workflow.`, `barkloader.`, `service.heartbeat.reported`, `MESSAGEBUS_INIT`, or `module.` outside `module.<its id>.`. Platform events such as `bits.*`, `chat.message.posted` and `stream.started` stay open to the platform module that brings them. Such a trigger is a listen declaration: the module receives the event, but its functions and webhook handlers may not produce it. A handler that returns `bits.cheered`, or any other event the engine declares, has the whole result refused and nothing published; the module's own events (its other eventbus triggers and `module.<its id>.`) still publish. Engines built before this rule accept a forged engine event from a module, and marketplace review is the only defence on them. The full list is the namespaces of `shared/common/contracts/event-rules.json` (see [Engine integrity](../services/engine-integrity.md#reserved-subjects)). A new event of the module's own must be declared under `module.<its id>.` or its claimed `eventNamespace`; see [Declaring events](#declaring-events). Rejected on a `webhook` trigger. |
 | `handler` | string | yes (for `webhook`) | Manifest-local id of the function that handles inbound HTTP requests for a `webhook` trigger. Rejected on every other type. |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification (e.g. `["platform.twitch.chat", "function.chat"]`). Sent to RegisterTrigger as `taxonomy`. See [Taxonomy](#taxonomy). **Legacy:** superseded by `category`. |
 | `category` | string | no | **Legacy.** UX / registry grouping (e.g. `platform.twitch`). Still accepted; folded into a single-element `taxonomy` at parse time when `taxonomy` is unset, otherwise falls back to `type`. New manifests should use `taxonomy` instead. |
@@ -221,7 +222,44 @@ After install, every persisted reference — entries in `module_resources`, edge
 
 On install, when `databaseProxyUrl` is set in `.woofx3.json`, each trigger is registered via Twirp `module.ModuleService/RegisterTrigger`. The trigger row's `event` column carries the NATS subject from the manifest's `event` field; `manifest_id` carries the manifest's `id`; `config_schema` is the JSON-encoded `schema`; `emits` is the JSON-encoded `emits` (`{}` when the manifest declares none); `sentence` is the manifest's `sentence` (`""` when it declares none). `taxonomy` is resolved in priority order: a non-empty `taxonomy` array as given, else a non-empty `category` wrapped in a single-element array, else the `type` field — see [Taxonomy](#taxonomy).
 
-#### Webhook triggers
+##### Declaring events
+
+An `eventbus` trigger either listens to an event the engine or a platform declares (`bits.cheered`, `chat.message.posted`), or declares a new event of the module's own. Declaring is deny by default: a new event is refused at install and update unless its name is
+
+- under `module.<module id>.`, or
+- under the namespace the manifest claims with `eventNamespace`, as `<eventNamespace>.<name>`.
+
+```json
+{
+  "id": "woofx3_kofi",
+  "eventNamespace": "kofi",
+  "triggers": [
+    {
+      "id": "donation",
+      "type": "eventbus",
+      "event": "kofi.donation.received",
+      "taxonomy": ["platform.kofi", "alert.donation"],
+      "emits": { "fields": [{ "path": "amount", "type": "number" }] }
+    }
+  ]
+}
+```
+
+The claim is one lowercase `snake_case` word (`kofi`, `spam_battle`), not already used by the engine: no engine namespace, event type or classification word (`chat`, `workflow`, `module`, `tip`, `money`, `alert`) can be claimed. It is unique among the modules installed on an engine: the first install holds it, and another module claiming it is refused with a message naming the namespace and the module that holds it. Uninstalling a module, or updating it without the claim, releases the claim. A refusal names the namespace and what to change; the same rules run for an update as for a first install, so an update can be refused for a declaration the installed version made.
+
+An event a module declares must also describe itself:
+
+- `emits` lists at least one typed field, so workflows and alerts know what the payload carries (a viewer marked with `identity` is checked as described under [Emits and returns](#emits-and-returns)).
+- A `platform.<id>` entry in `taxonomy` names a platform the engine integrates or the module's own claim or id. It cannot name another module's platform.
+
+Compatibility:
+
+- Modules that were installed before this rule keep working. Their stored manifests are held only to the reserved namespaces (see `event` above), never to the claim rules, and nothing re-validates them until they are updated.
+- Updating such a module to a version that still declares unclaimed events is refused. Add `eventNamespace` to the manifest before publishing the update.
+- Engines older than this rule ignore `eventNamespace` and stay allow by default, so a manifest that carries the claim installs on both.
+- The bundled system module is exempt from the claim rules, as it is from the reserved namespaces.
+
+## Webhook triggers
 
 A `type: "webhook"` trigger gives the module a public URL, minted by the control plane,
 and names the function that handles requests to it:
