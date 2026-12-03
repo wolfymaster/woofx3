@@ -43,6 +43,7 @@ pub trait ModuleDbProxy: Send + Sync {
         functions: &[CreateModuleFunctionJson],
         module_key: &str,
         client_id: &str,
+        event_namespace: &str,
         provenance: InstallProvenance,
         origin: Option<&InstallOrigin>,
     ) -> Result<String>;
@@ -243,6 +244,7 @@ impl ModuleDbProxy for HttpDbProxyClient {
         functions: &[CreateModuleFunctionJson],
         module_key: &str,
         client_id: &str,
+        event_namespace: &str,
         provenance: InstallProvenance,
         origin: Option<&InstallOrigin>,
     ) -> Result<String> {
@@ -256,6 +258,7 @@ impl ModuleDbProxy for HttpDbProxyClient {
             functions,
             module_key,
             client_id,
+            event_namespace,
             provenance,
             origin,
         )
@@ -647,6 +650,8 @@ mod test_support {
         origin: Mutex<Option<InstallOrigin>>,
         /// The manifest JSON the last `create_module` stored.
         stored_manifest: Mutex<Option<String>>,
+        /// The event namespace the last `create_module` claimed.
+        claimed_namespace: Mutex<Option<String>>,
         /// The module's commands as the db would hold them.
         commands: Mutex<Vec<ModuleCommandRow>>,
         /// A command whose `register_command` fails, for failing an install
@@ -690,6 +695,7 @@ mod test_support {
                 provenance: Mutex::new(None),
                 origin: Mutex::new(None),
                 stored_manifest: Mutex::new(None),
+                claimed_namespace: Mutex::new(None),
                 commands: Mutex::new(Vec::new()),
                 failing_command: None,
                 registered_commands: Mutex::new(Vec::new()),
@@ -841,6 +847,13 @@ mod test_support {
                 .clone()
         }
 
+        pub fn claimed_namespace(&self) -> Option<String> {
+            self.claimed_namespace
+                .lock()
+                .expect("claimed_namespace mutex poisoned")
+                .clone()
+        }
+
         pub fn create_module_provenance(&self) -> Option<InstallProvenance> {
             *self.provenance.lock().expect("provenance mutex poisoned")
         }
@@ -880,6 +893,7 @@ mod test_support {
             _functions: &[CreateModuleFunctionJson],
             module_key: &str,
             _client_id: &str,
+            event_namespace: &str,
             provenance: InstallProvenance,
             origin: Option<&InstallOrigin>,
         ) -> Result<String> {
@@ -889,6 +903,10 @@ mod test_support {
                 .expect("created_modules mutex poisoned")
                 .push((module_key.to_string(), version.to_string()));
             *self.origin.lock().expect("origin mutex poisoned") = origin.cloned();
+            *self
+                .claimed_namespace
+                .lock()
+                .expect("claimed_namespace mutex poisoned") = Some(event_namespace.to_string());
             self.stored_manifest
                 .lock()
                 .expect("stored_manifest mutex poisoned")
@@ -1351,6 +1369,7 @@ mod test_support {
                 "archives/mod.zip",
                 &[],
                 "mod:1.0.0:abc",
+                "",
                 "",
                 InstallProvenance::User,
                 None,
