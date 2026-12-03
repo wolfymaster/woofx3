@@ -346,7 +346,9 @@
           "kind": "lifecycle",
           "audience": "self",
           "unit": "none",
-          "lifecycle": "stream.end"
+          "lifecycle": "stream.end",
+          "origin": "platform",
+          "retention": "log"
         }
       ],
       "envelope": {
