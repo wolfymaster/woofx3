@@ -1024,6 +1024,10 @@ pub struct Module {
     /// Unset for any other install and for one made without a key.
     #[prost(string, optional, tag="17")]
     pub marketplace_license_key: ::core::option::Option<::prost::alloc::string::String>,
+    /// The event namespace the module claims (manifest `eventNamespace`); empty
+    /// when it claims none. Unique across installed modules.
+    #[prost(string, tag="18")]
+    pub event_namespace: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModuleFunction {
@@ -1087,6 +1091,10 @@ pub struct CreateModuleRequest {
     /// listing without a key leaves the module with none.
     #[prost(string, optional, tag="13")]
     pub marketplace_license_key: ::core::option::Option<::prost::alloc::string::String>,
+    /// The event namespace the manifest claims; empty for none. Refused with
+    /// ALREADY_EXISTS when another installed module holds it.
+    #[prost(string, tag="14")]
+    pub event_namespace: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CreateModuleFunctionRequest {

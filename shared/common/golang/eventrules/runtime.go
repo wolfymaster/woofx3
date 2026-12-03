@@ -338,6 +338,14 @@ const (
 	RefusalPlatformEvent RefusalCode = "platformEvent"
 	// RefusalReserved is an event the engine asserts itself.
 	RefusalReserved RefusalCode = "reserved"
+	// RefusalUnclaimed is a new event outside every namespace the module may
+	// declare in: its own "module.<id>." and the one it claims.
+	RefusalUnclaimed RefusalCode = "unclaimed"
+	// RefusalClaimMalformed is a claimed namespace that is not one lowercase
+	// snake_case segment.
+	RefusalClaimMalformed RefusalCode = "claimMalformed"
+	// RefusalClaimReserved is a claimed namespace the engine already uses.
+	RefusalClaimReserved RefusalCode = "claimReserved"
 )
 
 // Refusal is the error MayPublish and MayDeclare return. Namespace is the
@@ -417,11 +425,13 @@ func namespaceHolds(prefix, eventType string) bool {
 	return eventType == prefix
 }
 
-// MayDeclare returns nil when a module of provenance with id moduleID may
-// declare trigger as an event it publishes, otherwise a *Refusal. Every
-// namespace matches as a prefix here, stricter than MayPublish, since a
-// manifest has no reason to declare a near-twin of a reserved name.
-func MayDeclare(moduleID, trigger string, provenance Provenance) error {
+// MayKeep returns nil when an already installed module of provenance with id
+// moduleID may keep trigger among the events it publishes, otherwise a
+// *Refusal. Every namespace matches as a prefix here, stricter than
+// MayPublish, since a manifest has no reason to declare a near-twin of a
+// reserved name. A module installed before declarations were deny-by-default
+// is held to this and nothing more.
+func MayKeep(moduleID, trigger string, provenance Provenance) error {
 	for _, ns := range namespaces() {
 		if !strings.HasPrefix(trigger, ns.Prefix) || mayDeclareIn(ns, moduleID, trigger, provenance) {
 			continue
@@ -429,6 +439,79 @@ func MayDeclare(moduleID, trigger string, provenance Provenance) error {
 		return refusalOf(ns)
 	}
 	return nil
+}
+
+// MayDeclare returns nil when a module of provenance with id moduleID that
+// claims the namespace claimed ("" for none) may declare trigger in a
+// manifest it is installing, otherwise a *Refusal.
+//
+// Deny by default: past what MayKeep allows, a name must lie in a namespace
+// the engine already holds (a listen on an engine event, or the module's own
+// "module.<id>.") or in "<claimed>.". A system module is exempt, as it is
+// everywhere. A malformed or engine-owned claim is refused whatever the
+// trigger.
+func MayDeclare(moduleID, trigger string, provenance Provenance, claimed string) error {
+	if claimed != "" {
+		if err := MayClaim(claimed); err != nil {
+			return err
+		}
+	}
+	if err := MayKeep(moduleID, trigger, provenance); err != nil {
+		return err
+	}
+	if provenance == ProvenanceSystem || inEngineNamespace(trigger) || inClaim(claimed, trigger) {
+		return nil
+	}
+	root, _, _ := strings.Cut(trigger, ".")
+	return &Refusal{Code: RefusalUnclaimed, Namespace: root}
+}
+
+// MayClaim returns nil when a module may claim namespace: one lowercase
+// snake_case segment that no engine namespace, event type or alert root already
+// starts with. Uniqueness among installed modules is the
+// host's to enforce.
+func MayClaim(namespace string) error {
+	if !isSnakeSegment(namespace) {
+		return &Refusal{Code: RefusalClaimMalformed, Namespace: namespace}
+	}
+	if isEngineRoot(namespace) {
+		return &Refusal{Code: RefusalClaimReserved, Namespace: namespace}
+	}
+	return nil
+}
+
+func inEngineNamespace(trigger string) bool {
+	return slices.ContainsFunc(namespaces(), func(ns Namespace) bool {
+		return strings.HasPrefix(trigger, ns.Prefix)
+	})
+}
+
+func inClaim(claim, trigger string) bool {
+	name, ok := strings.CutPrefix(trigger, claim+".")
+	return claim != "" && ok && name != ""
+}
+
+func isSnakeSegment(word string) bool {
+	if word == "" || word[0] < 'a' || word[0] > 'z' {
+		return false
+	}
+	for _, part := range strings.Split(word, "_") {
+		if part == "" || strings.ContainsFunc(part, func(r rune) bool { return (r < 'a' || r > 'z') && (r < '0' || r > '9') }) {
+			return false
+		}
+	}
+	return true
+}
+
+func rootOf(name string) string {
+	root, _, _ := strings.Cut(name, ".")
+	return root
+}
+
+func isEngineRoot(word string) bool {
+	return word == alertTaxonomyRoot ||
+		slices.ContainsFunc(namespaces(), func(ns Namespace) bool { return rootOf(ns.Prefix) == word }) ||
+		slices.ContainsFunc(staticEntries(), func(e KindEntry) bool { return rootOf(e.Type) == word })
 }
 
 func mayDeclareIn(ns Namespace, moduleID, trigger string, provenance Provenance) bool {

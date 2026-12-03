@@ -9,9 +9,9 @@ use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
     always_logged, browser_default, classify, emits_actor, is_default_alert_taxonomy, is_fresh,
-    is_pattern, kind_from_trigger, log_withheld, may_declare, may_publish, may_publish_as_module,
-    metric, proxy_subscription, proxy_subscriptions, retention, session_total, static_types,
-    stream_tally, wakes_engine,
+    is_pattern, kind_from_trigger, log_withheld, may_claim, may_declare, may_keep, may_publish,
+    may_publish_as_module, metric, proxy_subscription, proxy_subscriptions, retention,
+    session_total, static_types, stream_tally, wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -182,9 +182,27 @@ fn test_vectors_declare_and_publish() {
             case["moduleId"].as_str().unwrap(),
             case["trigger"].as_str().unwrap(),
             provenance,
+            case["claimed"].as_str(),
         ));
         if verdict != case["verdict"] {
             failures.push(format!("{}: {verdict}", case["name"]));
+        }
+    }
+    for case in cases(&vectors, "keep") {
+        let provenance: Provenance = case["provenance"].as_str().unwrap().parse().unwrap();
+        let verdict = verdict_view(may_keep(
+            case["moduleId"].as_str().unwrap(),
+            case["trigger"].as_str().unwrap(),
+            provenance,
+        ));
+        if verdict != case["verdict"] {
+            failures.push(format!("keep {}: {verdict}", case["name"]));
+        }
+    }
+    for case in cases(&vectors, "claim") {
+        let verdict = verdict_view(may_claim(case["namespace"].as_str().unwrap()));
+        if verdict != case["verdict"] {
+            failures.push(format!("claim {}: {verdict}", case["name"]));
         }
     }
     for case in cases(&vectors, "publish") {

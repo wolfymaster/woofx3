@@ -417,9 +417,19 @@ export type Provenance = "user" | "system";
 /**
  * Why a publish or declaration is refused: a subject no subject can be
  * (malformed), a command, a platform event (fired through a simulation
- * instead), or an event the engine asserts itself.
+ * instead), an event the engine asserts itself, a new event outside every
+ * namespace the module may declare in (unclaimed), or a claimed namespace that
+ * is not one snake_case segment (claimMalformed) or that the engine already
+ * uses (claimReserved).
  */
-export type RefusalCode = "malformed" | "command" | "platformEvent" | "reserved";
+export type RefusalCode =
+  | "malformed"
+  | "command"
+  | "platformEvent"
+  | "reserved"
+  | "unclaimed"
+  | "claimMalformed"
+  | "claimReserved";
 
 export type Verdict =
   | { readonly ok: true }
@@ -510,16 +520,77 @@ function mayDeclareIn(ns: Namespace, moduleId: string, trigger: string, provenan
 }
 
 /**
- * Whether a module of provenance with id moduleId may declare trigger as an
- * event it publishes. Every namespace matches as a prefix here, stricter than
- * mayPublish, since a manifest has no reason to declare a near-twin of a
- * reserved name.
+ * Whether an already installed module of provenance with id moduleId may keep
+ * trigger among the events it publishes. Every namespace matches as a prefix
+ * here, stricter than mayPublish, since a manifest has no reason to declare a
+ * near-twin of a reserved name. A module installed before declarations were
+ * deny-by-default is held to this and nothing more.
  */
-export function mayDeclare(moduleId: string, trigger: string, provenance: Provenance): Verdict {
+export function mayKeep(moduleId: string, trigger: string, provenance: Provenance): Verdict {
   const refusing = NAMESPACES.find(
     (ns) => trigger.startsWith(ns.prefix) && !mayDeclareIn(ns, moduleId, trigger, provenance)
   );
   return refusing === undefined ? ALLOWED : refusalOf(refusing);
+}
+
+/**
+ * Whether a module of provenance with id moduleId that claims the namespace
+ * claimed (if any) may declare trigger in a manifest it is installing.
+ *
+ * Deny by default: past what mayKeep allows, a name must lie in a namespace
+ * the engine already holds (a listen on an engine event, or the module's own
+ * "module.<id>.") or in "<claimed>.". A system module is exempt, as it is
+ * everywhere. A malformed or engine-owned claim is refused whatever the
+ * trigger.
+ */
+export function mayDeclare(moduleId: string, trigger: string, provenance: Provenance, claimed?: string): Verdict {
+  if (claimed !== undefined) {
+    const claim = mayClaim(claimed);
+    if (!claim.ok) {
+      return claim;
+    }
+  }
+  const kept = mayKeep(moduleId, trigger, provenance);
+  if (!kept.ok) {
+    return kept;
+  }
+  if (
+    provenance === "system" ||
+    NAMESPACES.some((ns) => trigger.startsWith(ns.prefix)) ||
+    (claimed !== undefined && trigger.startsWith(`${claimed}.`) && trigger.length > claimed.length + 1)
+  ) {
+    return ALLOWED;
+  }
+  return { ok: false, code: "unclaimed", namespace: trigger.split(".")[0] };
+}
+
+const SNAKE_SEGMENT = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
+
+function rootOf(name: string): string {
+  return name.split(".")[0];
+}
+
+function isEngineRoot(word: string): boolean {
+  return (
+    word === ALERT_TAXONOMY_ROOT ||
+    NAMESPACES.some((ns) => rootOf(ns.prefix) === word) ||
+    STATIC_ENTRIES.some((entry) => rootOf(entry.type) === word)
+  );
+}
+
+/**
+ * Whether a module may claim namespace: one lowercase snake_case segment that
+ * no engine namespace, event type, axis value or alert root already starts
+ * with. Uniqueness among installed modules is the host's to enforce.
+ */
+export function mayClaim(namespace: string): Verdict {
+  if (!SNAKE_SEGMENT.test(namespace)) {
+    return { ok: false, code: "claimMalformed", namespace };
+  }
+  if (isEngineRoot(namespace)) {
+    return { ok: false, code: "claimReserved", namespace };
+  }
+  return ALLOWED;
 }
 
 /** The identity annotation on an emits field that names the viewer an event is about. */

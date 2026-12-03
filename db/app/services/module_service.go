@@ -124,9 +124,16 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 	if err != nil {
 		return nil, err
 	}
+	var ownRowID *uuid.UUID
+	if existing != nil {
+		ownRowID = &existing.ID
+	}
+	if err := s.requireFreeEventNamespace(req.EventNamespace, ownRowID); err != nil {
+		return nil, err
+	}
 	if existing != nil {
 		if err := s.replaceModule(existing, manifestModuleID, req, sealedLicenseKey); err != nil {
-			return nil, err
+			return nil, s.claimConflictOr(err, req.EventNamespace, ownRowID)
 		}
 		return &client.ModuleResponse{
 			Status: &client.ResponseStatus{
@@ -152,6 +159,7 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 		MarketplaceEdition:          req.MarketplaceEdition,
 		MarketplaceLicenseKeySealed: sealedLicenseKey,
 		UploadResourceID:            req.UploadResourceId,
+		EventNamespace:              req.EventNamespace,
 	}
 
 	for _, f := range req.Functions {
@@ -166,7 +174,7 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 	}
 
 	if err := s.repo.Create(&m); err != nil {
-		return nil, err
+		return nil, s.claimConflictOr(err, req.EventNamespace, nil)
 	}
 
 	if s.publisher != nil && len(m.Functions) > 0 {
@@ -203,6 +211,7 @@ func (s *moduleService) replaceModule(existing *models.Module, manifestModuleID 
 	existing.Manifest = req.Manifest
 	existing.ArchiveKey = req.ArchiveKey
 	existing.State = "active"
+	existing.EventNamespace = req.EventNamespace
 	if req.CreatedByType != "" {
 		existing.CreatedByType = req.CreatedByType
 	}
@@ -951,6 +960,38 @@ func (s *moduleService) installedModule(manifestModuleID, name string) (*models.
 	return nil, twirp.NewError(twirp.AlreadyExists, fmt.Sprintf("module name %q already used by %s", name, nameHolder(byName)))
 }
 
+// requireFreeEventNamespace refuses a claimed event namespace another installed
+// module holds, as AlreadyExists naming the namespace and the holder. A module
+// re-claiming its own namespace on update passes. The partial unique index on
+// modules.event_namespace is what stops two concurrent installs both passing
+// this check.
+func (s *moduleService) requireFreeEventNamespace(namespace string, ownRowID *uuid.UUID) error {
+	if namespace == "" {
+		return nil
+	}
+	holder, err := s.repo.GetByEventNamespace(namespace)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err != nil {
+		return twirp.InternalErrorWith(fmt.Errorf("look up event namespace %q: %w", namespace, err))
+	}
+	if ownRowID != nil && holder.ID == *ownRowID {
+		return nil
+	}
+	return twirp.NewError(twirp.AlreadyExists, fmt.Sprintf("event namespace %q is already claimed by %s", namespace, nameHolder(holder)))
+}
+
+// claimConflictOr turns a write that failed on the unique index of a claimed
+// namespace into the AlreadyExists a person can act on; any other failure is
+// returned as it came.
+func (s *moduleService) claimConflictOr(writeErr error, namespace string, ownRowID *uuid.UUID) error {
+	if conflict := s.requireFreeEventNamespace(namespace, ownRowID); conflict != nil {
+		return conflict
+	}
+	return writeErr
+}
+
 // refuseNameThatIsAnotherModulesID refuses a name equal to a different
 // module's manifest id. DeleteModule and GetModuleByName resolve their
 // argument against both the module_id and the name column, so such a name
@@ -1043,19 +1084,20 @@ func moduleToProto(m *models.Module) *client.Module {
 	}
 
 	return &client.Module{
-		Id:            m.ID.String(),
-		ModuleKey:     m.ModuleKey,
-		ModuleId:      m.ModuleID,
-		Name:          m.Name,
-		Version:       m.Version,
-		Manifest:      m.Manifest,
-		State:         m.State,
-		ArchiveKey:    m.ArchiveKey,
-		Functions:     protoFunctions,
-		InstalledAt:   timestamppb.New(m.InstalledAt),
-		UpdatedAt:     timestamppb.New(m.UpdatedAt),
-		CreatedByType: m.CreatedByType,
-		CreatedByRef:  m.CreatedByRef,
+		Id:             m.ID.String(),
+		ModuleKey:      m.ModuleKey,
+		ModuleId:       m.ModuleID,
+		Name:           m.Name,
+		Version:        m.Version,
+		Manifest:       m.Manifest,
+		State:          m.State,
+		ArchiveKey:     m.ArchiveKey,
+		Functions:      protoFunctions,
+		InstalledAt:    timestamppb.New(m.InstalledAt),
+		UpdatedAt:      timestamppb.New(m.UpdatedAt),
+		EventNamespace: m.EventNamespace,
+		CreatedByType:  m.CreatedByType,
+		CreatedByRef:   m.CreatedByRef,
 
 		MarketplaceListingId: m.MarketplaceListingID,
 		MarketplaceEdition:   m.MarketplaceEdition,

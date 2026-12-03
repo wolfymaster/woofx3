@@ -44,7 +44,10 @@ use super::module_manifest::{
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
-use woofx3_eventrules::{Provenance, RulesError, may_declare, platform_gateway};
+use woofx3_eventrules::{
+    Provenance, RefusalCode, RulesError, is_engine_event, may_claim, may_declare, may_keep,
+    platform_gateway,
+};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -184,7 +187,7 @@ pub(crate) fn declared_event_reservation(
     module_id: &str,
     provenance: InstallProvenance,
 ) -> Option<String> {
-    match may_declare(module_id, event, provenance.into()) {
+    match may_keep(module_id, event, provenance.into()) {
         Ok(()) => None,
         Err(RulesError::Refused {
             namespace: Some(namespace),
@@ -292,6 +295,15 @@ pub fn validate_with_provenance(
         return Err(anyhow!(
             "module id {SYSTEM_MODULE_ID:?} is reserved for bundled system modules and cannot be installed from an upload"
         ));
+    }
+
+    if let Some(claimed) = &manifest.event_namespace {
+        may_claim(claimed).map_err(|refusal| {
+            anyhow!(
+                "`eventNamespace` {claimed:?}: {}",
+                describe_claim_refusal(&refusal)
+            )
+        })?;
     }
 
     // A `native` action names a handler compiled into the engine. Letting an
@@ -765,6 +777,70 @@ fn is_internal_request(descriptor: &serde_json::Value) -> bool {
     descriptor.get("kind").and_then(serde_json::Value::as_str) == Some("internal")
 }
 
+/// Deny by default: an eventbus trigger either listens to an event the engine
+/// or a platform declares, or declares a new event of the module's own, which
+/// must lie under `module.<id>.` or the namespace the manifest claims and
+/// describe its payload (`emits`) and its origin (`taxonomy`).
+fn validate_new_event(
+    manifest: &ModuleManifest,
+    trigger: &ManifestTrigger,
+    event: &str,
+    module_id: &str,
+    provenance: InstallProvenance,
+) -> Result<()> {
+    let claimed = manifest.event_namespace.as_deref();
+    if let Err(RulesError::Refused {
+        code: RefusalCode::Unclaimed,
+        namespace: Some(root),
+    }) = may_declare(module_id, event, provenance.into(), claimed)
+    {
+        return Err(anyhow!(
+            "event {event:?} is in the namespace {root:?}, which this module has not claimed. \
+             Set `eventNamespace` to {root:?} to claim it, or name the event `module.{module_id}.<name>`"
+        ));
+    }
+    if provenance == InstallProvenance::System || is_engine_event(event) {
+        return Ok(());
+    }
+    if trigger
+        .emits
+        .as_ref()
+        .is_none_or(|shape| shape.fields.is_empty())
+    {
+        return Err(anyhow!(
+            "event {event:?} is declared by this module, so `emits` must list the fields its payload carries"
+        ));
+    }
+    for entry in &trigger.taxonomy {
+        let Some(platform) = entry.strip_prefix("platform.") else {
+            continue;
+        };
+        let platform = platform.split('.').next().unwrap_or(platform);
+        if platform != module_id && Some(platform) != claimed && platform != TWITCH_PLATFORM {
+            return Err(anyhow!(
+                "`taxonomy` entry {entry:?} names platform {platform:?}, which is neither a platform the engine integrates nor this module's own namespace"
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn describe_claim_refusal(refusal: &RulesError) -> String {
+    match refusal {
+        RulesError::Refused {
+            code: RefusalCode::ClaimMalformed,
+            ..
+        } => {
+            "must be one lowercase snake_case word, such as \"kofi\" or \"spam_battle\"".to_string()
+        }
+        RulesError::Refused {
+            code: RefusalCode::ClaimReserved,
+            ..
+        } => "is a name the engine already uses; choose another".to_string(),
+        other => other.to_string(),
+    }
+}
+
 /// Enforce what each trigger transport may declare.
 ///
 /// A webhook trigger is fired by its handler, never by the bus, and nothing
@@ -797,6 +873,8 @@ fn validate_trigger_transports(
                     "{label}: event {event:?} uses the reserved prefix {prefix:?}"
                 ));
             }
+            validate_new_event(manifest, trigger, event, module_id, provenance)
+                .map_err(|err| anyhow!("{label}: {err}"))?;
             continue;
         }
 
@@ -3761,7 +3839,6 @@ mod tests {
             "chat.message.posted",
             "stream.started",
             "stream.ended",
-            "store.order.created",
         ] {
             validate(&module_with_trigger_event("store", event))
                 .unwrap_or_else(|e| panic!("{event}: {e}"));
@@ -3770,9 +3847,11 @@ mod tests {
 
     #[test]
     fn test_validate_module_namespace_is_open_only_under_the_own_id() {
-        validate(&module_with_trigger_event(
-            "store",
-            "module.store.order.created",
+        validate(&parse(
+            r#"{"id": "store", "name": "Mod", "version": "1.0.0",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+                "event": "module.store.order.created",
+                "emits": { "fields": [{ "path": "orderId", "type": "string" }] } }]}"#,
         ))
         .expect("a module may declare events under module.<its id>.");
         for (module_id, event) in [
@@ -3791,6 +3870,103 @@ mod tests {
                 "{module_id} {event}: {err}"
             );
         }
+    }
+
+    fn claiming_module(claim: &str, trigger: &str) -> ModuleManifest {
+        parse(&format!(
+            r#"{{"id": "store", "name": "Mod", "version": "1.0.0", "eventNamespace": "{claim}",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", {trigger} }}]}}"#
+        ))
+    }
+
+    const ORDER_EMITS: &str = r#""emits": { "fields": [{ "path": "orderId", "type": "string" }] }"#;
+
+    #[test]
+    fn test_validate_event_namespace_a_claimed_namespace_declares_events() {
+        let trigger = format!(r#""event": "shop.order.created", {ORDER_EMITS}"#);
+        validate(&claiming_module("shop", &trigger)).expect("the claimed namespace is open");
+    }
+
+    #[test]
+    fn test_validate_event_namespace_an_unclaimed_namespace_is_refused() {
+        let trigger = format!(r#""event": "shop.order.created", {ORDER_EMITS}"#);
+        let unclaimed = parse(&format!(
+            r#"{{"id": "store", "name": "Mod", "version": "1.0.0",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", {trigger} }}]}}"#
+        ));
+        let err = validate(&unclaimed).expect_err("no claim").to_string();
+        assert!(err.contains("namespace \"shop\""), "{err}");
+        assert!(err.contains("`eventNamespace`"), "{err}");
+
+        let other = claiming_module("kofi", &trigger);
+        let err = validate(&other).expect_err("another claim").to_string();
+        assert!(err.contains("namespace \"shop\""), "{err}");
+    }
+
+    #[test]
+    fn test_validate_event_namespace_a_system_module_needs_no_claim() {
+        let manifest = parse(
+            r#"{"id": "woofx3", "name": "Mod", "version": "1.0.0",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "shop.order.created" }]}"#,
+        );
+        validate_with_provenance(&manifest, InstallProvenance::System).expect("system exempt");
+    }
+
+    #[test]
+    fn test_validate_event_namespace_refuses_a_bad_claim() {
+        for (claim, expected) in [
+            ("chat", "already uses"),
+            ("workflow", "already uses"),
+            ("alert", "already uses"),
+            ("Shop", "snake_case"),
+            ("shop.orders", "snake_case"),
+            ("", "snake_case"),
+        ] {
+            let trigger = format!(r#""event": "module.store.order", {ORDER_EMITS}"#);
+            let err = validate(&claiming_module(claim, &trigger))
+                .expect_err("bad claim")
+                .to_string();
+            assert!(err.contains(expected), "{claim:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn test_validate_event_namespace_a_declared_event_needs_emits_fields() {
+        for trigger in [
+            r#""event": "shop.order.created""#,
+            r#""event": "shop.order.created", "emits": { "fields": [] }"#,
+            r#""event": "module.store.order.created""#,
+        ] {
+            let err = validate(&claiming_module("shop", trigger))
+                .expect_err("a declared event describes its payload")
+                .to_string();
+            assert!(err.contains("`emits`"), "{trigger}: {err}");
+        }
+    }
+
+    #[test]
+    fn test_validate_event_namespace_a_listen_needs_no_emits() {
+        validate(&module_with_trigger_event("store", "follow.received"))
+            .expect("listening to an engine event declares nothing");
+    }
+
+    #[test]
+    fn test_validate_event_namespace_platform_taxonomy_names_a_known_platform() {
+        let trigger = |taxonomy: &str| {
+            format!(r#""event": "shop.order.created", "taxonomy": [{taxonomy}], {ORDER_EMITS}"#)
+        };
+        for ok in [
+            r#""platform.shop""#,
+            r#""platform.store""#,
+            r#""platform.twitch", "chat.orders""#,
+        ] {
+            validate(&claiming_module("shop", &trigger(ok)))
+                .unwrap_or_else(|e| panic!("{ok}: {e}"));
+        }
+        let err = validate(&claiming_module("shop", &trigger(r#""platform.kofi""#)))
+            .expect_err("another module's platform")
+            .to_string();
+        assert!(err.contains("platform \"kofi\""), "{err}");
     }
 
     // A trigger with no `event` fires on its id, so the id is checked too.
@@ -4496,7 +4672,7 @@ mod tests {
     fn accepts_the_canonical_field_list_on_every_surface() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "minBits", "label": "Minimum bits", "type": "number", "min": 1 }] }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
@@ -4545,7 +4721,7 @@ mod tests {
     fn rejects_a_misspelled_field_property() {
         let json = r#"{
             "id": "test_mod", "name": "Test Mod", "version": "1.0.0",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "a", "label": "A", "type": "text", "requried": true }] }]
         }"#;
         serde_json::from_str::<ModuleManifest>(json).expect_err("typo must not parse");
@@ -4555,7 +4731,7 @@ mod tests {
     fn rejects_an_unknown_field_type_token() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "a", "label": "A", "type": "string" }] }]"#,
         );
         let err = validate(&m).expect_err("string is not a control type");
@@ -4568,7 +4744,7 @@ mod tests {
     fn rejects_duplicate_field_ids() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [
                     { "id": "a", "label": "A", "type": "text" },
                     { "id": "a", "label": "Again", "type": "number" }
@@ -4588,7 +4764,7 @@ mod tests {
     fn rejects_a_select_with_no_options_and_no_source() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "a", "label": "A", "type": "select" }] }]"#,
         );
         assert!(
@@ -4603,7 +4779,7 @@ mod tests {
     fn accepts_a_select_backed_by_a_dynamic_source() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "a", "label": "A", "type": "select",
                     "source": { "kind": "commands" } }] }]"#,
         );
@@ -4986,7 +5162,7 @@ mod tests {
     fn rejects_an_empty_field_id_and_an_empty_label() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "  ", "label": "A", "type": "text" }] }]"#,
         );
         assert!(
@@ -4998,7 +5174,7 @@ mod tests {
 
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "a", "label": " ", "type": "text" }] }]"#,
         );
         assert!(
@@ -5017,7 +5193,7 @@ mod tests {
     fn accepts_a_well_formed_emits_and_returns() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": [
                     { "path": "bits", "type": "number", "description": "Bits cheered.", "example": 1000 },
                     { "path": "channel.title", "type": "string" }
@@ -5033,7 +5209,7 @@ mod tests {
     fn accepts_a_manifest_declaring_no_shapes_at_all() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }]"#,
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }]"#,
         );
         validate(&m).expect("validate ok");
     }
@@ -5042,7 +5218,7 @@ mod tests {
     fn an_eventbus_trigger_may_declare_a_platform() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "platform": "kofi" }]"#,
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received", "platform": "kofi" }]"#,
         );
         validate(&m).expect("validate ok");
     }
@@ -5056,7 +5232,7 @@ mod tests {
         ] {
             let m = minimal(&format!(
                 r#",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "platform": "{platform}" }}]"#
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received", "platform": "{platform}" }}]"#
             ));
             let msg = validate(&m).expect_err("must fail").to_string();
             assert!(
@@ -5081,7 +5257,7 @@ mod tests {
     fn rejects_an_empty_path_in_emits() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": [{ "path": "  ", "type": "string" }] } }]"#,
         );
         let err = validate(&m).expect_err("empty path must fail");
@@ -5098,7 +5274,7 @@ mod tests {
     fn rejects_an_unknown_field_type() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": [{ "path": "bits", "type": "integer" }] } }]"#,
         );
         let err = validate(&m).expect_err("unknown type must fail");
@@ -5115,7 +5291,7 @@ mod tests {
     fn rejects_duplicate_paths_within_one_shape() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": [
                     { "path": "bits", "type": "number" },
                     { "path": "bits", "type": "string" }
@@ -5194,7 +5370,7 @@ mod tests {
     fn trigger_emitting(fields: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": {{ "fields": [{fields}] }} }}]"#
         ))
     }
@@ -5311,7 +5487,7 @@ mod tests {
     fn rejects_an_unknown_key_on_an_option() {
         let json = r#"{
             "id": "test_mod", "name": "Test Mod", "version": "1.0.0",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": [{ "path": "tier", "type": "string",
                     "options": [{ "value": "1000", "label": "Tier 1", "colour": "gold" }] }] } }]
         }"#;
@@ -5483,7 +5659,7 @@ mod tests {
     fn trigger_emitting_templates(templates: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": {{ {templates},
                     "fields": [
                         {{ "path": "userName", "type": "string" }},
@@ -5601,7 +5777,7 @@ mod tests {
     fn a_non_list_fields_value_fails_to_parse() {
         let json = r#"{
             "id": "test_mod", "name": "Test Mod", "version": "1.0.0",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": "oops" } }]
         }"#;
         serde_json::from_str::<ModuleManifest>(json).expect_err("must not parse");
@@ -5611,7 +5787,7 @@ mod tests {
     fn a_field_missing_its_type_fails_to_parse() {
         let json = r#"{
             "id": "test_mod", "name": "Test Mod", "version": "1.0.0",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "emits": { "fields": [{ "path": "bits" }] } }]
         }"#;
         serde_json::from_str::<ModuleManifest>(json).expect_err("must not parse");
@@ -5624,7 +5800,7 @@ mod tests {
     fn trigger_with_sentence(sentence: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "sentence": {sentence},
                 "schema": [
                     {{ "id": "reward", "label": "Reward", "type": "text" }},
@@ -5682,7 +5858,7 @@ mod tests {
     fn rejects_a_placeholder_on_a_trigger_with_no_schema() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "sentence": "{reward} is redeemed" }]"#,
         );
         let msg = bad_err(&m);
@@ -5786,7 +5962,7 @@ mod tests {
     fn trigger_field(wording: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{{ "id": "tier", "label": "Tier", "type": "text", {wording} }}] }}]"#
         ))
     }
@@ -5822,7 +5998,7 @@ mod tests {
     fn number_trigger_field(comparison: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{{ "id": "amount", "label": "Bits", "type": "number",
                     "eventPath": "amount", {comparison} }}] }}]"#
         ))
@@ -5893,7 +6069,7 @@ mod tests {
     async fn build_install_plan_orders_uploads_before_create_module_before_registration() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "action": "a1" }] }],
@@ -6019,7 +6195,7 @@ mod tests {
                 "id": "w1", "name": "W1", "trigger": "t1",
                 "steps": [{ "id": "s1", "action": "builtin:action:alert" }]
             }],
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }]"#,
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }]"#,
         );
         let resolved = validate(&m).expect("validate ok");
         let db_proxy = FakeDbProxyClient::failing_on(["get_action_ref_by_canonical_id"]);
@@ -6041,7 +6217,7 @@ mod tests {
                 "id": "w1", "name": "W1", "trigger": "t1",
                 "steps": [{ "id": "s1", "action": "woofx3:action:doesnotexist" }]
             }],
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }]"#,
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }]"#,
         );
         let resolved = validate(&m).expect("validate ok");
         let db_proxy = FakeDbProxyClient::failing_on(["get_action_ref_by_canonical_id"]);
@@ -6065,7 +6241,7 @@ mod tests {
                 "id": "w1", "name": "W1", "trigger": "t1",
                 "steps": [{ "id": "s1", "action": "woofx3:action:alert" }]
             }],
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }]"#,
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }]"#,
         );
         let resolved = validate(&m).expect("validate ok");
         let db_proxy = FakeDbProxyClient::new().with_installed([installed_module("woofx3", &[])]);
@@ -6103,7 +6279,7 @@ mod tests {
                 "steps": [{{ "id": "s1", "action": "{action}" }}]
             }}],
             "commands": [{{ "id": "c1", "name": "C1", "pattern": "!x", "type": "prefix", "actions": [{{ "action": "woofx3:action:open" }}] }}],
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }}]"#
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}]"#
         ));
         validate(&m).expect("validate ok")
     }
@@ -6199,7 +6375,7 @@ mod tests {
         minimal(&format!(
             r#",
             "permissions": {permissions},
-            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }}],
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
             "workflows": [{{
                 "id": "w1", "name": "W1", "trigger": "t1",
                 "steps": [{{ "id": "s1", "action": "woofx3_twitch:action:twitch.timeout" }}]
@@ -6262,7 +6438,7 @@ mod tests {
     async fn a_step_calling_its_own_action_needs_no_extra_permissions() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "f.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "action": "a1" }] }]"#,
@@ -6840,7 +7016,7 @@ mod tests {
     fn rejects_trigger_missing_id() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "", "name": "T", "type": "eventbus" }]"#,
+            "triggers": [{ "id": "", "name": "T", "type": "eventbus", "event": "follow.received" }]"#,
         );
         let err = validate(&m).unwrap_err().to_string();
         assert!(err.contains("trigger #0"), "got: {err}");
@@ -6851,8 +7027,8 @@ mod tests {
         let m = minimal(
             r#",
             "triggers": [
-                { "id": "foo", "name": "Foo", "type": "eventbus" },
-                { "id": "foo", "name": "Foo Two", "type": "eventbus" }
+                { "id": "foo", "name": "Foo", "type": "eventbus", "event": "follow.received" },
+                { "id": "foo", "name": "Foo Two", "type": "eventbus", "event": "follow.received" }
             ]"#,
         );
         let err = validate(&m).unwrap_err().to_string();
@@ -6863,7 +7039,7 @@ mod tests {
     fn allows_same_id_across_different_kinds() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "play_alert", "name": "T", "type": "eventbus" }],
+            "triggers": [{ "id": "play_alert", "name": "T", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "f.lua" }],
             "actions": [{ "id": "play_alert", "name": "A", "type": "function", "function": "play_alert" }]"#,
         );
@@ -6960,7 +7136,7 @@ mod tests {
     fn resolves_workflow_trigger_and_step_actions() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "channel_subscribe", "name": "T", "type": "eventbus" }],
+            "triggers": [{ "id": "channel_subscribe", "name": "T", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "f.lua" }],
             "actions": [{ "id": "play_alert", "name": "A", "type": "function", "function": "play_alert" }],
             "workflows": [{
@@ -7037,7 +7213,7 @@ mod tests {
     fn a_dotless_unknown_trigger_is_rejected_as_a_typo() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "channel_follow", "name": "T", "type": "eventbus" }],
+            "triggers": [{ "id": "channel_follow", "name": "T", "type": "eventbus", "event": "follow.received" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "chanel_follow", "steps": [] }]"#,
         );
         let err = validate(&m).unwrap_err().to_string();
@@ -7048,7 +7224,7 @@ mod tests {
     fn a_local_trigger_id_still_binds_to_the_resource() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [] }]"#,
         );
         let r = validate(&m).expect("ok");
@@ -7081,7 +7257,7 @@ mod tests {
     fn resolves_command_workflow() {
         let m = minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [] }],
             "commands": [{ "id": "c1", "name": "C1", "pattern": "!c1", "type": "prefix", "workflow": "w1" }]"#,
         );
@@ -7146,7 +7322,7 @@ mod tests {
     fn rejects_command_declaring_both_workflow_and_actions() {
         let err = validate(&minimal(
             r#",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [] }],

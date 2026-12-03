@@ -739,6 +739,7 @@ pub async fn create_module(
     functions: &[CreateModuleFunctionJson],
     module_key: &str,
     client_id: &str,
+    event_namespace: &str,
     provenance: InstallProvenance,
     origin: Option<&InstallOrigin>,
 ) -> Result<String> {
@@ -760,6 +761,7 @@ pub async fn create_module(
         "created_by_type": created_by_type,
         "created_by_ref": created_by_ref,
         "module_key": module_key,
+        "event_namespace": event_namespace,
     });
     match origin {
         Some(InstallOrigin::Marketplace(listing)) => {

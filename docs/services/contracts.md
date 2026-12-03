@@ -98,7 +98,7 @@ and `Catalog.with(entries)`, `classify(catalog, envelope)`, `kindFromTrigger(cat
 trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`,
 `alwaysLogged`, `browserDefault`, `logWithheld`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
 `mayPublish(publisher, type)`, `mayPublishAsModule(moduleId, provenance, type)`,
-`mayDeclare(moduleId, trigger, provenance)`,
+`mayDeclare(moduleId, trigger, provenance, claimed?)`, `mayKeep(moduleId, trigger, provenance)`, `mayClaim(namespace)`,
 `isPattern(subject)`, `isDefaultAlertTaxonomy(entry)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
 malformed envelope is an error, and so is a second entry for a type the catalog
@@ -127,8 +127,18 @@ not a data shape is an error.
   module declare events under `<prefix><module id>.`, and publish there too
   (`mayPublishAsModule`); a system module may publish any well-formed name.
   `mayPublish` matches a
-  prefix without a trailing dot exactly; `mayDeclare` matches every prefix as a
-  prefix, so a manifest cannot declare a near-twin of a reserved name.
+  prefix without a trailing dot exactly; `mayKeep` and `mayDeclare` match every
+  prefix as a prefix, so a manifest cannot declare a near-twin of a reserved
+  name. `mayKeep` is that check alone, for a module already installed.
+  `mayDeclare` is for a manifest being installed or updated and is deny by
+  default: past `mayKeep`, a name must lie in a namespace of the file (a listen
+  on an engine event, or the module's own `ownNamespace`) or under `<claimed>.`,
+  the namespace the manifest claims; anything else is refused as `unclaimed`
+  with the name's first segment. `mayClaim` refuses a claim that is not one
+  lowercase snake_case word (`claimMalformed`) or that starts an engine
+  namespace, event type or the alert root (`claimReserved`). A system
+  module needs no claim. Uniqueness of a claim among installed modules is the
+  database's, not the library's.
 - `kinds`: one entry per event type, with its axes, the payload paths of its
   viewer (`actor`, with `anonymousWhen`) and amount, the platform whose stream
   tallies count it (`tallyPlatform`), the payload path of a boolean that keeps
