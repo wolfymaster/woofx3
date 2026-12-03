@@ -277,6 +277,13 @@ export interface MarketplaceClientOptions {
   download?: GuardedDownloadConfig;
   /** The fetch archive downloads go through; the global `fetch` when absent. */
   downloadFetch?: DownloadFetch;
+  /**
+   * This engine's release, sent as `engineVersion` on the routes that
+   * hold back what the engine cannot run (search, acquire, module download).
+   * A non-semver value such as `dev` is sent as is: the marketplace
+   * filters nothing for it. Absent sends no parameter.
+   */
+  engineVersion?: string;
 }
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -290,6 +297,7 @@ function asString(value: unknown, fallback = ""): string {
 export class MarketplaceClient {
   readonly baseUrl: string;
   private readonly requestTimeoutMs: number;
+  private readonly engineVersion: string | undefined;
   private readonly downloader: GuardedDownloader;
 
   constructor(options: MarketplaceClientOptions) {
@@ -299,6 +307,7 @@ export class MarketplaceClient {
     }
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.requestTimeoutMs = options.requestTimeoutMs ?? MARKETPLACE_REQUEST_TIMEOUT_MS;
+    this.engineVersion = options.engineVersion === "" ? undefined : options.engineVersion;
     this.downloader = new GuardedDownloader({
       // Late-bound so the global fetch is resolved per call, not captured here.
       fetch: options.downloadFetch ?? ((url, init) => fetch(url, init)),
@@ -316,7 +325,7 @@ export class MarketplaceClient {
 
   /** `GET /catalog`: one page of a search across every listing type. */
   async searchCatalog(params: URLSearchParams, buyerToken?: string): Promise<unknown> {
-    return await this.request("GET", withQuery("/catalog", params), { bearer: buyerToken });
+    return await this.request("GET", withQuery("/catalog", this.withEngineVersion(params)), { bearer: buyerToken });
   }
 
   /** `GET /catalog/counts`: how many listings of each type there are. */
@@ -391,7 +400,7 @@ export class MarketplaceClient {
    *
    * 402 means the buyer has to pay first, and carries the purchase intent to
    * pay. Any other refusal throws a `MarketplaceError`: `account_required` (a
-   * paid listing with no token), `entitlement_revoked`, `downloads_blocked`,
+   * paid listing with no token), `entitlement_revoked`, `downloads_blocked`, `engine_too_old` (the listing needs a newer engine),
    * `rate_limited` (anonymous claims), `listing_unavailable` (unpriced,
    * unpublished, superseded or delisted).
    */
@@ -401,7 +410,8 @@ export class MarketplaceClient {
       headers["X-Install-Id"] = installId;
     }
     try {
-      const payload = await this.request("POST", `/catalog/${encodeURIComponent(listingId)}/acquire`, {
+      const path = withQuery(`/catalog/${encodeURIComponent(listingId)}/acquire`, this.withEngineVersion());
+      const payload = await this.request("POST", path, {
         bearer: buyerToken,
         body: {},
         headers,
@@ -432,10 +442,14 @@ export class MarketplaceClient {
     credentials: MarketplaceDownloadCredentials
   ): Promise<MarketplaceDownload> {
     const payload = asObject(
-      await this.request("GET", `/modules/${encodeURIComponent(listingId)}/download`, {
-        bearer: credentials.buyerToken,
-        headers: licenseHeaders(listingId, credentials),
-      })
+      await this.request(
+        "GET",
+        withQuery(`/modules/${encodeURIComponent(listingId)}/download`, this.withEngineVersion()),
+        {
+          bearer: credentials.buyerToken,
+          headers: licenseHeaders(listingId, credentials),
+        }
+      )
     );
     const url = asString(payload.url);
     if (url === "") {
@@ -486,6 +500,12 @@ export class MarketplaceClient {
       throw new Error(`Marketplace archive refused: ${result.error.message}`);
     }
     return result.value;
+  }
+
+  private withEngineVersion(params = new URLSearchParams()): URLSearchParams {
+    const withEngine = new URLSearchParams(params);
+    setParam(withEngine, "engineVersion", this.engineVersion);
+    return withEngine;
   }
 
   private async request(
