@@ -26,7 +26,7 @@ function setup(enabled: string[]) {
       listener = fn;
     },
   } as unknown as EventLogSelectionSource;
-  const catalog = { events: new Map([["goal.reached", { subject: "goal.reached", moduleId: "goals" }]]) };
+  const catalog = { events: new Map([["goal.reached", { subject: "goal.reached", moduleId: "goals", moduleName: "Goals" }]]) };
   const sent: CallbackEvent[] = [];
   const forwarder = new StreamEventForwarder(
     nats,
@@ -73,6 +73,8 @@ describe("StreamEventForwarder", () => {
           source: "goals",
           time: "2026-11-24T00:00:00Z",
           platform: "goals",
+          moduleId: "goals",
+          moduleName: "Goals",
           data: { amount: 5 },
         },
       },
