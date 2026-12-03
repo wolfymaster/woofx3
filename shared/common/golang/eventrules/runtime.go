@@ -467,8 +467,8 @@ func MayDeclare(moduleID, trigger string, provenance Provenance, claimed string)
 }
 
 // MayClaim returns nil when a module may claim namespace: one lowercase
-// snake_case segment that no engine namespace, event type, axis value or
-// alert root already starts with. Uniqueness among installed modules is the
+// snake_case segment that no engine namespace, event type or alert root already
+// starts with. Uniqueness among installed modules is the
 // host's to enforce.
 func MayClaim(namespace string) error {
 	if !isSnakeSegment(namespace) {
@@ -511,9 +511,7 @@ func rootOf(name string) string {
 func isEngineRoot(word string) bool {
 	return word == alertTaxonomyRoot ||
 		slices.ContainsFunc(namespaces(), func(ns Namespace) bool { return rootOf(ns.Prefix) == word }) ||
-		slices.ContainsFunc(staticEntries(), func(e KindEntry) bool { return rootOf(e.Type) == word }) ||
-		Domain(word).Valid() || Kind(word).Valid() || Audience(word).Valid() ||
-		Unit(word).Valid() || Origin(word).Valid()
+		slices.ContainsFunc(staticEntries(), func(e KindEntry) bool { return rootOf(e.Type) == word })
 }
 
 func mayDeclareIn(ns Namespace, moduleID, trigger string, provenance Provenance) bool {

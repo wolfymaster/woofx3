@@ -136,7 +136,7 @@ not a data shape is an error.
   the namespace the manifest claims; anything else is refused as `unclaimed`
   with the name's first segment. `mayClaim` refuses a claim that is not one
   lowercase snake_case word (`claimMalformed`) or that starts an engine
-  namespace, event type, axis value or the alert root (`claimReserved`). A system
+  namespace, event type or the alert root (`claimReserved`). A system
   module needs no claim. Uniqueness of a claim among installed modules is the
   database's, not the library's.
 - `kinds`: one entry per event type, with its axes, the payload paths of its

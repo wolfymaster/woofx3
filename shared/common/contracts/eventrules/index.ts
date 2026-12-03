@@ -571,10 +571,8 @@ function rootOf(name: string): string {
 }
 
 function isEngineRoot(word: string): boolean {
-  const axisWords: readonly string[] = [...DOMAINS, ...KINDS, ...AUDIENCES, ...UNITS, ...ORIGINS];
   return (
     word === ALERT_TAXONOMY_ROOT ||
-    axisWords.includes(word) ||
     NAMESPACES.some((ns) => rootOf(ns.prefix) === word) ||
     STATIC_ENTRIES.some((entry) => rootOf(entry.type) === word)
   );

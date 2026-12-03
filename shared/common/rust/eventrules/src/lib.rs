@@ -787,11 +787,6 @@ fn is_engine_root(word: &str) -> bool {
     word == ALERT_TAXONOMY_ROOT
         || NAMESPACES.iter().any(|ns| root_of(ns.prefix) == word)
         || static_entries().iter().any(|e| root_of(&e.r#type) == word)
-        || word.parse::<Domain>().is_ok()
-        || word.parse::<Kind>().is_ok()
-        || word.parse::<Audience>().is_ok()
-        || word.parse::<Unit>().is_ok()
-        || word.parse::<Origin>().is_ok()
 }
 
 #[cfg(test)]

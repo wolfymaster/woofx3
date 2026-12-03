@@ -3918,7 +3918,6 @@ mod tests {
             ("chat", "already uses"),
             ("workflow", "already uses"),
             ("alert", "already uses"),
-            ("money", "already uses"),
             ("Shop", "snake_case"),
             ("shop.orders", "snake_case"),
             ("", "snake_case"),

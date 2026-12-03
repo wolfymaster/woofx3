@@ -245,7 +245,7 @@ An `eventbus` trigger either listens to an event the engine or a platform declar
 }
 ```
 
-The claim is one lowercase `snake_case` word (`kofi`, `spam_battle`), not already used by the engine: no engine namespace, event type or classification word (`chat`, `workflow`, `module`, `tip`, `money`, `alert`) can be claimed. It is unique among the modules installed on an engine: the first install holds it, and another module claiming it is refused with a message naming the namespace and the module that holds it. Uninstalling a module, or updating it without the claim, releases the claim. A refusal names the namespace and what to change; the same rules run for an update as for a first install, so an update can be refused for a declaration the installed version made.
+The claim is one lowercase `snake_case` word (`kofi`, `spam_battle`), not already used by the engine: no engine namespace, event type or the `alert` root (`chat`, `workflow`, `module`, `tip`, `alert`) can be claimed. It is unique among the modules installed on an engine: the first install holds it, and another module claiming it is refused with a message naming the namespace and the module that holds it. Uninstalling a module, or updating it without the claim, releases the claim. A refusal names the namespace and what to change; the same rules run for an update as for a first install, so an update can be refused for a declaration the installed version made.
 
 An event a module declares must also describe itself:
 
