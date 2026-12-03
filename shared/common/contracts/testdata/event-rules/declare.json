@@ -2,6 +2,243 @@
   "rulesVersion": 8,
   "declare": [
     {
+      "name": "own module namespace",
+      "moduleId": "store",
+      "trigger": "module.store.order.created",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "own module namespace, claim unused",
+      "moduleId": "store",
+      "trigger": "module.store.order",
+      "provenance": "user",
+      "claimed": "shop",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "claimed namespace",
+      "moduleId": "kofi_mod",
+      "trigger": "kofi.donation.received",
+      "provenance": "user",
+      "claimed": "kofi",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "claimed namespace, deeper name",
+      "moduleId": "kofi_mod",
+      "trigger": "kofi.a.b.c",
+      "provenance": "user",
+      "claimed": "kofi",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "unclaimed namespace refused",
+      "moduleId": "store",
+      "trigger": "store.order",
+      "provenance": "user",
+      "verdict": {
+        "code": "unclaimed",
+        "namespace": "store"
+      }
+    },
+    {
+      "name": "another module's claim is not this module's",
+      "moduleId": "store",
+      "trigger": "kofi.donation.received",
+      "provenance": "user",
+      "claimed": "shop",
+      "verdict": {
+        "code": "unclaimed",
+        "namespace": "kofi"
+      }
+    },
+    {
+      "name": "claim without a name",
+      "moduleId": "store",
+      "trigger": "kofi",
+      "provenance": "user",
+      "claimed": "kofi",
+      "verdict": {
+        "code": "unclaimed",
+        "namespace": "kofi"
+      }
+    },
+    {
+      "name": "claim alone is no name",
+      "moduleId": "store",
+      "trigger": "kofi.",
+      "provenance": "user",
+      "claimed": "kofi",
+      "verdict": {
+        "code": "unclaimed",
+        "namespace": "kofi"
+      }
+    },
+    {
+      "name": "claim is a whole segment",
+      "moduleId": "store",
+      "trigger": "kofix.thing",
+      "provenance": "user",
+      "claimed": "kofi",
+      "verdict": {
+        "code": "unclaimed",
+        "namespace": "kofix"
+      }
+    },
+    {
+      "name": "no claim, bare name refused",
+      "moduleId": "store",
+      "trigger": "donated",
+      "provenance": "user",
+      "verdict": {
+        "code": "unclaimed",
+        "namespace": "donated"
+      }
+    },
+    {
+      "name": "listen on an engine event",
+      "moduleId": "store",
+      "trigger": "follow.received",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "listen on a platform event",
+      "moduleId": "store",
+      "trigger": "bits.cheered",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "listen on chat",
+      "moduleId": "store",
+      "trigger": "chat.message.posted",
+      "provenance": "user",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "claimed engine root refused",
+      "moduleId": "store",
+      "trigger": "anything.x",
+      "provenance": "user",
+      "claimed": "chat",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "chat"
+      }
+    },
+    {
+      "name": "claimed alert root refused",
+      "moduleId": "store",
+      "trigger": "anything.x",
+      "provenance": "user",
+      "claimed": "alert",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "alert"
+      }
+    },
+    {
+      "name": "claimed non-snake_case refused",
+      "moduleId": "store",
+      "trigger": "Shop.x",
+      "provenance": "user",
+      "claimed": "Shop",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "Shop"
+      }
+    },
+    {
+      "name": "claimed dotted namespace refused",
+      "moduleId": "store",
+      "trigger": "a.b.x",
+      "provenance": "user",
+      "claimed": "a.b",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "a.b"
+      }
+    },
+    {
+      "name": "reserved namespace still refused with a claim",
+      "moduleId": "store",
+      "trigger": "workflow.run.completed",
+      "provenance": "user",
+      "claimed": "shop",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "workflow."
+      }
+    },
+    {
+      "name": "command namespace still refused with a claim",
+      "moduleId": "store",
+      "trigger": "webhook.sneaky",
+      "provenance": "user",
+      "claimed": "shop",
+      "verdict": {
+        "code": "command",
+        "namespace": "webhook."
+      }
+    },
+    {
+      "name": "dotted module id has no own namespace",
+      "moduleId": "a.b",
+      "trigger": "module.a.b.x",
+      "provenance": "user",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "engine-segment module id has no own namespace",
+      "moduleId": "storage",
+      "trigger": "module.storage.x.changed",
+      "provenance": "user",
+      "claimed": "storage_mod",
+      "verdict": {
+        "code": "reserved",
+        "namespace": "module."
+      }
+    },
+    {
+      "name": "system module needs no claim",
+      "moduleId": "woofx3",
+      "trigger": "anything.new",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "system module may declare engine events",
+      "moduleId": "woofx3",
+      "trigger": "engine.capabilities.reported",
+      "provenance": "system",
+      "verdict": {
+        "ok": true
+      }
+    }
+  ],
+  "keep": [
+    {
       "name": "user module store declares platform.gateway.send",
       "moduleId": "store",
       "trigger": "platform.gateway.send",
@@ -1072,6 +1309,149 @@
       "verdict": {
         "code": "reserved",
         "namespace": "module."
+      }
+    }
+  ],
+  "claim": [
+    {
+      "name": "plain word",
+      "namespace": "giveaways",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "snake_case",
+      "namespace": "spam_battle",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "digits after the first letter",
+      "namespace": "mod2",
+      "verdict": {
+        "ok": true
+      }
+    },
+    {
+      "name": "empty",
+      "namespace": "",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": ""
+      }
+    },
+    {
+      "name": "uppercase",
+      "namespace": "Kofi",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "Kofi"
+      }
+    },
+    {
+      "name": "leading digit",
+      "namespace": "2fa",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "2fa"
+      }
+    },
+    {
+      "name": "leading underscore",
+      "namespace": "_kofi",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "_kofi"
+      }
+    },
+    {
+      "name": "double underscore",
+      "namespace": "a__b",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "a__b"
+      }
+    },
+    {
+      "name": "trailing underscore",
+      "namespace": "kofi_",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "kofi_"
+      }
+    },
+    {
+      "name": "hyphen",
+      "namespace": "my-mod",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "my-mod"
+      }
+    },
+    {
+      "name": "dot",
+      "namespace": "a.b",
+      "verdict": {
+        "code": "claimMalformed",
+        "namespace": "a.b"
+      }
+    },
+    {
+      "name": "namespace root",
+      "namespace": "workflow",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "workflow"
+      }
+    },
+    {
+      "name": "module root",
+      "namespace": "module",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "module"
+      }
+    },
+    {
+      "name": "platform event root",
+      "namespace": "follow",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "follow"
+      }
+    },
+    {
+      "name": "shared kind root",
+      "namespace": "tip",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "tip"
+      }
+    },
+    {
+      "name": "event type root",
+      "namespace": "chat",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "chat"
+      }
+    },
+    {
+      "name": "axis word",
+      "namespace": "money",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "money"
+      }
+    },
+    {
+      "name": "alert root",
+      "namespace": "alert",
+      "verdict": {
+        "code": "claimReserved",
+        "namespace": "alert"
       }
     }
   ],

@@ -267,8 +267,21 @@ func TestDeclareVectors(t *testing.T) {
 			ModuleID   string      `json:"moduleId"`
 			Trigger    string      `json:"trigger"`
 			Provenance Provenance  `json:"provenance"`
+			Claimed    string      `json:"claimed"`
 			Verdict    wantVerdict `json:"verdict"`
 		} `json:"declare"`
+		Keep []struct {
+			Name       string      `json:"name"`
+			ModuleID   string      `json:"moduleId"`
+			Trigger    string      `json:"trigger"`
+			Provenance Provenance  `json:"provenance"`
+			Verdict    wantVerdict `json:"verdict"`
+		} `json:"keep"`
+		Claim []struct {
+			Name      string      `json:"name"`
+			Namespace string      `json:"namespace"`
+			Verdict   wantVerdict `json:"verdict"`
+		} `json:"claim"`
 		Publish []struct {
 			Name      string      `json:"name"`
 			Publisher Publisher   `json:"publisher"`
@@ -334,7 +347,17 @@ func TestDeclareVectors(t *testing.T) {
 	}
 	for _, tc := range vectors.Declare {
 		t.Run(tc.Name, func(t *testing.T) {
-			checkVerdict(t, MayDeclare(tc.ModuleID, tc.Trigger, tc.Provenance), tc.Verdict)
+			checkVerdict(t, MayDeclare(tc.ModuleID, tc.Trigger, tc.Provenance, tc.Claimed), tc.Verdict)
+		})
+	}
+	for _, tc := range vectors.Keep {
+		t.Run("keep "+tc.Name, func(t *testing.T) {
+			checkVerdict(t, MayKeep(tc.ModuleID, tc.Trigger, tc.Provenance), tc.Verdict)
+		})
+	}
+	for _, tc := range vectors.Claim {
+		t.Run("claim "+tc.Name, func(t *testing.T) {
+			checkVerdict(t, MayClaim(tc.Namespace), tc.Verdict)
 		})
 	}
 	for _, tc := range vectors.Publish {

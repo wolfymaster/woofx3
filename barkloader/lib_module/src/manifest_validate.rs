@@ -44,7 +44,7 @@ use super::module_manifest::{
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
 use woofx3_cloudevents::messages_gen::ModuleFieldOptionsRequestType;
-use woofx3_eventrules::{Provenance, RulesError, may_declare, platform_gateway};
+use woofx3_eventrules::{Provenance, RulesError, may_keep, platform_gateway};
 
 /// Resolved action implementation. Mirrors `ManifestActionImpl` but
 /// carries fully-resolved canonical ids ready for persistence.
@@ -184,7 +184,7 @@ pub(crate) fn declared_event_reservation(
     module_id: &str,
     provenance: InstallProvenance,
 ) -> Option<String> {
-    match may_declare(module_id, event, provenance.into()) {
+    match may_keep(module_id, event, provenance.into()) {
         Ok(()) => None,
         Err(RulesError::Refused {
             namespace: Some(namespace),
