@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.89.0](https://github.com/wolfymaster/woofx3/compare/v0.88.0...v0.89.0) (2026-12-03)
+
+### Features
+
+* **barkloader:** refuse new events outside a claimed namespace ([010b99a](https://github.com/wolfymaster/woofx3/commit/010b99a206f27d1708b12cebcb4b5c64402a8777))
+* **barkloader:** send the claimed event namespace when creating a module ([99d98c8](https://github.com/wolfymaster/woofx3/commit/99d98c876f99b3148dad89a6fdd209ab940d4d17))
+* **db:** refuse a module claiming a namespace another module holds ([d4a9cf5](https://github.com/wolfymaster/woofx3/commit/d4a9cf513e59754b3fa66eb7d8d47194d314d26a))
+* **db:** store a module's claimed event namespace ([7d20c69](https://github.com/wolfymaster/woofx3/commit/7d20c697757f9b235969bf47fa6ec0b772acab8b))
+* **eventrules:** deny-by-default declarations with claimed namespaces ([a438462](https://github.com/wolfymaster/woofx3/commit/a438462ad7b8bb00ffd848e93a2dbb54ff44de92))
+
 ## [0.88.0](https://github.com/wolfymaster/woofx3/compare/v0.87.1...v0.88.0) (2026-12-03)
 
 ### Features
