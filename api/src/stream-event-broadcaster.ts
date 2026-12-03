@@ -3,7 +3,7 @@ import type { SharedLogger } from "@woofx3/common/logging";
 import { browserDefault, staticTypes } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
-import { type EventCatalog, SubjectSubscriptions } from "./event-catalog";
+import { type EventCatalog, eventPlatform, type LoggedEvent, SubjectSubscriptions } from "./event-catalog";
 import { holdStub, onStubBroken, releaseStub } from "./held-stub";
 
 /**
@@ -177,7 +177,7 @@ export class StreamEventBroadcaster {
 
     let frame: StreamEventFrame;
     try {
-      frame = toFrame(subject, msg.json() as Record<string, unknown>, this.catalog.events.get(subject)?.moduleId);
+      frame = toFrame(subject, msg.json() as Record<string, unknown>, this.catalog.events.get(subject));
     } catch (err) {
       this.logger.error("StreamEventBroadcaster: failed to decode CloudEvent", {
         subject,
@@ -207,17 +207,21 @@ export class StreamEventBroadcaster {
 /**
  * The publisher wraps payloads in a CloudEvent, but `ce.data ?? ce` covers
  * producers that publish the payload bare. The subject is the
- * fallback for `type` because the EventType value is both. A module event
- * that names no platform gets its module's id, as the event log records it,
- * so a live frame and its logged copy read the same.
+ * fallback for `type` because the EventType value is both. The platform is
+ * the one the event log records, so a live frame and its logged copy read the
+ * same.
  */
-export function toFrame(subject: string, ce: Record<string, unknown>, moduleId: string | undefined): StreamEventFrame {
+export function toFrame(
+  subject: string,
+  ce: Record<string, unknown>,
+  logged: Pick<LoggedEvent, "moduleId"> | undefined
+): StreamEventFrame {
   return {
     id: typeof ce.id === "string" ? ce.id : undefined,
     type: typeof ce.type === "string" ? ce.type : subject,
     source: typeof ce.source === "string" ? ce.source : "engine",
     time: typeof ce.time === "string" ? ce.time : new Date().toISOString(),
-    platform: typeof ce.platform === "string" ? ce.platform : moduleId || undefined,
+    platform: eventPlatform(ce.platform, logged),
     data: ce.data ?? ce,
   };
 }

@@ -208,9 +208,12 @@ describe("StreamEventBroadcaster", () => {
     expect(handlers.size).toBe(0);
   });
 
-  test("gives a module event that names no platform its module's id, as the log records it", async () => {
+  test.each([
+    ["an engine event that names no platform gets the engine's", "woofx3", "woofx3"],
+    ["another module's event that names no platform has none", "woofx3_kofi", undefined],
+  ])("%s", async (_name, moduleId, expected) => {
     const { nats, deliver } = fakeBus();
-    const { catalog } = fakeCatalog(["goal.reached"], "woofx3");
+    const { catalog } = fakeCatalog(["goal.reached"], moduleId);
     const broadcaster = new StreamEventBroadcaster(nats, logger, catalog);
     await broadcaster.start();
     const { frames, subscriber } = collector();
@@ -225,8 +228,9 @@ describe("StreamEventBroadcaster", () => {
     });
     await flush();
 
-    expect(frames[0]?.platform).toBe("woofx3");
+    expect(frames[0]?.platform).toBe(expected);
   });
+
   test("unsubscribe ends one session's registration and frees its subjects", async () => {
     const { nats, handlers, deliver } = fakeBus();
     const { catalog } = fakeCatalog(["follow.received"]);

@@ -12,7 +12,7 @@ import type { RecordUserEventRequest } from "@woofx3/db/user_event.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type DbClient, DbError } from "./db-client";
-import { type EventCatalog, type LoggedEvent, SubjectSubscriptions } from "./event-catalog";
+import { type EventCatalog, eventPlatform, type LoggedEvent, SubjectSubscriptions } from "./event-catalog";
 import type { EventLogSelectionSource } from "./event-log-selection";
 import { timestampFromDate } from "./routes/helpers";
 
@@ -180,16 +180,14 @@ export class UserEventRecorder {
  *
  * `platform` is the CloudEvent's `platform` extension: every platform
  * integration stamps it, and a module stamps the one its trigger declares
- * (`platform` in the manifest). A module event whose trigger declares none
- * carries none, and the log requires one, so it is recorded under the id of
- * the module that registered the trigger. The fallback goes once every
- * installed module declares a platform.
+ * (`platform` in the manifest). An event with none, other than the engine's
+ * own, is not recorded: the log requires a platform and a module id is not one.
  */
 export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUserEventRequest | null {
   const subject = logged.subject;
   const eventId = text(ce.id);
   const source = text(ce.source);
-  const platform = text(ce.platform) ?? text(logged.moduleId);
+  const platform = eventPlatform(ce.platform, logged);
   // An event without an identity cannot be deduplicated.
   if (eventId === undefined || source === undefined || platform === undefined) {
     return null;
