@@ -69,6 +69,7 @@ A refusal from the claim or the download throws in the `marketplace_http status=
 | `not_entitled` | 403 | download | The key does not unlock this listing, or its entitlement was revoked |
 | `entitlement_revoked` | 403 | claim | The buyer's entitlement was revoked |
 | `activation_limit` | 409 | download | The key has been used on as many installs as it allows |
+| `engine_too_old` | 409 | claim, download | The module's `minEngineVersion` is above this engine's release. The engine sends its own release as `engineVersion` on search, claim and download, so search already leaves such listings out; the message names both versions |
 | `listing_unavailable` | 409 | claim | The listing is unpriced, unpublished, superseded or delisted |
 | `downloads_blocked` | 410 | claim, download | The marketplace blocked the module |
 | `rate_limited` | 429 | claim | Too many anonymous claims; try again later |
