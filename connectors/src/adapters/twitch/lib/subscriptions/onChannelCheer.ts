@@ -2,12 +2,12 @@ import type { EventSubChannelCheerEvent, EventSubSubscription } from "@twurple/e
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { Context } from "../../types";
 import { publishEvent } from "../publishEvent";
-import { notificationStamp } from "../platformStamp";
+import { receivedStamp } from "../receivedStamp";
 
 export default function onChannelCheer(ctx: Context, listener: EventSubWsListener): EventSubSubscription {
   return listener.onChannelCheer(ctx.broadcaster.id, async (event: EventSubChannelCheerEvent) => {
     await publishEvent(ctx, () =>
-      ctx.events.Twitch(notificationStamp()).cheer({
+      ctx.events.Twitch(receivedStamp(ctx)).cheer({
         amount: event.bits,
         isAnonymous: event.isAnonymous,
         message: event.message,

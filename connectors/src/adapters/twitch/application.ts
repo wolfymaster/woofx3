@@ -411,6 +411,7 @@ export default class TwitchApplication {
       broadcaster,
       logger: ctx.logger,
       clock: this.deps.clock,
+      ids: this.deps.ids,
       timers: this.deps.timers,
       messageBus,
       events,

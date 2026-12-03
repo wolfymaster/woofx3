@@ -164,9 +164,11 @@ function walkPayload(value: unknown, path: string, ancestors: object[]): void {
 const PLATFORM = "twitch";
 
 /**
- * What EventSub's message envelope says about the event: when Twitch sent it
- * and its `message_id`. Both come from the platform; an event built without one
- * carries the publish time as `occurredat` and no `platformeventid`.
+ * When an event happened and an id for it, as the publisher knows them. The id
+ * is the source's own only when the publisher has one; the engine assigns it
+ * for events it receives directly from Twitch, so it is a deduplication key
+ * only where the source supplied it. An event built without a stamp carries
+ * the publish time as `occurredat` and no `platformeventid`.
  */
 export interface PlatformStamp {
   occurredAt: Date;
