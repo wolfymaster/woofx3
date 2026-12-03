@@ -12,9 +12,11 @@ pub struct UserEvent {
     /// The CloudEvent `type`, e.g. `bits.cheered`.
     #[prost(string, tag="4")]
     pub event_type: ::prost::alloc::string::String,
-    /// The CloudEvent `platform` extension, e.g. `twitch`.
-    #[prost(string, tag="5")]
-    pub platform: ::prost::alloc::string::String,
+    /// The CloudEvent `platform` extension, e.g. `twitch`. Absent for an event of a
+    /// module that declares no platform: `platform` names first-class platform
+    /// support, and a module need not have it. Such an event has `module_id`.
+    #[prost(string, optional, tag="5")]
+    pub platform: ::core::option::Option<::prost::alloc::string::String>,
     /// The viewer's id on `platform`. Absent when the event is not attributable
     /// to anyone -- an anonymous cheer or gift -- which keeps it out of every
     /// per-viewer total while it still counts toward channel totals.
@@ -43,6 +45,12 @@ pub struct UserEvent {
     /// When the row was written.
     #[prost(message, optional, tag="12")]
     pub created_at: ::core::option::Option<::pbjson_types::Timestamp>,
+    /// The manifest id of the module that registered the event's trigger (e.g.
+    /// `woofx3_kofi`). Stored rather than the module's display name, so a name
+    /// resolved at read time follows a rename. Absent for rows written before the
+    /// column existed and for events no installed trigger declares.
+    #[prost(string, optional, tag="13")]
+    pub module_id: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordUserEventRequest {
@@ -52,8 +60,10 @@ pub struct RecordUserEventRequest {
     pub source: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub event_type: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub platform: ::prost::alloc::string::String,
+    /// Absent for an event of a module that declares no platform. A viewer
+    /// (`platform_user_id`) is identified by platform, so it requires this.
+    #[prost(string, optional, tag="4")]
+    pub platform: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag="5")]
     pub platform_user_id: ::core::option::Option<::prost::alloc::string::String>,
     #[prost(string, optional, tag="6")]
@@ -68,6 +78,9 @@ pub struct RecordUserEventRequest {
     /// Defaults to the time of the call when absent.
     #[prost(message, optional, tag="10")]
     pub occurred_at: ::core::option::Option<::pbjson_types::Timestamp>,
+    /// See UserEvent.module_id.
+    #[prost(string, optional, tag="11")]
+    pub module_id: ::core::option::Option<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RecordUserEventResponse {

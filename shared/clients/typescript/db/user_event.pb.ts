@@ -33,9 +33,11 @@ export interface UserEvent {
    */
   eventType: string;
   /**
-   * The CloudEvent `platform` extension, e.g. `twitch`.
+   * The CloudEvent `platform` extension, e.g. `twitch`. Absent for an event of a
+   * module that declares no platform: `platform` names first-class platform
+   * support, and a module need not have it. Such an event has `module_id`.
    */
-  platform: string;
+  platform?: string | null | undefined;
   /**
    * The viewer's id on `platform`. Absent when the event is not attributable
    * to anyone -- an anonymous cheer or gift -- which keeps it out of every
@@ -71,13 +73,24 @@ export interface UserEvent {
    * When the row was written.
    */
   createdAt: protoscript.Timestamp;
+  /**
+   * The manifest id of the module that registered the event's trigger (e.g.
+   * `woofx3_kofi`). Stored rather than the module's display name, so a name
+   * resolved at read time follows a rename. Absent for rows written before the
+   * column existed and for events no installed trigger declares.
+   */
+  moduleId?: string | null | undefined;
 }
 
 export interface RecordUserEventRequest {
   eventId: string;
   source: string;
   eventType: string;
-  platform: string;
+  /**
+   * Absent for an event of a module that declares no platform. A viewer
+   * (`platform_user_id`) is identified by platform, so it requires this.
+   */
+  platform?: string | null | undefined;
   platformUserId?: string | null | undefined;
   userName?: string | null | undefined;
   sessionId?: string | null | undefined;
@@ -90,6 +103,10 @@ export interface RecordUserEventRequest {
    * Defaults to the time of the call when absent.
    */
   occurredAt: protoscript.Timestamp;
+  /**
+   * See UserEvent.module_id.
+   */
+  moduleId?: string | null | undefined;
 }
 
 export interface RecordUserEventResponse {
@@ -833,7 +850,7 @@ export const UserEvent = {
       eventId: "",
       source: "",
       eventType: "",
-      platform: "",
+      platform: undefined,
       platformUserId: undefined,
       userName: undefined,
       sessionId: undefined,
@@ -841,6 +858,7 @@ export const UserEvent = {
       eventValue: "",
       occurredAt: protoscript.Timestamp.initialize(),
       createdAt: protoscript.Timestamp.initialize(),
+      moduleId: undefined,
       ...msg,
     };
   },
@@ -864,7 +882,7 @@ export const UserEvent = {
     if (msg.eventType) {
       writer.writeString(4, msg.eventType);
     }
-    if (msg.platform) {
+    if (msg.platform != undefined) {
       writer.writeString(5, msg.platform);
     }
     if (msg.platformUserId != undefined) {
@@ -895,6 +913,9 @@ export const UserEvent = {
         msg.createdAt,
         protoscript.Timestamp._writeMessage,
       );
+    }
+    if (msg.moduleId != undefined) {
+      writer.writeString(13, msg.moduleId);
     }
     return writer;
   },
@@ -960,6 +981,10 @@ export const UserEvent = {
           reader.readMessage(msg.createdAt, protoscript.Timestamp._readMessage);
           break;
         }
+        case 13: {
+          msg.moduleId = reader.readString();
+          break;
+        }
         default: {
           reader.skipField();
           break;
@@ -1001,13 +1026,14 @@ export const RecordUserEventRequest = {
       eventId: "",
       source: "",
       eventType: "",
-      platform: "",
+      platform: undefined,
       platformUserId: undefined,
       userName: undefined,
       sessionId: undefined,
       amount: undefined,
       eventValue: "",
       occurredAt: protoscript.Timestamp.initialize(),
+      moduleId: undefined,
       ...msg,
     };
   },
@@ -1028,7 +1054,7 @@ export const RecordUserEventRequest = {
     if (msg.eventType) {
       writer.writeString(3, msg.eventType);
     }
-    if (msg.platform) {
+    if (msg.platform != undefined) {
       writer.writeString(4, msg.platform);
     }
     if (msg.platformUserId != undefined) {
@@ -1052,6 +1078,9 @@ export const RecordUserEventRequest = {
         msg.occurredAt,
         protoscript.Timestamp._writeMessage,
       );
+    }
+    if (msg.moduleId != undefined) {
+      writer.writeString(11, msg.moduleId);
     }
     return writer;
   },
@@ -1107,6 +1136,10 @@ export const RecordUserEventRequest = {
             msg.occurredAt,
             protoscript.Timestamp._readMessage,
           );
+          break;
+        }
+        case 11: {
+          msg.moduleId = reader.readString();
           break;
         }
         default: {
@@ -2760,7 +2793,7 @@ export const UserEventJSON = {
       eventId: "",
       source: "",
       eventType: "",
-      platform: "",
+      platform: undefined,
       platformUserId: undefined,
       userName: undefined,
       sessionId: undefined,
@@ -2768,6 +2801,7 @@ export const UserEventJSON = {
       eventValue: "",
       occurredAt: protoscript.TimestampJSON.initialize(),
       createdAt: protoscript.TimestampJSON.initialize(),
+      moduleId: undefined,
       ...msg,
     };
   },
@@ -2791,7 +2825,7 @@ export const UserEventJSON = {
     if (msg.eventType) {
       json["eventType"] = msg.eventType;
     }
-    if (msg.platform) {
+    if (msg.platform != undefined) {
       json["platform"] = msg.platform;
     }
     if (msg.platformUserId != undefined) {
@@ -2814,6 +2848,9 @@ export const UserEventJSON = {
     }
     if (msg.createdAt && (msg.createdAt.seconds || msg.createdAt.nanos)) {
       json["createdAt"] = protoscript.serializeTimestamp(msg.createdAt);
+    }
+    if (msg.moduleId != undefined) {
+      json["moduleId"] = msg.moduleId;
     }
     return json;
   },
@@ -2870,6 +2907,10 @@ export const UserEventJSON = {
     if (_createdAt_) {
       msg.createdAt = protoscript.parseTimestamp(_createdAt_);
     }
+    const _moduleId_ = json["moduleId"] ?? json["module_id"];
+    if (_moduleId_) {
+      msg.moduleId = _moduleId_;
+    }
     return msg;
   },
 };
@@ -2902,13 +2943,14 @@ export const RecordUserEventRequestJSON = {
       eventId: "",
       source: "",
       eventType: "",
-      platform: "",
+      platform: undefined,
       platformUserId: undefined,
       userName: undefined,
       sessionId: undefined,
       amount: undefined,
       eventValue: "",
       occurredAt: protoscript.TimestampJSON.initialize(),
+      moduleId: undefined,
       ...msg,
     };
   },
@@ -2929,7 +2971,7 @@ export const RecordUserEventRequestJSON = {
     if (msg.eventType) {
       json["eventType"] = msg.eventType;
     }
-    if (msg.platform) {
+    if (msg.platform != undefined) {
       json["platform"] = msg.platform;
     }
     if (msg.platformUserId != undefined) {
@@ -2949,6 +2991,9 @@ export const RecordUserEventRequestJSON = {
     }
     if (msg.occurredAt && (msg.occurredAt.seconds || msg.occurredAt.nanos)) {
       json["occurredAt"] = protoscript.serializeTimestamp(msg.occurredAt);
+    }
+    if (msg.moduleId != undefined) {
+      json["moduleId"] = msg.moduleId;
     }
     return json;
   },
@@ -2999,6 +3044,10 @@ export const RecordUserEventRequestJSON = {
     const _occurredAt_ = json["occurredAt"] ?? json["occurred_at"];
     if (_occurredAt_) {
       msg.occurredAt = protoscript.parseTimestamp(_occurredAt_);
+    }
+    const _moduleId_ = json["moduleId"] ?? json["module_id"];
+    if (_moduleId_) {
+      msg.moduleId = _moduleId_;
     }
     return msg;
   },
