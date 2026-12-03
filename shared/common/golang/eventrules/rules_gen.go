@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 8
+const RulesVersion = 9
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -983,8 +983,9 @@ func ProxySubscription(f Facts) bool {
 	p1 := e.Origin == OriginPlatform
 	p2 := Metric(f)
 	p3 := WakesEngine(f)
-	p4 := p2 || p3
-	return p1 && p4
+	p4 := e.Lifecycle == LifecycleStreamEnd
+	p5 := p2 || p3 || p4
+	return p1 && p5
 }
 
 // SessionTotal reports whether the event counts toward a stream session's totals.

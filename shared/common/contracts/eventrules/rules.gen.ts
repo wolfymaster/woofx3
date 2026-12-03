@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 8;
+export const RULES_VERSION = 9;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -1034,8 +1034,9 @@ export function proxySubscription(f: Facts): boolean {
   const p1 = e.origin === "platform";
   const p2 = metric(f);
   const p3 = wakesEngine(f);
-  const p4 = p2 || p3;
-  return p1 && p4;
+  const p4 = e.lifecycle === "stream.end";
+  const p5 = p2 || p3 || p4;
+  return p1 && p5;
 }
 
 /** Whether the event counts toward a stream session's totals. False for a type the catalog does not hold. */
