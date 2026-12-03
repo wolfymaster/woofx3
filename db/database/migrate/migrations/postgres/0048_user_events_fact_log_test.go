@@ -17,7 +17,7 @@ func TestUserEventsRebuildRecordsEachEventOnce(t *testing.T) {
 		t.Fatalf("migrate: %v", err)
 	}
 	repo := repository.NewUserEventRepository(db)
-	amount := int64(500)
+	amount, platform := int64(500), "twitch"
 	session := "7f0c5a1e-0000-4000-8000-000000000001"
 	event := func() *models.UserEvent {
 		return &models.UserEvent{
@@ -25,7 +25,7 @@ func TestUserEventsRebuildRecordsEachEventOnce(t *testing.T) {
 			EventID:    "ce-1",
 			Source:     "twitch",
 			EventType:  "channel.cheer",
-			Platform:   "twitch",
+			Platform:   &platform,
 			SessionID:  &session,
 			Amount:     &amount,
 			EventValue: `{"amount":500}`,

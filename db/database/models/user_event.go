@@ -19,10 +19,13 @@ type UserEvent struct {
 	ID uuid.UUID `gorm:"type:uuid;primaryKey"`
 	// EventID and Source are the CloudEvent's identity; together they are
 	// unique, so a redelivered event cannot become a second row.
-	EventID        string  `gorm:"column:event_id;type:varchar(255);not null;uniqueIndex:uq_user_events_source_event_id,priority:2"`
-	Source         string  `gorm:"column:source;type:varchar(255);not null;uniqueIndex:uq_user_events_source_event_id,priority:1"`
-	EventType      string  `gorm:"column:event_type;type:varchar(100);not null"`
-	Platform       string  `gorm:"column:platform;type:varchar(50);not null"`
+	EventID   string `gorm:"column:event_id;type:varchar(255);not null;uniqueIndex:uq_user_events_source_event_id,priority:2"`
+	Source    string `gorm:"column:source;type:varchar(255);not null;uniqueIndex:uq_user_events_source_event_id,priority:1"`
+	EventType string `gorm:"column:event_type;type:varchar(100);not null"`
+	// Platform is nil for an event of a module that declares none; ModuleID
+	// then says whose event it is.
+	Platform       *string `gorm:"column:platform;type:varchar(50)"`
+	ModuleID       *string `gorm:"column:module_id;type:varchar(255)"`
 	PlatformUserID *string `gorm:"column:platform_user_id;type:varchar(100)"`
 	UserName       *string `gorm:"column:user_name;type:varchar(100)"`
 	// SessionID is the stream session the event was stamped with. It is not a
