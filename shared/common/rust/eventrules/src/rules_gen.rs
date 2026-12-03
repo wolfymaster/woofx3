@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 8;
+pub const RULES_VERSION: u32 = 9;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -1435,8 +1435,9 @@ pub fn proxy_subscription(f: &Facts) -> bool {
     let p1 = e.origin == Origin::Platform;
     let p2 = metric(f);
     let p3 = wakes_engine(f);
-    let p4 = p2 || p3;
-    p1 && p4
+    let p4 = e.lifecycle == Some(Lifecycle::StreamEnd);
+    let p5 = p2 || p3 || p4;
+    p1 && p5
 }
 
 /// Whether the event counts toward a stream session's totals.

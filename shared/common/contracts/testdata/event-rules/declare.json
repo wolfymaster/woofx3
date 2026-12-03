@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 8,
+  "rulesVersion": 9,
   "declare": [
     {
       "name": "own module namespace",

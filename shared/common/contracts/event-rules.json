@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 8,
+  "rulesVersion": 9,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -566,7 +566,13 @@
           "eq": ["origin", "platform"]
         },
         {
-          "any": ["metric", "wakesEngine"]
+          "any": [
+            "metric",
+            "wakesEngine",
+            {
+              "eq": ["lifecycle", "stream.end"]
+            }
+          ]
         }
       ]
     }
