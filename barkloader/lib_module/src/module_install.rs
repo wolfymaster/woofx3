@@ -2012,7 +2012,7 @@ mod tests {
                 "id": "{id}",
                 "name": "Test Mod",
                 "version": "1.0.0",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus" }}],
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}]
             }}"#
@@ -2078,7 +2078,7 @@ mod tests {
                 "id": "{id}",
                 "name": "Test Mod",
                 "version": "1.0.0",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus" }}],
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}],
                 "workflows": [{{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{{ "action": "a1" }}] }}],
@@ -2243,7 +2243,7 @@ mod tests {
             "id": id,
             "name": "Test Mod",
             "version": "0.9.0",
-            "triggers": [{ "id": "t_old", "name": "T old", "type": "eventbus" }],
+            "triggers": [{ "id": "t_old", "name": "T old", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }]
         });
@@ -2618,7 +2618,7 @@ mod tests {
                 "id": "{id}",
                 "name": "Test Mod",
                 "version": "1.0.0",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus" }}],
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}],
                 "workflows": [{{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{{ "action": "a1" }}] }}],
@@ -2775,7 +2775,7 @@ mod tests {
             "id": "cmd-actions",
             "name": "Test Mod",
             "version": "1.0.0",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "action": "a1" }] }],

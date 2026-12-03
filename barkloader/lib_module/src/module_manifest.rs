@@ -1164,6 +1164,15 @@ pub struct ModuleManifest {
     pub version: String,
     #[serde(default)]
     pub description: Option<String>,
+    /// The one event namespace this module claims: its new events are named
+    /// `<eventNamespace>.<name>`. One lowercase snake_case word no engine
+    /// namespace, event type or axis value starts with, and unique among
+    /// installed modules (the database enforces that). Without it a module
+    /// declares new events only under `module.<id>.`. Top level only: nested
+    /// structs refuse unknown fields, the manifest itself ignores them, which
+    /// is what lets an engine that predates the field install the module.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event_namespace: Option<String>,
     /// Manifest-declared author / publisher of the module. Preserved through
     /// the install round-trip so the UI catalog can surface it; absent for
     /// modules whose author predates this field.
@@ -2840,6 +2849,27 @@ mod tests {
         assert_eq!(input.event, "webhook.example_store.orders");
         assert_eq!(input.transport, "webhook");
         assert_eq!(input.handler, "example_store:function:handle_order");
+    }
+
+    #[test]
+    fn test_manifest_event_namespace_round_trips_and_is_optional() {
+        let claimed: ModuleManifest = serde_json::from_value(serde_json::json!({
+            "id": "kofi_mod", "name": "Ko-fi", "eventNamespace": "kofi"
+        }))
+        .expect("parse");
+        assert_eq!(claimed.event_namespace.as_deref(), Some("kofi"));
+        let stored = serde_json::to_value(&claimed).expect("serialize");
+        assert_eq!(stored["eventNamespace"], "kofi");
+
+        let plain: ModuleManifest =
+            serde_json::from_value(serde_json::json!({ "id": "m", "name": "M" })).expect("parse");
+        assert_eq!(plain.event_namespace, None);
+        assert!(
+            serde_json::to_value(&plain)
+                .expect("serialize")
+                .get("eventNamespace")
+                .is_none()
+        );
     }
 
     #[test]

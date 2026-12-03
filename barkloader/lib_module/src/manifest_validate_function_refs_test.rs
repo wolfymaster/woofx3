@@ -48,7 +48,7 @@ fn calls_function(module_id: &str, site: Site, parameters: serde_json::Value) ->
     match site {
         Site::Workflow => {
             manifest["triggers"] = serde_json::json!([
-                { "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }
+                { "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }
             ]);
             manifest["workflows"] = serde_json::json!([
                 { "id": "w1", "name": "W1", "trigger": "t1", "steps": [step] }
@@ -73,7 +73,7 @@ fn declares_function_action(module_id: &str, function: &str) -> ModuleManifest {
         "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "f.js" }],
         "actions": [{ "id": "x", "name": "X", "type": "function", "function": function }],
         "triggers": [
-            { "id": "t1", "name": "T1", "type": "eventbus", "event": "store.order.created" }
+            { "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }
         ],
         "workflows": [
             { "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "id": "s1", "action": "x" }] }

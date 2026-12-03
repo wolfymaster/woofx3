@@ -752,6 +752,15 @@ pub fn may_claim(namespace: &str) -> Result<(), RulesError> {
     Ok(())
 }
 
+/// Whether `trigger` names an event the engine or a platform declares, so a
+/// trigger on it listens rather than produces. A module's own `module.<id>.`
+/// events are new, not the engine's.
+pub fn is_engine_event(trigger: &str) -> bool {
+    NAMESPACES
+        .iter()
+        .any(|ns| ns.own_namespace.is_none() && trigger.starts_with(ns.prefix))
+}
+
 fn in_claim(claim: &str, trigger: &str) -> bool {
     trigger
         .strip_prefix(claim)
