@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { HelixUser } from "@twurple/api";
 import type { EventSubSubscription } from "@twurple/eventsub-base";
+import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
-import { NotificationEnvelopeListener } from "@woofx3/twitch/notification";
-import { FakeTime, unreadEventMetrics } from "../../../../host/testing";
+import { countingIds, FakeTime, unreadEventMetrics } from "../../../../host/testing";
 import type { Context } from "../../types";
 import { SelfSentRegistry } from "../self-sent";
 import onChannelAdBreakBegin, { AdBreakAnnouncer } from "./onChannelAdBreakBegin";
@@ -17,10 +17,9 @@ import onChannelRedemptionAdd from "./onChannelRedemptionAdd";
 import onStreamOffline from "./onStreamOffline";
 import onStreamOnline from "./onStreamOnline";
 
-const MESSAGE_ID = "eventsub-message-1";
-const MESSAGE_TIMESTAMP = "2026-03-04T05:06:07.890Z";
+const RECEIVED_AT = "2026-03-04T05:06:07.890Z";
 
-type Register = (ctx: Context, listener: NotificationEnvelopeListener) => EventSubSubscription;
+type Register = (ctx: Context, listener: EventSubWsListener) => EventSubSubscription;
 
 const chatMessage = {
   messageId: "chat-message-1",
@@ -45,7 +44,7 @@ const redemption = {
   input: "",
 };
 
-const cases: Array<[name: string, register: Register, event: unknown]> = [
+const cases: Array<[name: string, register: Register, event: unknown, next?: unknown]> = [
   ["chat message", onChannelChatMessage, chatMessage],
   [
     "chat notification",
@@ -78,16 +77,18 @@ const cases: Array<[name: string, register: Register, event: unknown]> = [
     "ad break begin",
     (ctx, listener) => onChannelAdBreakBegin(ctx, listener, new AdBreakAnnouncer(ctx)),
     { durationSeconds: 60, isAutomatic: true, startDate: new Date("2026-03-04T05:06:00.000Z") },
+    // A begin with the pending break's start time is a redelivery and is dropped.
+    { durationSeconds: 60, isAutomatic: true, startDate: new Date("2026-03-04T05:09:00.000Z") },
   ],
 ];
 
 /**
  * Each subscription method the adapter calls is replaced by one that keeps the
- * handler it is given, so a notification can be delivered through the
- * listener's own dispatch, the way Twurple's socket delivers it.
+ * handler it is given, so a test can deliver a notification the way Twurple's
+ * socket does: by calling the handler with the decoded event.
  */
-function listenerWithHandlers(): { listener: NotificationEnvelopeListener; deliver: (event: unknown) => void } {
-  const listener = new NotificationEnvelopeListener({ apiClient: {} as never }, { warn() {}, info() {} });
+function listenerWithHandlers(): { listener: EventSubWsListener; deliver: (event: unknown) => Promise<void> } {
+  const listener = {} as EventSubWsListener;
   let handler: ((event: unknown) => unknown) | undefined;
   const register = (_: unknown, ...rest: unknown[]) => {
     handler = rest.find((arg) => typeof arg === "function") as typeof handler;
@@ -107,19 +108,17 @@ function listenerWithHandlers(): { listener: NotificationEnvelopeListener; deliv
   ]) {
     Object.assign(listener, { [method]: register });
   }
-  const log = (listener as unknown as { _loggerOptions: { custom: (level: number, message: string) => void } })
-    ._loggerOptions.custom;
   return {
     listener,
-    deliver: (event) => {
-      log(4, `Received data: ${JSON.stringify({ metadata: { message_timestamp: MESSAGE_TIMESTAMP } })}`);
-      listener._handleSingleEventPayload({ _handleData: async () => handler?.(event) } as never, {}, MESSAGE_ID);
+    deliver: async (event) => {
+      await handler?.(event);
+      await new Promise((resolve) => setTimeout(resolve, 0));
     },
   };
 }
 
-describe("EventSub notifications are stamped from the message envelope", () => {
-  test.each(cases)("%s", async (_name, register, event) => {
+describe("events received from EventSub are stamped by the engine", () => {
+  test.each(cases)("%s", async (_name, register, event, next = event) => {
     const published: Uint8Array[] = [];
     const ctx = {
       broadcaster: { id: "broadcaster-1" } as HelixUser,
@@ -128,18 +127,22 @@ describe("EventSub notifications are stamped from the message envelope", () => {
       events: new EventFactory({ source: "twitch" }),
       metrics: unreadEventMetrics(),
       selfSent: new SelfSentRegistry({ capacity: 1, ttlMs: 1 }, new FakeTime()),
-      clock: new FakeTime(),
+      clock: new FakeTime(Date.parse(RECEIVED_AT)),
+      ids: countingIds(),
       timers: new FakeTime(),
     } as unknown as Context;
     const { listener, deliver } = listenerWithHandlers();
     register(ctx, listener);
 
-    deliver(event);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await deliver(event);
+    await deliver(next);
 
-    expect(published).toHaveLength(1);
-    const wire = JSON.parse(new TextDecoder().decode(published[0]));
-    expect(wire.occurredat).toBe(MESSAGE_TIMESTAMP);
-    expect(wire.platformeventid).toBe(MESSAGE_ID);
+    const wires = published.map((data) => JSON.parse(new TextDecoder().decode(data)));
+    const [first, second] = wires.filter((wire) => wire.platformeventid !== undefined);
+    expect(second).toBeDefined();
+    expect(first.occurredat).toBe(RECEIVED_AT);
+    expect(second.occurredat).toBe(RECEIVED_AT);
+    expect(first.platformeventid).toBeString();
+    expect(second.platformeventid).not.toBe(first.platformeventid);
   });
 });

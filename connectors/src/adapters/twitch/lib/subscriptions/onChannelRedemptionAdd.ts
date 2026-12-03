@@ -2,14 +2,14 @@ import type { EventSubChannelRedemptionAddEvent, EventSubSubscription } from "@t
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { Context } from "../../types";
 import { publishEvent } from "../publishEvent";
-import { notificationStamp } from "../platformStamp";
+import { receivedStamp } from "../receivedStamp";
 
 export default function onChannelRedemptionAdd(ctx: Context, listener: EventSubWsListener): EventSubSubscription {
   return listener.onChannelRedemptionAdd(ctx.broadcaster.id, async (event: EventSubChannelRedemptionAddEvent) => {
     await publishEvent(
       ctx,
       () =>
-        ctx.events.Twitch(notificationStamp()).redeem({
+        ctx.events.Twitch(receivedStamp(ctx)).redeem({
           redeemId: event.id,
           rewardId: event.rewardId,
           rewardTitle: event.rewardTitle,
