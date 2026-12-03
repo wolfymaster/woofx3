@@ -96,6 +96,8 @@ async fn install<R: Repository + Clone>(
     let mut service = ModuleService::new(ModuleServiceConfig {
         repository: repository.clone(),
         system_only_actions: crate::bundled_modules::system_only_actions()?.clone(),
+        // Bundled modules ship inside this binary, so none can need a newer engine.
+        engine_version: lib_module::EngineVersion::unversioned(),
     });
     for (name, contents) in read_archive(module)? {
         let extension = std::path::Path::new(&name)

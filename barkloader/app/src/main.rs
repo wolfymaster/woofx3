@@ -237,6 +237,8 @@ async fn setup() -> Result<AppContext> {
         scene_manager_url,
     ));
 
+    let engine_version = util::engine_version();
+
     // Bundled modules must be installed before the registry is built from
     // installed modules, and before any service resolves a system canonical
     // id. A bundled module that will not install is fatal: the engine's core
@@ -264,7 +266,14 @@ async fn setup() -> Result<AppContext> {
         }
     }
 
-    boot_modules(&registry, &repository.current(), &db_proxy_url, &scheduler).await?;
+    boot_modules(
+        &registry,
+        &repository.current(),
+        &db_proxy_url,
+        &scheduler,
+        &engine_version,
+    )
+    .await?;
 
     // Advisory, and deliberately after boot_modules: an installed module going
     // stale against the engine is a thing to be told about, not a reason to
@@ -309,6 +318,7 @@ async fn setup() -> Result<AppContext> {
             services::upload_limits::UploadLimits::from_env()?,
         )?),
         module_locks: Arc::new(types::ModuleLocks::new()),
+        engine_version,
     };
 
     Ok(ctx)
@@ -319,12 +329,14 @@ async fn boot_modules(
     repository: &RepositoryImpl,
     db_proxy_url: &str,
     scheduler: &Arc<services::scheduler::ModuleScheduler>,
+    engine_version: &lib_module::EngineVersion,
 ) -> Result<()> {
     lib_module::registry_loader::hydrate_registry_from_db(
         registry,
         db_proxy_url,
         repository,
         scheduler,
+        engine_version,
     )
     .await
     .map_err(|e| anyhow::anyhow!("sandbox registry hydrate: {}", e))

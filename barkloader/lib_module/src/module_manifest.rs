@@ -1173,6 +1173,12 @@ pub struct ModuleManifest {
     /// is what lets an engine that predates the field install the module.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub event_namespace: Option<String>,
+    /// The oldest engine release that runs this module version: one exact
+    /// semver version (`"0.88.0"`). The install and the boot load refuse the
+    /// module on an older engine. Absent means no requirement; an engine that
+    /// predates the field ignores it, like any other top-level field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_engine_version: Option<String>,
     /// Manifest-declared author / publisher of the module. Preserved through
     /// the install round-trip so the UI catalog can surface it; absent for
     /// modules whose author predates this field.
