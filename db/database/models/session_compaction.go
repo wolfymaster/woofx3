@@ -61,12 +61,13 @@ func (SessionTimelineEvent) TableName() string {
 // AsUserEvent is the raw row this event was copied from, with an empty
 // payload.
 func (e *SessionTimelineEvent) AsUserEvent() *UserEvent {
+	platform := e.Platform
 	return &UserEvent{
 		ID:             e.UserEventID,
 		EventID:        e.EventID,
 		Source:         e.Source,
 		EventType:      e.EventType,
-		Platform:       e.Platform,
+		Platform:       &platform,
 		PlatformUserID: e.PlatformUserID,
 		UserName:       e.UserName,
 		SessionID:      e.StampedSessionID,

@@ -209,12 +209,12 @@ export class StreamEventBroadcaster {
  * producers that publish the payload bare. The subject is the
  * fallback for `type` because the EventType value is both. The platform is
  * the one the event log records, so a live frame and its logged copy read the
- * same.
+ * same; an event with none carries the module it came from instead.
  */
 export function toFrame(
   subject: string,
   ce: Record<string, unknown>,
-  logged: Pick<LoggedEvent, "moduleId"> | undefined
+  logged: Pick<LoggedEvent, "moduleId" | "moduleName"> | undefined
 ): StreamEventFrame {
   return {
     id: typeof ce.id === "string" ? ce.id : undefined,
@@ -222,6 +222,9 @@ export function toFrame(
     source: typeof ce.source === "string" ? ce.source : "engine",
     time: typeof ce.time === "string" ? ce.time : new Date().toISOString(),
     platform: eventPlatform(ce.platform, logged),
+    ...(logged !== undefined && logged.moduleId !== ""
+      ? { moduleId: logged.moduleId, moduleName: logged.moduleName }
+      : {}),
     data: ce.data ?? ce,
   };
 }

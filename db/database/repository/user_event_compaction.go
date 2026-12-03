@@ -119,7 +119,7 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 			FROM user_events e
 			JOIN stream_session_compactions c
 				ON e.occurred_at >= c.window_started_at AND e.occurred_at < c.window_ended_at
-			WHERE c.session_id = @session AND e.event_type IN @types
+			WHERE c.session_id = @session AND e.event_type IN @types AND e.platform IS NOT NULL
 				AND NOT COALESCE(%s, FALSE)`, exempt), args)
 		if timeline.Error != nil {
 			return fmt.Errorf("copy timeline: %w", timeline.Error)
@@ -146,7 +146,7 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 				FROM user_events e
 				JOIN stream_session_compactions c
 					ON e.occurred_at >= c.window_started_at AND e.occurred_at < c.window_ended_at
-				WHERE c.session_id = @session AND e.platform_user_id IS NOT NULL
+				WHERE c.session_id = @session AND e.platform_user_id IS NOT NULL AND e.platform IS NOT NULL
 				GROUP BY c.session_id, e.platform, e.platform_user_id
 			) t`, exempt), args)
 		if viewers.Error != nil {

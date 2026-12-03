@@ -7,6 +7,7 @@ import type {
   StreamEventSubscriber,
 } from "@woofx3/api";
 import type * as user_event from "@woofx3/db/user_event.pb";
+import type { DbClient } from "../db-client";
 import { timestampToEpochMs } from "../stream-session-resolver";
 import { routeModule } from "./context";
 
@@ -66,9 +67,10 @@ export const streamEventsRoutes = routeModule({
       ...(types.length > 0 ? { eventTypes: types } : {}),
       ...(before !== undefined ? { before } : {}),
     });
+    const moduleNames = await moduleNamesFor(this.db, page.events);
     const last = page.events.at(-1);
     return {
-      events: page.events.map(toFrame),
+      events: page.events.map((event) => toFrame(event, moduleNames)),
       nextCursor: page.more && last !== undefined ? encodeCursor(last) : null,
     };
   },
@@ -123,8 +125,30 @@ export function decodeCursor(cursor: unknown): user_event.UserEventPosition {
   return { occurredAt: { seconds: BigInt(seconds), nanos: Number(nanos) }, id };
 }
 
-/** Exported for tests. The frame `subscribeStreamEvents` pushed for the same event. */
-export function toFrame(event: user_event.UserEvent): StreamEventFrame {
+/**
+ * Display names of the modules a page of events belongs to. Read when the
+ * page is served, not stored with the event, so a rename shows on events
+ * already logged; a module that is gone has no entry.
+ */
+async function moduleNamesFor(
+  db: Pick<DbClient, "listModules">,
+  events: readonly user_event.UserEvent[]
+): Promise<ReadonlyMap<string, string>> {
+  if (!events.some((event) => event.moduleId != null)) {
+    return new Map();
+  }
+  const modules = await db.listModules();
+  return new Map(modules.map((module) => [module.moduleId, module.name]));
+}
+
+/**
+ * Exported for tests. The frame `subscribeStreamEvents` pushed for the same
+ * event. A module's name is `moduleNames`' entry for its id, else the id.
+ */
+export function toFrame(
+  event: user_event.UserEvent,
+  moduleNames: ReadonlyMap<string, string> = new Map()
+): StreamEventFrame {
   const ms = timestampToEpochMs(event.occurredAt);
   if (ms === undefined) {
     throw new Error(`event log row ${event.id} has no occurredAt`);
@@ -134,7 +158,10 @@ export function toFrame(event: user_event.UserEvent): StreamEventFrame {
     type: event.eventType,
     source: event.source,
     time: new Date(ms).toISOString(),
-    platform: event.platform,
+    ...(event.platform != null ? { platform: event.platform } : {}),
+    ...(event.moduleId != null
+      ? { moduleId: event.moduleId, moduleName: moduleNames.get(event.moduleId) ?? event.moduleId }
+      : {}),
     // db-proxy accepts only valid JSON into event_value.
     data: JSON.parse(event.eventValue),
   };

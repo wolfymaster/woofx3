@@ -26,10 +26,16 @@ function event(overrides: Partial<user_event.UserEvent>): user_event.UserEvent {
 }
 
 /** The route touches only `db`, so that is all the host needs. */
-function setup(page: { events: user_event.UserEvent[]; more: boolean }) {
+function setup(
+  page: { events: user_event.UserEvent[]; more: boolean },
+  modules: { moduleId: string; name: string }[] = []
+) {
   const requests: Partial<user_event.ListRecentUserEventsRequest>[] = [];
   const ctx = {
     db: {
+      async listModules() {
+        return modules;
+      },
       async listRecentUserEvents(req: Partial<user_event.ListRecentUserEventsRequest>) {
         requests.push(req);
         return { ...page, total: BigInt(page.events.length) };
@@ -60,6 +66,26 @@ describe("listEvents", () => {
       ],
       nextCursor: null,
     });
+  });
+
+  test("frames an event with no platform under its module's current name, else its id", async () => {
+    const { listEvents } = setup(
+      {
+        events: [
+          event({ eventId: "ce-1", platform: undefined, moduleId: "shop_orders" }),
+          event({ eventId: "ce-2", platform: undefined, moduleId: "uninstalled" }),
+        ],
+        more: false,
+      },
+      [{ moduleId: "shop_orders", name: "Shop Orders" }]
+    );
+
+    const { events } = await listEvents();
+
+    expect(events.map(({ platform, moduleId, moduleName }) => ({ platform, moduleId, moduleName }))).toEqual([
+      { platform: undefined, moduleId: "shop_orders", moduleName: "Shop Orders" },
+      { platform: undefined, moduleId: "uninstalled", moduleName: "uninstalled" },
+    ]);
   });
 
   test("hands back the last event's exact position as the cursor of the next page", async () => {

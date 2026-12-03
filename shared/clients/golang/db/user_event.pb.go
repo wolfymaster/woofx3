@@ -81,8 +81,10 @@ type UserEvent struct {
 	Source  string `protobuf:"bytes,3,opt,name=source,proto3" json:"source,omitempty"`
 	// The CloudEvent `type`, e.g. `bits.cheered`.
 	EventType string `protobuf:"bytes,4,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
-	// The CloudEvent `platform` extension, e.g. `twitch`.
-	Platform string `protobuf:"bytes,5,opt,name=platform,proto3" json:"platform,omitempty"`
+	// The CloudEvent `platform` extension, e.g. `twitch`. Absent for an event of a
+	// module that declares no platform: `platform` names first-class platform
+	// support, and a module need not have it. Such an event has `module_id`.
+	Platform *string `protobuf:"bytes,5,opt,name=platform,proto3,oneof" json:"platform,omitempty"`
 	// The viewer's id on `platform`. Absent when the event is not attributable
 	// to anyone -- an anonymous cheer or gift -- which keeps it out of every
 	// per-viewer total while it still counts toward channel totals.
@@ -103,7 +105,12 @@ type UserEvent struct {
 	// When the event happened (the CloudEvent `time`).
 	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
 	// When the row was written.
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// The manifest id of the module that registered the event's trigger (e.g.
+	// `woofx3_kofi`). Stored rather than the module's display name, so a name
+	// resolved at read time follows a rename. Absent for rows written before the
+	// column existed and for events no installed trigger declares.
+	ModuleId      *string `protobuf:"bytes,13,opt,name=module_id,json=moduleId,proto3,oneof" json:"module_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -167,8 +174,8 @@ func (x *UserEvent) GetEventType() string {
 }
 
 func (x *UserEvent) GetPlatform() string {
-	if x != nil {
-		return x.Platform
+	if x != nil && x.Platform != nil {
+		return *x.Platform
 	}
 	return ""
 }
@@ -222,20 +229,31 @@ func (x *UserEvent) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *UserEvent) GetModuleId() string {
+	if x != nil && x.ModuleId != nil {
+		return *x.ModuleId
+	}
+	return ""
+}
+
 type RecordUserEventRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	EventId        string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	Source         string                 `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
-	EventType      string                 `protobuf:"bytes,3,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
-	Platform       string                 `protobuf:"bytes,4,opt,name=platform,proto3" json:"platform,omitempty"`
-	PlatformUserId *string                `protobuf:"bytes,5,opt,name=platform_user_id,json=platformUserId,proto3,oneof" json:"platform_user_id,omitempty"`
-	UserName       *string                `protobuf:"bytes,6,opt,name=user_name,json=userName,proto3,oneof" json:"user_name,omitempty"`
-	SessionId      *string                `protobuf:"bytes,7,opt,name=session_id,json=sessionId,proto3,oneof" json:"session_id,omitempty"`
-	Amount         *int64                 `protobuf:"varint,8,opt,name=amount,proto3,oneof" json:"amount,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	EventId   string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	Source    string                 `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
+	EventType string                 `protobuf:"bytes,3,opt,name=event_type,json=eventType,proto3" json:"event_type,omitempty"`
+	// Absent for an event of a module that declares no platform. A viewer
+	// (`platform_user_id`) is identified by platform, so it requires this.
+	Platform       *string `protobuf:"bytes,4,opt,name=platform,proto3,oneof" json:"platform,omitempty"`
+	PlatformUserId *string `protobuf:"bytes,5,opt,name=platform_user_id,json=platformUserId,proto3,oneof" json:"platform_user_id,omitempty"`
+	UserName       *string `protobuf:"bytes,6,opt,name=user_name,json=userName,proto3,oneof" json:"user_name,omitempty"`
+	SessionId      *string `protobuf:"bytes,7,opt,name=session_id,json=sessionId,proto3,oneof" json:"session_id,omitempty"`
+	Amount         *int64  `protobuf:"varint,8,opt,name=amount,proto3,oneof" json:"amount,omitempty"`
 	// JSON. Defaults to `{}` when empty.
 	EventValue string `protobuf:"bytes,9,opt,name=event_value,json=eventValue,proto3" json:"event_value,omitempty"`
 	// Defaults to the time of the call when absent.
-	OccurredAt    *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	OccurredAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	// See UserEvent.module_id.
+	ModuleId      *string `protobuf:"bytes,11,opt,name=module_id,json=moduleId,proto3,oneof" json:"module_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,8 +310,8 @@ func (x *RecordUserEventRequest) GetEventType() string {
 }
 
 func (x *RecordUserEventRequest) GetPlatform() string {
-	if x != nil {
-		return x.Platform
+	if x != nil && x.Platform != nil {
+		return *x.Platform
 	}
 	return ""
 }
@@ -338,6 +356,13 @@ func (x *RecordUserEventRequest) GetOccurredAt() *timestamppb.Timestamp {
 		return x.OccurredAt
 	}
 	return nil
+}
+
+func (x *RecordUserEventRequest) GetModuleId() string {
+	if x != nil && x.ModuleId != nil {
+		return *x.ModuleId
+	}
+	return ""
 }
 
 type RecordUserEventResponse struct {
@@ -1453,52 +1478,60 @@ var File_user_event_proto protoreflect.FileDescriptor
 const file_user_event_proto_rawDesc = "" +
 	"\n" +
 	"\x10user_event.proto\x12\n" +
-	"user_event\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\x03\n" +
+	"user_event\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb3\x04\n" +
 	"\tUserEvent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
 	"\bevent_id\x18\x02 \x01(\tR\aeventId\x12\x16\n" +
 	"\x06source\x18\x03 \x01(\tR\x06source\x12\x1d\n" +
 	"\n" +
-	"event_type\x18\x04 \x01(\tR\teventType\x12\x1a\n" +
-	"\bplatform\x18\x05 \x01(\tR\bplatform\x12-\n" +
-	"\x10platform_user_id\x18\x06 \x01(\tH\x00R\x0eplatformUserId\x88\x01\x01\x12 \n" +
-	"\tuser_name\x18\a \x01(\tH\x01R\buserName\x88\x01\x01\x12\"\n" +
+	"event_type\x18\x04 \x01(\tR\teventType\x12\x1f\n" +
+	"\bplatform\x18\x05 \x01(\tH\x00R\bplatform\x88\x01\x01\x12-\n" +
+	"\x10platform_user_id\x18\x06 \x01(\tH\x01R\x0eplatformUserId\x88\x01\x01\x12 \n" +
+	"\tuser_name\x18\a \x01(\tH\x02R\buserName\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"session_id\x18\b \x01(\tH\x02R\tsessionId\x88\x01\x01\x12\x1b\n" +
-	"\x06amount\x18\t \x01(\x03H\x03R\x06amount\x88\x01\x01\x12\x1f\n" +
+	"session_id\x18\b \x01(\tH\x03R\tsessionId\x88\x01\x01\x12\x1b\n" +
+	"\x06amount\x18\t \x01(\x03H\x04R\x06amount\x88\x01\x01\x12\x1f\n" +
 	"\vevent_value\x18\n" +
 	" \x01(\tR\n" +
 	"eventValue\x12;\n" +
 	"\voccurred_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"occurredAt\x129\n" +
 	"\n" +
-	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\x13\n" +
+	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12 \n" +
+	"\tmodule_id\x18\r \x01(\tH\x05R\bmoduleId\x88\x01\x01B\v\n" +
+	"\t_platformB\x13\n" +
 	"\x11_platform_user_idB\f\n" +
 	"\n" +
 	"_user_nameB\r\n" +
 	"\v_session_idB\t\n" +
-	"\a_amount\"\xb3\x03\n" +
+	"\a_amountB\f\n" +
+	"\n" +
+	"_module_id\"\xf5\x03\n" +
 	"\x16RecordUserEventRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12\x1d\n" +
 	"\n" +
-	"event_type\x18\x03 \x01(\tR\teventType\x12\x1a\n" +
-	"\bplatform\x18\x04 \x01(\tR\bplatform\x12-\n" +
-	"\x10platform_user_id\x18\x05 \x01(\tH\x00R\x0eplatformUserId\x88\x01\x01\x12 \n" +
-	"\tuser_name\x18\x06 \x01(\tH\x01R\buserName\x88\x01\x01\x12\"\n" +
+	"event_type\x18\x03 \x01(\tR\teventType\x12\x1f\n" +
+	"\bplatform\x18\x04 \x01(\tH\x00R\bplatform\x88\x01\x01\x12-\n" +
+	"\x10platform_user_id\x18\x05 \x01(\tH\x01R\x0eplatformUserId\x88\x01\x01\x12 \n" +
+	"\tuser_name\x18\x06 \x01(\tH\x02R\buserName\x88\x01\x01\x12\"\n" +
 	"\n" +
-	"session_id\x18\a \x01(\tH\x02R\tsessionId\x88\x01\x01\x12\x1b\n" +
-	"\x06amount\x18\b \x01(\x03H\x03R\x06amount\x88\x01\x01\x12\x1f\n" +
+	"session_id\x18\a \x01(\tH\x03R\tsessionId\x88\x01\x01\x12\x1b\n" +
+	"\x06amount\x18\b \x01(\x03H\x04R\x06amount\x88\x01\x01\x12\x1f\n" +
 	"\vevent_value\x18\t \x01(\tR\n" +
 	"eventValue\x12;\n" +
 	"\voccurred_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"occurredAtB\x13\n" +
+	"occurredAt\x12 \n" +
+	"\tmodule_id\x18\v \x01(\tH\x05R\bmoduleId\x88\x01\x01B\v\n" +
+	"\t_platformB\x13\n" +
 	"\x11_platform_user_idB\f\n" +
 	"\n" +
 	"_user_nameB\r\n" +
 	"\v_session_idB\t\n" +
-	"\a_amount\"\x90\x01\n" +
+	"\a_amountB\f\n" +
+	"\n" +
+	"_module_id\"\x90\x01\n" +
 	"\x17RecordUserEventResponse\x12.\n" +
 	"\x06status\x18\x01 \x01(\v2\x16.common.ResponseStatusR\x06status\x12+\n" +
 	"\x05event\x18\x02 \x01(\v2\x15.user_event.UserEventR\x05event\x12\x18\n" +

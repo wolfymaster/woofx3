@@ -93,5 +93,6 @@ func All() []*gormigrate.Migration {
 		DropEventNameJournal(),
 		PurgeForgedPlatformEvents(),
 		AddModuleEventNamespace(),
+		UserEventsOptionalPlatform(),
 	}
 }

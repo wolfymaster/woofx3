@@ -45,7 +45,7 @@ func cheerRequest(eventID string) *client.RecordUserEventRequest {
 		EventId:        eventID,
 		Source:         "twitch",
 		EventType:      "bits.cheered",
-		Platform:       "twitch",
+		Platform:       strPtr("twitch"),
 		PlatformUserId: strPtr("1001"),
 		UserName:       strPtr("Viewer"),
 		SessionId:      strPtr("7f0c5a1e-0000-4000-8000-000000000001"),
@@ -228,16 +228,38 @@ func TestRecordUserEventDefaultsTheOptionalFields(t *testing.T) {
 	}
 }
 
+func TestRecordUserEventAcceptsAnEventWithNoPlatform(t *testing.T) {
+	svc, db := newUserEventSvc(t)
+	req := cheerRequest("ce-module")
+	req.Platform = nil
+	req.PlatformUserId = nil
+	req.UserName = nil
+	req.ModuleId = strPtr("shop_orders")
+
+	resp, err := svc.RecordUserEvent(context.Background(), req)
+	if err != nil {
+		t.Fatalf("RecordUserEvent: %v", err)
+	}
+	if resp.Event.Platform != nil || resp.Event.ModuleId == nil || *resp.Event.ModuleId != "shop_orders" {
+		t.Fatalf("event = platform %v module %v, want no platform and module shop_orders", resp.Event.Platform, resp.Event.ModuleId)
+	}
+	if n := countUserEvents(t, db); n != 1 {
+		t.Fatalf("rows = %d, want 1", n)
+	}
+}
+
 func TestRecordUserEventRejectsMalformedRequests(t *testing.T) {
 	cases := map[string]func(*client.RecordUserEventRequest){
-		"missing event_id":       func(r *client.RecordUserEventRequest) { r.EventId = "" },
-		"missing source":         func(r *client.RecordUserEventRequest) { r.Source = "" },
-		"missing event_type":     func(r *client.RecordUserEventRequest) { r.EventType = "" },
-		"missing platform":       func(r *client.RecordUserEventRequest) { r.Platform = "" },
-		"empty platform_user_id": func(r *client.RecordUserEventRequest) { r.PlatformUserId = strPtr("") },
-		"empty session_id":       func(r *client.RecordUserEventRequest) { r.SessionId = strPtr("") },
-		"negative amount":        func(r *client.RecordUserEventRequest) { r.Amount = int64Ptr(-1) },
-		"invalid JSON":           func(r *client.RecordUserEventRequest) { r.EventValue = "{not json" },
+		"missing event_id":        func(r *client.RecordUserEventRequest) { r.EventId = "" },
+		"missing source":          func(r *client.RecordUserEventRequest) { r.Source = "" },
+		"missing event_type":      func(r *client.RecordUserEventRequest) { r.EventType = "" },
+		"empty platform":          func(r *client.RecordUserEventRequest) { r.Platform = strPtr("") },
+		"empty module_id":         func(r *client.RecordUserEventRequest) { r.ModuleId = strPtr("") },
+		"viewer without platform": func(r *client.RecordUserEventRequest) { r.Platform = nil },
+		"empty platform_user_id":  func(r *client.RecordUserEventRequest) { r.PlatformUserId = strPtr("") },
+		"empty session_id":        func(r *client.RecordUserEventRequest) { r.SessionId = strPtr("") },
+		"negative amount":         func(r *client.RecordUserEventRequest) { r.Amount = int64Ptr(-1) },
+		"invalid JSON":            func(r *client.RecordUserEventRequest) { r.EventValue = "{not json" },
 		"over-long event_type": func(r *client.RecordUserEventRequest) {
 			r.EventType = string(make([]byte, userEventTypeMaxLen+1))
 		},
