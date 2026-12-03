@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.88.0](https://github.com/wolfymaster/woofx3/compare/v0.87.1...v0.88.0) (2026-12-03)
+
+### Features
+
+* **api:** record a module event under the platform it declares ([b4da720](https://github.com/wolfymaster/woofx3/commit/b4da72061ad4523358551bd6bee66ef94f2885d8))
+* **barkloader:** let a module trigger declare the platform of its events ([6c348df](https://github.com/wolfymaster/woofx3/commit/6c348df805c12ca5ade9b3591c2ae8277013e983))
+* **contracts:** emit Rust constants for the platform gateway subjects ([d04d5c6](https://github.com/wolfymaster/woofx3/commit/d04d5c6ab335d9dfb02e8c85d80f4727917ac260))
+* **contracts:** log and alert default policies in the event rules ([8335328](https://github.com/wolfymaster/woofx3/commit/833532802c23e79988d198c4d619a9b286f89df5))
+* **contracts:** publish checks for a module with its id and provenance ([ea9c2fe](https://github.com/wolfymaster/woofx3/commit/ea9c2fe770f1a7650a4b36a417c87ebb6dfa0114))
+* **db:** purge platform events forged by modules from user_events ([192426f](https://github.com/wolfymaster/woofx3/commit/192426fc45f63638e3f09d4f5c4906841858cf5c))
+
+### Bug Fixes
+
+* **cloudevents:** follow the lowercase names in the api and barkloader callers ([7bdbb32](https://github.com/wolfymaster/woofx3/commit/7bdbb321df2aba1be33a433302b93aef8f508ceb))
+
 ## [0.87.1](https://github.com/wolfymaster/woofx3/compare/v0.87.0...v0.87.1) (2026-12-02)
 
 ### Bug Fixes
