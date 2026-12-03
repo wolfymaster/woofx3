@@ -7,7 +7,7 @@ export const TRANSPORT_IDS = {
 export type TransportId = (typeof TRANSPORT_IDS)[keyof typeof TRANSPORT_IDS];
 
 /** The transports an engine can run today; a setting naming any other id is refused at startup. */
-export const AVAILABLE_TRANSPORT_IDS = [TRANSPORT_IDS.Direct] as const;
+export const AVAILABLE_TRANSPORT_IDS = [TRANSPORT_IDS.Direct, TRANSPORT_IDS.Proxy] as const;
 
 /** EventSub subscription types, as Twitch names them. */
 export const SUBSCRIPTION_TYPES = {
