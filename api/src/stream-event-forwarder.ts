@@ -60,7 +60,7 @@ export class StreamEventForwarder {
     }
     let frame: ReturnType<typeof toFrame>;
     try {
-      frame = toFrame(subject, msg.json() as Record<string, unknown>, this.catalog.events.get(subject)?.moduleId);
+      frame = toFrame(subject, msg.json() as Record<string, unknown>, this.catalog.events.get(subject));
     } catch (err) {
       this.logger.error("StreamEventForwarder: failed to decode CloudEvent", {
         subject,

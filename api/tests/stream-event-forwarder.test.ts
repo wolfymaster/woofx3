@@ -56,7 +56,13 @@ describe("StreamEventForwarder", () => {
   test("forwards a bus event as one pushed callback carrying its frame", async () => {
     const { forwarder, deliver, sent } = setup(["goal.reached"]);
     await forwarder.start();
-    deliver("goal.reached", { id: "e1", source: "goals", time: "2026-11-24T00:00:00Z", data: { amount: 5 } });
+    deliver("goal.reached", {
+      id: "e1",
+      source: "goals",
+      platform: "goals",
+      time: "2026-11-24T00:00:00Z",
+      data: { amount: 5 },
+    });
     await Promise.resolve();
     expect(sent).toEqual([
       {

@@ -234,11 +234,17 @@ describe("toRequest", () => {
     expect(toRequest(twitch(EventType.Cheer), stamped)).not.toBeNull();
   });
 
-  test("an api event that names no platform is recorded, under the module that declares it", () => {
+  test("an engine event that names no platform is recorded under the engine's", () => {
     const logged: LoggedEvent = { subject: "session.started", moduleId: "woofx3", onByDefault: false };
     const req = toRequest(logged, envelope("session.started", {}, { source: "api", platform: undefined }));
 
     expect(req?.platform).toBe("woofx3");
+  });
+
+  test("another module's event that names no platform is not recorded", () => {
+    const logged: LoggedEvent = { subject: "kofi.donation.received", moduleId: "woofx3_kofi", onByDefault: true };
+
+    expect(toRequest(logged, envelope("kofi.donation.received", {}, { platform: undefined }))).toBeNull();
   });
 
   test("an event with no id or no source is not recorded", () => {
@@ -256,13 +262,13 @@ describe("toRequest", () => {
       identity: { id: "from.id", login: "from.name", anonymousWhen: "isPrivate" },
     };
     const data = { from: { id: "k-1", name: "Supporter" }, isPrivate: false, amount: 5 };
-    const req = toRequest(logged, envelope("kofi.donation.received", data, { platform: undefined, source: "kofi" }));
+    const req = toRequest(logged, envelope("kofi.donation.received", data, { platform: "kofi", source: "kofi" }));
 
     expect(req).toEqual({
       eventId: "ce-1",
       source: "kofi",
       eventType: "kofi.donation.received",
-      platform: "woofx3_kofi",
+      platform: "kofi",
       platformUserId: "k-1",
       userName: "Supporter",
       sessionId: SESSION_ID,

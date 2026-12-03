@@ -27,6 +27,26 @@ export interface LoggedEvent {
   identity?: ActorPaths;
 }
 
+/**
+ * The platform the engine's own events carry. They are published by the
+ * bundled system module, which stamps none. Must match `SYSTEM_MODULE_ID` in
+ * barkloader/lib_module/src/manifest_validate.rs.
+ */
+export const ENGINE_PLATFORM = "woofx3";
+
+/**
+ * The platform an event belongs to: the one its publisher stamped, else the
+ * engine's for an event of the system module. An event of any other module
+ * that was not stamped has none: its trigger declares `platform` when the
+ * module wants its events attributed to viewers of one.
+ */
+export function eventPlatform(stamped: unknown, logged: Pick<LoggedEvent, "moduleId"> | undefined): string | undefined {
+  if (typeof stamped === "string" && stamped.length > 0) {
+    return stamped;
+  }
+  return logged?.moduleId === ENGINE_PLATFORM ? ENGINE_PLATFORM : undefined;
+}
+
 export type EventCatalogListener = (events: ReadonlyMap<string, LoggedEvent>) => Promise<void> | void;
 
 /**
