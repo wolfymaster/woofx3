@@ -25,6 +25,15 @@ export interface StreamEventFrame {
   time: string;
   /** Top-level CloudEvents extension attribute naming the originating platform. */
   platform?: string;
+  /**
+   * The module the event belongs to, when the engine knows it. `platform` is
+   * first-class platform support, which a module need not have, so an event
+   * with no `platform` is identified by its module: show `platform` when
+   * present, else `moduleName`.
+   */
+  moduleId?: string;
+  /** The module's display name, or `moduleId` when that module is no longer installed. */
+  moduleName?: string;
   /** Event payload — opaque at this boundary. */
   data: unknown;
 }

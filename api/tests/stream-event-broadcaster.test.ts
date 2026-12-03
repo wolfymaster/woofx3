@@ -4,7 +4,7 @@ import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import type { EventCatalog, LoggedEvent } from "../src/event-catalog";
-import { DEFAULT_STREAM_EVENT_TYPES, StreamEventBroadcaster } from "../src/stream-event-broadcaster";
+import { DEFAULT_STREAM_EVENT_TYPES, StreamEventBroadcaster, toFrame } from "../src/stream-event-broadcaster";
 
 const logger = { info() {}, warn() {}, error() {}, debug() {} } as unknown as SharedLogger;
 
@@ -30,7 +30,9 @@ function fakeBus() {
 function fakeCatalog(subjects: string[], moduleId = "woofx3_twitch") {
   let listener: ((events: ReadonlyMap<string, LoggedEvent>) => Promise<void> | void) | undefined;
   const toMap = (next: string[]) =>
-    new Map<string, LoggedEvent>(next.map((subject) => [subject, { subject, moduleId, onByDefault: false }]));
+    new Map<string, LoggedEvent>(
+      next.map((subject) => [subject, { subject, moduleId, moduleName: moduleId, onByDefault: false }])
+    );
   const catalog = {
     events: toMap(subjects),
     onChange(fn: typeof listener) {
@@ -67,6 +69,27 @@ function event(type: string, id = "evt-1") {
   return { id, type, source: "twitch", time: "2026-09-28T18:00:00.000Z", platform: "twitch", data: {} };
 }
 
+describe("toFrame", () => {
+  const ce = { id: "evt-1", type: "shop.order.created", source: "shop", time: "2026-09-28T18:00:00.000Z", data: {} };
+
+  test.each([
+    [
+      "a stamped platform event",
+      { ...ce, platform: "twitch" },
+      { moduleId: "woofx3_twitch", moduleName: "Twitch" },
+      "twitch",
+    ],
+    ["a module event with no platform", ce, { moduleId: "shop_orders", moduleName: "Shop Orders" }, undefined],
+    ["an event no installed trigger declares", ce, undefined, undefined],
+  ])("%s", (_label, envelope, logged, platform) => {
+    const frame = toFrame("shop.order.created", envelope, logged);
+
+    expect(frame.platform).toBe(platform);
+    expect(frame.moduleId).toBe(logged?.moduleId);
+    expect(frame.moduleName).toBe(logged?.moduleName);
+  });
+});
+
 describe("StreamEventBroadcaster", () => {
   test("a subscriber that names no types gets the legacy set, ad breaks included", async () => {
     const { nats, handlers, deliver } = fakeBus();
@@ -96,6 +119,8 @@ describe("StreamEventBroadcaster", () => {
         source: "twitch",
         time: "2026-09-28T18:00:00.000Z",
         platform: "twitch",
+        moduleId: "woofx3_twitch",
+        moduleName: "woofx3_twitch",
         data: { nextAdAt: "2026-09-28T18:01:00.000Z", secondsUntil: 60, durationSeconds: 90 },
       },
     ]);

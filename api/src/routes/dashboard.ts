@@ -44,6 +44,10 @@ function toActivity(event: user_event.UserEvent): RecentActivity {
   if (amount !== null && !Number.isSafeInteger(amount)) {
     throw new Error(`user event ${event.id} amount ${event.amount} is outside the safe integer range`);
   }
+  // The dashboard reads analytics types only, which are platform events.
+  if (event.platform === undefined || event.platform === null) {
+    throw new Error(`user event ${event.id} has no platform`);
+  }
   return {
     type: event.eventType,
     platform: event.platform,

@@ -13,8 +13,14 @@ const logger = { info() {}, warn() {}, error() {}, debug() {} } as unknown as Sh
 
 function catalogOf(defaults: string[], others: string[] = []): Map<string, LoggedEvent> {
   return new Map<string, LoggedEvent>([
-    ...defaults.map((subject): [string, LoggedEvent] => [subject, { subject, moduleId: "m", onByDefault: true }]),
-    ...others.map((subject): [string, LoggedEvent] => [subject, { subject, moduleId: "m", onByDefault: false }]),
+    ...defaults.map((subject): [string, LoggedEvent] => [
+      subject,
+      { subject, moduleId: "m", moduleName: "Module", onByDefault: true },
+    ]),
+    ...others.map((subject): [string, LoggedEvent] => [
+      subject,
+      { subject, moduleId: "m", moduleName: "Module", onByDefault: false },
+    ]),
   ]);
 }
 

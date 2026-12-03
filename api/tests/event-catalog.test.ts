@@ -82,7 +82,26 @@ describe("buildEventCatalog", () => {
       trigger("common.event", { createdByRef: "a", emits: emits({ path: "b", type: "string", identity: "viewer" }) }),
     ]);
 
-    expect(catalog.get("common.event")).toEqual({ subject: "common.event", moduleId: "a", onByDefault: false });
+    expect(catalog.get("common.event")).toEqual({
+      subject: "common.event",
+      moduleId: "a",
+      moduleName: "a",
+      onByDefault: false,
+    });
+  });
+
+  test("names an event's module by its display name, else by its id", () => {
+    const names = new Map([["woofx3_kofi", "Ko-fi"]]);
+    const catalog = buildEventCatalog(
+      [
+        trigger("kofi.donation.received", { createdByRef: "woofx3_kofi" }),
+        trigger("gone.event", { createdByRef: "uninstalled" }),
+      ],
+      names
+    );
+
+    expect(catalog.get("kofi.donation.received")?.moduleName).toBe("Ko-fi");
+    expect(catalog.get("gone.event")?.moduleName).toBe("uninstalled");
   });
 
   test("leaves out the shared-chat events the rules catalogue", () => {
@@ -130,7 +149,7 @@ function fakeBus() {
 describe("EventCatalog", () => {
   test("re-reads the triggers on a trigger change and tells its listeners", async () => {
     let triggers: Trigger[] = [];
-    const db = { listTriggers: mock(async () => triggers) };
+    const db = { listTriggers: mock(async () => triggers), listModules: mock(async () => []) };
     const { nats, handlers } = fakeBus();
     const catalog = new EventCatalog(nats, db, logger, { settleMs: 1 });
     const seen: string[][] = [];
@@ -163,6 +182,7 @@ describe("EventCatalog", () => {
         }
         return [trigger("follow.received")];
       }),
+      listModules: mock(async () => []),
     };
     const catalog = new EventCatalog(fakeBus().nats, db, logger, { minBackoffMs: 1, maxBackoffMs: 2 });
 
@@ -183,6 +203,7 @@ describe("EventCatalog", () => {
             release = () => resolve([]);
           })
       ),
+      listModules: mock(async () => []),
     };
     const catalog = new EventCatalog(fakeBus().nats, db, logger);
 
