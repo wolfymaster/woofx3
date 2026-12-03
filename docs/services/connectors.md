@@ -565,7 +565,9 @@ The Twitch adapter reads:
 | `WOOFX3_TWITCH_MEMBERSHIP_ENRICHMENT_ENABLED` | `true` | Look up follower status and subscription tier for chatters. |
 | `WOOFX3_TWITCH_MEMBERSHIP_TTL_MS` | `600000` | How long a looked-up answer is kept. |
 | `WOOFX3_TWITCH_MEMBERSHIP_DEADLINE_MS` | `250` | How long a chat message waits on a lookup before it is published without it. |
-| `WOOFX3_TWITCH_TRANSPORT` | `direct` | Where EventSub notifications come from. `direct` holds the engine's own EventSub WebSocket to Twitch; any other value stops startup. |
+| `WOOFX3_TWITCH_TRANSPORT` | `direct` | Where EventSub notifications come from. `direct` holds the engine's own EventSub WebSocket to Twitch; `proxy` dials the PlatformProxy, which holds the subscriptions and delivers stamped events (it needs the two settings below); any other value stops startup. |
+| `WOOFX3_TWITCH_PROXY_URL` | unset | The proxy's engine socket (`ws://` or `wss://`). Set together with the token or not at all. |
+| `WOOFX3_TWITCH_PROXY_TOKEN` | unset | This engine's bearer token for the proxy, `<engineId>.<secret>`. Never logged. |
 | `WOOFX3_TWITCH_SEND_QUEUE_CAP` | `100` | How many platform gateway chat writes may wait behind the one being sent; one more is refused as rate limited. |
 | `WOOFX3_TWITCH_SELF_SENT_CAPACITY` | `256` | How many of the engine's own chat lines are remembered while their echo is awaited. |
 | `WOOFX3_TWITCH_SELF_SENT_TTL_MS` | `30000` | How long one of the engine's own lines waits for its echo before it is forgotten. |

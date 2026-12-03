@@ -3,7 +3,7 @@ import type { EventPublisher } from "../types";
 import type { EventMetrics } from "./eventMetrics";
 
 /** The `platform` attribute on every metric this adapter emits. */
-const TWITCH_PLATFORM = "twitch";
+export const TWITCH_PLATFORM = "twitch";
 
 /** What publishing an event needs from the adapter's context. */
 export interface PublishTarget {

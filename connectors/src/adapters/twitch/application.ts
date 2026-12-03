@@ -7,6 +7,7 @@ import {
   type TwitchApiCommand,
   type TwitchApiReplyCode,
 } from "@woofx3/common/cloudevents/Twitch/commands";
+import { EventType as TwitchEventType } from "@woofx3/common/cloudevents/Twitch/events";
 import { INTEGRATION_TOKEN_UPDATED_SUBJECT } from "@woofx3/common/integrations/integration-settings";
 import { type Span, SpanKind, withSpan } from "@woofx3/common/logging";
 import { ListModuleSettings } from "@woofx3/db/module_setting.pb";
@@ -24,10 +25,12 @@ import { ChatterMembershipEnricher, TwurpleMembershipLookup } from "./lib/chatte
 import type { EventMetrics } from "./lib/eventMetrics";
 import { HELIX_DEADLINE_MS } from "./lib/helix";
 import type { PlatformConnectionMetrics } from "./lib/platformMetrics";
-import { type PublishTarget, publishEvent } from "./lib/publishEvent";
+import { type PublishTarget, publishEvent, TWITCH_PLATFORM } from "./lib/publishEvent";
 import type { SelfSentRegistry } from "./lib/self-sent";
 import { enqueueShoutoutOverNats } from "./lib/shoutoutQueue";
 import { DirectEventTransport } from "./lib/transport/direct";
+import { ProxyEventTransport } from "./lib/transport/proxy";
+import { dialProxy } from "./lib/transport/proxy-socket";
 import { TransportRegistry } from "./lib/transport/registry";
 import { type EventTransport, TRANSPORT_IDS } from "./lib/transport/types";
 import TwitchApi, { isTwitchApiCommand, type TwitchApiCall, twitchApiErrorCodeOf } from "./lib/twitch";
@@ -428,6 +431,32 @@ export default class TwitchApplication {
       TRANSPORT_IDS.Direct,
       () => new DirectEventTransport(eventBusCtx, listener, TWITCH_DEFAULTS.subscriptionSettleTimeoutMs)
     );
+    const proxy = ctx.config.proxy;
+    transports.register(TRANSPORT_IDS.Proxy, () => {
+      if (proxy === undefined) {
+        throw new Error("twitch: the proxy transport has no proxy config");
+      }
+      return new ProxyEventTransport({
+        url: proxy.url,
+        token: proxy.token,
+        logger: ctx.logger,
+        timers: this.deps.timers,
+        random: this.deps.random,
+        openSocket: dialProxy,
+        publish: (subject, data, occurredAt) => {
+          this.deps.metrics.record(TWITCH_PLATFORM, subject, occurredAt);
+          return messageBus.publish(subject, data);
+        },
+        subjects: new Set<string>(Object.values(TwitchEventType)),
+        onStreamLiveChange: eventBusCtx.onStreamLiveChange,
+        options: {
+          settleTimeoutMs: TWITCH_DEFAULTS.subscriptionSettleTimeoutMs,
+          connectTimeoutMs: proxy.connectTimeoutMs,
+          backoff: proxy.reconnectBackoff,
+          publishedIdsCapacity: proxy.publishedIdsCapacity,
+        },
+      });
+    });
     const eventBus = transports.create(ctx.config.transport);
     connection.eventBus = eventBus;
     await eventBus.start(TWITCH_DESIRED_SUBSCRIPTIONS, signal);
