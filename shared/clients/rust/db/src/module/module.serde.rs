@@ -3214,6 +3214,9 @@ impl serde::Serialize for CreateModuleRequest {
         if self.marketplace_license_key.is_some() {
             len += 1;
         }
+        if !self.event_namespace.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.CreateModuleRequest", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -3254,6 +3257,9 @@ impl serde::Serialize for CreateModuleRequest {
         if let Some(v) = self.marketplace_license_key.as_ref() {
             struct_ser.serialize_field("marketplaceLicenseKey", v)?;
         }
+        if !self.event_namespace.is_empty() {
+            struct_ser.serialize_field("eventNamespace", &self.event_namespace)?;
+        }
         struct_ser.end()
     }
 }
@@ -3286,6 +3292,8 @@ impl<'de> serde::Deserialize<'de> for CreateModuleRequest {
             "uploadResourceId",
             "marketplace_license_key",
             "marketplaceLicenseKey",
+            "event_namespace",
+            "eventNamespace",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -3303,6 +3311,7 @@ impl<'de> serde::Deserialize<'de> for CreateModuleRequest {
             MarketplaceEdition,
             UploadResourceId,
             MarketplaceLicenseKey,
+            EventNamespace,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -3337,6 +3346,7 @@ impl<'de> serde::Deserialize<'de> for CreateModuleRequest {
                             "marketplaceEdition" | "marketplace_edition" => Ok(GeneratedField::MarketplaceEdition),
                             "uploadResourceId" | "upload_resource_id" => Ok(GeneratedField::UploadResourceId),
                             "marketplaceLicenseKey" | "marketplace_license_key" => Ok(GeneratedField::MarketplaceLicenseKey),
+                            "eventNamespace" | "event_namespace" => Ok(GeneratedField::EventNamespace),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -3369,6 +3379,7 @@ impl<'de> serde::Deserialize<'de> for CreateModuleRequest {
                 let mut marketplace_edition__ = None;
                 let mut upload_resource_id__ = None;
                 let mut marketplace_license_key__ = None;
+                let mut event_namespace__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -3451,6 +3462,12 @@ impl<'de> serde::Deserialize<'de> for CreateModuleRequest {
                             }
                             marketplace_license_key__ = map_.next_value()?;
                         }
+                        GeneratedField::EventNamespace => {
+                            if event_namespace__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("eventNamespace"));
+                            }
+                            event_namespace__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CreateModuleRequest {
@@ -3467,6 +3484,7 @@ impl<'de> serde::Deserialize<'de> for CreateModuleRequest {
                     marketplace_edition: marketplace_edition__,
                     upload_resource_id: upload_resource_id__,
                     marketplace_license_key: marketplace_license_key__,
+                    event_namespace: event_namespace__.unwrap_or_default(),
                 })
             }
         }
@@ -7008,6 +7026,9 @@ impl serde::Serialize for Module {
         if self.marketplace_license_key.is_some() {
             len += 1;
         }
+        if !self.event_namespace.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.Module", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -7060,6 +7081,9 @@ impl serde::Serialize for Module {
         if let Some(v) = self.marketplace_license_key.as_ref() {
             struct_ser.serialize_field("marketplaceLicenseKey", v)?;
         }
+        if !self.event_namespace.is_empty() {
+            struct_ser.serialize_field("eventNamespace", &self.event_namespace)?;
+        }
         struct_ser.end()
     }
 }
@@ -7098,6 +7122,8 @@ impl<'de> serde::Deserialize<'de> for Module {
             "uploadResourceId",
             "marketplace_license_key",
             "marketplaceLicenseKey",
+            "event_namespace",
+            "eventNamespace",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -7119,6 +7145,7 @@ impl<'de> serde::Deserialize<'de> for Module {
             MarketplaceEdition,
             UploadResourceId,
             MarketplaceLicenseKey,
+            EventNamespace,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -7157,6 +7184,7 @@ impl<'de> serde::Deserialize<'de> for Module {
                             "marketplaceEdition" | "marketplace_edition" => Ok(GeneratedField::MarketplaceEdition),
                             "uploadResourceId" | "upload_resource_id" => Ok(GeneratedField::UploadResourceId),
                             "marketplaceLicenseKey" | "marketplace_license_key" => Ok(GeneratedField::MarketplaceLicenseKey),
+                            "eventNamespace" | "event_namespace" => Ok(GeneratedField::EventNamespace),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -7193,6 +7221,7 @@ impl<'de> serde::Deserialize<'de> for Module {
                 let mut marketplace_edition__ = None;
                 let mut upload_resource_id__ = None;
                 let mut marketplace_license_key__ = None;
+                let mut event_namespace__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -7299,6 +7328,12 @@ impl<'de> serde::Deserialize<'de> for Module {
                             }
                             marketplace_license_key__ = map_.next_value()?;
                         }
+                        GeneratedField::EventNamespace => {
+                            if event_namespace__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("eventNamespace"));
+                            }
+                            event_namespace__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Module {
@@ -7319,6 +7354,7 @@ impl<'de> serde::Deserialize<'de> for Module {
                     marketplace_edition: marketplace_edition__,
                     upload_resource_id: upload_resource_id__,
                     marketplace_license_key: marketplace_license_key__,
+                    event_namespace: event_namespace__.unwrap_or_default(),
                 })
             }
         }

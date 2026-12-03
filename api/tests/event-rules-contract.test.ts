@@ -14,7 +14,9 @@ import {
   kindFromTrigger,
   isDefaultAlertTaxonomy,
   logWithheld,
+  mayClaim,
   mayDeclare,
+  mayKeep,
   mayPublishAsModule,
   mayPublish,
   metric,
@@ -168,8 +170,20 @@ describe("declare vectors", () => {
   const vectors = readVectors("declare.json");
   for (const c of list(vectors, "declare")) {
     test(String(c.name), () => {
-      const verdict = mayDeclare(String(c.moduleId), String(c.trigger), provenanceOf(c.provenance));
+      const claimed = typeof c.claimed === "string" ? c.claimed : undefined;
+      const verdict = mayDeclare(String(c.moduleId), String(c.trigger), provenanceOf(c.provenance), claimed);
       expect(verdictView(verdict)).toEqual(c.verdict as Json);
+    });
+  }
+  for (const c of list(vectors, "keep")) {
+    test(`keep ${String(c.name)}`, () => {
+      const verdict = mayKeep(String(c.moduleId), String(c.trigger), provenanceOf(c.provenance));
+      expect(verdictView(verdict)).toEqual(c.verdict as Json);
+    });
+  }
+  for (const c of list(vectors, "claim")) {
+    test(`claim ${String(c.name)}`, () => {
+      expect(verdictView(mayClaim(String(c.namespace)))).toEqual(c.verdict as Json);
     });
   }
   for (const c of list(vectors, "publish")) {

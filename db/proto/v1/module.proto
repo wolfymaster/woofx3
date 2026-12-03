@@ -93,6 +93,9 @@ message Module {
   // credential: sealed at rest and opened here, so it must never be logged.
   // Unset for any other install and for one made without a key.
   optional string marketplace_license_key = 17;
+  // The event namespace the module claims (manifest `eventNamespace`); empty
+  // when it claims none. Unique across installed modules.
+  string event_namespace = 18;
 }
 
 message ModuleFunction {
@@ -135,6 +138,9 @@ message CreateModuleRequest {
   // Only with marketplace_listing_id. An install that names a marketplace
   // listing without a key leaves the module with none.
   optional string marketplace_license_key = 13;
+  // The event namespace the manifest claims; empty for none. Refused with
+  // ALREADY_EXISTS when another installed module holds it.
+  string event_namespace = 14;
 }
 
 message CreateModuleFunctionRequest {

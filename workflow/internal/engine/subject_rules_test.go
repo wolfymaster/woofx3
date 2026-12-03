@@ -96,7 +96,7 @@ func TestNoModuleOwnsAnEngineModuleSubject(t *testing.T) {
 		}
 		checked++
 		segment, _, _ := strings.Cut(rest, ".")
-		if eventrules.MayDeclare(segment, concreteSubject(subject)+".x", eventrules.ProvenanceUser) == nil {
+		if eventrules.MayKeep(segment, concreteSubject(subject)+".x", eventrules.ProvenanceUser) == nil {
 			t.Errorf("module %q may declare %q; add %q to the module namespace's reservedSegments", segment, subject, segment)
 		}
 	}

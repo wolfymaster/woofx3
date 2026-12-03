@@ -257,6 +257,9 @@ struct PreviousInstall {
     marketplace_license_key: Option<LicenseKey>,
     #[serde(default)]
     upload_resource_id: Option<String>,
+    /// Empty for a module that claimed no event namespace.
+    #[serde(default)]
+    event_namespace: String,
     #[serde(default)]
     functions: Vec<ModuleFunctionRecord>,
 }
@@ -673,6 +676,7 @@ async fn restore_previous_install(
             &previous.function_rows(),
             &previous.module_key,
             client_id,
+            &previous.event_namespace,
             provenance,
             previous.origin().as_ref(),
         )
@@ -837,6 +841,7 @@ impl<'a, R: Repository> SagaState<'a, R> {
                 &self.fn_rows,
                 self.composite_module_key,
                 self.client_id,
+                self.manifest.event_namespace.as_deref().unwrap_or_default(),
                 self.provenance,
                 self.origin,
             )
@@ -1844,6 +1849,61 @@ mod tests {
         );
     }
 
+    #[tokio::test]
+    async fn the_claimed_event_namespace_reaches_the_module_row() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = FileRepository::new(FileRepositoryConfig {
+            destination: dir.path().to_path_buf(),
+        });
+        repo.setup().expect("setup");
+        for (claim, expected) in [(Some("shop"), "shop"), (None, "")] {
+            let mut json =
+                serde_json::json!({ "id": "shop_mod", "name": "Shop", "version": "1.0.0" });
+            if let Some(claim) = claim {
+                json["eventNamespace"] = serde_json::json!(claim);
+            }
+            let bytes = json.to_string().into_bytes();
+            let manifest: ModuleManifest = serde_json::from_slice(&bytes).expect("manifest");
+            let files = vec![ModuleFile::new(
+                "manifest.json".into(),
+                ModuleFileKind::MANIFEST(ModuleValidManifestKind::Json),
+                bytes.clone(),
+            )];
+            let mid = manifest.compute_module_key(&bytes);
+            let db_proxy = FakeDbProxyClient::new();
+            run_install_with_provenance(
+                &manifest,
+                &files,
+                &repo,
+                "archives/shop.zip",
+                Some(&db_proxy),
+                &mid,
+                "client-1",
+                InstallProvenance::User,
+                None,
+                &SystemOnlyActions::default(),
+            )
+            .await
+            .expect("install succeeds");
+            assert_eq!(db_proxy.claimed_namespace().as_deref(), Some(expected));
+        }
+    }
+
+    #[test]
+    fn a_restored_install_keeps_its_event_namespace() {
+        let body = serde_json::json!({"module": {
+            "name": "Shop",
+            "module_id": "shop_mod",
+            "module_key": "shop_mod:1.0.0:abcdef0",
+            "version": "1.0.0",
+            "created_by_type": "CLIENT",
+            "event_namespace": "shop"
+        }})
+        .to_string();
+        let previous = PreviousInstall::from_response("shop_mod", &body).expect("previous install");
+        assert_eq!(previous.event_namespace, "shop");
+    }
+
     #[test]
     fn a_restored_install_keeps_its_license_key() {
         let body = serde_json::json!({"module": {
@@ -2012,7 +2072,7 @@ mod tests {
                 "id": "{id}",
                 "name": "Test Mod",
                 "version": "1.0.0",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus" }}],
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}]
             }}"#
@@ -2078,7 +2138,7 @@ mod tests {
                 "id": "{id}",
                 "name": "Test Mod",
                 "version": "1.0.0",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus" }}],
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}],
                 "workflows": [{{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{{ "action": "a1" }}] }}],
@@ -2243,7 +2303,7 @@ mod tests {
             "id": id,
             "name": "Test Mod",
             "version": "0.9.0",
-            "triggers": [{ "id": "t_old", "name": "T old", "type": "eventbus" }],
+            "triggers": [{ "id": "t_old", "name": "T old", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }]
         });
@@ -2618,7 +2678,7 @@ mod tests {
                 "id": "{id}",
                 "name": "Test Mod",
                 "version": "1.0.0",
-                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus" }}],
+                "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }}],
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}],
                 "workflows": [{{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{{ "action": "a1" }}] }}],
@@ -2775,7 +2835,7 @@ mod tests {
             "id": "cmd-actions",
             "name": "Test Mod",
             "version": "1.0.0",
-            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus" }],
+            "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
             "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "action": "a1" }] }],

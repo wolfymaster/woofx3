@@ -804,6 +804,15 @@ mod tests {
     }
 
     #[test]
+    fn a_stored_manifest_is_not_held_to_the_claim_rules_of_a_new_install() {
+        let manifest = r#"{ "id": "kofi_mod", "name": "kofi", "triggers": [
+            { "id": "a", "name": "A", "type": "eventbus", "event": "kofi.donation.received" }
+        ] }"#;
+        let events = event_names(&module_with_manifest(Some(manifest)));
+        assert!(events.contains("kofi.donation.received"));
+    }
+
+    #[test]
     fn the_system_module_keeps_the_triggers_it_binds() {
         let manifest = r#"{ "id": "woofx3", "name": "woofx3", "triggers": [
             { "id": "a", "name": "A", "type": "eventbus", "event": "command.sr.invoked" }

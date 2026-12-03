@@ -61,6 +61,11 @@ export interface Module {
    * Unset for any other install and for one made without a key.
    */
   marketplaceLicenseKey?: string | null | undefined;
+  /**
+   * The event namespace the module claims (manifest `eventNamespace`); empty
+   * when it claims none. Unique across installed modules.
+   */
+  eventNamespace: string;
 }
 
 export interface ModuleFunction {
@@ -115,6 +120,11 @@ export interface CreateModuleRequest {
    * listing without a key leaves the module with none.
    */
   marketplaceLicenseKey?: string | null | undefined;
+  /**
+   * The event namespace the manifest claims; empty for none. Refused with
+   * ALREADY_EXISTS when another installed module holds it.
+   */
+  eventNamespace: string;
 }
 
 export interface CreateModuleFunctionRequest {
@@ -2262,6 +2272,7 @@ export const Module = {
       marketplaceEdition: undefined,
       uploadResourceId: undefined,
       marketplaceLicenseKey: undefined,
+      eventNamespace: "",
       ...msg,
     };
   },
@@ -2335,6 +2346,9 @@ export const Module = {
     }
     if (msg.marketplaceLicenseKey != undefined) {
       writer.writeString(17, msg.marketplaceLicenseKey);
+    }
+    if (msg.eventNamespace) {
+      writer.writeString(18, msg.eventNamespace);
     }
     return writer;
   },
@@ -2420,6 +2434,10 @@ export const Module = {
         }
         case 17: {
           msg.marketplaceLicenseKey = reader.readString();
+          break;
+        }
+        case 18: {
+          msg.eventNamespace = reader.readString();
           break;
         }
         default: {
@@ -2597,6 +2615,7 @@ export const CreateModuleRequest = {
       marketplaceEdition: undefined,
       uploadResourceId: undefined,
       marketplaceLicenseKey: undefined,
+      eventNamespace: "",
       ...msg,
     };
   },
@@ -2650,6 +2669,9 @@ export const CreateModuleRequest = {
     }
     if (msg.marketplaceLicenseKey != undefined) {
       writer.writeString(13, msg.marketplaceLicenseKey);
+    }
+    if (msg.eventNamespace) {
+      writer.writeString(14, msg.eventNamespace);
     }
     return writer;
   },
@@ -2716,6 +2738,10 @@ export const CreateModuleRequest = {
         }
         case 13: {
           msg.marketplaceLicenseKey = reader.readString();
+          break;
+        }
+        case 14: {
+          msg.eventNamespace = reader.readString();
           break;
         }
         default: {
@@ -4627,6 +4653,7 @@ export const ModuleJSON = {
       marketplaceEdition: undefined,
       uploadResourceId: undefined,
       marketplaceLicenseKey: undefined,
+      eventNamespace: "",
       ...msg,
     };
   },
@@ -4686,6 +4713,9 @@ export const ModuleJSON = {
     }
     if (msg.marketplaceLicenseKey != undefined) {
       json["marketplaceLicenseKey"] = msg.marketplaceLicenseKey;
+    }
+    if (msg.eventNamespace) {
+      json["eventNamespace"] = msg.eventNamespace;
     }
     return json;
   },
@@ -4769,6 +4799,10 @@ export const ModuleJSON = {
       json["marketplaceLicenseKey"] ?? json["marketplace_license_key"];
     if (_marketplaceLicenseKey_) {
       msg.marketplaceLicenseKey = _marketplaceLicenseKey_;
+    }
+    const _eventNamespace_ = json["eventNamespace"] ?? json["event_namespace"];
+    if (_eventNamespace_) {
+      msg.eventNamespace = _eventNamespace_;
     }
     return msg;
   },
@@ -4921,6 +4955,7 @@ export const CreateModuleRequestJSON = {
       marketplaceEdition: undefined,
       uploadResourceId: undefined,
       marketplaceLicenseKey: undefined,
+      eventNamespace: "",
       ...msg,
     };
   },
@@ -4972,6 +5007,9 @@ export const CreateModuleRequestJSON = {
     }
     if (msg.marketplaceLicenseKey != undefined) {
       json["marketplaceLicenseKey"] = msg.marketplaceLicenseKey;
+    }
+    if (msg.eventNamespace) {
+      json["eventNamespace"] = msg.eventNamespace;
     }
     return json;
   },
@@ -5042,6 +5080,10 @@ export const CreateModuleRequestJSON = {
       json["marketplaceLicenseKey"] ?? json["marketplace_license_key"];
     if (_marketplaceLicenseKey_) {
       msg.marketplaceLicenseKey = _marketplaceLicenseKey_;
+    }
+    const _eventNamespace_ = json["eventNamespace"] ?? json["event_namespace"];
+    if (_eventNamespace_) {
+      msg.eventNamespace = _eventNamespace_;
     }
     return msg;
   },

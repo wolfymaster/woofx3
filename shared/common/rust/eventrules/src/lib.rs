@@ -73,7 +73,7 @@ pub enum RulesError {
     #[error("refused: {code} ({namespace:?})")]
     Refused {
         code: RefusalCode,
-        namespace: Option<&'static str>,
+        namespace: Option<String>,
     },
 }
 
@@ -88,6 +88,13 @@ pub enum RefusalCode {
     PlatformEvent,
     /// An event the engine asserts itself.
     Reserved,
+    /// A new event outside every namespace the module may declare in: its own
+    /// `module.<id>.` and the one it claims.
+    Unclaimed,
+    /// A claimed namespace that is not one lowercase snake_case segment.
+    ClaimMalformed,
+    /// A claimed namespace the engine already uses.
+    ClaimReserved,
 }
 
 impl std::fmt::Display for RefusalCode {
@@ -97,6 +104,9 @@ impl std::fmt::Display for RefusalCode {
             RefusalCode::Command => "command",
             RefusalCode::PlatformEvent => "platformEvent",
             RefusalCode::Reserved => "reserved",
+            RefusalCode::Unclaimed => "unclaimed",
+            RefusalCode::ClaimMalformed => "claimMalformed",
+            RefusalCode::ClaimReserved => "claimReserved",
         })
     }
 }
@@ -110,6 +120,9 @@ impl std::str::FromStr for RefusalCode {
             "command" => Ok(RefusalCode::Command),
             "platformEvent" => Ok(RefusalCode::PlatformEvent),
             "reserved" => Ok(RefusalCode::Reserved),
+            "unclaimed" => Ok(RefusalCode::Unclaimed),
+            "claimMalformed" => Ok(RefusalCode::ClaimMalformed),
+            "claimReserved" => Ok(RefusalCode::ClaimReserved),
             _ => Err(RulesError::UnknownValue {
                 axis: "RefusalCode",
                 value: value.to_string(),
@@ -578,7 +591,7 @@ fn refusal_of(ns: &Namespace) -> RulesError {
     };
     RulesError::Refused {
         code,
-        namespace: Some(ns.prefix),
+        namespace: Some(ns.prefix.to_string()),
     }
 }
 
@@ -675,21 +688,105 @@ fn may_declare_in(ns: &Namespace, module_id: &str, trigger: &str, provenance: Pr
     }
 }
 
-/// Whether a module of `provenance` with id `module_id` may declare `trigger`
-/// as an event it publishes; a refusal is [`RulesError::Refused`]. Every
-/// namespace matches as a prefix here, stricter than [`may_publish`], since a
-/// manifest has no reason to declare a near-twin of a reserved name.
-pub fn may_declare(
-    module_id: &str,
-    trigger: &str,
-    provenance: Provenance,
-) -> Result<(), RulesError> {
+/// Whether an already installed module of `provenance` with id `module_id`
+/// may keep `trigger` among the events it publishes; a refusal is
+/// [`RulesError::Refused`]. Every namespace matches as a prefix here, stricter
+/// than [`may_publish`], since a manifest has no reason to declare a near-twin
+/// of a reserved name. A module installed before declarations were
+/// deny-by-default is held to this and nothing more.
+pub fn may_keep(module_id: &str, trigger: &str, provenance: Provenance) -> Result<(), RulesError> {
     if let Some(ns) = NAMESPACES.iter().find(|ns| {
         trigger.starts_with(ns.prefix) && !may_declare_in(ns, module_id, trigger, provenance)
     }) {
         return Err(refusal_of(ns));
     }
     Ok(())
+}
+
+/// Whether a module of `provenance` with id `module_id` that claims the
+/// namespace `claimed` (if any) may declare `trigger` in a manifest it is
+/// installing; a refusal is [`RulesError::Refused`].
+///
+/// Deny by default: past what [`may_keep`] allows, a name must lie in a
+/// namespace the engine already holds (a listen on an engine event, or the
+/// module's own `module.<id>.`) or in `<claimed>.`. A system module is
+/// exempt, as it is everywhere. A malformed or engine-owned claim is refused
+/// whatever the trigger.
+pub fn may_declare(
+    module_id: &str,
+    trigger: &str,
+    provenance: Provenance,
+    claimed: Option<&str>,
+) -> Result<(), RulesError> {
+    if let Some(claim) = claimed {
+        may_claim(claim)?;
+    }
+    may_keep(module_id, trigger, provenance)?;
+    if provenance == Provenance::System
+        || NAMESPACES.iter().any(|ns| trigger.starts_with(ns.prefix))
+        || claimed.is_some_and(|claim| in_claim(claim, trigger))
+    {
+        return Ok(());
+    }
+    Err(RulesError::Refused {
+        code: RefusalCode::Unclaimed,
+        namespace: Some(trigger.split('.').next().unwrap_or(trigger).to_string()),
+    })
+}
+
+/// Whether `namespace` may be claimed by a module: one lowercase snake_case
+/// segment that no engine namespace, event type, axis value or alert root
+/// already starts with. Uniqueness among installed modules is the host's to
+/// enforce.
+pub fn may_claim(namespace: &str) -> Result<(), RulesError> {
+    let refuse = |code| RulesError::Refused {
+        code,
+        namespace: Some(namespace.to_string()),
+    };
+    if !is_snake_segment(namespace) {
+        return Err(refuse(RefusalCode::ClaimMalformed));
+    }
+    if is_engine_root(namespace) {
+        return Err(refuse(RefusalCode::ClaimReserved));
+    }
+    Ok(())
+}
+
+/// Whether `trigger` names an event the engine or a platform declares, so a
+/// trigger on it listens rather than produces. A module's own `module.<id>.`
+/// events are new, not the engine's.
+pub fn is_engine_event(trigger: &str) -> bool {
+    NAMESPACES
+        .iter()
+        .any(|ns| ns.own_namespace.is_none() && trigger.starts_with(ns.prefix))
+}
+
+fn in_claim(claim: &str, trigger: &str) -> bool {
+    trigger
+        .strip_prefix(claim)
+        .and_then(|rest| rest.strip_prefix('.'))
+        .is_some_and(|name| !name.is_empty())
+}
+
+fn is_snake_segment(word: &str) -> bool {
+    let mut parts = word.split('_');
+    let is_part = |part: &str| {
+        !part.is_empty()
+            && part
+                .chars()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    };
+    word.starts_with(|c: char| c.is_ascii_lowercase()) && parts.all(is_part)
+}
+
+fn root_of(name: &str) -> &str {
+    name.split('.').next().unwrap_or(name)
+}
+
+fn is_engine_root(word: &str) -> bool {
+    word == ALERT_TAXONOMY_ROOT
+        || NAMESPACES.iter().any(|ns| root_of(ns.prefix) == word)
+        || static_entries().iter().any(|e| root_of(&e.r#type) == word)
 }
 
 #[cfg(test)]
