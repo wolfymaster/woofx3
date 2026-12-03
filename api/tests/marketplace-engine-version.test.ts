@@ -66,7 +66,11 @@ describe("MarketplaceClient engine version", () => {
 
   test("engine_too_old reaches the caller with its code, status and both versions", async () => {
     const client = clientFor("0.1.0");
-    for (const call of [() => client.acquire("mod"), () => client.getModuleDownload("mod", credentials)]) {
+    const calls: Array<() => Promise<unknown>> = [
+      () => client.acquire("mod"),
+      () => client.getModuleDownload("mod", credentials),
+    ];
+    for (const call of calls) {
       const err = await call().catch((e: unknown) => e);
       expect(err).toBeInstanceOf(MarketplaceError);
       expect(err).toMatchObject({ status: 409, code: "engine_too_old" });
