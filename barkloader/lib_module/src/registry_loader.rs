@@ -4,6 +4,7 @@
 use crate::db_proxy::{
     BackgroundTaskJson, ModuleRecord, fetch_module_by_name, list_background_tasks, list_modules,
 };
+use crate::engine_version::EngineVersion;
 use crate::local_endpoint::LocalProtocol;
 use crate::manifest_validate::{InstallProvenance, SYSTEM_MODULE_ID, declared_event_reservation};
 use crate::module_manifest::{ManifestBackgroundTask, ManifestDeadline, ModuleManifest};
@@ -59,6 +60,7 @@ pub async fn hydrate_registry_from_db<R: Repository, S: ScheduleRegistrar>(
     db_proxy_url: &str,
     repository: &R,
     scheduler: &S,
+    engine: &EngineVersion,
 ) -> Result<(), String> {
     let modules = list_modules(db_proxy_url, Some("active"))
         .await
@@ -100,7 +102,7 @@ pub async fn hydrate_registry_from_db<R: Repository, S: ScheduleRegistrar>(
             );
             continue;
         }
-        match build_registered_module(&module, repository).await {
+        match build_registered_module(&module, repository, engine).await {
             // Declared functions that all failed to load is a broken install;
             // declaring none at all is a legitimate module (actions, triggers
             // and widgets need no sandbox code). `module.functions` is what the
@@ -170,6 +172,7 @@ pub struct SandboxRegistryRefresher<'a, R, S> {
     pub db_proxy_url: &'a str,
     pub repository: &'a R,
     pub scheduler: &'a S,
+    pub engine: &'a EngineVersion,
 }
 
 #[async_trait]
@@ -185,6 +188,7 @@ where
             module_name,
             self.repository,
             self.scheduler,
+            self.engine,
         )
         .await
     }
@@ -197,6 +201,7 @@ pub async fn refresh_module_in_registry<R: Repository, S: ScheduleRegistrar>(
     module_name: &str,
     repository: &R,
     scheduler: &S,
+    engine: &EngineVersion,
 ) -> Result<(), String> {
     let module = fetch_module_by_name(db_proxy_url, module_name)
         .await
@@ -211,7 +216,7 @@ pub async fn refresh_module_in_registry<R: Repository, S: ScheduleRegistrar>(
         ));
     }
 
-    let registered = build_registered_module(&module, repository).await?;
+    let registered = build_registered_module(&module, repository, engine).await?;
     // A declarations-only module registers with an empty function map. Only a
     // module that declared functions and loaded none of them is an error -
     // invoking an absent function id already fails cleanly as "not found".
@@ -339,8 +344,16 @@ fn stored_manifest(module: &ModuleRecord) -> Option<ModuleManifest> {
 async fn build_registered_module<R: Repository>(
     module: &ModuleRecord,
     repository: &R,
+    engine: &EngineVersion,
 ) -> Result<RegisteredModule, String> {
     let registry_key = registry_key_for_module(module);
+    // An installed module can outlive the engine that accepted it (an engine
+    // rollback), so the minimum is held at load as well as at install.
+    if let Some(manifest) = stored_manifest(module) {
+        engine
+            .check(&manifest.id, manifest.min_engine_version.as_deref())
+            .map_err(|e| e.to_string())?;
+    }
     let mut functions = HashMap::new();
 
     for row in &module.functions {

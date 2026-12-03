@@ -3,6 +3,7 @@ use lib_repository::Repository;
 
 use super::db_proxy::InstallOrigin;
 use super::db_proxy_client::{HttpDbProxyClient, ModuleDbProxy};
+use super::engine_version::EngineVersion;
 use super::manifest_validate::{InstallProvenance, SystemOnlyActions};
 use super::module_file::ModuleFile;
 use super::module_file::ModuleFileKind;
@@ -59,6 +60,7 @@ pub struct ModuleService<R> {
     module_version: Option<String>,
     stored_manifest: Option<ModuleManifest>,
     system_only_actions: SystemOnlyActions,
+    engine_version: EngineVersion,
 }
 
 pub struct ModuleServiceConfig<R> {
@@ -67,6 +69,9 @@ pub struct ModuleServiceConfig<R> {
     /// install may not reference. Required rather than defaulted so no upload
     /// path can install without the check by leaving it out.
     pub system_only_actions: SystemOnlyActions,
+    /// The running engine, which an install is checked against the module's
+    /// `minEngineVersion` for. Required for the same reason as above.
+    pub engine_version: EngineVersion,
 }
 
 impl<R> ModuleService<R>
@@ -82,6 +87,7 @@ where
             module_version: None,
             stored_manifest: None,
             system_only_actions: config.system_only_actions,
+            engine_version: config.engine_version,
         }
     }
 
@@ -163,6 +169,8 @@ where
             .stored_manifest
             .as_ref()
             .ok_or_else(|| anyhow!("install: manifest not loaded; call load_manifest first"))?;
+        self.engine_version
+            .check(&manifest.id, manifest.min_engine_version.as_deref())?;
         let client = db_proxy_url.map(HttpDbProxyClient::new);
         run_install_with_provenance(
             manifest,
@@ -248,6 +256,7 @@ mod tests {
         let mut service = ModuleService::new(ModuleServiceConfig {
             repository: repo,
             system_only_actions: SystemOnlyActions::default(),
+            engine_version: EngineVersion::unversioned(),
         });
         for (name, contents) in files {
             service.add_file(
@@ -290,6 +299,34 @@ mod tests {
             .load_manifest()
             .expect("load_manifest should still pick module.json when it's the only manifest");
         assert_eq!(service.module_id(), Some("legacy_id"));
+    }
+
+    #[tokio::test]
+    async fn test_install_refuses_a_module_newer_than_the_engine() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut service = ModuleService::new(ModuleServiceConfig {
+            repository: FileRepository::new(FileRepositoryConfig {
+                destination: dir.path().to_path_buf(),
+            }),
+            system_only_actions: SystemOnlyActions::default(),
+            engine_version: EngineVersion::from_release("v0.88.0"),
+        });
+        service.add_file(
+            ModuleFileKind::MANIFEST(ModuleValidManifestKind::Json),
+            "manifest.json",
+            br#"{"id":"shop","name":"Shop","version":"1.0.0","minEngineVersion":"0.90.0"}"#
+                .to_vec(),
+        );
+        service.load_manifest().expect("manifest parses");
+        let err = service
+            .install("archive", None, "shop:1.0.0:abc", "client", None)
+            .await
+            .expect_err("engine is older than the module needs")
+            .to_string();
+        assert!(
+            err.contains("\"shop\"") && err.contains("0.90.0") && err.contains("0.88.0"),
+            "{err}"
+        );
     }
 
     #[test]

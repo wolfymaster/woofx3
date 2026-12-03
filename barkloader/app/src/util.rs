@@ -72,6 +72,14 @@ pub fn get_config_value(key: &str, default: &str) -> String {
         .unwrap_or_else(|| default.to_string())
 }
 
+/// The engine release this process runs as, read once at startup from
+/// `WOOFX3_VERSION` or `version` in `.woofx3.json`: the same value the api
+/// reports as `getEngineInfo().version`. Blank (an unversioned build) enforces
+/// no module minimum.
+pub fn engine_version() -> lib_module::EngineVersion {
+    lib_module::EngineVersion::from_release(&get_config_value("version", ""))
+}
+
 /// Fail unless every camelCase key resolves to a non-blank value, from the
 /// environment or `.woofx3.json`.
 pub fn validate_required_config_keys(keys: &[&str]) -> Result<()> {

@@ -5,6 +5,7 @@ pub mod canonical_id;
 pub mod cron_schedule;
 pub mod db_proxy;
 pub mod db_proxy_client;
+pub mod engine_version;
 pub mod local_endpoint;
 pub mod manifest_validate;
 pub mod module_delete;
@@ -17,6 +18,7 @@ pub mod resource_kind_ref;
 pub mod theme;
 
 pub use db_proxy::{InstallOrigin, LicenseKey, MarketplaceOrigin};
+pub use engine_version::EngineVersion;
 pub use manifest_validate::{InstallProvenance, SystemOnlyActions};
 pub use module_file::ModuleFileKind;
 pub use module_install::InstallOutcome;
