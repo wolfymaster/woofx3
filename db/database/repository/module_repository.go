@@ -84,6 +84,14 @@ func (r *ModuleRepository) GetByModuleID(moduleID string) (*models.Module, error
 	return &mod, err
 }
 
+// GetByEventNamespace returns the module that claims namespace, or
+// gorm.ErrRecordNotFound.
+func (r *ModuleRepository) GetByEventNamespace(namespace string) (*models.Module, error) {
+	var mod models.Module
+	err := r.db.Where("event_namespace = ?", namespace).First(&mod).Error
+	return &mod, err
+}
+
 func (r *ModuleRepository) GetByModuleKey(moduleKey string) (*models.Module, error) {
 	var mod models.Module
 	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_key = ?", moduleKey).First(&mod).Error

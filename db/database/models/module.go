@@ -41,6 +41,10 @@ type Module struct {
 	// with the engine's secrets key (secrets.Box). Nil for any other install
 	// and for one made without a key. Only set with MarketplaceListingID.
 	MarketplaceLicenseKeySealed *string `gorm:"column:marketplace_license_key_sealed;type:text"`
+
+	// The event namespace the module's manifest claims, "" for none. Unique
+	// among non-empty values (a partial index, migration 0086).
+	EventNamespace string `gorm:"column:event_namespace;type:text;not null;default:''"`
 }
 
 func (Module) TableName() string { return "modules" }
