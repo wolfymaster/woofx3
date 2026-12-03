@@ -821,11 +821,6 @@ fn validate_new_event(
                 "`taxonomy` entry {entry:?} names platform {platform:?}, which is neither a platform the engine integrates nor this module's own namespace"
             ));
         }
-        if platform != TWITCH_PLATFORM && trigger.platform.is_none() {
-            return Err(anyhow!(
-                "`taxonomy` entry {entry:?} marks this trigger as relaying platform {platform:?}, so it must declare `platform` (e.g. \"platform\": {platform:?}); without it the event reaches the event log with no platform"
-            ));
-        }
     }
     Ok(())
 }
@@ -3958,9 +3953,7 @@ mod tests {
     #[test]
     fn test_validate_event_namespace_platform_taxonomy_names_a_known_platform() {
         let trigger = |taxonomy: &str| {
-            format!(
-                r#""event": "shop.order.created", "platform": "shop", "taxonomy": [{taxonomy}], {ORDER_EMITS}"#
-            )
+            format!(r#""event": "shop.order.created", "taxonomy": [{taxonomy}], {ORDER_EMITS}"#)
         };
         for ok in [
             r#""platform.shop""#,
@@ -3974,41 +3967,6 @@ mod tests {
             .expect_err("another module's platform")
             .to_string();
         assert!(err.contains("platform \"kofi\""), "{err}");
-    }
-
-    #[test]
-    fn test_validate_event_platform_a_relayed_platform_must_be_declared() {
-        // (taxonomy, declared platform, error fragment when refused)
-        let cases: [(&str, Option<&str>, Option<&str>); 6] = [
-            (r#""platform.shop""#, Some("shop"), None),
-            (r#""platform.shop", "alert.donation""#, Some("shop"), None),
-            (r#""alert.donation""#, None, None),
-            (r#""platform.twitch""#, None, None),
-            (r#""platform.shop""#, None, Some("must declare `platform`")),
-            (
-                r#""alert.donation", "platform.shop.orders""#,
-                None,
-                Some("relaying platform \"shop\""),
-            ),
-        ];
-        for (taxonomy, platform, refused) in cases {
-            let declared = platform
-                .map(|p| format!(r#""platform": "{p}", "#))
-                .unwrap_or_default();
-            let trigger = format!(
-                r#""event": "shop.order.created", {declared}"taxonomy": [{taxonomy}], {ORDER_EMITS}"#
-            );
-            let result = validate(&claiming_module("shop", &trigger));
-            match refused {
-                None => {
-                    result.unwrap_or_else(|e| panic!("{taxonomy} {platform:?}: {e}"));
-                }
-                Some(fragment) => {
-                    let err = result.expect_err(taxonomy).to_string();
-                    assert!(err.contains(fragment), "{taxonomy}: {err}");
-                }
-            }
-        }
     }
 
     // A trigger with no `event` fires on its id, so the id is checked too.
