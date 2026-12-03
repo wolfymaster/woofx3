@@ -5,6 +5,11 @@ function shaped(env: Record<string, unknown>): TwitchConfig {
   return twitchConfig(TwitchEnvSchema.parse(env));
 }
 
+const PROXY_ENV = {
+  woofx3TwitchProxyUrl: "wss://proxy.example/v1/engine/connect",
+  woofx3TwitchProxyToken: "eng1.s3cret",
+};
+
 describe("twitchConfig", () => {
   test("needs nothing: no channel, no app of its own, enrichment on with its named defaults", () => {
     expect(shaped({})).toEqual({
@@ -18,6 +23,7 @@ describe("twitchConfig", () => {
         maxEntries: TWITCH_DEFAULTS.membershipMaxEntries,
       },
       transport: TWITCH_DEFAULTS.transport,
+      proxy: undefined,
       sendQueueCap: TWITCH_DEFAULTS.sendQueueCap,
       selfSent: { capacity: TWITCH_DEFAULTS.selfSentCapacity, ttlMs: TWITCH_DEFAULTS.selfSentTtlMs },
     });
@@ -26,7 +32,7 @@ describe("twitchConfig", () => {
   const transports: Array<[name: string, env: Record<string, unknown>, expected: string | "rejected"]> = [
     ["direct", { woofx3TwitchTransport: "direct" }, "direct"],
     ["unset", {}, "direct"],
-    ["proxy, which does not exist yet", { woofx3TwitchTransport: "proxy" }, "rejected"],
+    ["proxy with its url and token", { woofx3TwitchTransport: "proxy", ...PROXY_ENV }, "proxy"],
     ["an unknown id", { woofx3TwitchTransport: "bogus" }, "rejected"],
     ["a blank value", { woofx3TwitchTransport: "" }, "rejected"],
   ];
@@ -37,6 +43,35 @@ describe("twitchConfig", () => {
       return;
     }
     expect(shaped(env).transport).toBe(expected as TwitchConfig["transport"]);
+  });
+
+  const proxyEnvs: Array<[name: string, env: Record<string, unknown>, error: RegExp]> = [
+    ["proxy transport without url or token", { woofx3TwitchTransport: "proxy" }, /needs WOOFX3_TWITCH_PROXY_URL/],
+    ["a url without a token", { woofx3TwitchProxyUrl: PROXY_ENV.woofx3TwitchProxyUrl }, /set together/],
+    ["a token without a url", { woofx3TwitchProxyToken: PROXY_ENV.woofx3TwitchProxyToken }, /set together/],
+    ["a blank token beside a url", { ...PROXY_ENV, woofx3TwitchProxyToken: "  " }, /set together/],
+    [
+      "a blank url under the proxy transport",
+      { woofx3TwitchTransport: "proxy", woofx3TwitchProxyToken: "e.s", woofx3TwitchProxyUrl: "" },
+      /set together/,
+    ],
+    ["an http url", { ...PROXY_ENV, woofx3TwitchProxyUrl: "https://proxy.example" }, /ws:\/\/ or wss:\/\//],
+    ["a token without an engine id", { ...PROXY_ENV, woofx3TwitchProxyToken: "secret" }, /<engineId>\.<secret>/],
+  ];
+
+  test.each(proxyEnvs)("refuses %s", (_name, env, error) => {
+    expect(() => shaped(env)).toThrow(error);
+  });
+
+  test("takes the proxy url and token with named tunables", () => {
+    expect(shaped(PROXY_ENV).proxy).toEqual({
+      url: PROXY_ENV.woofx3TwitchProxyUrl,
+      token: PROXY_ENV.woofx3TwitchProxyToken,
+      connectTimeoutMs: TWITCH_DEFAULTS.proxyConnectTimeoutMs,
+      reconnectBackoff: TWITCH_DEFAULTS.proxyReconnectBackoff,
+      publishedIdsCapacity: TWITCH_DEFAULTS.proxyPublishedIdsCapacity,
+    });
+    expect(shaped(PROXY_ENV).transport).toBe("direct");
   });
 
   test("takes a send queue cap, zero included", () => {

@@ -191,6 +191,7 @@ const CREDENTIALS: TwitchConfig = {
     maxEntries: TWITCH_DEFAULTS.membershipMaxEntries,
   },
   transport: TWITCH_DEFAULTS.transport,
+  proxy: undefined,
   sendQueueCap: TWITCH_DEFAULTS.sendQueueCap,
   selfSent: { capacity: TWITCH_DEFAULTS.selfSentCapacity, ttlMs: TWITCH_DEFAULTS.selfSentTtlMs },
 };
