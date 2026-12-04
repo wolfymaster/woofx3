@@ -94,5 +94,6 @@ func All() []*gormigrate.Migration {
 		PurgeForgedPlatformEvents(),
 		AddModuleEventNamespace(),
 		UserEventsOptionalPlatform(),
+		TwitchSendChatMessageToChatReply(),
 	}
 }
