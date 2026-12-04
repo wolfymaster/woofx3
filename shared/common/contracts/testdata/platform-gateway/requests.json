@@ -522,6 +522,19 @@
       }
     },
     {
+      "name": "chat.send carrying the sender's trace context",
+      "invalidField": null,
+      "request": {
+        "action": "chat.send",
+        "target": { "kind": "all" },
+        "payload": { "message": "hi" },
+        "idempotencyKey": "k",
+        "requestedBy": { "kind": "workflow", "ref": "workflow-1" },
+        "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+        "tracestate": "vendor=value"
+      }
+    },
+    {
       "name": "null workflowChain counts as absent",
       "invalidField": null,
       "request": {

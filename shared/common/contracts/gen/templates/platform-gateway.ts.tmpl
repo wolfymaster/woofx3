@@ -119,7 +119,9 @@ export type PlatformOptions = Partial<Record<PlatformId, unknown>>;
 
 /**
  * A request for one action on the target's platforms. `workflowChain` is the
- * sending run's workflowChain, carried back on the line's echo.
+ * sending run's workflowChain, carried back on the line's echo. `traceparent`
+ * and `tracestate` are the sender's W3C trace context, added by the message
+ * bus client.
  */
 export interface GatewayRequestOf<A extends EgressActionId> {
   action: A;
@@ -129,6 +131,8 @@ export interface GatewayRequestOf<A extends EgressActionId> {
   idempotencyKey: string;
   requestedBy: RequestedBy;
   workflowChain?: string;
+  traceparent?: string;
+  tracestate?: string;
 }
 
 /** Any request; checking `action` narrows `payload`. */
@@ -389,6 +393,8 @@ const REQUEST_KEYS: readonly string[] = [
   "idempotencyKey",
   "requestedBy",
   "workflowChain",
+  "traceparent",
+  "tracestate",
 ];
 
 /**
@@ -437,6 +443,14 @@ export function parseGatewayRequest(value: unknown): GatewayParseResult<GatewayR
   if (workflowChain !== undefined && codePoints(workflowChain) > MAX_WORKFLOW_CHAIN_LENGTH) {
     return fail("workflowChain", `is longer than ${MAX_WORKFLOW_CHAIN_LENGTH} characters`);
   }
+  const traceparent = object.traceparent ?? undefined;
+  if (traceparent !== undefined && typeof traceparent !== "string") {
+    return fail("traceparent", "must be a string");
+  }
+  const tracestate = object.tracestate ?? undefined;
+  if (tracestate !== undefined && typeof tracestate !== "string") {
+    return fail("tracestate", "must be a string");
+  }
   const request: GatewayRequestOf<EgressActionId> = {
     action,
     target: target.value,
@@ -445,6 +459,8 @@ export function parseGatewayRequest(value: unknown): GatewayParseResult<GatewayR
     idempotencyKey: idempotencyKey.value,
     requestedBy: requestedBy.value,
     ...(workflowChain === undefined || workflowChain === "" ? {} : { workflowChain }),
+    ...(traceparent === undefined || traceparent === "" ? {} : { traceparent }),
+    ...(tracestate === undefined || tracestate === "" ? {} : { tracestate }),
   };
   // parsePayload checked payload against this very action, which is the
   // pairing GatewayRequest spells out per action; TypeScript cannot follow
