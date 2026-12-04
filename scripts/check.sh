@@ -31,7 +31,7 @@ cd "$(git rev-parse --show-toplevel)"
 readonly GO_MODULES=(
   db workflow services/nats build/orchestrator
   shared/clients/golang/barkloader shared/clients/golang/db shared/clients/golang/nats
-  shared/clients/golang/servicediscovery shared/common/golang/cloudevents shared/common/golang/conditions
+  shared/common/golang/cloudevents shared/common/golang/conditions
   shared/common/golang/config shared/common/golang/logging shared/common/golang/platformgateway
   shared/common/golang/eventrules
   shared/common/golang/runtime shared/common/golang/messages shared/common/contracts/gen
