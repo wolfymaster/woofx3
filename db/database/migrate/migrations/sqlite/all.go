@@ -95,5 +95,6 @@ func All() []*gormigrate.Migration {
 		AddModuleEventNamespace(),
 		UserEventsOptionalPlatform(),
 		TwitchSendChatMessageToChatReply(),
+		ModuleChatReplySteps(),
 	}
 }
