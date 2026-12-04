@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.90.0](https://github.com/wolfymaster/woofx3/compare/v0.89.0...v0.90.0) (2026-12-04)
+
+### Features
+
+* **api:** log and frame events by module when they have no platform ([3ef9abd](https://github.com/wolfymaster/woofx3/commit/3ef9abdf0007370309e0416d62480c57d4433c24))
+* **api:** send the engine release to the marketplace ([d181a00](https://github.com/wolfymaster/woofx3/commit/d181a003b8c0dc3ecfe940ce82e6e161f6de546a))
+* **barkloader:** refuse a relayed platform trigger that declares no platform ([9029cb9](https://github.com/wolfymaster/woofx3/commit/9029cb9a278f9e767e3c8c9ad09046253308a798))
+* **barkloader:** refuse modules whose minEngineVersion exceeds the engine ([bd9b323](https://github.com/wolfymaster/woofx3/commit/bd9b3230e256f283ec80c5f886ba60a8ed95e670))
+* **connectors:** config for the Twitch proxy event transport ([77f6aee](https://github.com/wolfymaster/woofx3/commit/77f6aee10097212872c4b58b2994922f70299e2b))
+* **connectors:** proxy event transport that acks after the bus accepts ([50d9fd2](https://github.com/wolfymaster/woofx3/commit/50d9fd29760bcd309c9c0b789796a8cc1b35c58d))
+* **connectors:** select the proxy transport at startup ([77c9751](https://github.com/wolfymaster/woofx3/commit/77c975111e7c1f04f9354a775eadacbac57c83d4))
+* **connectors:** validate the proxy's event and ack frames ([34312b8](https://github.com/wolfymaster/woofx3/commit/34312b87b6097cdaee15fcad7642e05a0b5d630f))
+* **contracts:** forward the stream-ended lifecycle event to the proxy ([454c0bf](https://github.com/wolfymaster/woofx3/commit/454c0bf5b54749eb75ba06cef3388cddd80102df))
+* **db:** record an event that has no platform ([0548fd6](https://github.com/wolfymaster/woofx3/commit/0548fd622202ab4c1f6637d7f5918d9b9d2ef764))
+
+### Bug Fixes
+
+* **barkloader:** accept a relayed platform trigger that declares no platform ([29a1215](https://github.com/wolfymaster/woofx3/commit/29a1215a215d7c2802dc065af043b5b0c676a232))
+
 ## [0.89.0](https://github.com/wolfymaster/woofx3/compare/v0.88.0...v0.89.0) (2026-12-03)
 
 ### Features
