@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.90.1](https://github.com/wolfymaster/woofx3/compare/v0.90.0...v0.90.1) (2026-12-04)
+
+### Bug Fixes
+
+* **db:** add the chat reply step after stored module reply functions ([9014d7a](https://github.com/wolfymaster/woofx3/commit/9014d7adafea95ef9d9cd854f7c92394cc799775))
+* **db:** point stored Twitch send-chat-message steps at chat.reply ([e82b02e](https://github.com/wolfymaster/woofx3/commit/e82b02e28bd41b6c16051cb608930a6e1e5aa048))
+
 ## [0.90.0](https://github.com/wolfymaster/woofx3/compare/v0.89.0...v0.90.0) (2026-12-04)
 
 ### Features
