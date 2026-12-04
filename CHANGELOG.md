@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.90.2](https://github.com/wolfymaster/woofx3/compare/v0.90.1...v0.90.2) (2026-12-04)
+
+### Bug Fixes
+
+* **contracts:** let a platform gateway request carry trace context ([52bc5f3](https://github.com/wolfymaster/woofx3/commit/52bc5f3f640d1517e84e5fbc7053f28e46033b99))
+* **db:** re-convert send-chat-message steps saved again and fix their catalog ref ([41f3a3c](https://github.com/wolfymaster/woofx3/commit/41f3a3cdf80ac7552c890a75bdba8273666296c6))
+
 ## [0.90.1](https://github.com/wolfymaster/woofx3/compare/v0.90.0...v0.90.1) (2026-12-04)
 
 ### Bug Fixes
