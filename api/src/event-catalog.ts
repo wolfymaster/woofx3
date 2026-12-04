@@ -8,6 +8,7 @@ import {
   isDefaultAlertTaxonomy,
   logWithheld,
 } from "@woofx3/contracts/eventrules";
+import type { Module } from "@woofx3/db/module.pb";
 import type { Trigger } from "@woofx3/db/module_trigger.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
@@ -21,10 +22,33 @@ export interface LoggedEvent {
   subject: string;
   /** The module that registered it, the `created_by_ref` of its trigger. */
   moduleId: string;
+  /** Its display name; the id when no installed module has that id. */
+  moduleName: string;
   /** True when any of its triggers is alert-worthy; see `isDefaultAlertTaxonomy`. */
   onByDefault: boolean;
   /** Where its events name their viewer, from its triggers' `emits`. Absent when they mark no single viewer, or disagree on where it is. */
   identity?: ActorPaths;
+}
+
+/**
+ * The platform the engine's own events carry. They are published by the
+ * bundled system module, which stamps none. Must match `SYSTEM_MODULE_ID` in
+ * barkloader/lib_module/src/manifest_validate.rs.
+ */
+export const ENGINE_PLATFORM = "woofx3";
+
+/**
+ * The platform an event belongs to: the one its publisher stamped, else the
+ * engine's for an event of the system module. An event of any other module
+ * that was not stamped has none. A platform is first-class platform support,
+ * which a module need not have, so such an event is identified by its module
+ * (`moduleName`) rather than by a platform.
+ */
+export function eventPlatform(stamped: unknown, logged: Pick<LoggedEvent, "moduleId"> | undefined): string | undefined {
+  if (typeof stamped === "string" && stamped.length > 0) {
+    return stamped;
+  }
+  return logged?.moduleId === ENGINE_PLATFORM ? ENGINE_PLATFORM : undefined;
 }
 
 export type EventCatalogListener = (events: ReadonlyMap<string, LoggedEvent>) => Promise<void> | void;
@@ -64,7 +88,10 @@ const WILDCARD = /(^|\.)(\*|>)(\.|$)/;
  *
  * Exported for tests.
  */
-export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, LoggedEvent> {
+export function buildEventCatalog(
+  triggers: readonly Trigger[],
+  moduleNames: ReadonlyMap<string, string> = new Map()
+): Map<string, LoggedEvent> {
   const bySubject = new Map<string, Trigger[]>();
   for (const trigger of triggers) {
     const transport = trigger.transport === "" ? EVENTBUS_TRANSPORT : trigger.transport;
@@ -90,7 +117,8 @@ export function buildEventCatalog(triggers: readonly Trigger[]): Map<string, Log
     const moduleId = declared.map((trigger) => trigger.createdByRef).sort()[0] ?? "";
     const identity = agreedIdentity(declared);
     const onByDefault = declared.some((trigger) => trigger.taxonomy.some(isDefaultAlertTaxonomy));
-    catalog.set(subject, { subject, moduleId, onByDefault, ...(identity ? { identity } : {}) });
+    const moduleName = moduleNames.get(moduleId) ?? moduleId;
+    catalog.set(subject, { subject, moduleId, moduleName, onByDefault, ...(identity ? { identity } : {}) });
   }
   return catalog;
 }
@@ -157,7 +185,7 @@ export class EventCatalog {
 
   constructor(
     private nats: NATSClient,
-    private db: Pick<DbClient, "listTriggers">,
+    private db: Pick<DbClient, "listTriggers" | "listModules">,
     private logger: SharedLogger,
     options: EventCatalogOptions = {}
   ) {
@@ -239,10 +267,11 @@ export class EventCatalog {
 
   private async loadOnce(): Promise<void> {
     let triggers: Trigger[];
+    let modules: Module[];
     try {
-      triggers = await this.db.listTriggers();
+      [triggers, modules] = await Promise.all([this.db.listTriggers(), this.db.listModules()]);
     } catch (err) {
-      this.logger.warn("EventCatalog: reading triggers failed; retrying", {
+      this.logger.warn("EventCatalog: reading triggers and modules failed; retrying", {
         retryInMs: this.backoffMs,
         error: err instanceof Error ? err.message : String(err),
       });
@@ -251,7 +280,7 @@ export class EventCatalog {
     }
     this.backoffMs = this.minBackoffMs;
 
-    const next = buildEventCatalog(triggers);
+    const next = buildEventCatalog(triggers, new Map(modules.map((module) => [module.moduleId, module.name])));
     if (sameCatalog(this.current, next)) {
       return;
     }

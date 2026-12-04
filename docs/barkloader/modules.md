@@ -185,6 +185,7 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `description` | string | no | Short description. |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification for the module as a whole. **Legacy:** superseded by `category` (single string) on older manifests — see [Taxonomy](#taxonomy). |
 | `category` | string | no | **Legacy.** UI catalog grouping for the module as a whole (e.g. `platform`, `automation`). Still accepted; folded into `taxonomy` at parse time when `taxonomy` is unset. New manifests should use `taxonomy` instead. |
+| `minEngineVersion` | string | no | The oldest engine release that runs this module version: one exact semver version such as `"0.88.0"` (no range, no `v` prefix). Absent means no requirement. See [Requiring an engine version](#requiring-an-engine-version). |
 | `eventNamespace` | string | no | The one event namespace this module claims. See [Declaring events](#declaring-events). |
 | `triggers` | array | no | Event sources; see below. |
 | `actions` | array | no | Module-contributed actions — implementations of the workflow engine's `action` step type. Each carries a `type` — `function` (a sandboxed module function) or `native` (an engine handler; bundled system modules only) — and that type's config (`function` or `handler`). See [Module actions vs. action handlers](#module-actions-vs-action-handlers). |
@@ -217,10 +218,20 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `schema` | array | no | `ConfigField[]` describing user-editable inputs the UI surfaces when wiring this trigger to a workflow; see [Field declarations](#field-declarations). |
 | `emits` | object | no | `DataShape` naming what `trigger.data` carries when this trigger fires; see [Emits and returns](#emits-and-returns). Forwarded to the DB as `emits`. |
 | `sentence` | string | no | One-line English template the UI renders for a configured instance of this trigger, e.g. `"{reward} is redeemed"`; see [Trigger sentences](#trigger-sentences). Forwarded to the DB as `sentence`. |
-| `platform` | string | no | The platform the trigger's events come from, e.g. `"kofi"`: 1 to 50 characters of `[a-z0-9_-]`. Barkloader stamps it as the `platform` of every such event the module publishes, and the event log and live feed record the event under it. Viewers are identified by `(platform, id)`, so a module that names one makes its events about viewers of that platform. Absent publishes the event with no platform and the event log records it under the module's id. An uploaded module may not name `twitch`. Only on `eventbus` triggers. |
+| `platform` | string | no | The streaming platform the trigger's events come from, e.g. `"kick"`: 1 to 50 characters of `[a-z0-9_-]`. Only a module that brings a streaming platform's events sets it; most modules do not, and nothing requires it. Barkloader stamps it as the `platform` of every such event the module publishes, and the event log and live feed record the event under it. Viewers are identified by `(platform, id)`, so naming one makes the events about viewers of that platform. Absent publishes the event with no platform, which is normal: the event log and feeds record it under the module, and show the module's name where a platform would be shown. An uploaded module may not name `twitch`. Only on `eventbus` triggers. |
 | `allowVariants` | boolean | no | When true, the UI lets a user create multiple bound instances of this trigger (each with its own `schema` values). Used for trigger classes like cheer / subscribe that fan out per tier or threshold. |
 
 On install, when `databaseProxyUrl` is set in `.woofx3.json`, each trigger is registered via Twirp `module.ModuleService/RegisterTrigger`. The trigger row's `event` column carries the NATS subject from the manifest's `event` field; `manifest_id` carries the manifest's `id`; `config_schema` is the JSON-encoded `schema`; `emits` is the JSON-encoded `emits` (`{}` when the manifest declares none); `sentence` is the manifest's `sentence` (`""` when it declares none). `taxonomy` is resolved in priority order: a non-empty `taxonomy` array as given, else a non-empty `category` wrapped in a single-element array, else the `type` field — see [Taxonomy](#taxonomy).
+
+##### Requiring an engine version
+
+`minEngineVersion` ties a module version to the engine release it needs: a module that uses a manifest field or host behavior an older engine does not understand declares the first release that has it.
+
+- The value must be one semver version. A range, a `v` prefix, surrounding whitespace or anything else that is not a version fails validation.
+- An install is refused when `minEngineVersion` is above the running engine's release. The error names the module, the version it requires and the engine's version. An already installed module whose minimum is above the engine (after an engine rollback) is not loaded at boot and stays out of the sandbox registry until the engine is upgraded.
+- Comparison follows semver precedence: a prerelease is below its release, so an engine at `0.88.0-rc.1` does not satisfy `0.88.0`, and build metadata is ignored.
+- The engine's release is `WOOFX3_VERSION` (or `version` in `.woofx3.json`), the value `getEngineInfo().version` returns. A build without a semver release, such as `dev`, enforces no minimum.
+- Engines that predate the field ignore it, so it does not stop such an engine installing the module. A client choosing which module version to offer should compare against `getEngineInfo().version` itself.
 
 ##### Declaring events
 

@@ -196,8 +196,9 @@ attribution to a session, and the time axis.
 | Column | Meaning |
 |---|---|
 | `event_id`, `source` | The CloudEvent identity. Unique together, so a redelivery is a conflict, not a second row. |
-| `event_type`, `platform` | The CloudEvent `type` and `platform` extension. A module's own event that names no platform is recorded under the id of the module that registered its trigger. |
-| `platform_user_id`, `user_name` | The viewer, as the platform names them. Null when the event is attributable to nobody. |
+| `event_type`, `platform` | The CloudEvent `type` and `platform` extension, the streaming platform the event came from (`twitch`). Null for an event of a module that stamps none, which is normal: nothing requires a platform. The engine's own events are recorded under `woofx3`. |
+| `module_id` | The manifest id of the module that registered the event's trigger. Null for rows written before the column existed and for an event no installed trigger declares. The module's name is not stored: the event feed resolves it from the installed module when it reads the log, so a rename shows on past events, and a module that has been uninstalled shows its id. |
+| `platform_user_id`, `user_name` | The viewer, as the platform names them. Null when the event is attributable to nobody, and always null on an event with no platform, since a viewer is identified by platform and id. |
 | `session_id` | The session the event was stamped with. Not a foreign key and not a stable key; resolve it. |
 | `amount` | Bits, gifted subs, raiders or channel points, for the Twitch events the totals read. Null for every other event, and when the event carries no quantity. |
 | `event_value` | The CloudEvent `data`, whole. |

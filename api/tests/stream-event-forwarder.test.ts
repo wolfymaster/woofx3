@@ -26,7 +26,9 @@ function setup(enabled: string[]) {
       listener = fn;
     },
   } as unknown as EventLogSelectionSource;
-  const catalog = { events: new Map([["goal.reached", { subject: "goal.reached", moduleId: "goals" }]]) };
+  const catalog = {
+    events: new Map([["goal.reached", { subject: "goal.reached", moduleId: "goals", moduleName: "Goals" }]]),
+  };
   const sent: CallbackEvent[] = [];
   const forwarder = new StreamEventForwarder(
     nats,
@@ -56,7 +58,13 @@ describe("StreamEventForwarder", () => {
   test("forwards a bus event as one pushed callback carrying its frame", async () => {
     const { forwarder, deliver, sent } = setup(["goal.reached"]);
     await forwarder.start();
-    deliver("goal.reached", { id: "e1", source: "goals", time: "2026-11-24T00:00:00Z", data: { amount: 5 } });
+    deliver("goal.reached", {
+      id: "e1",
+      source: "goals",
+      platform: "goals",
+      time: "2026-11-24T00:00:00Z",
+      data: { amount: 5 },
+    });
     await Promise.resolve();
     expect(sent).toEqual([
       {
@@ -67,6 +75,8 @@ describe("StreamEventForwarder", () => {
           source: "goals",
           time: "2026-11-24T00:00:00Z",
           platform: "goals",
+          moduleId: "goals",
+          moduleName: "Goals",
           data: { amount: 5 },
         },
       },

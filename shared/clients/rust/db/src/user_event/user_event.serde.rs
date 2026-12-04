@@ -1747,7 +1747,7 @@ impl serde::Serialize for RecordUserEventRequest {
         if !self.event_type.is_empty() {
             len += 1;
         }
-        if !self.platform.is_empty() {
+        if self.platform.is_some() {
             len += 1;
         }
         if self.platform_user_id.is_some() {
@@ -1768,6 +1768,9 @@ impl serde::Serialize for RecordUserEventRequest {
         if self.occurred_at.is_some() {
             len += 1;
         }
+        if self.module_id.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("user_event.RecordUserEventRequest", len)?;
         if !self.event_id.is_empty() {
             struct_ser.serialize_field("eventId", &self.event_id)?;
@@ -1778,8 +1781,8 @@ impl serde::Serialize for RecordUserEventRequest {
         if !self.event_type.is_empty() {
             struct_ser.serialize_field("eventType", &self.event_type)?;
         }
-        if !self.platform.is_empty() {
-            struct_ser.serialize_field("platform", &self.platform)?;
+        if let Some(v) = self.platform.as_ref() {
+            struct_ser.serialize_field("platform", v)?;
         }
         if let Some(v) = self.platform_user_id.as_ref() {
             struct_ser.serialize_field("platformUserId", v)?;
@@ -1800,6 +1803,9 @@ impl serde::Serialize for RecordUserEventRequest {
         }
         if let Some(v) = self.occurred_at.as_ref() {
             struct_ser.serialize_field("occurredAt", v)?;
+        }
+        if let Some(v) = self.module_id.as_ref() {
+            struct_ser.serialize_field("moduleId", v)?;
         }
         struct_ser.end()
     }
@@ -1828,6 +1834,8 @@ impl<'de> serde::Deserialize<'de> for RecordUserEventRequest {
             "eventValue",
             "occurred_at",
             "occurredAt",
+            "module_id",
+            "moduleId",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -1842,6 +1850,7 @@ impl<'de> serde::Deserialize<'de> for RecordUserEventRequest {
             Amount,
             EventValue,
             OccurredAt,
+            ModuleId,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -1873,6 +1882,7 @@ impl<'de> serde::Deserialize<'de> for RecordUserEventRequest {
                             "amount" => Ok(GeneratedField::Amount),
                             "eventValue" | "event_value" => Ok(GeneratedField::EventValue),
                             "occurredAt" | "occurred_at" => Ok(GeneratedField::OccurredAt),
+                            "moduleId" | "module_id" => Ok(GeneratedField::ModuleId),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -1902,6 +1912,7 @@ impl<'de> serde::Deserialize<'de> for RecordUserEventRequest {
                 let mut amount__ = None;
                 let mut event_value__ = None;
                 let mut occurred_at__ = None;
+                let mut module_id__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::EventId => {
@@ -1926,7 +1937,7 @@ impl<'de> serde::Deserialize<'de> for RecordUserEventRequest {
                             if platform__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("platform"));
                             }
-                            platform__ = Some(map_.next_value()?);
+                            platform__ = map_.next_value()?;
                         }
                         GeneratedField::PlatformUserId => {
                             if platform_user_id__.is_some() {
@@ -1966,19 +1977,26 @@ impl<'de> serde::Deserialize<'de> for RecordUserEventRequest {
                             }
                             occurred_at__ = map_.next_value()?;
                         }
+                        GeneratedField::ModuleId => {
+                            if module_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("moduleId"));
+                            }
+                            module_id__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(RecordUserEventRequest {
                     event_id: event_id__.unwrap_or_default(),
                     source: source__.unwrap_or_default(),
                     event_type: event_type__.unwrap_or_default(),
-                    platform: platform__.unwrap_or_default(),
+                    platform: platform__,
                     platform_user_id: platform_user_id__,
                     user_name: user_name__,
                     session_id: session_id__,
                     amount: amount__,
                     event_value: event_value__.unwrap_or_default(),
                     occurred_at: occurred_at__,
+                    module_id: module_id__,
                 })
             }
         }
@@ -2352,7 +2370,7 @@ impl serde::Serialize for UserEvent {
         if !self.event_type.is_empty() {
             len += 1;
         }
-        if !self.platform.is_empty() {
+        if self.platform.is_some() {
             len += 1;
         }
         if self.platform_user_id.is_some() {
@@ -2376,6 +2394,9 @@ impl serde::Serialize for UserEvent {
         if self.created_at.is_some() {
             len += 1;
         }
+        if self.module_id.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("user_event.UserEvent", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -2389,8 +2410,8 @@ impl serde::Serialize for UserEvent {
         if !self.event_type.is_empty() {
             struct_ser.serialize_field("eventType", &self.event_type)?;
         }
-        if !self.platform.is_empty() {
-            struct_ser.serialize_field("platform", &self.platform)?;
+        if let Some(v) = self.platform.as_ref() {
+            struct_ser.serialize_field("platform", v)?;
         }
         if let Some(v) = self.platform_user_id.as_ref() {
             struct_ser.serialize_field("platformUserId", v)?;
@@ -2414,6 +2435,9 @@ impl serde::Serialize for UserEvent {
         }
         if let Some(v) = self.created_at.as_ref() {
             struct_ser.serialize_field("createdAt", v)?;
+        }
+        if let Some(v) = self.module_id.as_ref() {
+            struct_ser.serialize_field("moduleId", v)?;
         }
         struct_ser.end()
     }
@@ -2445,6 +2469,8 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
             "occurredAt",
             "created_at",
             "createdAt",
+            "module_id",
+            "moduleId",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -2461,6 +2487,7 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
             EventValue,
             OccurredAt,
             CreatedAt,
+            ModuleId,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -2494,6 +2521,7 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
                             "eventValue" | "event_value" => Ok(GeneratedField::EventValue),
                             "occurredAt" | "occurred_at" => Ok(GeneratedField::OccurredAt),
                             "createdAt" | "created_at" => Ok(GeneratedField::CreatedAt),
+                            "moduleId" | "module_id" => Ok(GeneratedField::ModuleId),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -2525,6 +2553,7 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
                 let mut event_value__ = None;
                 let mut occurred_at__ = None;
                 let mut created_at__ = None;
+                let mut module_id__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -2555,7 +2584,7 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
                             if platform__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("platform"));
                             }
-                            platform__ = Some(map_.next_value()?);
+                            platform__ = map_.next_value()?;
                         }
                         GeneratedField::PlatformUserId => {
                             if platform_user_id__.is_some() {
@@ -2601,6 +2630,12 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
                             }
                             created_at__ = map_.next_value()?;
                         }
+                        GeneratedField::ModuleId => {
+                            if module_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("moduleId"));
+                            }
+                            module_id__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(UserEvent {
@@ -2608,7 +2643,7 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
                     event_id: event_id__.unwrap_or_default(),
                     source: source__.unwrap_or_default(),
                     event_type: event_type__.unwrap_or_default(),
-                    platform: platform__.unwrap_or_default(),
+                    platform: platform__,
                     platform_user_id: platform_user_id__,
                     user_name: user_name__,
                     session_id: session_id__,
@@ -2616,6 +2651,7 @@ impl<'de> serde::Deserialize<'de> for UserEvent {
                     event_value: event_value__.unwrap_or_default(),
                     occurred_at: occurred_at__,
                     created_at: created_at__,
+                    module_id: module_id__,
                 })
             }
         }

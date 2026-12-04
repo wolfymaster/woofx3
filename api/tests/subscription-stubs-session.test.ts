@@ -45,7 +45,10 @@ async function startEngine() {
   } as unknown as NATSClient;
   const catalog = {
     events: new Map<string, LoggedEvent>([
-      [FOLLOW_CANONICAL, { subject: FOLLOW_CANONICAL, moduleId: "woofx3_twitch", onByDefault: true }],
+      [
+        FOLLOW_CANONICAL,
+        { subject: FOLLOW_CANONICAL, moduleId: "woofx3_twitch", moduleName: "Module", onByDefault: true },
+      ],
     ]),
     onChange() {},
   } as unknown as EventCatalog;

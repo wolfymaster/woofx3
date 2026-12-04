@@ -59,11 +59,11 @@ func TestCleanupCompactsEndedSessionsBeforePruningThem(t *testing.T) {
 	}
 	record := func(at time.Time, amount int64) {
 		t.Helper()
-		user := "1001"
+		user, platform := "1001", "twitch"
 		name := "Alice"
 		if _, _, err := events.Record(&models.UserEvent{
 			ID: uuid.New(), EventID: uuid.NewString(), Source: "twitch", EventType: models.UserEventTypeCheer,
-			Platform: "twitch", PlatformUserID: &user, UserName: &name, Amount: &amount, EventValue: "{}",
+			Platform: &platform, PlatformUserID: &user, UserName: &name, Amount: &amount, EventValue: "{}",
 			OccurredAt: at, CreatedAt: time.Now().UTC(),
 		}); err != nil {
 			t.Fatalf("Record: %v", err)

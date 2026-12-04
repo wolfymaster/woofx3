@@ -70,7 +70,7 @@ func (f *aggregateFixture) record(t *testing.T, e fact) {
 		EventId:    fmt.Sprintf("ce-%d", f.seq),
 		Source:     "twitch",
 		EventType:  e.eventType,
-		Platform:   "twitch",
+		Platform:   strPtr("twitch"),
 		EventValue: value,
 		OccurredAt: timestamppb.New(e.at),
 	}

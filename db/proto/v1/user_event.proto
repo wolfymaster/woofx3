@@ -70,8 +70,10 @@ message UserEvent {
   string source = 3;
   // The CloudEvent `type`, e.g. `bits.cheered`.
   string event_type = 4;
-  // The CloudEvent `platform` extension, e.g. `twitch`.
-  string platform = 5;
+  // The CloudEvent `platform` extension, e.g. `twitch`. Absent for an event of a
+  // module that declares no platform: `platform` names first-class platform
+  // support, and a module need not have it. Such an event has `module_id`.
+  optional string platform = 5;
   // The viewer's id on `platform`. Absent when the event is not attributable
   // to anyone -- an anonymous cheer or gift -- which keeps it out of every
   // per-viewer total while it still counts toward channel totals.
@@ -93,13 +95,20 @@ message UserEvent {
   google.protobuf.Timestamp occurred_at = 11;
   // When the row was written.
   google.protobuf.Timestamp created_at = 12;
+  // The manifest id of the module that registered the event's trigger (e.g.
+  // `woofx3_kofi`). Stored rather than the module's display name, so a name
+  // resolved at read time follows a rename. Absent for rows written before the
+  // column existed and for events no installed trigger declares.
+  optional string module_id = 13;
 }
 
 message RecordUserEventRequest {
   string event_id = 1;
   string source = 2;
   string event_type = 3;
-  string platform = 4;
+  // Absent for an event of a module that declares no platform. A viewer
+  // (`platform_user_id`) is identified by platform, so it requires this.
+  optional string platform = 4;
   optional string platform_user_id = 5;
   optional string user_name = 6;
   optional string session_id = 7;
@@ -108,6 +117,8 @@ message RecordUserEventRequest {
   string event_value = 9;
   // Defaults to the time of the call when absent.
   google.protobuf.Timestamp occurred_at = 10;
+  // See UserEvent.module_id.
+  optional string module_id = 11;
 }
 
 message RecordUserEventResponse {

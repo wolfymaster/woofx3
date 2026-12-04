@@ -4,7 +4,7 @@ import type { EventSubSubscription } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
 import { MetricsHarness } from "@woofx3/common/logging/metrics-testing";
-import { FakeTime, RecordingLogger, unreadEventMetrics } from "../../../host/testing";
+import { countingIds, FakeTime, RecordingLogger, unreadEventMetrics } from "../../../host/testing";
 import type { Context } from "../types";
 import { EventMetrics } from "./eventMetrics";
 import { publishEvent } from "./publishEvent";
@@ -32,6 +32,7 @@ function refusingContext(): { ctx: Context; logger: RecordingLogger } {
     metrics: unreadEventMetrics(),
     selfSent: new SelfSentRegistry({ capacity: 1, ttlMs: 1 }, new FakeTime()),
     clock: new FakeTime(),
+    ids: countingIds(),
     timers: new FakeTime(),
   };
   return { ctx, logger };
@@ -64,6 +65,7 @@ function buildRefusingContext(): { ctx: Context; logger: RecordingLogger; publis
     metrics: unreadEventMetrics(),
     selfSent: new SelfSentRegistry({ capacity: 1, ttlMs: 1 }, new FakeTime()),
     clock: new FakeTime(),
+    ids: countingIds(),
     timers: new FakeTime(),
     onStreamLiveChange: (isLive) => {
       live.push(isLive);

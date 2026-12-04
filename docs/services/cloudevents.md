@@ -80,8 +80,8 @@ renaming them needs a window in which both are read.
 |---|---|---|
 | `origin` | `platform`, `module`, `engine`, `dashboard`, `workflow` or `schedule` | Every publisher. `Event()` and the Rust `BaseEvent::new` default to `engine`; the Twitch builder sets `platform`, a module function's events `module`, a dashboard simulation `dashboard`. |
 | `simulated` | `true` | The api routes that simulate an event (`simulateTwitchEvent`, `executeCommand`). Absent on every real event, including the api's own such as `session.started`. |
-| `occurredat` | RFC 3339 time | When the event happened at its source; `time` is publish time. Defaults to `time`. A webhook a module handles gets the api's receive time. |
-| `platformeventid` | string | The source's own id for the event, the key for deduplicating a redelivery. Only a host-side publisher sets it. |
+| `occurredat` | RFC 3339 time | When the event happened at its source; `time` is publish time. Defaults to `time`. A webhook a module handles gets the api's receive time, and an event the engine receives directly from Twitch gets the time the engine received it. |
+| `platformeventid` | string | The source's own id for the event when the publisher has one, and an id the engine assigns otherwise. Only the source's id is a deduplication key for a redelivery; an engine-assigned id is fresh for every event, so it identifies the event for correlation only. An event the engine receives directly from Twitch carries an engine-assigned id. Only a host-side publisher sets it. |
 | `dataschema` | URI ending `@<n>` | Every publisher: `urn:woofx3:event:<type>@1`. `schemaVersion` reads the number back; a missing one is version 1. |
 
 Module code never stamps `occurredat` or `platformeventid`: the engine stamps

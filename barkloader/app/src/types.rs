@@ -95,6 +95,8 @@ pub struct AppContext {
     pub frame_cache: Arc<crate::routes::widgets::WidgetFrameCache>,
     pub file_service: Arc<FileService>,
     pub module_locks: Arc<ModuleLocks>,
+    /// The release this engine is; a module's `minEngineVersion` is held to it.
+    pub engine_version: lib_module::EngineVersion,
 }
 
 pub struct SafeTempDir {

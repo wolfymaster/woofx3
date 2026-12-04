@@ -12,7 +12,7 @@ import type { RecordUserEventRequest } from "@woofx3/db/user_event.pb";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type DbClient, DbError } from "./db-client";
-import { type EventCatalog, type LoggedEvent, SubjectSubscriptions } from "./event-catalog";
+import { type EventCatalog, eventPlatform, type LoggedEvent, SubjectSubscriptions } from "./event-catalog";
 import type { EventLogSelectionSource } from "./event-log-selection";
 import { timestampFromDate } from "./routes/helpers";
 
@@ -134,7 +134,7 @@ export class UserEventRecorder {
     }
     // An analytics type is recorded even with no installed trigger for it;
     // the event rules attribute it, and its platform is stamped.
-    const logged = this.catalog.events.get(subject) ?? { subject, moduleId: "", onByDefault: false };
+    const logged = this.catalog.events.get(subject) ?? { subject, moduleId: "", moduleName: "", onByDefault: false };
     let request: RecordUserEventRequest | null;
     try {
       request = toRequest(logged, msg.json() as CloudEventEnvelope);
@@ -180,18 +180,18 @@ export class UserEventRecorder {
  *
  * `platform` is the CloudEvent's `platform` extension: every platform
  * integration stamps it, and a module stamps the one its trigger declares
- * (`platform` in the manifest). A module event whose trigger declares none
- * carries none, and the log requires one, so it is recorded under the id of
- * the module that registered the trigger. The fallback goes once every
- * installed module declares a platform.
+ * (`platform` in the manifest). An event with none, other than the engine's
+ * own, is recorded without one, under its module: a platform is first-class
+ * platform support and a module need not have it. Such an event names no
+ * viewer, since a viewer is identified by platform and id.
  */
 export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUserEventRequest | null {
   const subject = logged.subject;
   const eventId = text(ce.id);
   const source = text(ce.source);
-  const platform = text(ce.platform) ?? text(logged.moduleId);
+  const platform = eventPlatform(ce.platform, logged);
   // An event without an identity cannot be deduplicated.
-  if (eventId === undefined || source === undefined || platform === undefined) {
+  if (eventId === undefined || source === undefined) {
     return null;
   }
   // A simulated cheer is not a fact.
@@ -199,14 +199,16 @@ export function toRequest(logged: LoggedEvent, ce: CloudEventEnvelope): RecordUs
     return null;
   }
   const data = isPayload(ce.data) ? ce.data : {};
-  const { platformUserId, userName, amount } = attribution(subject, logged.identity, data);
+  const { platformUserId, userName, amount } =
+    platform === undefined ? {} : attribution(subject, logged.identity, data);
   const sessionId = text(ce.sessionId);
 
   return {
     eventId,
     source,
     eventType: text(ce.type) ?? subject,
-    platform,
+    ...(platform !== undefined ? { platform } : {}),
+    ...(logged.moduleId !== "" ? { moduleId: logged.moduleId } : {}),
     ...(platformUserId !== undefined ? { platformUserId } : {}),
     ...(userName !== undefined ? { userName } : {}),
     ...(sessionId !== undefined ? { sessionId } : {}),

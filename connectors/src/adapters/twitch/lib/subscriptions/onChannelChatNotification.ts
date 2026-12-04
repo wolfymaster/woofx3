@@ -4,10 +4,9 @@ import type {
   EventSubSubscription,
 } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
-import type EventFactory from "@woofx3/common/cloudevents/EventFactory";
 import type { Context } from "../../types";
 import { type EventTuple, publishEvent } from "../publishEvent";
-import { notificationStamp } from "../platformStamp";
+import { receivedStamp } from "../receivedStamp";
 
 function baseFields(event: EventSubChannelChatNotificationEvent) {
   return {
@@ -33,18 +32,18 @@ export default function onChannelChatNotification(ctx: Context, listener: EventS
       if (event.type === "raid") {
         return;
       }
-      await publishEvent(ctx, () => notificationEvent(ctx.events, event));
+      await publishEvent(ctx, () => notificationEvent(ctx, event));
     }
   );
 }
 
 /** The bus event for one chat notification other than a raid in this channel. */
 function notificationEvent(
-  events: EventFactory,
+  ctx: Context,
   event: Exclude<EventSubChannelChatNotificationEvent, EventSubChannelChatRaidNotificationEvent>
 ): EventTuple {
   const base = baseFields(event);
-  const twitch = events.Twitch(notificationStamp());
+  const twitch = ctx.events.Twitch(receivedStamp(ctx));
 
   switch (event.type) {
     case "sub": {

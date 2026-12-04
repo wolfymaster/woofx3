@@ -206,7 +206,11 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       version: config.version,
       hosting: config.hosting,
       marketplace: config.marketplace
-        ? new MarketplaceClient({ baseUrl: config.marketplace.url, downloadHosts: config.marketplace.downloadHosts })
+        ? new MarketplaceClient({
+            baseUrl: config.marketplace.url,
+            downloadHosts: config.marketplace.downloadHosts,
+            engineVersion: config.version,
+          })
         : null,
       twitchPublicClientId: config.twitchPublicClientId,
       twitchClientId: config.twitchClientId,

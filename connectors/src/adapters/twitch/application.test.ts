@@ -107,6 +107,7 @@ const CONFIG: TwitchConfig = {
     maxEntries: TWITCH_DEFAULTS.membershipMaxEntries,
   },
   transport: TWITCH_DEFAULTS.transport,
+  proxy: undefined,
   sendQueueCap: TWITCH_DEFAULTS.sendQueueCap,
   selfSent: { capacity: TWITCH_DEFAULTS.selfSentCapacity, ttlMs: TWITCH_DEFAULTS.selfSentTtlMs },
 };
@@ -163,6 +164,77 @@ describe("TwitchApplication", () => {
     expect(ctx.broadcaster?.id).toBe("broadcaster-1");
     expect(ctx.twitchApi).toBeDefined();
     expect(app.eventSubStatus().ready).toBe(true);
+  });
+
+  test("selected by config, the proxy transport takes events from the proxy instead of Twitch and publishes them as stamped", async () => {
+    const acks: string[] = [];
+    const sockets = new Set<{ send(data: string): void }>();
+    const server = Bun.serve({
+      port: 0,
+      fetch: (request, srv) =>
+        request.headers.get("Authorization") === "Bearer eng1.s3cret" && srv.upgrade(request, { data: undefined })
+          ? undefined
+          : new Response("refused", { status: 401 }),
+      websocket: {
+        open: (ws) => {
+          sockets.add(ws);
+        },
+        message: (_ws, message) => {
+          acks.push(...(JSON.parse(String(message)) as { ids: string[] }).ids);
+        },
+        close: (ws) => {
+          sockets.delete(ws);
+        },
+      },
+    });
+    const ctx = context({
+      config: {
+        ...CONFIG,
+        transport: "proxy",
+        proxy: {
+          url: `ws://localhost:${server.port}/v1/engine/connect`,
+          token: "eng1.s3cret",
+          connectTimeoutMs: TWITCH_DEFAULTS.proxyConnectTimeoutMs,
+          reconnectBackoff: TWITCH_DEFAULTS.proxyReconnectBackoff,
+          publishedIdsCapacity: TWITCH_DEFAULTS.proxyPublishedIdsCapacity,
+        },
+      },
+    });
+    const app = new TwitchApplication({
+      clock: new FakeTime(),
+      ids: countingIds(),
+      timers: systemTimers,
+      random: halfRandom,
+      metrics: unreadEventMetrics(),
+      platformMetrics: unreadPlatformMetrics(),
+      selfSent: selfSentLines(),
+    });
+    try {
+      expect(await app.start(ctx, running)).toBe("connected");
+      expect(app.eventSubStatus().ready).toBe(true);
+      expect(lastListener?.start).not.toHaveBeenCalled();
+
+      const envelope = {
+        id: "msg-1",
+        type: "follow.received",
+        source: "platform-proxy",
+        time: "2026-12-03T10:00:00.000Z",
+        occurredat: "2026-12-03T09:00:00.000Z",
+        data: {},
+      };
+      for (const socket of sockets) {
+        socket.send(JSON.stringify({ t: "event", id: "msg-1", attempt: 1, envelope }));
+      }
+      for (let waited = 0; acks.length === 0 && waited < 2_000; waited += 10) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+
+      expect(acks).toEqual(["msg-1"]);
+      expect(ctx.bus.publish).toHaveBeenCalledWith("follow.received", expect.any(Uint8Array));
+    } finally {
+      await app.stop(ctx);
+      server.stop(true);
+    }
   });
 
   test("stop closes the TwitchClient, stops EventSub and clears the context", async () => {

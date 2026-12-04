@@ -288,6 +288,10 @@ pub fn validate_with_provenance(
 ) -> Result<ResolvedManifest> {
     let module_id = require_module_id(manifest)?;
 
+    if let Some(raw) = &manifest.min_engine_version {
+        crate::engine_version::parse_min_engine_version(raw)?;
+    }
+
     // Exact match, deliberately: `woofx3party` is an ordinary id and installs
     // normally. A prefix or substring test would quietly deny ids nobody
     // reserved.
@@ -3589,6 +3593,23 @@ mod tests {
                 handler: "alert".to_string()
             }
         );
+    }
+
+    #[test]
+    fn test_validate_min_engine_version_shape() {
+        let cases = [
+            ("", true),
+            (r#","minEngineVersion": "0.88.0""#, true),
+            (r#","minEngineVersion": "1.0.0-rc.1""#, true),
+            (r#","minEngineVersion": "0.88""#, false),
+            (r#","minEngineVersion": "v0.88.0""#, false),
+            (r#","minEngineVersion": "^0.88.0""#, false),
+            (",\"minEngineVersion\": \"\"", false),
+        ];
+        for (extra, ok) in cases {
+            let result = validate(&minimal(extra));
+            assert_eq!(result.is_ok(), ok, "{extra}: {:?}", result.err());
+        }
     }
 
     // Otherwise a manifest becomes a way to bind a workflow step to whatever

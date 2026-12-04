@@ -290,6 +290,7 @@ async fn upload_handler(
             system_only_actions: crate::bundled_modules::system_only_actions()
                 .expect("bundled modules are read at boot, before any upload")
                 .clone(),
+            engine_version: ctx.engine_version.clone(),
         };
         let mut module = ModuleService::new(module_config);
 
@@ -506,6 +507,7 @@ async fn upload_handler(
                 db_proxy_url,
                 repository: &*repository,
                 scheduler: &ctx.scheduler,
+                engine: &ctx.engine_version,
             };
             if let Err(err) = module.finish_install(&refresher, db_proxy, &outcome).await {
                 let err_msg = err.to_string();
@@ -586,6 +588,7 @@ async fn register_handler(
         &module_name,
         &*ctx.repository.current(),
         &ctx.scheduler,
+        &ctx.engine_version,
     )
     .await
     .map_err(|e| actix_web::error::ErrorInternalServerError(e.to_string()))?;
@@ -987,6 +990,7 @@ async fn rollback_handler(
         system_only_actions: crate::bundled_modules::system_only_actions()
             .map_err(|e| actix_web::error::ErrorInternalServerError(e.to_string()))?
             .clone(),
+        engine_version: ctx.engine_version.clone(),
     };
     let mut module = ModuleService::new(module_config);
 
@@ -1058,6 +1062,7 @@ async fn rollback_handler(
         db_proxy_url,
         repository: &*repository,
         scheduler: &ctx.scheduler,
+        engine: &ctx.engine_version,
     };
     module
         .finish_install(&refresher, &db_proxy, &outcome)

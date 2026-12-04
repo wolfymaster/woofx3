@@ -1,6 +1,6 @@
 import type { HelixUser } from "@twurple/api";
 import type EventFactory from "@woofx3/common/cloudevents/EventFactory";
-import type { Clock, Logger, Timers } from "../../host/deps";
+import type { Clock, IdSource, Logger, Timers } from "../../host/deps";
 import type { ChatterMembershipEnricher } from "./lib/chatterMembership";
 import type { EventMetrics } from "./lib/eventMetrics";
 import type { SelfSentRegistry } from "./lib/self-sent";
@@ -29,6 +29,8 @@ export interface Context {
   selfSent: SelfSentRegistry;
   /** Read where an event has to be stamped with the time it arrived. */
   clock: Clock;
+  /** Source of the engine-assigned `platformeventid` on events received from Twitch. */
+  ids: IdSource;
   /** Timers that outlive one callback, such as the synthesized ad break end. */
   timers: Timers;
   /** Told when stream.started / stream.ended arrives, after it is published. */

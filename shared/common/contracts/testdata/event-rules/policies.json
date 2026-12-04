@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 8,
+  "rulesVersion": 9,
   "cases": [
     {
       "name": "chat.message.posted",
@@ -326,7 +326,44 @@
         "browserDefault": true,
         "logWithheld": false,
         "metric": false,
-        "proxySubscription": false,
+        "proxySubscription": true,
+        "sessionTotal": false,
+        "streamTally": false,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "another platform's stream-ended entry is forwarded without code",
+      "entries": [
+        {
+          "type": "stream.finished",
+          "domain": "stream",
+          "kind": "lifecycle",
+          "audience": "self",
+          "unit": "none",
+          "lifecycle": "stream.end",
+          "origin": "platform",
+          "retention": "log"
+        }
+      ],
+      "envelope": {
+        "type": "stream.finished",
+        "source": "kick",
+        "platform": "kick",
+        "time": "2026-01-02T03:04:05Z"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alwaysLogged": false,
+        "browserDefault": true,
+        "logWithheld": false,
+        "metric": false,
+        "proxySubscription": true,
         "sessionTotal": false,
         "streamTally": false,
         "wakesEngine": false
@@ -2253,6 +2290,7 @@
     "raid.received",
     "reward.redeemed",
     "stream.started",
+    "stream.ended",
     "subscription.started",
     "subscription.gifted",
     "subscription.renewed",
@@ -2315,6 +2353,7 @@
       "raid.received",
       "reward.redeemed",
       "stream.started",
+      "stream.ended",
       "subscription.started",
       "subscription.gifted",
       "subscription.renewed",

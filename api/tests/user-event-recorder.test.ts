@@ -52,7 +52,7 @@ function makeMsg(subject: string, body: unknown): Msg {
 
 /** A Twitch subject as the catalog lists it, with no identity: the fixed map attributes these. */
 function twitch(subject: string): LoggedEvent {
-  return { subject, moduleId: "woofx3_twitch", onByDefault: true };
+  return { subject, moduleId: "woofx3_twitch", moduleName: "Module", onByDefault: true };
 }
 
 /**
@@ -122,6 +122,7 @@ describe("toRequest", () => {
       source: "twitch",
       eventType: EventType.Cheer,
       platform: "twitch",
+      moduleId: "woofx3_twitch",
       platformUserId: "1001",
       userName: "Viewer",
       sessionId: SESSION_ID,
@@ -234,11 +235,37 @@ describe("toRequest", () => {
     expect(toRequest(twitch(EventType.Cheer), stamped)).not.toBeNull();
   });
 
-  test("an api event that names no platform is recorded, under the module that declares it", () => {
-    const logged: LoggedEvent = { subject: "session.started", moduleId: "woofx3", onByDefault: false };
+  test("an engine event that names no platform is recorded under the engine's", () => {
+    const logged: LoggedEvent = {
+      subject: "session.started",
+      moduleId: "woofx3",
+      moduleName: "Module",
+      onByDefault: false,
+    };
     const req = toRequest(logged, envelope("session.started", {}, { source: "api", platform: undefined }));
 
     expect(req?.platform).toBe("woofx3");
+  });
+
+  test.each([
+    ["an uploaded module", "shop_orders", "Shop Orders"],
+    ["a first-party module", "woofx3_kofi", "Ko-fi"],
+  ])("%s's event that names no platform is recorded under its module, with no platform", (_label, moduleId, moduleName) => {
+    const logged: LoggedEvent = { subject: "shop.order.created", moduleId, moduleName, onByDefault: true };
+    const req = toRequest(logged, envelope("shop.order.created", { orderId: "o-1" }, { platform: undefined }));
+
+    expect(req).not.toBeNull();
+    expect(req?.platform).toBeUndefined();
+    expect(req?.moduleId).toBe(moduleId);
+    expect(req?.platformUserId).toBeUndefined();
+  });
+
+  test("a platform event is recorded with its platform and the module that registered it", () => {
+    const req = toRequest(twitch(EventType.Follow), envelope(EventType.Follow, { userId: "1001", userName: "Viewer" }));
+
+    expect(req?.platform).toBe("twitch");
+    expect(req?.moduleId).toBe("woofx3_twitch");
+    expect(req?.platformUserId).toBe("1001");
   });
 
   test("an event with no id or no source is not recorded", () => {
@@ -252,17 +279,19 @@ describe("toRequest", () => {
     const logged: LoggedEvent = {
       subject: "kofi.donation.received",
       moduleId: "woofx3_kofi",
+      moduleName: "Ko-fi",
       onByDefault: true,
       identity: { id: "from.id", login: "from.name", anonymousWhen: "isPrivate" },
     };
     const data = { from: { id: "k-1", name: "Supporter" }, isPrivate: false, amount: 5 };
-    const req = toRequest(logged, envelope("kofi.donation.received", data, { platform: undefined, source: "kofi" }));
+    const req = toRequest(logged, envelope("kofi.donation.received", data, { platform: "kofi", source: "kofi" }));
 
     expect(req).toEqual({
       eventId: "ce-1",
       source: "kofi",
       eventType: "kofi.donation.received",
-      platform: "woofx3_kofi",
+      platform: "kofi",
+      moduleId: "woofx3_kofi",
       platformUserId: "k-1",
       userName: "Supporter",
       sessionId: SESSION_ID,
@@ -272,7 +301,12 @@ describe("toRequest", () => {
   });
 
   test("a module event that declares its platform is recorded under it, not under the module", () => {
-    const logged: LoggedEvent = { subject: "kofi.donation.received", moduleId: "woofx3_kofi", onByDefault: true };
+    const logged: LoggedEvent = {
+      subject: "kofi.donation.received",
+      moduleId: "woofx3_kofi",
+      moduleName: "Module",
+      onByDefault: true,
+    };
     const req = toRequest(
       logged,
       envelope("kofi.donation.received", {}, { platform: "kofi", source: "module/woofx3_kofi" })
@@ -285,6 +319,7 @@ describe("toRequest", () => {
     const logged: LoggedEvent = {
       subject: "kofi.donation.received",
       moduleId: "woofx3_kofi",
+      moduleName: "Ko-fi",
       onByDefault: true,
       identity: { id: "from.id", login: null, anonymousWhen: "isPrivate" },
     };
@@ -296,7 +331,7 @@ describe("toRequest", () => {
 
   test("a module event whose trigger marks no viewer is recorded unattributed, under its own platform", () => {
     const req = toRequest(
-      { subject: "goal.reached", moduleId: "woofx3", onByDefault: false },
+      { subject: "goal.reached", moduleId: "woofx3", moduleName: "Module", onByDefault: false },
       envelope("goal.reached", { target: "woofx3:counter:deaths" }, { platform: "system" })
     );
 
@@ -309,6 +344,7 @@ describe("toRequest", () => {
     const logged: LoggedEvent = {
       subject: "kofi.donation.received",
       moduleId: "woofx3_kofi",
+      moduleName: "Ko-fi",
       onByDefault: true,
       identity: { id: "id", login: "name", anonymousWhen: null },
     };
@@ -326,8 +362,13 @@ describe("toRequest", () => {
 
 describe("UserEventRecorder", () => {
   test("subscribes to the enabled types and the always-recorded types, and follows the selection", async () => {
-    const goal: LoggedEvent = { subject: "goal.reached", moduleId: "woofx3", onByDefault: false };
-    const wheel: LoggedEvent = { subject: "wheel.landed", moduleId: "woofx3", onByDefault: false };
+    const goal: LoggedEvent = { subject: "goal.reached", moduleId: "woofx3", moduleName: "Module", onByDefault: false };
+    const wheel: LoggedEvent = {
+      subject: "wheel.landed",
+      moduleId: "woofx3",
+      moduleName: "Module",
+      onByDefault: false,
+    };
     const { recorder, nats, change, unsubscribed } = setup(async () => ({}), [goal, wheel], ["goal.reached"]);
     await recorder.start();
 
@@ -372,7 +413,7 @@ describe("UserEventRecorder", () => {
   });
 
   test("does not record a type once it is turned off or its triggers are gone", async () => {
-    const goal: LoggedEvent = { subject: "goal.reached", moduleId: "woofx3", onByDefault: true };
+    const goal: LoggedEvent = { subject: "goal.reached", moduleId: "woofx3", moduleName: "Module", onByDefault: true };
     const { recorder, db, change } = setup(async () => ({}), [goal]);
     await recorder.start();
     const msg = () => makeMsg("goal.reached", envelope("goal.reached", {}, { platform: undefined }));

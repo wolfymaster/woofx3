@@ -3,7 +3,7 @@ import type { HelixUser } from "@twurple/api";
 import type { EventSubSubscription } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import { systemClock, systemTimers } from "../../../host/deps";
-import { unreadEventMetrics } from "../../../host/testing";
+import { countingIds, unreadEventMetrics } from "../../../host/testing";
 import type { Context } from "../types";
 import TwitchEventBus from "./twitchEventBus";
 
@@ -84,6 +84,7 @@ function minimalContext(): Context {
     metrics: unreadEventMetrics(),
     selfSent: {} as Context["selfSent"],
     clock: systemClock,
+    ids: countingIds(),
     timers: systemTimers,
   };
 }

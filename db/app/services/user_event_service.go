@@ -24,6 +24,7 @@ const (
 	userEventSourceMaxLen    = 255
 	userEventTypeMaxLen      = 100
 	userEventPlatformMaxLen  = 50
+	userEventModuleIDMaxLen  = 255
 	userEventUserIDMaxLen    = 100
 	userEventUserNameMaxLen  = 100
 	userEventSessionIDMaxLen = 100
@@ -80,6 +81,7 @@ func (s *userEventService) RecordUserEvent(ctx context.Context, req *client.Reco
 		Source:         req.Source,
 		EventType:      req.EventType,
 		Platform:       req.Platform,
+		ModuleID:       req.ModuleId,
 		PlatformUserID: req.PlatformUserId,
 		UserName:       req.UserName,
 		SessionID:      req.SessionId,
@@ -450,7 +452,6 @@ func validateRecordUserEvent(req *client.RecordUserEventRequest) error {
 		{"event_id", req.EventId, userEventIDMaxLen},
 		{"source", req.Source, userEventSourceMaxLen},
 		{"event_type", req.EventType, userEventTypeMaxLen},
-		{"platform", req.Platform, userEventPlatformMaxLen},
 	}
 	for _, field := range required {
 		if field.value == "" {
@@ -466,6 +467,8 @@ func validateRecordUserEvent(req *client.RecordUserEventRequest) error {
 		value  *string
 		maxLen int
 	}{
+		{"platform", req.Platform, userEventPlatformMaxLen},
+		{"module_id", req.ModuleId, userEventModuleIDMaxLen},
 		{"platform_user_id", req.PlatformUserId, userEventUserIDMaxLen},
 		{"user_name", req.UserName, userEventUserNameMaxLen},
 		{"session_id", req.SessionId, userEventSessionIDMaxLen},
@@ -482,6 +485,9 @@ func validateRecordUserEvent(req *client.RecordUserEventRequest) error {
 		}
 	}
 
+	if req.PlatformUserId != nil && req.Platform == nil {
+		return twirp.InvalidArgumentError("platform_user_id", "a viewer is identified by platform, so platform is required with it")
+	}
 	if req.Amount != nil && *req.Amount < 0 {
 		return twirp.InvalidArgumentError("amount", "must not be negative")
 	}
@@ -498,6 +504,7 @@ func userEventToProto(m *models.UserEvent) *client.UserEvent {
 		Source:         m.Source,
 		EventType:      m.EventType,
 		Platform:       m.Platform,
+		ModuleId:       m.ModuleID,
 		PlatformUserId: m.PlatformUserID,
 		UserName:       m.UserName,
 		SessionId:      m.SessionID,

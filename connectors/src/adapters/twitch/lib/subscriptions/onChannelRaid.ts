@@ -2,12 +2,12 @@ import type { EventSubChannelRaidEvent, EventSubSubscription } from "@twurple/ev
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import type { Context } from "../../types";
 import { publishEvent } from "../publishEvent";
-import { notificationStamp } from "../platformStamp";
+import { receivedStamp } from "../receivedStamp";
 
 export default function onChannelRaid(ctx: Context, listener: EventSubWsListener): EventSubSubscription {
   return listener.onChannelRaidTo(ctx.broadcaster.id, async (event: EventSubChannelRaidEvent) => {
     await publishEvent(ctx, () =>
-      ctx.events.Twitch(notificationStamp()).raid({
+      ctx.events.Twitch(receivedStamp(ctx)).raid({
         fromBroadcasterUserId: event.raidingBroadcasterId,
         fromBroadcasterUserName: event.raidingBroadcasterDisplayName,
         viewers: event.viewers,
