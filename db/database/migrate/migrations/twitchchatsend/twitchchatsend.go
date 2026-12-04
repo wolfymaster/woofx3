@@ -16,6 +16,7 @@ const (
 	legacyFunction = "woofx3_twitch:function:sendChatMessage"
 	legacyAction   = "woofx3_twitch:action:twitch.chat.send"
 	chatReply      = "chat.reply"
+	chatReplyRef   = "woofx3:action:chat.reply"
 )
 
 // Target is one table column holding a JSON list of steps. The two schemas
@@ -37,6 +38,17 @@ type storedSteps struct {
 // many steps it rewrote. Rows with no legacy step are not written, so running
 // it again changes nothing.
 func Apply(tx *gorm.DB, targets []Target) (int, error) {
+	return apply(tx, targets, Rewrite)
+}
+
+// ApplyRepair is Apply for Repair: it also converts a step saved again in the
+// legacy form after Apply ran, and corrects the catalog reference of a step
+// Apply left pointing at the removed Twitch action.
+func ApplyRepair(tx *gorm.DB, targets []Target) (int, error) {
+	return apply(tx, targets, Repair)
+}
+
+func apply(tx *gorm.DB, targets []Target, rewrite func(string) (string, int, error)) (int, error) {
 	rewritten := 0
 	for _, target := range targets {
 		var rows []storedSteps
@@ -47,7 +59,7 @@ func Apply(tx *gorm.DB, targets []Target) (int, error) {
 			if row.Steps == nil {
 				continue
 			}
-			out, count, err := Rewrite(*row.Steps)
+			out, count, err := rewrite(*row.Steps)
 			if err != nil {
 				log.Printf("Leaving %s %s as it is: %v", target.Table, row.ID, err)
 				continue
@@ -74,11 +86,23 @@ func Apply(tx *gorm.DB, targets []Target) (int, error) {
 // A legacy step with no message is left alone: the function returned without
 // sending for it, where `chat.reply` fails a step with no message.
 func Rewrite(raw string) (string, int, error) {
+	return transform(raw, rewriteStep)
+}
+
+// Repair does what Rewrite does and also points the step's `$ref` at the
+// `chat.reply` catalog entry: the editor finds a step's entry by `$ref`, and
+// the Twitch entry it named is gone. A `chat.reply` step still carrying the
+// Twitch `$ref` is corrected too.
+func Repair(raw string) (string, int, error) {
+	return transform(raw, repairStep)
+}
+
+func transform(raw string, rewrite func(map[string]any) bool) (string, int, error) {
 	var steps any
 	if err := json.Unmarshal([]byte(raw), &steps); err != nil {
 		return "", 0, fmt.Errorf("read steps: %w", err)
 	}
-	count := rewriteSteps(steps)
+	count := rewriteSteps(steps, rewrite)
 	if count == 0 {
 		return raw, 0, nil
 	}
@@ -91,19 +115,19 @@ func Rewrite(raw string) (string, int, error) {
 
 // rewriteSteps walks the decoded JSON so a step nested anywhere in the list is
 // found, and rewrites it in place.
-func rewriteSteps(node any) int {
+func rewriteSteps(node any, rewrite func(map[string]any) bool) int {
 	count := 0
 	switch value := node.(type) {
 	case []any:
 		for _, child := range value {
-			count += rewriteSteps(child)
+			count += rewriteSteps(child, rewrite)
 		}
 	case map[string]any:
-		if rewriteStep(value) {
+		if rewrite(value) {
 			return 1
 		}
 		for _, child := range value {
-			count += rewriteSteps(child)
+			count += rewriteSteps(child, rewrite)
 		}
 	}
 	return count
@@ -124,4 +148,18 @@ func rewriteStep(step map[string]any) bool {
 	delete(step, "function")
 	step["parameters"] = map[string]any{"message": message}
 	return true
+}
+
+func repairStep(step map[string]any) bool {
+	if rewriteStep(step) {
+		step["$ref"] = chatReplyRef
+		return true
+	}
+	if action, _ := step["action"].(string); action == chatReply {
+		if ref, _ := step["$ref"].(string); ref == legacyAction {
+			step["$ref"] = chatReplyRef
+			return true
+		}
+	}
+	return false
 }
