@@ -7,6 +7,9 @@ import { DEFAULT_COMPANION_REQUEST_TIMEOUT_MS, loadConfig, resolveCompanionReque
 
 /** The minimum loadConfig requires; each test adds what it is about. */
 const REQUIRED: Record<string, string> = {
+  WOOFX3_API_PORT: "8080",
+  WOOFX3_MESSAGEBUS_URL: "nats://127.0.0.1:4222",
+  WOOFX3_BARKLOADER_URL: "http://127.0.0.1:3005",
   WOOFX3_DATABASE_PROXY_URL: "http://127.0.0.1:5555",
   WOOFX3_SCENE_MANAGER_URL: "http://127.0.0.1:9101",
   WOOFX3_BARKLOADER_WS_URL: "ws://127.0.0.1:9653/ws",
@@ -31,6 +34,10 @@ function withEnv(vars: Record<string, string>): void {
   delete process.env.WOOFX3_API_HOST;
   delete process.env.API_HOST;
   delete process.env.PORT;
+  delete process.env.API_PORT;
+  delete process.env.MESSAGEBUS_URL;
+  delete process.env.BARKLOADER_URL;
+  delete process.env.STREAMWARE_URL;
   delete process.env.WOOFX3_BEHIND_EDGE;
   delete process.env.WOOFX3_REGISTRATION_MODE;
   delete process.env.WOOFX3_REGISTRATION_TOKEN;
@@ -55,6 +62,40 @@ function withConfigFile(config: Record<string, string>, check: () => void): void
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+describe("keys without a default", () => {
+  for (const key of ["WOOFX3_API_PORT", "WOOFX3_MESSAGEBUS_URL", "WOOFX3_BARKLOADER_URL"]) {
+    test(`${key} stops startup naming the key when unset`, () => {
+      withEnv({});
+      delete process.env[key];
+
+      expect(() => loadConfig()).toThrow(`${key} is required`);
+    });
+  }
+
+  test("the configured port and bus URL are the ones loaded", () => {
+    withEnv({ WOOFX3_API_PORT: "20101", WOOFX3_MESSAGEBUS_URL: "nats://127.0.0.1:20102" });
+
+    const config = loadConfig();
+    expect(config.port).toBe(20101);
+    expect(config.nats.url).toBe("nats://127.0.0.1:20102");
+  });
+});
+
+describe("streamware URL", () => {
+  test("follows the scene manager's URL when it is not set", () => {
+    withEnv({ WOOFX3_SCENE_MANAGER_URL: "http://127.0.0.1:20103" });
+    delete process.env.WOOFX3_STREAMWARE_URL;
+
+    expect(loadConfig().streamwareUrl).toBe("http://127.0.0.1:20103");
+  });
+
+  test("is the one set when it is set", () => {
+    withEnv({ WOOFX3_STREAMWARE_URL: "http://127.0.0.1:20104" });
+
+    expect(loadConfig().streamwareUrl).toBe("http://127.0.0.1:20104");
+  });
+});
 
 describe("api listener", () => {
   test("binds loopback unless told otherwise", () => {
