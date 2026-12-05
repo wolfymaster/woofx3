@@ -73,11 +73,6 @@ func main() {
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to load the runtime configuration", err)
 	}
-	config, err := loadConfig(configPath, runtimeGetenv(sources))
-	if err != nil {
-		fatalExit(sharedLogger, reporter, "Failed to load configuration", err)
-	}
-
 	workDir, err := os.Getwd()
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to get the working directory", err)
@@ -86,12 +81,33 @@ func main() {
 		fatalExit(sharedLogger, reporter, "Failed to copy existing engine data into the data directory", err)
 	}
 
-	secrets, err := ResolveSecrets(engineSecretSpecs(), sources, engineStateDir(workDir, woofx3config.DataDir()), rand.Reader, logger)
+	stateDir := engineStateDir(workDir, woofx3config.DataDir())
+	secrets, err := ResolveSecrets(engineSecretSpecs(), sources, stateDir, rand.Reader, logger)
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to resolve the engine secrets", err)
 	}
 
-	serviceIO := childIO{envOverrides: secrets}
+	ports, err := ResolvePorts(runtimeGetenv(sources, nil), loopbackOpener{}, NewBrowserSourcePortFile(stateDir))
+	if err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to resolve the service ports", err)
+	}
+	if err := CheckHeldPorts(loopbackOpener{}, ports.HeldFrom(PortPersisted)); err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to claim the service ports", err)
+	}
+	logger.Info("Resolved the service ports", "ports", ports.Ports)
+
+	// The health endpoints expand the resolved ports, so they check the
+	// ports the services are told to listen on.
+	config, err := loadConfig(configPath, runtimeGetenv(sources, ports.Env))
+	if err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to load configuration", err)
+	}
+
+	envOverrides, err := mergeEnvOverrides(secrets, ports.Env)
+	if err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to build the services' environment", err)
+	}
+	serviceIO := childIO{envOverrides: envOverrides, ports: &ports.Ports}
 	if options.statusToStdout {
 		serviceIO.outputDirectory = logging.ResolveLogDirectory(logDirectory)
 	}
@@ -206,13 +222,29 @@ func findConfigFile(startDir string) string {
 }
 
 // runtimeGetenv looks up WOOFX3_* settings the way the services do: the
-// process environment, then .env, then .woofx3.json, as loaded from the
-// working directory the services inherit. Health endpoints expanded with it
-// follow a port set in .woofx3.json (apiPort) as well as one set by variable,
-// so they check the port the service actually listens on.
-func runtimeGetenv(sources woofx3config.Sources) func(string) string {
-	env := sources.Merge()
+// overrides the orchestrator sets in their environment, then the process
+// environment, then .env, then .woofx3.json, as loaded from the working
+// directory the services inherit. Health endpoints expanded with it follow a
+// port set in .woofx3.json (apiPort) as well as one set by variable, so they
+// check the port the service actually listens on.
+func runtimeGetenv(sources woofx3config.Sources, overrides map[string]string) func(string) string {
+	env := woofx3config.MergeByPrecedence(sources.File, sources.Dotenv, sources.Process, overrides)
 	return func(key string) string { return env[key] }
+}
+
+// mergeEnvOverrides joins sets of variables the orchestrator sets for the
+// services. Each set owns its keys; one key in two would let either win.
+func mergeEnvOverrides(sets ...map[string]string) (map[string]string, error) {
+	merged := make(map[string]string)
+	for _, set := range sets {
+		for key, value := range set {
+			if _, duplicate := merged[key]; duplicate {
+				return nil, fmt.Errorf("%s is set by two parts of the orchestrator", key)
+			}
+			merged[key] = value
+		}
+	}
+	return merged, nil
 }
 
 // loadConfig reads services.json and resolves each enabled service's health
@@ -536,6 +568,9 @@ type childIO struct {
 	// envOverrides are set in each service's environment over the
 	// orchestrator's own (see serviceEnvironment).
 	envOverrides map[string]string
+	// ports are the ports the services are told to listen on, reported with
+	// ready. Nil reports none.
+	ports *ResolvedPorts
 }
 
 // NewSupervisor returns a supervisor of no services yet. reporter may be nil,
@@ -1018,7 +1053,7 @@ func (s *Supervisor) reportReadyLocked() bool {
 		}
 	}
 	s.readyReported = true
-	s.reporter.ready()
+	s.reporter.ready(s.childIO.ports)
 	return true
 }
 
