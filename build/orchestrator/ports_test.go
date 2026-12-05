@@ -332,7 +332,7 @@ func TestCheckHeldPortsNamesAnUnbindableSavedPort(t *testing.T) {
 }
 
 func TestEveryServicePortNamesAShippedService(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(string) string { return "" })
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
