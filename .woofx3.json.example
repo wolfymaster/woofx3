@@ -1,15 +1,29 @@
 {
-  "barkloaderWsUrl": "",
-  "databaseProxyUrl": "",
-  "sceneManagerUrl": "",
+  "apiPort": "5050",
+  "barkloaderPort": "9653",
+  "barkloaderUrl": "http://127.0.0.1:9653",
+  "barkloaderWsUrl": "ws://127.0.0.1:9653/ws",
+  "barkloaderKey": "",
+  "databaseProxyPort": "5555",
+  "databaseProxyUrl": "http://127.0.0.1:5555",
+  "dbProxyToken": "",
+  "databaseUrl": "sqlite://./data/woofx3.db",
+  "storagePath": "./data/module-storage.db",
 
-  "rootPath": "",
-
+  "rootPath": ".",
   "secretsKey": "",
 
-  "messageBusHost": "127.0.0.1",
-  "messageBusWebSocketPort": 4225,
-  "messageBusUrl": "ws://localhost:4225",
-  "messageBusJwt": "",
-  "messageBusNKey": ""
+  "messagebusHost": "127.0.0.1",
+  "messagebusServerListeningPort": 4222,
+  "messagebusWebSocketPort": 4225,
+  "messagebusUrl": "ws://127.0.0.1:4225",
+  "messagebusToken": "",
+  "messagebusJwt": "",
+  "messagebusNKey": "",
+
+  "sceneManagerHost": "127.0.0.1",
+  "sceneManagerPort": 9101,
+  "sceneManagerUrl": "http://127.0.0.1:9101",
+  "sceneManagerTokenSecret": "",
+  "connectorsPort": 9102
 }
