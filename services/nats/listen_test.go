@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/wolfymaster/woofx3/common/config"
@@ -56,11 +57,13 @@ func TestIsLoopbackHost(t *testing.T) {
 	}
 }
 
-// validConfiguration is the default configuration with the one setting it
+// validConfiguration is the default configuration with the settings it
 // cannot start without.
 func validConfiguration() *Configuration {
 	cfg := DefaultConfiguration()
 	cfg.Token = testToken
+	cfg.Port = 4300
+	cfg.WebSocketPort = 4301
 	return cfg
 }
 
@@ -72,7 +75,7 @@ func TestValidateRefusesListenersOnOnePort(t *testing.T) {
 		tcpDisabled bool
 		wantErr     error
 	}{
-		{name: "the defaults", port: DefaultClientPort, wsPort: DefaultWebSocketPort},
+		{name: "two distinct ports", port: 4300, wsPort: 4301},
 		{name: "one port for both", port: 4300, wsPort: 4300, wantErr: ErrPortsCollide},
 		{name: "one port with TCP off", port: 4300, wsPort: 4300, tcpDisabled: true},
 	}
@@ -89,11 +92,49 @@ func TestValidateRefusesListenersOnOnePort(t *testing.T) {
 	}
 }
 
-func TestAPortOfZeroFailsValidation(t *testing.T) {
+func TestValidateRequiresThePortsOfTheEnabledListeners(t *testing.T) {
+	cases := []struct {
+		name        string
+		port        int
+		wsPort      int
+		tcpDisabled bool
+		wantKey     string
+	}{
+		{name: "no TCP port", port: 0, wsPort: 4301, wantKey: envListeningPort},
+		{name: "no WebSocket port", port: 4300, wsPort: 0, wantKey: envWebSocketPort},
+		{name: "no WebSocket port with TCP off", port: 0, wsPort: 0, tcpDisabled: true, wantKey: envWebSocketPort},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := validConfiguration()
+			cfg.Port = tc.port
+			cfg.WebSocketPort = tc.wsPort
+			cfg.TCPDisabled = tc.tcpDisabled
+			err := cfg.Validate()
+			if !errors.Is(err, ErrPortRequired) {
+				t.Fatalf("Validate() = %v, want ErrPortRequired", err)
+			}
+			if !strings.Contains(err.Error(), tc.wantKey) {
+				t.Fatalf("Validate() = %q, want it to name %s", err, tc.wantKey)
+			}
+		})
+	}
+}
+
+func TestAnOutOfRangePortFailsValidation(t *testing.T) {
 	cfg := validConfiguration()
-	cfg.WebSocketPort = 0
+	cfg.WebSocketPort = 70000
 	if err := cfg.Validate(); err == nil {
-		t.Fatal("Validate accepted WebSocket port 0")
+		t.Fatal("Validate accepted WebSocket port 70000")
+	}
+}
+
+func TestAServerWithTCPOffNeedsNoTCPPort(t *testing.T) {
+	cfg := validConfiguration()
+	cfg.Port = 0
+	cfg.TCPDisabled = true
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("Validate() = %v, want no error with TCP disabled", err)
 	}
 }
 
@@ -131,14 +172,14 @@ func TestABlankHostStaysOnLoopback(t *testing.T) {
 
 func TestABlankFileValueKeepsEachDefault(t *testing.T) {
 	isolateLocation(t)
-	path := writeFile(t, t.TempDir(), ".woofx3.json", `{"messagebusHost": "", "logLevel": "", "messagebusWebSocketPort": 4301}`)
+	path := writeFile(t, t.TempDir(), ".woofx3.json", `{"messagebusHost": "", "logLevel": "", "messagebusWebSocketPort": 4301, "messagebusServerListeningPort": 4300}`)
 
 	cfg, err := LoadConfig(path)
 	if err != nil {
 		t.Fatalf("LoadConfig: %v", err)
 	}
-	if cfg.WebSocketPort != 4301 || cfg.Port != DefaultClientPort || cfg.Host != DefaultHost {
-		t.Fatalf("config = %+v, want the file's WebSocket port and every other default", cfg)
+	if cfg.WebSocketPort != 4301 || cfg.Port != 4300 || cfg.Host != DefaultHost {
+		t.Fatalf("config = %+v, want the file's ports and the default host", cfg)
 	}
 }
 
@@ -203,7 +244,7 @@ func TestStartupRequiresAToken(t *testing.T) {
 			t.Setenv("WOOFX3_MESSAGEBUS_TOKEN", tc.token)
 			t.Setenv("WOOFX3_MESSAGEBUS_ALLOW_UNAUTHENTICATED", tc.optOut)
 			root := t.TempDir()
-			path := writeFile(t, root, ".woofx3.json", `{"rootPath": "`+filepath.ToSlash(root)+`"}`)
+			path := writeFile(t, root, ".woofx3.json", `{"rootPath": "`+filepath.ToSlash(root)+`", "messagebusServerListeningPort": 4300, "messagebusWebSocketPort": 4301}`)
 
 			_, err := loadConfiguration(path)
 			switch {
@@ -223,7 +264,7 @@ func TestTheOptOutIsReadFromTheConfigFile(t *testing.T) {
 	t.Setenv("WOOFX3_MESSAGEBUS_TOKEN", "")
 	t.Setenv("WOOFX3_MESSAGEBUS_ALLOW_UNAUTHENTICATED", "")
 	root := t.TempDir()
-	path := writeFile(t, root, ".woofx3.json", `{"rootPath": "`+filepath.ToSlash(root)+`", "messagebusAllowUnauthenticated": true}`)
+	path := writeFile(t, root, ".woofx3.json", `{"rootPath": "`+filepath.ToSlash(root)+`", "messagebusServerListeningPort": 4300, "messagebusWebSocketPort": 4301, "messagebusAllowUnauthenticated": true}`)
 
 	cfg, err := loadConfiguration(path)
 	if err != nil {

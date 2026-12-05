@@ -2,6 +2,7 @@ package config
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,11 +12,36 @@ import (
 // requiredEnv is the minimum DatabaseEnvConfig accepts.
 func requiredEnv() map[string]string {
 	return map[string]string{
-		"WOOFX3_DATABASE_URL":   "sqlite://./data/test.db",
-		"WOOFX3_STORAGE_PATH":   "./data/module-storage.db",
-		"WOOFX3_SECRETS_KEY":    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-		"WOOFX3_MESSAGEBUS_URL": "ws://127.0.0.1:4225",
-		"WOOFX3_DB_PROXY_TOKEN": "0123456789abcdef0123456789abcdef",
+		"WOOFX3_DATABASE_URL":        "sqlite://./data/test.db",
+		"WOOFX3_STORAGE_PATH":        "./data/module-storage.db",
+		"WOOFX3_SECRETS_KEY":         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+		"WOOFX3_MESSAGEBUS_URL":      "ws://127.0.0.1:4225",
+		"WOOFX3_DB_PROXY_TOKEN":      "0123456789abcdef0123456789abcdef",
+		"WOOFX3_DATABASE_PROXY_PORT": "18080",
+	}
+}
+
+func TestTheProxyPortIsRequired(t *testing.T) {
+	cases := []struct {
+		name    string
+		missing string
+	}{
+		{name: "no proxy port", missing: "WOOFX3_DATABASE_PROXY_PORT"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env := requiredEnv()
+			delete(env, tc.missing)
+			err := runtime.FillEnvConfig(env, &DatabaseEnvConfig{})
+			if err == nil || !strings.Contains(err.Error(), tc.missing) {
+				t.Fatalf("FillEnvConfig = %v, want an error naming %s", err, tc.missing)
+			}
+			env[tc.missing] = "18080"
+			cfg := &DatabaseEnvConfig{}
+			if err := runtime.FillEnvConfig(env, cfg); err != nil || cfg.DatabaseProxyPort != "18080" {
+				t.Fatalf("FillEnvConfig with the key = %v, port %q", err, cfg.DatabaseProxyPort)
+			}
+		})
 	}
 }
 

@@ -51,23 +51,15 @@ type Configuration struct {
 	WebSocketAllowedOrigins []string `json:"-"`
 }
 
-// Listener defaults. DefaultClientPort is NATS's own default for its TCP
-// listener; DefaultWebSocketPort must match the port in messagebusUrl in
-// build/config/.woofx3.json, which is how the engine's services connect.
-const (
-	DefaultHost          = "127.0.0.1"
-	DefaultClientPort    = 4222
-	DefaultWebSocketPort = 4225
-)
+const DefaultHost = "127.0.0.1"
 
-// DefaultConfiguration listens on loopback only, on fixed ports. In a
-// shared-network deployment anything reachable beyond loopback is reachable
-// by every neighbour.
+// DefaultConfiguration listens on loopback only. In a shared-network
+// deployment anything reachable beyond loopback is reachable by every
+// neighbour. Ports have no default: the orchestrator assigns them, and a
+// guessed one would point the engine's services at the wrong listener.
 func DefaultConfiguration() *Configuration {
 	return &Configuration{
 		Host:                DefaultHost,
-		Port:                DefaultClientPort,
-		WebSocketPort:       DefaultWebSocketPort,
 		WebSocketSameOrigin: true,
 	}
 }
@@ -75,6 +67,7 @@ func DefaultConfiguration() *Configuration {
 // The ways Validate refuses a configuration, for errors.Is.
 var (
 	ErrNoToken            = errors.New("no message bus token is configured: set messagebusToken (WOOFX3_MESSAGEBUS_TOKEN) to a random value of at least 32 bytes, or set WOOFX3_MESSAGEBUS_ALLOW_UNAUTHENTICATED=true to run the bus without authentication")
+	ErrPortRequired       = errors.New("a listener port is not configured")
 	ErrPortsCollide       = errors.New("the TCP and WebSocket listeners are set to the same port")
 	ErrInvalidOrigin      = errors.New("allowed origin is not an http(s) origin: write it as scheme://host[:port], with no path")
 	ErrOriginsUnreachable = errors.New("messagebusWebSocketAllowedOrigins admits only same-origin pages while messagebusWebSocketSameOrigin is on: set WOOFX3_MESSAGEBUS_WEBSOCKET_SAME_ORIGIN=false to admit the listed origins")
@@ -86,10 +79,12 @@ func (c *Configuration) Validate() error {
 	if strings.TrimSpace(c.Host) == "" {
 		return errors.New("messagebusHost is blank: a blank host must keep the loopback default")
 	}
-	if err := checkPort("messagebusServerListeningPort", c.Port); err != nil {
-		return err
+	if !c.TCPDisabled {
+		if err := requirePort(envListeningPort, c.Port); err != nil {
+			return err
+		}
 	}
-	if err := checkPort("messagebusWebSocketPort", c.WebSocketPort); err != nil {
+	if err := requirePort(envWebSocketPort, c.WebSocketPort); err != nil {
 		return err
 	}
 	if !c.TCPDisabled && c.Port == c.WebSocketPort {
@@ -131,6 +126,15 @@ func isHTTPOrigin(origin string) bool {
 		return false
 	}
 	return u.Hostname() != "" && u.User == nil && u.Opaque == "" && u.Path == "" && u.RawQuery == "" && !u.ForceQuery && u.Fragment == ""
+}
+
+// requirePort refuses a port that was never set, naming its variable, and
+// then applies checkPort.
+func requirePort(key string, port int) error {
+	if port == 0 {
+		return fmt.Errorf("%s: %w", key, ErrPortRequired)
+	}
+	return checkPort(key, port)
 }
 
 func checkPort(key string, port int) error {
