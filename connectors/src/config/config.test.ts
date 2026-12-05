@@ -10,13 +10,14 @@ const required = {
   woofx3MessagebusUrl: "ws://127.0.0.1:4225",
   woofx3DatabaseProxyUrl: "http://127.0.0.1:5555",
   woofx3DbProxyToken: "connectors-db-proxy-token-0123456789abcdef",
+  woofx3ConnectorsPort: 9102,
 };
 
 describe("connectorsConfig", () => {
   test("fills every host tunable from its named default", () => {
     const config = connectorsConfig(required);
     expect(config.host).toEqual({
-      port: HOST_DEFAULTS.port,
+      port: required.woofx3ConnectorsPort,
       reconcileIntervalMs: HOST_DEFAULTS.reconcileIntervalMs,
       backoff: { baseMs: HOST_DEFAULTS.backoffBaseMs, maxMs: HOST_DEFAULTS.backoffMaxMs },
       park: { afterFailures: HOST_DEFAULTS.parkAfterFailures, windowMs: HOST_DEFAULTS.parkWindowMs },
@@ -26,7 +27,6 @@ describe("connectorsConfig", () => {
       subscriptionLimits: { concurrency: HOST_DEFAULTS.adapterConcurrency, queueCap: HOST_DEFAULTS.adapterQueueCap },
       shutdownDeadlineMs: HOST_DEFAULTS.shutdownDeadlineMs,
     });
-    expect(config.host.port).toBe(9102);
     expect(config.dbProxyUrl).toBe(required.woofx3DatabaseProxyUrl);
     expect(config.dbProxyToken).toBe(required.woofx3DbProxyToken);
   });
@@ -98,6 +98,7 @@ describe("connectorsConfig", () => {
       { ...required, woofx3ConnectorsDispatcherTwitchApiTimeoutMs: 9_000 },
       "woofx3ConnectorsDispatcherTwitchApiTimeoutMs",
     ],
+    ["no port", { ...required, woofx3ConnectorsPort: undefined }, "WOOFX3_CONNECTORS_PORT is required"],
     ["port out of range", { ...required, woofx3ConnectorsPort: 70_000 }, "woofx3ConnectorsPort"],
     [
       "non-numeric interval",

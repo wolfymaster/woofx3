@@ -26,6 +26,7 @@ import {
   halfRandom,
   RecordingLogger,
   shippedLinkReaders,
+  TEST_HOST_ENV,
   testCompanion,
   text,
 } from "./testing";
@@ -109,7 +110,7 @@ async function setup(
   const time = new FakeTime();
   const logger = new RecordingLogger();
   const host = new Host({
-    config: hostConfig(HostEnvSchema.parse(env)),
+    config: hostConfig(HostEnvSchema.parse({ ...TEST_HOST_ENV, ...env })),
     gateway: gatewayConfig(GatewayEnvSchema.parse({})),
     chat: chatConfig(ChatEnvSchema.parse({})),
     dispatcherDb,
@@ -163,7 +164,7 @@ describe("Host", () => {
     const time = new FakeTime();
     const build = () =>
       new Host({
-        config: hostConfig(HostEnvSchema.parse({})),
+        config: hostConfig(HostEnvSchema.parse(TEST_HOST_ENV)),
         gateway: gatewayConfig(GatewayEnvSchema.parse({})),
         chat: chatConfig(ChatEnvSchema.parse({})),
         dispatcherDb: new FakeDispatcherDb(),
@@ -193,7 +194,7 @@ describe("Host", () => {
     };
     const build = () =>
       new Host({
-        config: hostConfig(HostEnvSchema.parse({})),
+        config: hostConfig(HostEnvSchema.parse(TEST_HOST_ENV)),
         gateway: gatewayConfig(GatewayEnvSchema.parse({})),
         companion: testCompanion(),
         chat: chatConfig(ChatEnvSchema.parse({})),
