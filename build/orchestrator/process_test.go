@@ -328,7 +328,7 @@ func TestAServiceStartedWhileStoppingIsAskedToStopAtOnce(t *testing.T) {
 // that writes through them. A dependency on the completed migrate step must
 // not move db-proxy into an earlier wave.
 func TestStopAllStopsTheShippedServicesInReverseDependencyOrder(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(string) string { return "" })
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}

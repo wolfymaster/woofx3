@@ -74,7 +74,6 @@ jobs:
           - shared/clients/golang/barkloader
           - shared/clients/golang/db
           - shared/clients/golang/nats
-          - shared/clients/golang/servicediscovery
           - shared/common/golang/cloudevents
           - shared/common/golang/conditions
           - shared/common/golang/config
@@ -217,7 +216,6 @@ jobs:
           - shared/clients/golang/barkloader
           - shared/clients/golang/db
           - shared/clients/golang/nats
-          - shared/clients/golang/servicediscovery
           - shared/common/golang/cloudevents
           - shared/common/golang/conditions
           - shared/common/golang/config

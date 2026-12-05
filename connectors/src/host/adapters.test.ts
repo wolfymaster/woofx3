@@ -11,6 +11,7 @@ describe("loadAdapters", () => {
       woofx3MessagebusUrl: "ws://127.0.0.1:4225",
       woofx3DatabaseProxyUrl: "http://127.0.0.1:5555",
       woofx3DbProxyToken: "connectors-db-proxy-token-0123456789abcdef",
+      woofx3ConnectorsPort: 9102,
     });
     const { adapters, hostStates } = await loadAdapters(
       adapterRegistry({

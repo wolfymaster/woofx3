@@ -6,9 +6,9 @@
 # everything else -- overlays, the /events SSE stream, assets, the upload
 # relay -- to sceneManager. Every other process in the container listens on loopback.
 #
-# Ports must match the services' own: WOOFX3_API_PORT (apiPort in the baked
-# .woofx3.json, and the api's health_endpoint in services.json) and
-# WOOFX3_SCENE_MANAGER_PORT (sceneManager's default).
+# WOOFX3_API_PORT and WOOFX3_SCENE_MANAGER_PORT are the ports the orchestrator
+# resolved and hands every service it starts, this edge included. They have
+# no fallback here: an edge started without them has nothing to proxy to.
 {
 	# No admin endpoint: nothing reconfigures this at runtime, and an open
 	# admin API is a second listener to defend.
@@ -21,14 +21,14 @@
 :{$PORT:8080} {
 	@api path /api /api/* /health /ready /logs/*
 	handle @api {
-		reverse_proxy 127.0.0.1:{$WOOFX3_API_PORT:5050} {
+		reverse_proxy 127.0.0.1:{$WOOFX3_API_PORT} {
 			# Unbuffered, so capnweb responses and WebSocket frames are not held.
 			flush_interval -1
 		}
 	}
 
 	handle {
-		reverse_proxy 127.0.0.1:{$WOOFX3_SCENE_MANAGER_PORT:9101} {
+		reverse_proxy 127.0.0.1:{$WOOFX3_SCENE_MANAGER_PORT} {
 			# Unbuffered, so the /events SSE stream reaches overlays as it is written.
 			flush_interval -1
 		}

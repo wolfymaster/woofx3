@@ -12,7 +12,6 @@
     "shared/clients/typescript/module-sdk",
     "shared/clients/typescript/nats",
     "shared/clients/typescript/scene",
-    "shared/clients/typescript/servicediscovery",
     "shared/clients/typescript/twitch",
     "shared/clients/typescript/widget-host",
     "scripts/contracts"

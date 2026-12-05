@@ -25,10 +25,11 @@ apps are reachable at one origin.
 
 A release archive (not the image) ships `Caddyfile.edge` but not Caddy. The
 orchestrator skips a `binary` service whose file is not installed, so an archive
-runs its services directly and is reached on their own ports. Its `.woofx3.json`
-points `sceneManagerUrl` at sceneManager's own port, `http://127.0.0.1:9101`,
-which is how the desktop app's bundled engine is reached; an engine served at
-another address sets `WOOFX3_SCENE_MANAGER_URL`. Before tagging, the release
+runs its services directly and is reached on their own ports (see
+[Service ports](#service-ports)). Unless `WOOFX3_SCENE_MANAGER_URL` is set,
+sceneManager's URL is `http://127.0.0.1:<its port>`, which is how the desktop
+app's bundled engine is reached; an engine served at another address sets
+`WOOFX3_SCENE_MANAGER_URL`. Before tagging, the release
 workflow starts the Linux archive with only the settings the desktop app passes
 (`.github/scripts/release-local-start-check.sh`) and requires it to report
 ready, so every other required setting has to come from the packaged file or
@@ -56,6 +57,73 @@ the ports it exposes to the host on `127.0.0.1` only: Docker publishes on every
 host interface otherwise, past the host's firewall. A blank host setting counts
 as unset and keeps the default.
 
+## Service ports
+
+`PORT` is the one fixed port: the edge's public listener, `8080` when unset.
+Every other port is internal and is decided by the orchestrator at boot,
+before it starts any service:
+
+| Port | Key | Variable |
+|---|---|---|
+| api | `apiPort` | `WOOFX3_API_PORT` |
+| barkloader | `barkloaderPort` | `WOOFX3_BARKLOADER_PORT` |
+| db-proxy | `databaseProxyPort` | `WOOFX3_DATABASE_PROXY_PORT` |
+| NATS TCP listener | `messagebusServerListeningPort` | `WOOFX3_MESSAGEBUS_SERVER_LISTENING_PORT` |
+| NATS WebSocket listener | `messagebusWebSocketPort` | `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT` |
+| sceneManager (the browser source) | `sceneManagerPort` | `WOOFX3_SCENE_MANAGER_PORT` |
+| connectors | `connectorsPort` | `WOOFX3_CONNECTORS_PORT` |
+
+- **Pinned.** A port set in the environment, `.env` or `.woofx3.json` is used
+  as is. Two keys pinning one port, or a pinned port and a configured URL for
+  the same service whose ports disagree, stop the orchestrator at startup
+  naming both keys.
+- **Dynamic.** Any port not pinned is a free loopback port picked for this
+  run. The shipped `.woofx3.json` pins none, so an image or archive engine
+  picks all of them.
+- **Saved.** The browser source port is the exception: users copy it into
+  OBS, so when it is not pinned it is picked on the first boot, saved in
+  `data/ports.json` under the data directory (the working directory when
+  `WOOFX3_DATA_DIR` is unset), and reused on every later boot.
+
+Every service, the edge included, gets the resolved `WOOFX3_*_PORT` variables
+and, unless configured, the URLs derived from them: `WOOFX3_BARKLOADER_URL`,
+`WOOFX3_BARKLOADER_WS_URL`, `WOOFX3_DATABASE_PROXY_URL`,
+`WOOFX3_MESSAGEBUS_URL` and `WOOFX3_SCENE_MANAGER_URL`, each on
+`127.0.0.1`. `WOOFX3_API_URL` is never derived: it may be the engine's public
+address. The health endpoints in `services.json` and the edge's
+`Caddyfile.edge` read the same variables and have no fallback port, so a
+missing one stops the orchestrator naming it. A parent process reads the
+resolved ports from the `ports` field of the `ready` event (see
+[Supervision by a parent process](#supervision-by-a-parent-process)).
+
+**Conflicts.** Before any service starts, the orchestrator binds and releases
+every pinned and saved port on `127.0.0.1`. One that cannot be bound is never
+swapped for another silently:
+
+- With a supervisor attached (`WOOFX3_SUPERVISOR_STATUS=stdout-jsonl` and
+  `--exit-on-stdin-eof`), the boot holds on it: the orchestrator reports
+  `needs_decision` and waits, with no time limit, for a `retry` or
+  `change_port` command on stdin (see
+  [Supervision by a parent process](#supervision-by-a-parent-process)).
+  Closing stdin still stops it while it holds.
+- Otherwise it reports an `error` event carrying the same diagnosis, logs it,
+  and exits non-zero.
+
+The diagnosis names the service, the port, the operating system's error and
+error number, where the port came from (`env`, `dotenv`, `file`, `persisted`, or
+`dynamic` for a picked port), the key that chooses another, and, when it can be found, the
+process holding it, or that the port lies in a Windows excluded port range.
+Finding the owner is best effort, bounded at 3 seconds: when the lookup
+fails or is not allowed to see the process, the diagnosis goes out without
+it.
+
+A picked port is released after picking, so something else may bind it before
+the services start. Just before building the services' environment the
+orchestrator checks every picked port again and replaces one that was taken
+with another free port, its variables and URLs included, up to 3 times; after
+that the boot fails with the diagnosis, as above, since there is nothing for a
+supervisor to decide about a port nobody chose.
+
 ## Message bus hardening
 
 The embedded NATS server (`services/nats`) is locked down by default: it
@@ -70,8 +138,8 @@ pages, and listens on loopback. Each setting is a `.woofx3.json` key or its
 | `messagebusWebSocketSameOrigin` | `WOOFX3_MESSAGEBUS_WEBSOCKET_SAME_ORIGIN` | `true` | Rejects a WebSocket upgrade whose `Origin` names a different host and port than the one it was sent to. `false` turns the check off. |
 | `messagebusWebSocketAllowedOrigins` | `WOOFX3_MESSAGEBUS_WEBSOCKET_ALLOWED_ORIGINS` | none | A comma-separated list of origins (`http://127.0.0.1:5173,https://app.example`): only upgrades from these are accepted. Needs the same-origin check off. |
 | `messagebusTcpDisabled` | `WOOFX3_MESSAGEBUS_TCP_DISABLED` | `false` | `true` turns off the plain TCP listener, leaving only the WebSocket one. |
-| `messagebusServerListeningPort` | `WOOFX3_MESSAGEBUS_SERVER_LISTENING_PORT` | `4222` | The TCP listener's port. |
-| `messagebusWebSocketPort` | `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT` | `4225` | The WebSocket listener's port. |
+| `messagebusServerListeningPort` | `WOOFX3_MESSAGEBUS_SERVER_LISTENING_PORT` | resolved by the orchestrator | The TCP listener's port (see [Service ports](#service-ports)). Required when the server runs on its own; not needed when the TCP listener is disabled. |
+| `messagebusWebSocketPort` | `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT` | resolved by the orchestrator | The WebSocket listener's port. Required when the server runs on its own. |
 
 Keys are spelt `messagebusWebSocket…`, like `messagebusWebSocketPort`, and
 variables `WOOFX3_MESSAGEBUS_WEBSOCKET_…`, like `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT`.
@@ -107,7 +175,7 @@ or as separate containers) must all be given the same token, of at least 32
 bytes: `docker-compose.dev.yml` sets a development value on every service, and
 `scripts/worktree.sh` writes a random one into a new worktree's `.woofx3.json`.
 The `nats` CLI in `infra/docker` needs it too, for example
-`nats --server nats://<token>@127.0.0.1:4222`. `reward/` and `streamlabs/`
+`nats --server nats://<token>@127.0.0.1:<TCP port>`. `reward/` and `streamlabs/`
 connect to an external NATS service, not the engine's, and do not read it.
 
 **Running without a token.** `WOOFX3_MESSAGEBUS_ALLOW_UNAUTHENTICATED=true`
@@ -117,12 +185,12 @@ and request the Twitch token, so keep it to throwaway loopback setups such as
 a test run.
 
 **The TCP listener.** The engine's own services all connect over WebSocket
-(`messagebusUrl`, `ws://127.0.0.1:4225`). The TCP listener is still used by
+(`WOOFX3_MESSAGEBUS_URL`, `ws://127.0.0.1:<WebSocket port>`). The TCP listener is still used by
 `docker-compose.dev.yml`, whose services connect to `nats://messagebus:4222`,
 and by the `nats` CLI, so it stays on unless a deployment turns it off.
 
 **Origins.** A web page can open a WebSocket to any address, including
-`ws://127.0.0.1:4225` on the machine running the browser, and the browser always
+the bus's WebSocket port on `127.0.0.1` of the machine running the browser, and the browser always
 sends the page's `Origin` with it. The same-origin check refuses those
 upgrades. An upgrade with no `Origin` header is always accepted, and that is
 what the engine's clients send: the Go client (nats.go), the TypeScript client
@@ -558,7 +626,8 @@ The callback URL arrives in the processing request, so barkloader accepts one
 only on the api's origin (scheme, host and port; default ports are the same
 origin written or not) and answers `400` to any other. It resolves the api's
 URL the way the api does: `WOOFX3_API_URL` when set, otherwise
-`http://127.0.0.1:<WOOFX3_API_PORT>` (port `8080` when that is unset too).
+`http://127.0.0.1:<WOOFX3_API_PORT>`, and it refuses to start when neither
+is set.
 When that URL is on loopback, `localhost`, `127.0.0.1` and `::1` all name it,
 but only on its port. A `WOOFX3_API_URL` that is not an http(s) URL stops
 barkloader at startup. If the api is reached at an address other than its
@@ -593,8 +662,7 @@ The api declares `GET /ready` as its health endpoint in `services.json`, so the
 edge starts once the api reports ready, or after 30 seconds if it has not by
 then; a timeout is logged as a warning and never stops the engine. A service's
 `health_timeout` in `services.json` raises that limit for it. The probe goes to
-`127.0.0.1` on the port the api reads: `WOOFX3_API_PORT`, else `apiPort` in
-`.woofx3.json` (`5050` in the image), else `5050`.
+`127.0.0.1` on the api's resolved port (see [Service ports](#service-ports)).
 
 ## Module storage
 
@@ -711,14 +779,23 @@ only a signal stops it.
 - `--exit-on-stdin-eof` stops the services and exits, as on SIGTERM, when the
   orchestrator's stdin closes. A parent that keeps the write end of a pipe open
   is then covered even when it is killed outright. The services get the null
-  device as stdin.
+  device as stdin. Together with `stdout-jsonl`, stdin also carries the
+  supervisor's commands, one JSON object per line:
+  - `{"command":"retry"}` checks the held port again: if it is free the boot
+    goes on, otherwise a fresh `needs_decision` is reported.
+  - `{"command":"change_port"}` is accepted only while holding on the saved
+    browser source port: it picks a free port, saves it, reports
+    `port_changed` and goes on.
+
+  A line that is not a valid command, `change_port` on a pinned port, or any
+  command while no decision is pending is ignored with a warning in the log.
 
 Each line is one event, with an RFC 3339 `time`:
 
 ```json
 {"event":"service","time":"2026-10-17T12:00:00.1Z","name":"api","status":"starting","pid":4242}
 {"event":"service","time":"2026-10-17T12:00:03.2Z","name":"api","status":"healthy","pid":4242}
-{"event":"ready","time":"2026-10-17T12:00:04.0Z"}
+{"event":"ready","time":"2026-10-17T12:00:04.0Z","ports":{"api":41001,"barkloader":41002,"dbProxy":41003,"messagebusTcp":41004,"messagebusWebSocket":41005,"sceneManager":41006,"connectors":41007}}
 {"event":"service","time":"2026-10-17T12:05:00.0Z","name":"api","status":"stopped","pid":4242,"message":"exit status 0"}
 {"event":"stopped","time":"2026-10-17T12:05:01.0Z"}
 ```
@@ -730,7 +807,10 @@ Each line is one event, with an RFC 3339 `time`:
   reported `stopped`, followed by an `error` naming it. A step that cannot be
   started at all gets the `error` alone.
 - `ready` — every service is healthy, and every run-once step completed, at
-  once; sent once per run. A service with
+  once; sent once per run. Its `ports` holds the port each service was
+  resolved to (see [Service ports](#service-ports)), under the names `api`,
+  `barkloader`, `dbProxy`, `messagebusTcp`, `messagebusWebSocket`,
+  `sceneManager` and `connectors`. A service with
   a `health_endpoint` in `services.json` is healthy when a `GET` of it answers
   `200`; one without is healthy as soon as its process has started, whether or
   not it has finished starting up. A service whose check times out is
@@ -742,20 +822,29 @@ Each line is one event, with an RFC 3339 `time`:
     is fully migrated, and barkloader has reported ready over the message bus
     (see [Readiness and version](#readiness-and-version) below);
   - sceneManager's `GET /health` answered `200`: its HTTP server is listening
-    (on `WOOFX3_SCENE_MANAGER_PORT`, `9101` by default);
+    (on `WOOFX3_SCENE_MANAGER_PORT`);
   - `migrate` exited with status 0: the database is migrated;
   - connectors' `GET /health` answered `200`: its bus connection is up and
-    its reconcile loop is running (on `WOOFX3_CONNECTORS_PORT`, `9102` by
-    default). A stopped or parked Twitch adapter does not fail it;
+    its reconcile loop is running (on `WOOFX3_CONNECTORS_PORT`). A stopped or parked Twitch adapter does not fail it;
   - the message bus, wooflow and the edge each have a
     running process. None of them serves an HTTP health route, so nothing more
     is known about them, beyond the bus working for barkloader.
 
   Both checks go to `127.0.0.1`, so a deployment that sets
   `WOOFX3_ALLOWED_HOSTS` must list it.
+- `needs_decision` — the boot is held on a pinned or saved port that cannot
+  be bound (see [Service ports](#service-ports)). It carries the diagnosis
+  fields `service`, `port`, `error`, `errorCode` (left out when there is no
+  OS error number), `source`, `key`, `process` (`{"name","pid"}` or `null`)
+  and `reserved`, and `commands`: `["retry"]`, or `["retry","change_port"]`
+  for the saved browser source port.
+- `port_changed` — after `change_port`: `service`, `oldPort` and `newPort`.
+- `conflict_cleared` — every held port is settled and the boot continues.
 - `error` — a service could not be started or a run-once step failed (`name`
   set), or the orchestrator could not start at all or stopped because a step
   failed (no `name`; it exits non-zero after this line, with no `stopped`).
+  An `error` about a port that cannot be bound carries the same diagnosis
+  fields as `needs_decision`.
 - `stopped` — every service has been stopped, and its own `stopped` event
   written, and the orchestrator is exiting. A service that cannot be reaped
   within 5 seconds of being killed may be missing its event.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -61,6 +62,14 @@ func main() {
 
 	logger.Info("Starting orchestrator", "baseDir", baseDir)
 
+	// The reader starts before the ports are claimed: a supervisor answers
+	// a held port through stdin, and closing stdin must stop the
+	// orchestrator while it holds.
+	var reader *commandReader
+	if options.exitOnStdinEOF {
+		reader = startCommandReader(os.Stdin, logger)
+	}
+
 	configPath := filepath.Join(baseDir, "services.json")
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
 		configPath = findConfigFile(baseDir)
@@ -73,11 +82,6 @@ func main() {
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to load the runtime configuration", err)
 	}
-	config, err := loadConfig(configPath, runtimeGetenv(sources))
-	if err != nil {
-		fatalExit(sharedLogger, reporter, "Failed to load configuration", err)
-	}
-
 	workDir, err := os.Getwd()
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to get the working directory", err)
@@ -86,12 +90,58 @@ func main() {
 		fatalExit(sharedLogger, reporter, "Failed to copy existing engine data into the data directory", err)
 	}
 
-	secrets, err := ResolveSecrets(engineSecretSpecs(), sources, engineStateDir(workDir, woofx3config.DataDir()), rand.Reader, logger)
+	stateDir := engineStateDir(workDir, woofx3config.DataDir())
+	secrets, err := ResolveSecrets(engineSecretSpecs(), sources, stateDir, rand.Reader, logger)
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to resolve the engine secrets", err)
 	}
 
-	serviceIO := childIO{envOverrides: secrets}
+	portStore := NewBrowserSourcePortFile(stateDir)
+	ports, err := ResolvePorts(runtimeGetenv(sources, nil), loopbackOpener{}, portStore)
+	if err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to resolve the service ports", err)
+	}
+	claim := NewPortClaim(loopbackOpener{}, NewPortOwnerFinder(), portStore, reporter, logger,
+		func(key string) PortSource { return pinSource(sources, key) })
+	claimCtx := context.Background()
+	// A held port is only held when a supervisor reads the status and can
+	// answer on stdin; otherwise it fails the boot.
+	var decisions <-chan PortCommand
+	if reader != nil {
+		claimCtx = reader.Context()
+		if options.statusToStdout {
+			decisions = reader.Commands()
+		}
+	}
+	if err := claim.ClaimHeld(claimCtx, &ports, decisions); err != nil {
+		if errors.Is(err, ErrStoppedWhileHolding) {
+			logger.Info("Standard input closed while holding for a port decision, exiting")
+			reporter.stopped()
+			return
+		}
+		fatalExit(sharedLogger, reporter, "Failed to claim the service ports", err)
+	}
+	// The picked ports were released after picking and the claim may have
+	// waited on the user, so they are checked again here, as late as they
+	// can be: the health endpoints and the services' environment below are
+	// built from them.
+	if err := claim.ReclaimDynamic(claimCtx, &ports); err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to claim the service ports", err)
+	}
+	logger.Info("Resolved the service ports", "ports", ports.Ports)
+
+	// The health endpoints expand the resolved ports, so they check the
+	// ports the services are told to listen on.
+	config, err := loadConfig(configPath, runtimeGetenv(sources, ports.Env))
+	if err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to load configuration", err)
+	}
+
+	envOverrides, err := mergeEnvOverrides(secrets, ports.Env)
+	if err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to build the services' environment", err)
+	}
+	serviceIO := childIO{envOverrides: envOverrides, ports: &ports.Ports}
 	if options.statusToStdout {
 		serviceIO.outputDirectory = logging.ResolveLogDirectory(logDirectory)
 	}
@@ -124,14 +174,13 @@ func main() {
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-	stdinClosed := make(chan struct{})
-	if options.exitOnStdinEOF {
-		go func() {
-			if err := waitForEOF(os.Stdin); err != nil {
-				logger.Warn("Reading standard input failed, stopping as if it had closed", "error", err)
-			}
-			close(stdinClosed)
-		}()
+	// Nil channels never deliver, so without a reader only a signal or a
+	// failed step ends the wait.
+	var stdinClosed <-chan struct{}
+	var lateCommands <-chan PortCommand
+	if reader != nil {
+		stdinClosed = reader.Context().Done()
+		lateCommands = reader.Commands()
 	}
 
 	if err := bindServicesToOrchestratorLifetime(); err != nil {
@@ -144,13 +193,21 @@ func main() {
 	supervisor.StartInOrder(orderedServices)
 
 	var runOnceFailure error
-	select {
-	case <-sigChan:
-		logger.Info("Shutdown signal received, stopping services")
-	case <-stdinClosed:
-		logger.Info("Standard input closed, stopping services")
-	case runOnceFailure = <-supervisor.RunOnceFailed():
-		logger.Error("A run-once step failed, stopping services", "error", runOnceFailure)
+waitForStop:
+	for {
+		select {
+		case <-sigChan:
+			logger.Info("Shutdown signal received, stopping services")
+			break waitForStop
+		case <-stdinClosed:
+			logger.Info("Standard input closed, stopping services")
+			break waitForStop
+		case runOnceFailure = <-supervisor.RunOnceFailed():
+			logger.Error("A run-once step failed, stopping services", "error", runOnceFailure)
+			break waitForStop
+		case command := <-lateCommands:
+			logger.Warn("Ignoring a supervisor command: no decision is pending", "command", command)
+		}
 	}
 
 	supervisor.StopAll()
@@ -176,7 +233,11 @@ func main() {
 // closers, so the logger and the status output are flushed here before the
 // process goes away.
 func fatalExit(logger *logging.Logger, reporter *statusReporter, message string, err error) {
-	if err != nil {
+	var conflict *PortConflictError
+	if errors.As(err, &conflict) {
+		logger.Error(message, "error", err)
+		reporter.portFailure(fmt.Sprintf("%s: %v", message, err), conflict.Diagnosis)
+	} else if err != nil {
 		logger.Error(message, "error", err)
 		reporter.failure("", fmt.Sprintf("%s: %v", message, err))
 	} else {
@@ -206,13 +267,42 @@ func findConfigFile(startDir string) string {
 }
 
 // runtimeGetenv looks up WOOFX3_* settings the way the services do: the
-// process environment, then .env, then .woofx3.json, as loaded from the
-// working directory the services inherit. Health endpoints expanded with it
-// follow a port set in .woofx3.json (apiPort) as well as one set by variable,
-// so they check the port the service actually listens on.
-func runtimeGetenv(sources woofx3config.Sources) func(string) string {
-	env := sources.Merge()
+// overrides the orchestrator sets in their environment, then the process
+// environment, then .env, then .woofx3.json, as loaded from the working
+// directory the services inherit. Health endpoints expanded with it follow a
+// port set in .woofx3.json (apiPort) as well as one set by variable, so they
+// check the port the service actually listens on.
+func runtimeGetenv(sources woofx3config.Sources, overrides map[string]string) func(string) string {
+	env := woofx3config.MergeByPrecedence(sources.File, sources.Dotenv, sources.Process, overrides)
 	return func(key string) string { return env[key] }
+}
+
+// pinSource is the source a pin under key came from: the first of the
+// process environment, then .env, that sets it, as runtimeGetenv merges
+// them. A pin neither of those sets can only have come from .woofx3.json.
+func pinSource(sources woofx3config.Sources, key string) PortSource {
+	if strings.TrimSpace(sources.Process[key]) != "" {
+		return SourceEnv
+	}
+	if strings.TrimSpace(sources.Dotenv[key]) != "" {
+		return SourceDotenv
+	}
+	return SourceFile
+}
+
+// mergeEnvOverrides joins sets of variables the orchestrator sets for the
+// services. Each set owns its keys; one key in two would let either win.
+func mergeEnvOverrides(sets ...map[string]string) (map[string]string, error) {
+	merged := make(map[string]string)
+	for _, set := range sets {
+		for key, value := range set {
+			if _, duplicate := merged[key]; duplicate {
+				return nil, fmt.Errorf("%s is set by two parts of the orchestrator", key)
+			}
+			merged[key] = value
+		}
+	}
+	return merged, nil
 }
 
 // loadConfig reads services.json and resolves each enabled service's health
@@ -536,6 +626,9 @@ type childIO struct {
 	// envOverrides are set in each service's environment over the
 	// orchestrator's own (see serviceEnvironment).
 	envOverrides map[string]string
+	// ports are the ports the services are told to listen on, reported with
+	// ready. Nil reports none.
+	ports *ResolvedPorts
 }
 
 // NewSupervisor returns a supervisor of no services yet. reporter may be nil,
@@ -1018,7 +1111,7 @@ func (s *Supervisor) reportReadyLocked() bool {
 		}
 	}
 	s.readyReported = true
-	s.reporter.ready()
+	s.reporter.ready(s.childIO.ports)
 	return true
 }
 

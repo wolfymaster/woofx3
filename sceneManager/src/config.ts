@@ -31,8 +31,12 @@ export const OBS_REFRESH_DEFAULTS: ObsRefreshConfig = {
   warnAfterAttempts: 5,
 };
 
+/** The zod error for a key that must be set: names the env var, and leaves other failures to zod. */
+const required = (envVar: string) => (issue: { input?: unknown }) =>
+  issue.input === undefined ? `${envVar} is required` : undefined;
+
 export const SceneManagerEnvSchema = z.object({
-  woofx3SceneManagerPort: z.union([z.number(), z.string()]).default("9101"),
+  woofx3SceneManagerPort: z.union([z.number(), z.string()], { error: required("WOOFX3_SCENE_MANAGER_PORT") }),
   // sceneManager binds loopback by default: a reverse proxy (or direct
   // exposure in dev) is the public surface, never assumed here.
   woofx3SceneManagerHost: z.string().default("127.0.0.1"),
@@ -41,12 +45,12 @@ export const SceneManagerEnvSchema = z.object({
   // fast rather than run with an absent or guessable secret.
   woofx3SceneManagerTokenSecret: z.string().optional(),
   woofx3RootPath: z.string().optional(),
-  woofx3MessagebusUrl: z.string().default("ws://localhost:4225"),
+  woofx3MessagebusUrl: z.string({ error: required("WOOFX3_MESSAGEBUS_URL") }),
   woofx3MessagebusJwt: z.string().optional(),
   woofx3MessagebusNkey: z.string().optional(),
   woofx3MessagebusToken: z.union([z.string(), z.number()]).optional(),
   woofx3DatabaseProxyUrl: z.string().default(""),
-  woofx3BarkloaderUrl: z.string().default("http://127.0.0.1:9653"),
+  woofx3BarkloaderUrl: z.string({ error: required("WOOFX3_BARKLOADER_URL") }),
   // The engine secret barkloader verifies media proxy URLs with (see
   // scene/media-proxy.ts); sceneManager signs them with it.
   woofx3BarkloaderKey: z.string().optional(),
@@ -226,19 +230,19 @@ export function loadConfig(): SceneManagerRuntimeConfig {
   const result = loadRuntimeEnv({ injectIntoProcess: true, schema: SceneManagerEnvSchema });
   const c = result.config;
 
-  const port = Number(c.woofx3SceneManagerPort ?? 9101);
+  const port = Number(c.woofx3SceneManagerPort);
   const bindHost = String(c.woofx3SceneManagerHost ?? "127.0.0.1");
   const tokenSecret = String(c.woofx3SceneManagerTokenSecret ?? "");
   const rootDir = String(c.woofx3RootPath ?? process.cwd());
 
-  const messagebusUrl = String(c.woofx3MessagebusUrl ?? "ws://localhost:4225");
+  const messagebusUrl = String(c.woofx3MessagebusUrl);
   const jwt = c.woofx3MessagebusJwt ? String(c.woofx3MessagebusJwt) : undefined;
   const nkeySeed = c.woofx3MessagebusNkey ? String(c.woofx3MessagebusNkey) : undefined;
   const token = nonBlank(c.woofx3MessagebusToken);
 
   const databaseProxyUrl = String(c.woofx3DatabaseProxyUrl ?? "");
   const dbProxyToken = String(c.woofx3DbProxyToken ?? "");
-  const barkloaderUrl = String(c.woofx3BarkloaderUrl ?? "http://127.0.0.1:9653");
+  const barkloaderUrl = String(c.woofx3BarkloaderUrl);
   const barkloaderKey = String(c.woofx3BarkloaderKey ?? "");
   const publicUrl = nonBlank(c.woofx3SceneManagerUrl);
   const requestGuard = parseRequestGuardPolicy({
