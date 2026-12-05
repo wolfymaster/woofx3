@@ -79,6 +79,7 @@ type resolvedConfig struct {
 	ServiceName             string
 	Level                   slog.Level
 	LogDirectory            string
+	LogRetention            time.Duration
 	EnableTerminalTransport bool
 	EnableFileTransport     bool
 	AddSource               bool
@@ -122,6 +123,11 @@ func resolveConfig(cfg Config) (resolvedConfig, error) {
 		return resolvedConfig{}, err
 	}
 	logDirectory := ResolveLogDirectory(cfg.LogDirectory)
+
+	logRetention, err := resolveLogRetention()
+	if err != nil {
+		return resolvedConfig{}, err
+	}
 
 	enableTerminal := cfg.EnableTerminalTransport
 	enableFile := cfg.EnableFileTransport
@@ -218,6 +224,7 @@ func resolveConfig(cfg Config) (resolvedConfig, error) {
 		ServiceName:             serviceName,
 		Level:                   level,
 		LogDirectory:            logDirectory,
+		LogRetention:            logRetention,
 		EnableTerminalTransport: enableTerminal,
 		EnableFileTransport:     enableFile,
 		AddSource:               cfg.AddSource,
