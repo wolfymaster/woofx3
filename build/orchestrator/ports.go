@@ -27,7 +27,9 @@ type ResolvedPorts struct {
 type portSpec struct {
 	// Name is the port's name in ResolvedPorts' JSON and in errors.
 	Name string
-	Key  string
+	// Service is the services.json name of the service listening on it.
+	Service string
+	Key     string
 	// AliasKeys are other spellings a pin may arrive under: a config file
 	// key's camelCase decides its variable name, so messagebusWebSocketPort
 	// arrives as WOOFX3_MESSAGEBUS_WEB_SOCKET_PORT.
@@ -73,18 +75,19 @@ const (
 // startup naming a missing one, so every key here reaches every service.
 func servicePortSpecs() []portSpec {
 	return []portSpec{
-		{Name: "api", Key: keyAPIPort, field: func(p *ResolvedPorts) *int { return &p.API }},
-		{Name: "barkloader", Key: keyBarkloaderPort, field: func(p *ResolvedPorts) *int { return &p.Barkloader }},
-		{Name: "dbProxy", Key: keyDBProxyPort, field: func(p *ResolvedPorts) *int { return &p.DBProxy }},
-		{Name: "messagebusTcp", Key: keyMessagebusTCPPort, field: func(p *ResolvedPorts) *int { return &p.MessagebusTCP }},
+		{Name: "api", Service: "api", Key: keyAPIPort, field: func(p *ResolvedPorts) *int { return &p.API }},
+		{Name: "barkloader", Service: "barkloader", Key: keyBarkloaderPort, field: func(p *ResolvedPorts) *int { return &p.Barkloader }},
+		{Name: "dbProxy", Service: "db-proxy", Key: keyDBProxyPort, field: func(p *ResolvedPorts) *int { return &p.DBProxy }},
+		{Name: "messagebusTcp", Service: "message-bus", Key: keyMessagebusTCPPort, field: func(p *ResolvedPorts) *int { return &p.MessagebusTCP }},
 		{
 			Name:      "messagebusWebSocket",
+			Service:   "message-bus",
 			Key:       keyMessagebusWebSocketPort,
 			AliasKeys: []string{"WOOFX3_MESSAGEBUS_WEB_SOCKET_PORT"},
 			field:     func(p *ResolvedPorts) *int { return &p.MessagebusWebSocket },
 		},
-		{Name: "sceneManager", Key: keySceneManagerPort, Persisted: true, field: func(p *ResolvedPorts) *int { return &p.SceneManager }},
-		{Name: "connectors", Key: keyConnectorsPort, field: func(p *ResolvedPorts) *int { return &p.Connectors }},
+		{Name: "sceneManager", Service: "sceneManager", Key: keySceneManagerPort, Persisted: true, field: func(p *ResolvedPorts) *int { return &p.SceneManager }},
+		{Name: "connectors", Service: "connectors", Key: keyConnectorsPort, field: func(p *ResolvedPorts) *int { return &p.Connectors }},
 	}
 }
 
@@ -116,7 +119,11 @@ const (
 // HeldPort is a port that must be used as is: a pin or the saved browser
 // source port. It is never replaced silently when it cannot be bound.
 type HeldPort struct {
-	Name   string
+	Name string
+	// Service is the services.json name of the service listening on it.
+	Service string
+	// Key is the configuration key the port was pinned under, which may be
+	// an alias; for the saved browser source port, the port's own key.
 	Key    string
 	Port   int
 	Origin PortOrigin
@@ -140,6 +147,52 @@ func (r PortResolution) HeldFrom(origin PortOrigin) []HeldPort {
 		}
 	}
 	return out
+}
+
+var errUnknownPortName = errors.New("no service port has this name")
+
+// movePort moves the port called name to port, with its variable, the
+// derived URLs the orchestrator sets from it, and its held entry. Only a
+// port the orchestrator chose moves: a pin is never replaced.
+func (r *PortResolution) movePort(name string, port int) error {
+	for _, spec := range servicePortSpecs() {
+		if spec.Name != name {
+			continue
+		}
+		*spec.field(&r.Ports) = port
+		r.Env[spec.Key] = strconv.Itoa(port)
+		for _, derived := range derivedURLs() {
+			if _, set := r.Env[derived.Key]; set && derived.PortKey == spec.Key {
+				r.Env[derived.Key] = fmt.Sprintf(derived.Format, port)
+			}
+		}
+		for i := range r.Held {
+			if r.Held[i].Name == name {
+				r.Held[i].Port = port
+			}
+		}
+		return nil
+	}
+	return fmt.Errorf("%w: %q", errUnknownPortName, name)
+}
+
+// inUse maps every resolved port to its name.
+func (r PortResolution) inUse() map[int]string {
+	ports := make(map[int]string)
+	for _, spec := range servicePortSpecs() {
+		ports[*spec.field(&r.Ports)] = spec.Name
+	}
+	return ports
+}
+
+// isHeld reports whether the port called name is a pin or the saved one.
+func (r PortResolution) isHeld(name string) bool {
+	for _, held := range r.Held {
+		if held.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // PortOpener binds a TCP port on the loopback interface; port 0 asks the OS
@@ -182,7 +235,7 @@ func ResolvePorts(lookup func(string) string, opener PortOpener, store BrowserSo
 	byKey := make(map[string]int)
 	// pinnedBy maps a pinned port's Key to the key it was pinned under.
 	pinnedBy := make(map[string]string)
-	assign := func(spec portSpec, port int, origin PortOrigin, source string) error {
+	assign := func(spec portSpec, port int, origin PortOrigin, heldKey string, source string) error {
 		if other, taken := byPort[port]; taken {
 			return fmt.Errorf("%w: %s and %s are both port %d", ErrPortConflict, other, source, port)
 		}
@@ -191,7 +244,7 @@ func ResolvePorts(lookup func(string) string, opener PortOpener, store BrowserSo
 		*spec.field(&resolution.Ports) = port
 		resolution.Env[spec.Key] = strconv.Itoa(port)
 		if origin != PortDynamic {
-			resolution.Held = append(resolution.Held, HeldPort{Name: spec.Name, Key: spec.Key, Port: port, Origin: origin})
+			resolution.Held = append(resolution.Held, HeldPort{Name: spec.Name, Service: spec.Service, Key: heldKey, Port: port, Origin: origin})
 		}
 		return nil
 	}
@@ -207,7 +260,7 @@ func ResolvePorts(lookup func(string) string, opener PortOpener, store BrowserSo
 		if err != nil {
 			return PortResolution{}, fmt.Errorf("%s=%q: %w", key, value, err)
 		}
-		if err := assign(spec, port, PortPinned, key); err != nil {
+		if err := assign(spec, port, PortPinned, key, key); err != nil {
 			return PortResolution{}, err
 		}
 		pinnedBy[spec.Key] = key
@@ -227,7 +280,7 @@ func ResolvePorts(lookup func(string) string, opener PortOpener, store BrowserSo
 			dynamic = append(dynamic, spec)
 			continue
 		}
-		if err := assign(spec, port, PortPersisted, "the saved browser source port"); err != nil {
+		if err := assign(spec, port, PortPersisted, spec.Key, "the saved browser source port"); err != nil {
 			return PortResolution{}, err
 		}
 	}
@@ -242,7 +295,7 @@ func ResolvePorts(lookup func(string) string, opener PortOpener, store BrowserSo
 				return PortResolution{}, fmt.Errorf("saving the browser source port: %w", err)
 			}
 		}
-		if err := assign(spec, picked[i], PortDynamic, spec.Key); err != nil {
+		if err := assign(spec, picked[i], PortDynamic, spec.Key, spec.Key); err != nil {
 			return PortResolution{}, err
 		}
 	}

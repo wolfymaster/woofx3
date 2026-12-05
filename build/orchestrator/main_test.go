@@ -635,36 +635,6 @@ func TestServiceOutputGoesToItsOwnFileWhenStdoutCarriesStatus(t *testing.T) {
 	}
 }
 
-func TestWaitForEOFReturnsWhenTheParentClosesStdin(t *testing.T) {
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("pipe: %v", err)
-	}
-	defer reader.Close()
-
-	returned := make(chan struct{})
-	go func() {
-		if err := waitForEOF(reader); err != nil {
-			t.Errorf("waitForEOF: %v", err)
-		}
-		close(returned)
-	}()
-
-	writer.WriteString("anything the parent writes is ignored\n")
-	select {
-	case <-returned:
-		t.Fatal("returned before stdin closed")
-	case <-time.After(50 * time.Millisecond):
-	}
-
-	writer.Close()
-	select {
-	case <-returned:
-	case <-time.After(5 * time.Second):
-		t.Fatal("did not return after stdin closed")
-	}
-}
-
 func TestDependentsStartOnceTheirDependencysHealthCheckTimesOut(t *testing.T) {
 	supervisor, processes, output := newFakeSupervisor(t, []Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
@@ -1440,5 +1410,101 @@ func TestTheAPIsHealthCheckFollowsAResolvedPort(t *testing.T) {
 		if service.Name == "api" && service.healthURL != want {
 			t.Errorf("api health endpoint = %q, want %q", service.healthURL, want)
 		}
+	}
+}
+
+func TestPortStatusEventsMatchTheProtocol(t *testing.T) {
+	var output bytes.Buffer
+	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &output, newFakeClock(), discardLogger())
+	if err != nil {
+		t.Fatalf("reporter: %v", err)
+	}
+	persisted := PortDiagnosis{
+		Service: "sceneManager", Port: 9101, Error: "Only one usage of each socket address is normally permitted.",
+		ErrorCode: 10048, Source: SourcePersisted, Key: keySceneManagerPort, Process: &PortProcess{Name: "chrome.exe", PID: 1234},
+	}
+	reserved := PortDiagnosis{
+		Service: "api", Port: 50010, Error: "An attempt was made to access a socket in a way forbidden by its access permissions.",
+		ErrorCode: 10013, Source: SourceDotenv, Key: keyAPIPort, Reserved: true,
+	}
+
+	reporter.needsDecision(persisted, []PortCommand{CommandRetry, CommandChangePort})
+	reporter.needsDecision(reserved, []PortCommand{CommandRetry})
+	reporter.portChanged("sceneManager", 9101, 43211)
+	reporter.conflictCleared()
+	reporter.portFailure("Failed to claim the service ports", reserved)
+
+	want := strings.Join([]string{
+		`{"event":"needs_decision","time":"2026-01-02T03:04:05Z","service":"sceneManager","port":9101,` +
+			`"error":"Only one usage of each socket address is normally permitted.","errorCode":10048,"source":"persisted",` +
+			`"key":"WOOFX3_SCENE_MANAGER_PORT","process":{"name":"chrome.exe","pid":1234},"reserved":false,"commands":["retry","change_port"]}`,
+		`{"event":"needs_decision","time":"2026-01-02T03:04:05Z","service":"api","port":50010,` +
+			`"error":"An attempt was made to access a socket in a way forbidden by its access permissions.","errorCode":10013,"source":"dotenv",` +
+			`"key":"WOOFX3_API_PORT","process":null,"reserved":true,"commands":["retry"]}`,
+		`{"event":"port_changed","time":"2026-01-02T03:04:05Z","service":"sceneManager","oldPort":9101,"newPort":43211}`,
+		`{"event":"conflict_cleared","time":"2026-01-02T03:04:05Z"}`,
+		`{"event":"error","time":"2026-01-02T03:04:05Z","message":"Failed to claim the service ports","service":"api","port":50010,` +
+			`"error":"An attempt was made to access a socket in a way forbidden by its access permissions.","errorCode":10013,"source":"dotenv",` +
+			`"key":"WOOFX3_API_PORT","process":null,"reserved":true}`,
+	}, "\n") + "\n"
+	if output.String() != want {
+		t.Errorf("status output:\n%s\nwant:\n%s", output.String(), want)
+	}
+}
+
+func TestPortCommandText(t *testing.T) {
+	tests := []struct {
+		text    string
+		want    PortCommand
+		wantErr error
+	}{
+		{text: "retry", want: CommandRetry},
+		{text: "change_port", want: CommandChangePort},
+		{text: "Retry", wantErr: errUnknownPortCommand},
+		{text: "", wantErr: errUnknownPortCommand},
+	}
+	for _, test := range tests {
+		t.Run(test.text, func(t *testing.T) {
+			var got PortCommand
+			err := got.UnmarshalText([]byte(test.text))
+			if !errors.Is(err, test.wantErr) || got != test.want {
+				t.Fatalf("UnmarshalText(%q) = %v, %v; want %v, %v", test.text, got, err, test.want, test.wantErr)
+			}
+			if err != nil {
+				return
+			}
+			text, err := got.MarshalText()
+			if err != nil || string(text) != test.text {
+				t.Errorf("MarshalText = %q, %v; want %q", text, err, test.text)
+			}
+		})
+	}
+}
+
+func TestPinSourceFollowsTheConfigPrecedence(t *testing.T) {
+	tests := []struct {
+		name    string
+		sources woofx3config.Sources
+		want    PortSource
+	}{
+		{
+			name: "environment over everything",
+			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: "1"}, Dotenv: map[string]string{keyAPIPort: "2"},
+				File: map[string]string{keyAPIPort: "3"}},
+			want: SourceEnv,
+		},
+		{
+			name:    "a blank variable does not count",
+			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: " "}, Dotenv: map[string]string{keyAPIPort: "2"}},
+			want:    SourceDotenv,
+		},
+		{name: "file", sources: woofx3config.Sources{File: map[string]string{keyAPIPort: "3"}}, want: SourceFile},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := pinSource(test.sources, keyAPIPort); got != test.want {
+				t.Errorf("pinSource = %v, want %v", got, test.want)
+			}
+		})
 	}
 }
