@@ -70,8 +70,7 @@ export interface ApiConfig {
   /**
    * URL of the streamware service that serves scene overlays. The UI's
    * browser-source page iframes `${streamwareUrl}/overlay/scene/{id}`
-   * for streamware-backed scenes. Defaults to localhost:9101 (the
-   * streamware default port) — override via `STREAMWARE_URL` env.
+   * for streamware-backed scenes (`WOOFX3_STREAMWARE_URL`, required).
    */
   streamwareUrl: string;
   sceneManagerUrl: string;
@@ -360,11 +359,19 @@ export function resolvePlatformGatewayTimeoutMs(value: unknown): number {
   return timeoutMs;
 }
 
+/** The value of a setting that has no default, or a startup error naming its env var. */
+function requireKey<T>(value: T | undefined, envVar: string): T {
+  if (value === undefined || String(value).trim() === "") {
+    throw new Error(`Config error: ${envVar} is required`);
+  }
+  return value;
+}
+
 export function loadConfig(): ApiConfig {
   const result = loadRuntimeEnv({ injectIntoProcess: true, schema: ApiEnvSchema });
   const config = result.config;
 
-  const port = Number(config.woofx3ApiPort ?? config.apiPort ?? 8080);
+  const port = Number(requireKey(config.woofx3ApiPort ?? config.apiPort, "WOOFX3_API_PORT"));
   const host = String(config.woofx3ApiHost || config.apiHost || "127.0.0.1");
   const version = String(config.woofx3Version || UNVERSIONED);
   const engineName = String(config.woofx3EngineName ?? "").trim() || null;
@@ -378,13 +385,13 @@ export function loadConfig(): ApiConfig {
   });
   const rootDir = String(config.woofx3RootPath);
   const databaseProxyUrl = String(config.woofx3DatabaseProxyUrl ?? config.databaseProxyUrl ?? "");
-  const barkloaderUrl = String(config.woofx3BarkloaderUrl ?? config.barkloaderUrl ?? "http://127.0.0.1:3005");
+  const barkloaderUrl = String(requireKey(config.woofx3BarkloaderUrl ?? config.barkloaderUrl, "WOOFX3_BARKLOADER_URL"));
   const barkloaderWsUrl = String(config.woofx3BarkloaderWsUrl ?? config.barkloaderWsUrl ?? "");
   const barkloaderKey = String(config.woofx3BarkloaderKey ?? config.barkloaderKey ?? "");
   const barkloaderWebhookAuth = parseBarkloaderWebhookAuth(
     config.woofx3BarkloaderWebhookAuth === undefined ? undefined : String(config.woofx3BarkloaderWebhookAuth)
   );
-  const streamwareUrl = String(config.woofx3StreamwareUrl ?? config.streamwareUrl ?? "http://127.0.0.1:9101");
+  const streamwareUrl = String(requireKey(config.woofx3StreamwareUrl ?? config.streamwareUrl, "WOOFX3_STREAMWARE_URL"));
 
   const sceneManagerUrl = String(config.woofx3SceneManagerUrl ?? config.sceneManagerUrl ?? "");
   const apiUrl = String(config.woofx3ApiUrl ?? config.apiUrl ?? `http://127.0.0.1:${port}`);
@@ -433,7 +440,7 @@ export function loadConfig(): ApiConfig {
     marketplaceDownloadHosts === undefined ? undefined : String(marketplaceDownloadHosts)
   );
 
-  const messageBusUrl = String(config.woofx3MessagebusUrl ?? config.messagebusUrl ?? "nats://localhost:4222");
+  const messageBusUrl = String(requireKey(config.woofx3MessagebusUrl ?? config.messagebusUrl, "WOOFX3_MESSAGEBUS_URL"));
   const messageBusJwt =
     config.woofx3MessagebusJwt != null
       ? String(config.woofx3MessagebusJwt)
