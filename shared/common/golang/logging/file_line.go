@@ -44,9 +44,27 @@ func (t *FileLineTransport) Build(resolved resolvedConfig, level *slog.LevelVar)
 		addSource:  resolved.AddSource,
 		writeMu:    &sync.Mutex{},
 	}
+
+	if resolved.LogRetention > 0 {
+		logPrune(slog.New(handler), filePath, resolved, time.Now())
+	}
 	return handler, logFile, nil
 }
 
 func makeLogFileName(serviceName string, now time.Time) string {
 	return fmt.Sprintf("%s_%s.log", serviceName, now.Format("20060102_1504"))
+}
+
+// logPrune never fails startup: leftover files are a nuisance, a logger that
+// will not start is an outage.
+func logPrune(log *slog.Logger, ownFile string, resolved resolvedConfig, now time.Time) {
+	result, err := pruneLogs(resolved.LogDirectory, now, resolved.LogRetention, ownFile)
+	if err != nil {
+		log.Warn("log retention pruning hit errors",
+			"failed", result.Failed, "deleted", result.Deleted, "first_error", err.Error())
+		return
+	}
+	if result.Deleted > 0 {
+		log.Info("pruned old log files", "deleted", result.Deleted)
+	}
 }
