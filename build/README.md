@@ -76,9 +76,11 @@ such as `"90s"`, 30 seconds when unset) has passed without that, with a warning.
 Without one, a service counts as healthy as soon as it has started.
 
 `${NAME}` and `${NAME:-default}` in an endpoint are filled from the same
-configuration the services read: the environment, then `.env`, then
-`.woofx3.json` (where `apiPort` is `WOOFX3_API_PORT`). The api's endpoint
-therefore follows its port however it is set. The orchestrator refuses to start
+configuration the services read: the ports the orchestrator resolved, then the
+environment, then `.env`, then `.woofx3.json`. The shipped endpoints name the
+port variables with no default, so each follows the port its service was
+handed, pinned or picked (see `docs/services/deployment.md`, Service ports).
+The orchestrator refuses to start
 when an enabled service's endpoint names a variable that is unset and has no
 default, or does not expand to an absolute `http`/`https` URL.
 
