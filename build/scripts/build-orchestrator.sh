@@ -62,7 +62,7 @@ for target in "${TARGETS[@]}"; do
     TARGET_DIR="$OUTPUT_DIR/$target"
     mkdir -p "$TARGET_DIR"
     
-    OUTPUT_PATH="$TARGET_DIR/orchestrator${BINARY_EXT}"
+    OUTPUT_PATH="$TARGET_DIR/woofx3.orchestrator${BINARY_EXT}"
     DIST_PATH=$(realpath "$OUTPUT_PATH")
     
     log_info "  -> $target: $OUTPUT_PATH"
@@ -82,9 +82,9 @@ for target in "${TARGETS[@]}"; do
     )
     
     if [[ -f "$OUTPUT_PATH" ]]; then
-        log_info "  ✓ Built successfully: orchestrator${BINARY_EXT}"
+        log_info "  ✓ Built successfully: woofx3.orchestrator${BINARY_EXT}"
     else
-        log_error "  ✗ Build failed: orchestrator${BINARY_EXT}"
+        log_error "  ✗ Build failed: woofx3.orchestrator${BINARY_EXT}"
         exit 1
     fi
 done

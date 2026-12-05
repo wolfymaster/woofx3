@@ -22,6 +22,7 @@ import {
   RecordingLogger,
   relayConfigStore,
   shippedLinkReaders,
+  TEST_HOST_ENV,
   testCompanion,
   text,
 } from "../../host/testing";
@@ -199,7 +200,7 @@ function hosted(
   const bus = new FakeBus();
   const latch = new RefreshLatch();
   const adapter = newAdapter(config, latch);
-  const hostDefaults = hostConfig(HostEnvSchema.parse({}));
+  const hostDefaults = hostConfig(HostEnvSchema.parse(TEST_HOST_ENV));
   const host = new Host({
     config: hostDefaults,
     gateway: gatewayConfig(GatewayEnvSchema.parse({})),

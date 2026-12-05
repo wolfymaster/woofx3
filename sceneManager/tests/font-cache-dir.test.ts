@@ -13,6 +13,9 @@ describe("font cache directory", () => {
     rootDir = fs.mkdtempSync(path.join(os.tmpdir(), "woofx3-root-"));
     process.env.WOOFX3_ROOT = rootDir;
     process.env.WOOFX3_ROOT_PATH = rootDir;
+    process.env.WOOFX3_SCENE_MANAGER_PORT = "9101";
+    process.env.WOOFX3_MESSAGEBUS_URL = "ws://127.0.0.1:4225";
+    process.env.WOOFX3_BARKLOADER_URL = "http://127.0.0.1:9653";
     delete process.env.WOOFX3_CONFIG;
     delete process.env.WOOFX3_DATA_DIR;
   });

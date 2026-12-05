@@ -20,7 +20,7 @@ type DatabaseEnvConfig struct {
 	// sources (AWS_ACCESS_KEY_ID, ...) apply.
 	StorageReplicaAccessKeyID     string `env:"WOOFX3_STORAGE_REPLICA_ACCESS_KEY_ID"`
 	StorageReplicaSecretAccessKey string `env:"WOOFX3_STORAGE_REPLICA_SECRET_ACCESS_KEY"`
-	DatabaseProxyPort             string `env:"WOOFX3_DATABASE_PROXY_PORT,default=8080"`
+	DatabaseProxyPort             string `env:"WOOFX3_DATABASE_PROXY_PORT,required"`
 	// DatabaseProxyHost is the interface db-proxy listens on. It stays on
 	// loopback unless a deployment runs its clients in separate network
 	// namespaces and says otherwise.

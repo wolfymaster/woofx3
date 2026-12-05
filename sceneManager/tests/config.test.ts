@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -74,6 +74,46 @@ describe("validateConfig secrets", () => {
       expect(() => validateConfig({ ...valid, [field]: value })).toThrow(setting);
     });
   }
+});
+
+const REQUIRED_ENV: Record<string, string> = {
+  WOOFX3_SCENE_MANAGER_PORT: "9101",
+  WOOFX3_MESSAGEBUS_URL: "ws://127.0.0.1:4225",
+  WOOFX3_BARKLOADER_URL: "http://127.0.0.1:9653",
+};
+
+beforeEach(() => {
+  Object.assign(process.env, REQUIRED_ENV);
+});
+
+describe("keys without a default", () => {
+  const snapshot = { ...process.env };
+
+  afterEach(() => {
+    for (const name of Object.keys(process.env)) {
+      if (!(name in snapshot)) {
+        delete process.env[name];
+      }
+    }
+    Object.assign(process.env, snapshot);
+  });
+
+  for (const key of Object.keys(REQUIRED_ENV)) {
+    it(`${key} stops startup naming the key when unset`, () => {
+      delete process.env[key];
+
+      expect(() => loadConfig()).toThrow(`${key} is required`);
+    });
+  }
+
+  it("loads the configured port and URLs", () => {
+    process.env.WOOFX3_SCENE_MANAGER_PORT = "20103";
+
+    const config = loadConfig();
+    expect(config.port).toBe(20103);
+    expect(config.nats.url).toBe(REQUIRED_ENV.WOOFX3_MESSAGEBUS_URL);
+    expect(config.barkloaderUrl).toBe(REQUIRED_ENV.WOOFX3_BARKLOADER_URL);
+  });
 });
 
 describe("message bus token", () => {

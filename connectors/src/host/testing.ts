@@ -419,3 +419,6 @@ export function unreadEventMetrics(): EventMetrics {
 export function unreadPlatformMetrics(): PlatformConnectionMetrics {
   return new PlatformConnectionMetrics(unreadMeter(), "twitch", () => false);
 }
+
+/** The one host setting without a default; every test that parses a host env sets it. */
+export const TEST_HOST_ENV = { woofx3ConnectorsPort: 9102 } as const;
