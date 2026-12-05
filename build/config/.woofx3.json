@@ -15,7 +15,9 @@
   "messagebusJwt": "",
   "messagebusNKey": "",
   "sceneManagerHost": "127.0.0.1",
+  "sceneManagerPort": 9101,
   "sceneManagerUrl": "http://127.0.0.1:9101",
+  "connectorsPort": 9102,
   "twitchChannelName": "",
   "twitchClientId": "",
   "twitchClientSecret": ""
