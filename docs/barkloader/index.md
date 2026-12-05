@@ -56,11 +56,11 @@ The project is a Cargo workspace with four crates:
 
 ## Configuration
 
-All configuration is via environment variables with sensible defaults.
+All configuration is via environment variables. Ports have no defaults: a missing port stops startup with an error naming the key.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `BARKLOADER_PORT` | `9653` | HTTP/WebSocket server port |
+| `BARKLOADER_PORT` | required, no default | HTTP/WebSocket server port |
 | `WOOFX3_BARKLOADER_KEY` | required | Engine secret; callers send it as `Authorization: Bearer` (see [API -- Authentication](./api.md#authentication)) |
 | `WOOFX3_BARKLOADER_ALLOWED_HOST` | unset | One more `Host` value accepted besides loopback, as `host` or `host:port` |
 | `MODULES_DIR` | `modules` | Directory for stored module files |
