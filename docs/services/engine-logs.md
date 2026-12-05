@@ -11,6 +11,24 @@ directory is the one the logger resolves: `WOOFX3_LOG_DIR`, anchored in the data
 directory when relative. Span files, `<service>_traces_*.log`, are not records;
 they are left out of the listing and the search, and included in the export.
 
+## Log retention
+
+`WOOFX3_LOG_RETENTION_DAYS` is the number of days of log files to keep: an
+integer, default `7`. `0` keeps everything. A negative or non-numeric value
+fails startup with an error naming the key. All three shared loggers apply it.
+
+When a logger starts it deletes a file directly in the log directory only if:
+
+- its name is `<service>_YYYYMMDD_HHMM.log` or
+  `<service>_traces_YYYYMMDD_HHMM.log` (the Rust logger's span file is
+  `<service>_YYYYMMDD_HHMM.traces.jsonl`), and
+- both the date in the name (read as local time) and the file's modified time
+  are older than the window.
+
+The process's own log file is never deleted. Other files and subdirectories
+are left alone. A pruning failure is logged once as a warning and never stops
+startup. Pruning runs at startup only, not while the process runs.
+
 A line that is not a JSON object (a printed stack trace, a half-written line) is
 returned as a record of level `unknown` holding the raw text, never dropped.
 Records with no `service` take the service named by their file.
