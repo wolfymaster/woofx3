@@ -58,6 +58,7 @@ Supported environment variables:
 - `WOOFX3_LOG_ALLOW_RUNTIME_LEVEL`
 - `WOOFX3_LOG_REDACT_KEYS` (comma-separated)
 - `WOOFX3_LOG_PRETTY` (default `true`; `false` writes one JSON record per terminal line)
+- `WOOFX3_LOG_RETENTION_DAYS` (default `7`; `0` keeps everything; a negative or non-numeric value fails startup; see [log retention](../../../../docs/services/engine-logs.md#log-retention))
 
 ## OpenTelemetry
 

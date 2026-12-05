@@ -78,6 +78,7 @@ Two more knobs come from the environment only, matching the Go logger:
 | --- | --- | --- |
 | `RUST_LOG`, then `WOOFX3_LOG_LEVEL` | `info` | `EnvFilter` directive |
 | `WOOFX3_LOG_DIR` | `logs` | Directory for the log and trace files |
+| `WOOFX3_LOG_RETENTION_DAYS` | `7` | Days to keep log and trace files, pruned at startup; `0` keeps everything; a negative or non-numeric value fails startup; see [log retention](../../../../docs/services/engine-logs.md#log-retention) |
 
 ### Configuration precedence caveat
 

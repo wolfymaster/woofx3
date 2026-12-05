@@ -23,6 +23,8 @@ export type LogRecord = {
 export type LoggingConfig = {
   level: LevelWithSilent;
   logDir: string;
+  /** Log and trace files older than this many days are deleted at startup; 0 keeps everything. */
+  logRetentionDays: number;
   /** Master OpenTelemetry switch. Defaults on when an exporter endpoint is set. */
   otelEnabled: boolean;
   /** OTLP/HTTP base URL, e.g. `http://localhost:4318`. Empty means no collector. */
