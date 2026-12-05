@@ -865,14 +865,47 @@ func TestBinaryFileNameFollowsTheBuildTarget(t *testing.T) {
 	// a parent that cleared it, still runs the .exe services.
 	t.Setenv("OS", "")
 
-	got := binaryFileName(Service{Output: "api"})
-
-	want := "api"
+	suffix := ""
 	if runtime.GOOS == "windows" {
-		want = "api.exe"
+		suffix = ".exe"
 	}
-	if got != want {
-		t.Errorf("binaryFileName = %q, want %q on %s", got, want, runtime.GOOS)
+	tests := []struct {
+		output string
+		want   string
+	}{
+		{"woofx3.api", "woofx3.api" + suffix},
+		{"woofx3.messagebus", "woofx3.messagebus" + suffix},
+		{"woofx3.scenemanager", "woofx3.scenemanager" + suffix},
+		{"caddy", "caddy" + suffix},
+	}
+	for _, tc := range tests {
+		t.Run(tc.output, func(t *testing.T) {
+			if got := binaryFileName(Service{Output: tc.output}); got != tc.want {
+				t.Errorf("binaryFileName = %q, want %q on %s", got, tc.want, runtime.GOOS)
+			}
+		})
+	}
+}
+
+// Service executables sort together in a listing, so each one carries the
+// woofx3. prefix; caddy is third-party and keeps its own name.
+func TestShippedServiceOutputsArePrefixedAndUnique(t *testing.T) {
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(string) string { return "" })
+	if err != nil {
+		t.Fatalf("load services.json: %v", err)
+	}
+
+	seen := map[string]string{}
+	for _, service := range config.Services {
+		t.Run(service.Name, func(t *testing.T) {
+			if service.Output != "caddy" && !strings.HasPrefix(service.Output, "woofx3.") {
+				t.Errorf("output = %q, want the woofx3. prefix", service.Output)
+			}
+			if other, dup := seen[service.Output]; dup {
+				t.Errorf("output %q is also the output of %s", service.Output, other)
+			}
+			seen[service.Output] = service.Name
+		})
 	}
 }
 
