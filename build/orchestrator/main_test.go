@@ -488,7 +488,7 @@ func TestStatusLinesAreJSONWithTheEventTime(t *testing.T) {
 
 	reporter.service("api", StatusHealthy, 42, "")
 	reporter.service("edge", StatusSkipped, 0, "prebuilt binary not installed")
-	reporter.ready()
+	reporter.ready(nil)
 	reporter.failure("", "services.json not found")
 	reporter.stopped()
 
@@ -512,7 +512,7 @@ func TestStatusGoesToBothStdoutAndTheStatusFile(t *testing.T) {
 		t.Fatalf("reporter: %v", err)
 	}
 
-	reporter.ready()
+	reporter.ready(nil)
 	reporter.Close()
 
 	written, err := os.ReadFile(statusFile)
@@ -531,7 +531,7 @@ func TestWithoutSupervisionOptionsNothingIsReported(t *testing.T) {
 	}
 	// A nil reporter is what the supervisor holds then, and must be inert.
 	reporter.service("api", StatusHealthy, 1, "")
-	reporter.ready()
+	reporter.ready(nil)
 	reporter.stopped()
 	reporter.failure("api", "x")
 	reporter.Close()
@@ -923,7 +923,7 @@ func TestTheStatusReporterCanBeClosedWhileEventsAreEmitted(t *testing.T) {
 		go func() {
 			defer emitters.Done()
 			for range 100 {
-				reporter.ready()
+				reporter.ready(nil)
 			}
 		}()
 	}
@@ -1141,7 +1141,7 @@ func TestTheAPIsHealthCheckFollowsItsPortFromTheRuntimeConfig(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LoadSources: %v", err)
 			}
-			config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources))
+			config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources, nil))
 			if err != nil {
 				t.Fatalf("load services.json: %v", err)
 			}
@@ -1345,5 +1345,100 @@ func TestARunOnceStepThatCannotStartIsDelivered(t *testing.T) {
 	events := output.events(t)
 	if len(events) == 0 || events[0].Event != eventError || events[0].Name != "migrate" {
 		t.Errorf("events = %v, want an error about the step", summary(events))
+	}
+}
+
+func TestTheReadyEventCarriesThePorts(t *testing.T) {
+	var output bytes.Buffer
+	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &output, newFakeClock(), discardLogger())
+	if err != nil {
+		t.Fatalf("reporter: %v", err)
+	}
+
+	reporter.ready(&ResolvedPorts{API: 1, Barkloader: 2, DBProxy: 3, MessagebusTCP: 4, MessagebusWebSocket: 5, SceneManager: 6, Connectors: 7})
+
+	want := `{"event":"ready","time":"2026-01-02T03:04:05Z","ports":{"api":1,"barkloader":2,"dbProxy":3,"messagebusTcp":4,"messagebusWebSocket":5,"sceneManager":6,"connectors":7}}` + "\n"
+	if output.String() != want {
+		t.Errorf("ready line:\n%s\nwant:\n%s", output.String(), want)
+	}
+}
+
+// Every service fails at startup naming a missing port or URL key, so each
+// one must inherit all of them, next to the secrets.
+func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.T) {
+	resolution, err := ResolvePorts(lookupOf(nil), loopbackOpener{}, &memoryPortStore{})
+	if err != nil {
+		t.Fatalf("ResolvePorts: %v", err)
+	}
+	secrets := map[string]string{"WOOFX3_BARKLOADER_KEY": "secret"}
+	envOverrides, err := mergeEnvOverrides(secrets, resolution.Env)
+	if err != nil {
+		t.Fatalf("mergeEnvOverrides: %v", err)
+	}
+	supervisor, processes, output := newFakeSupervisor(t, []Service{
+		{Name: "api", Output: "api"},
+		{Name: "sceneManager", Output: "sceneManager"},
+	}, func(string) bool { return true })
+	supervisor.childIO = childIO{envOverrides: envOverrides, ports: &resolution.Ports}
+
+	supervisor.StartInOrder([]string{"api", "sceneManager"})
+	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
+	supervisor.StopAll()
+
+	want := make(map[string]string, len(envOverrides))
+	for key, value := range envOverrides {
+		want[key] = key + "=" + value
+	}
+	processes.mu.Lock()
+	defer processes.mu.Unlock()
+	for _, name := range []string{"api", "sceneManager"} {
+		env := processes.attrs[name].Env
+		for key, entry := range want {
+			if !slices.Contains(env, entry) {
+				t.Errorf("%s does not inherit %s", name, key)
+			}
+		}
+	}
+	for _, event := range output.events(t) {
+		if event.Event == eventReady && (event.Ports == nil || *event.Ports != resolution.Ports) {
+			t.Errorf("ready ports = %+v, want %+v", event.Ports, resolution.Ports)
+		}
+	}
+}
+
+func TestMergeEnvOverridesRefusesAKeySetTwice(t *testing.T) {
+	_, err := mergeEnvOverrides(map[string]string{"WOOFX3_API_PORT": "1"}, map[string]string{"WOOFX3_API_PORT": "2"})
+	if err == nil || !strings.Contains(err.Error(), "WOOFX3_API_PORT") {
+		t.Errorf("err = %v, want one naming WOOFX3_API_PORT", err)
+	}
+}
+
+// With no port configured anywhere, the api's health check must follow the
+// port the orchestrator picked for it, not the fallback in services.json.
+func TestTheAPIsHealthCheckFollowsAResolvedPort(t *testing.T) {
+	t.Setenv("WOOFX3_ROOT", t.TempDir())
+	t.Setenv("WOOFX3_CONFIG", "")
+	for _, spec := range servicePortSpecs() {
+		t.Setenv(spec.Key, "")
+	}
+
+	sources, err := woofx3config.LoadSources(woofx3config.ResolveLocation(""))
+	if err != nil {
+		t.Fatalf("LoadSources: %v", err)
+	}
+	resolution, err := ResolvePorts(runtimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
+	if err != nil {
+		t.Fatalf("ResolvePorts: %v", err)
+	}
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources, resolution.Env))
+	if err != nil {
+		t.Fatalf("load services.json: %v", err)
+	}
+
+	want := "http://127.0.0.1:" + resolution.Env[keyAPIPort] + "/ready"
+	for _, service := range config.Services {
+		if service.Name == "api" && service.healthURL != want {
+			t.Errorf("api health endpoint = %q, want %q", service.healthURL, want)
+		}
 	}
 }

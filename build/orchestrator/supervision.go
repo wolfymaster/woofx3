@@ -75,6 +75,8 @@ type statusEvent struct {
 	Status  string `json:"status,omitempty"`
 	PID     int    `json:"pid,omitempty"`
 	Message string `json:"message,omitempty"`
+	// Ports is set on ready: where a supervisor reaches each service.
+	Ports *ResolvedPorts `json:"ports,omitempty"`
 }
 
 // statusReporter writes status events as JSON lines. A nil reporter, or one
@@ -117,8 +119,9 @@ func (r *statusReporter) service(name string, status ServiceStatus, pid int, mes
 	r.emit(statusEvent{Event: eventService, Name: name, Status: status.String(), PID: pid, Message: message})
 }
 
-func (r *statusReporter) ready() {
-	r.emit(statusEvent{Event: eventReady})
+// ready reports the engine ready, with the service ports unless ports is nil.
+func (r *statusReporter) ready(ports *ResolvedPorts) {
+	r.emit(statusEvent{Event: eventReady, Ports: ports})
 }
 
 func (r *statusReporter) stopped() {
