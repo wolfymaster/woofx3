@@ -225,10 +225,8 @@ func persistedSecret(spec SecretSpec, secretsDir string, random io.Reader, logge
 	return value, nil
 }
 
-// writeSecretFile writes value to dir/name so that the file is either absent
-// or complete: it is written beside its destination, flushed, and renamed
-// into place. A crash part way leaves a temporary file, never a truncated
-// secret.
+// writeSecretFile writes value to dir/name, readable by the owner alone, in a
+// directory only the owner can enter.
 func writeSecretFile(dir, name, value string) error {
 	if err := os.MkdirAll(dir, secretsDirMode); err != nil {
 		return fmt.Errorf("creating %s: %w", dir, err)
@@ -238,6 +236,14 @@ func writeSecretFile(dir, name, value string) error {
 	if err := os.Chmod(dir, secretsDirMode); err != nil {
 		return fmt.Errorf("restricting %s: %w", dir, err)
 	}
+	return writeFileAtomic(dir, name, []byte(value), secretFileMode)
+}
+
+// writeFileAtomic writes data to dir/name so that the file is either absent
+// or complete: it is written beside its destination, flushed, and renamed
+// into place. A crash part way leaves a temporary file, never a truncated
+// one. dir must exist.
+func writeFileAtomic(dir, name string, data []byte, mode fs.FileMode) error {
 	temp, err := os.CreateTemp(dir, "."+name+".*.tmp")
 	if err != nil {
 		return fmt.Errorf("creating a temporary file in %s: %w", dir, err)
@@ -247,15 +253,15 @@ func writeSecretFile(dir, name, value string) error {
 	defer func() {
 		if !committed {
 			// Best effort: the write already failed, and a stray temporary
-			// file is never read as a secret.
+			// file is never read in place of the real one.
 			_ = temp.Close()
 			_ = os.Remove(tempPath)
 		}
 	}()
-	if err := temp.Chmod(secretFileMode); err != nil {
+	if err := temp.Chmod(mode); err != nil {
 		return fmt.Errorf("restricting %s: %w", tempPath, err)
 	}
-	if _, err := temp.WriteString(value); err != nil {
+	if _, err := temp.Write(data); err != nil {
 		return fmt.Errorf("writing %s: %w", tempPath, err)
 	}
 	if err := temp.Sync(); err != nil {
