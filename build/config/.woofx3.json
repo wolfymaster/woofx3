@@ -1,5 +1,6 @@
 {
   "apiPort": "5050",
+  "barkloaderPort": 9653,
   "barkloaderWsUrl": "ws://127.0.0.1:9653/ws",
   "barkloaderUrl": "http://127.0.0.1:9653",
   "storagePath": "./data/module-storage.db",
