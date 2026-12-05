@@ -96,12 +96,33 @@ missing one stops the orchestrator naming it. A parent process reads the
 resolved ports from the `ports` field of the `ready` event (see
 [Supervision by a parent process](#supervision-by-a-parent-process)).
 
-**Conflicts.** A saved browser source port that cannot be bound stops the
-orchestrator before any service starts, with an `error` event and log line
-naming the service, the port and the key that chooses another; it exits
-non-zero rather than picking a new port behind the user's back. A pinned port
-is not replaced either: a service that cannot bind it fails to start and is
-reported like any other service failure.
+**Conflicts.** Before any service starts, the orchestrator binds and releases
+every pinned and saved port on `127.0.0.1`. One that cannot be bound is never
+swapped for another silently:
+
+- With a supervisor attached (`WOOFX3_SUPERVISOR_STATUS=stdout-jsonl` and
+  `--exit-on-stdin-eof`), the boot holds on it: the orchestrator reports
+  `needs_decision` and waits, with no time limit, for a `retry` or
+  `change_port` command on stdin (see
+  [Supervision by a parent process](#supervision-by-a-parent-process)).
+  Closing stdin still stops it while it holds.
+- Otherwise it reports an `error` event carrying the same diagnosis, logs it,
+  and exits non-zero.
+
+The diagnosis names the service, the port, the operating system's error and
+error number, where the port came from (`env`, `dotenv`, `file`, `persisted`, or
+`dynamic` for a picked port), the key that chooses another, and, when it can be found, the
+process holding it, or that the port lies in a Windows excluded port range.
+Finding the owner is best effort, bounded at 3 seconds: when the lookup
+fails or is not allowed to see the process, the diagnosis goes out without
+it.
+
+A picked port is released after picking, so something else may bind it before
+the services start. Just before building the services' environment the
+orchestrator checks every picked port again and replaces one that was taken
+with another free port, its variables and URLs included, up to 3 times; after
+that the boot fails with the diagnosis, as above, since there is nothing for a
+supervisor to decide about a port nobody chose.
 
 ## Message bus hardening
 
@@ -758,7 +779,16 @@ only a signal stops it.
 - `--exit-on-stdin-eof` stops the services and exits, as on SIGTERM, when the
   orchestrator's stdin closes. A parent that keeps the write end of a pipe open
   is then covered even when it is killed outright. The services get the null
-  device as stdin.
+  device as stdin. Together with `stdout-jsonl`, stdin also carries the
+  supervisor's commands, one JSON object per line:
+  - `{"command":"retry"}` checks the held port again: if it is free the boot
+    goes on, otherwise a fresh `needs_decision` is reported.
+  - `{"command":"change_port"}` is accepted only while holding on the saved
+    browser source port: it picks a free port, saves it, reports
+    `port_changed` and goes on.
+
+  A line that is not a valid command, `change_port` on a pinned port, or any
+  command while no decision is pending is ignored with a warning in the log.
 
 Each line is one event, with an RFC 3339 `time`:
 
@@ -802,9 +832,19 @@ Each line is one event, with an RFC 3339 `time`:
 
   Both checks go to `127.0.0.1`, so a deployment that sets
   `WOOFX3_ALLOWED_HOSTS` must list it.
+- `needs_decision` — the boot is held on a pinned or saved port that cannot
+  be bound (see [Service ports](#service-ports)). It carries the diagnosis
+  fields `service`, `port`, `error`, `errorCode` (left out when there is no
+  OS error number), `source`, `key`, `process` (`{"name","pid"}` or `null`)
+  and `reserved`, and `commands`: `["retry"]`, or `["retry","change_port"]`
+  for the saved browser source port.
+- `port_changed` — after `change_port`: `service`, `oldPort` and `newPort`.
+- `conflict_cleared` — every held port is settled and the boot continues.
 - `error` — a service could not be started or a run-once step failed (`name`
   set), or the orchestrator could not start at all or stopped because a step
   failed (no `name`; it exits non-zero after this line, with no `stopped`).
+  An `error` about a port that cannot be bound carries the same diagnosis
+  fields as `needs_decision`.
 - `stopped` — every service has been stopped, and its own `stopped` event
   written, and the orchestrator is exiting. A service that cannot be reaped
   within 5 seconds of being killed may be missing its event.
