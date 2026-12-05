@@ -70,7 +70,7 @@ export interface ApiConfig {
   /**
    * URL of the streamware service that serves scene overlays. The UI's
    * browser-source page iframes `${streamwareUrl}/overlay/scene/{id}`
-   * for streamware-backed scenes (`WOOFX3_STREAMWARE_URL`, required).
+   * for streamware-backed scenes (`WOOFX3_STREAMWARE_URL`; the scene manager's URL when unset).
    */
   streamwareUrl: string;
   sceneManagerUrl: string;
@@ -391,9 +391,8 @@ export function loadConfig(): ApiConfig {
   const barkloaderWebhookAuth = parseBarkloaderWebhookAuth(
     config.woofx3BarkloaderWebhookAuth === undefined ? undefined : String(config.woofx3BarkloaderWebhookAuth)
   );
-  const streamwareUrl = String(requireKey(config.woofx3StreamwareUrl ?? config.streamwareUrl, "WOOFX3_STREAMWARE_URL"));
-
   const sceneManagerUrl = String(config.woofx3SceneManagerUrl ?? config.sceneManagerUrl ?? "");
+  const streamwareUrl = String(config.woofx3StreamwareUrl ?? config.streamwareUrl ?? sceneManagerUrl);
   const apiUrl = String(config.woofx3ApiUrl ?? config.apiUrl ?? `http://127.0.0.1:${port}`);
 
   if (!databaseProxyUrl) {

@@ -10,7 +10,6 @@ const REQUIRED: Record<string, string> = {
   WOOFX3_API_PORT: "8080",
   WOOFX3_MESSAGEBUS_URL: "nats://127.0.0.1:4222",
   WOOFX3_BARKLOADER_URL: "http://127.0.0.1:3005",
-  WOOFX3_STREAMWARE_URL: "http://127.0.0.1:9101",
   WOOFX3_DATABASE_PROXY_URL: "http://127.0.0.1:5555",
   WOOFX3_SCENE_MANAGER_URL: "http://127.0.0.1:9101",
   WOOFX3_BARKLOADER_WS_URL: "ws://127.0.0.1:9653/ws",
@@ -65,7 +64,7 @@ function withConfigFile(config: Record<string, string>, check: () => void): void
 }
 
 describe("keys without a default", () => {
-  for (const key of ["WOOFX3_API_PORT", "WOOFX3_MESSAGEBUS_URL", "WOOFX3_BARKLOADER_URL", "WOOFX3_STREAMWARE_URL"]) {
+  for (const key of ["WOOFX3_API_PORT", "WOOFX3_MESSAGEBUS_URL", "WOOFX3_BARKLOADER_URL"]) {
     test(`${key} stops startup naming the key when unset`, () => {
       withEnv({});
       delete process.env[key];
@@ -80,6 +79,21 @@ describe("keys without a default", () => {
     const config = loadConfig();
     expect(config.port).toBe(20101);
     expect(config.nats.url).toBe("nats://127.0.0.1:20102");
+  });
+});
+
+describe("streamware URL", () => {
+  test("follows the scene manager's URL when it is not set", () => {
+    withEnv({ WOOFX3_SCENE_MANAGER_URL: "http://127.0.0.1:20103" });
+    delete process.env.WOOFX3_STREAMWARE_URL;
+
+    expect(loadConfig().streamwareUrl).toBe("http://127.0.0.1:20103");
+  });
+
+  test("is the one set when it is set", () => {
+    withEnv({ WOOFX3_STREAMWARE_URL: "http://127.0.0.1:20104" });
+
+    expect(loadConfig().streamwareUrl).toBe("http://127.0.0.1:20104");
   });
 });
 
