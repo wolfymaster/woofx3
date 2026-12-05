@@ -9,6 +9,7 @@
   "logLevel": "info",
   "rootPath": ".",
   "messagebusHost": "127.0.0.1",
+  "messagebusServerListeningPort": 4222,
   "messagebusWebSocketPort": 4225,
   "messagebusUrl": "ws://127.0.0.1:4225",
   "messagebusJwt": "",
