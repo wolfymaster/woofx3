@@ -71,7 +71,7 @@ Precedence matches the rest of the repo:
 | --- | --- | --- |
 | `WOOFX3_LOG_LEVEL` | `info` | pino level |
 | `WOOFX3_LOG_DIR` | `logs` | directory for log and trace files |
-| `WOOFX3_LOG_RETENTION_DAYS` | `7` | days to keep log and trace files, pruned at startup; `0` keeps everything |
+| `WOOFX3_LOG_RETENTION_DAYS` | `7` | days to keep log and trace files, pruned at startup; `0` keeps everything; a negative or non-numeric value fails startup; see [log retention](../../../../docs/services/engine-logs.md#log-retention) |
 | `WOOFX3_LOG_PRETTY` | `true` | pretty JSON console transport |
 | `WOOFX3_LOG_DYNAMIC_LEVEL` | `true` | allow `setLevel` at runtime |
 | `WOOFX3_LOG_FILE_ENABLED` | `true` | single-line file transport |
