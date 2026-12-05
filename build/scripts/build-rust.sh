@@ -53,13 +53,12 @@ for service_json in "${RUST_SERVICES[@]}"; do
     fi
 
     # Workspace package name: prefer explicit output, else first [[bin]] / package name.
-    CARGO_PACKAGE="$SERVICE_OUTPUT"
+    CARGO_PACKAGE=$(echo "$service_json" | jq -r '.cargo_package // .output // .name')
     if grep -q '^\[workspace\]' "$SERVICE_PATH/Cargo.toml"; then
         if ! (cd "$SERVICE_PATH" && cargo metadata --no-deps --format-version 1 \
             | jq -e --arg p "$CARGO_PACKAGE" '.packages[] | select(.name == $p)' >/dev/null); then
             CARGO_PACKAGE=$(cd "$SERVICE_PATH" && cargo metadata --no-deps --format-version 1 \
-                | jq -r --arg out "$SERVICE_OUTPUT" \
-                '.packages[] | select(.targets[]?.kind[]? == "bin") | .name' \
+                | jq -r '.packages[] | select(.targets[]?.kind[]? == "bin") | .name' \
                 | head -n1)
             if [[ -z "$CARGO_PACKAGE" || "$CARGO_PACKAGE" == "null" ]]; then
                 log_error "Could not resolve cargo package for $SERVICE_NAME"
@@ -114,17 +113,12 @@ for service_json in "${RUST_SERVICES[@]}"; do
             fi
             
             # Copy binary to output directory
-            BUILT_BINARY="target/$RUST_TARGET/release/${SERVICE_OUTPUT}${BINARY_EXT}"
+            BUILT_BINARY="target/$RUST_TARGET/release/${CARGO_PACKAGE}${BINARY_EXT}"
             if [[ -f "$BUILT_BINARY" ]]; then
                 cp "$BUILT_BINARY" "$DIST_PATH"
             else
-                BUILT_BINARY="target/$RUST_TARGET/release/${CARGO_PACKAGE}${BINARY_EXT}"
-                if [[ -f "$BUILT_BINARY" ]]; then
-                    cp "$BUILT_BINARY" "$DIST_PATH"
-                else
-                    log_error "Built binary not found in expected locations"
-                    exit 1
-                fi
+                log_error "Built binary not found: $BUILT_BINARY"
+                exit 1
             fi
         )
         
