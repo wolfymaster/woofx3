@@ -284,15 +284,6 @@ func (r *statusReporter) Close() {
 	r.writers = nil
 }
 
-// waitForEOF returns once reader is closed, or with the error that ended the
-// read. The orchestrator's parent holds the other end of its stdin, so EOF
-// means the parent has gone, even when it was killed without a chance to stop
-// the orchestrator.
-func waitForEOF(reader io.Reader) error {
-	_, err := io.Copy(io.Discard, reader)
-	return err
-}
-
 // childOutputFileName is the file in the log directory that receives a
 // service's stdout and stderr when the orchestrator's stdout is not theirs.
 func childOutputFileName(serviceName string) string {

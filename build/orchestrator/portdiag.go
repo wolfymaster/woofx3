@@ -93,7 +93,7 @@ type PortDiagnosis struct {
 // goes out with what was found.
 func diagnosePort(ctx context.Context, finder PortOwnerFinder, logger *slog.Logger, held HeldPort, source PortSource, bindErr error) PortDiagnosis {
 	text, code := osErrorOf(bindErr)
-	diagnosis := PortDiagnosis{Service: held.Name, Port: held.Port, Error: text, ErrorCode: code, Source: source, Key: held.Key}
+	diagnosis := PortDiagnosis{Service: held.Service, Port: held.Port, Error: text, ErrorCode: code, Source: source, Key: held.Key}
 
 	lookupCtx, cancel := context.WithTimeout(ctx, ownerLookupTimeout)
 	defer cancel()

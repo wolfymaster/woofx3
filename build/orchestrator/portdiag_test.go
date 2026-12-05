@@ -280,7 +280,7 @@ func (f fakeOwnerFinder) FindOwner(ctx context.Context, port int) (PortOwner, er
 }
 
 func TestDiagnosePortKeepsWhatTheOwnerLookupFound(t *testing.T) {
-	held := HeldPort{Name: "sceneManager", Key: keySceneManagerPort, Port: 9101, Origin: PortPersisted}
+	held := HeldPort{Name: "sceneManager", Service: "sceneManager", Key: keySceneManagerPort, Port: 9101, Origin: PortPersisted}
 	bindErr := &net.OpError{Op: "listen", Net: "tcp", Err: os.NewSyscallError("bind", syscall.Errno(98))}
 	tests := []struct {
 		name   string

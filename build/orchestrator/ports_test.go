@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -315,5 +316,21 @@ func TestCheckHeldPortsNamesAnUnbindableSavedPort(t *testing.T) {
 	}
 	if err := CheckHeldPorts(loopbackOpener{}, held); err != nil {
 		t.Errorf("CheckHeldPorts on a free port: %v", err)
+	}
+}
+
+func TestEveryServicePortNamesAShippedService(t *testing.T) {
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(string) string { return "" })
+	if err != nil {
+		t.Fatalf("load services.json: %v", err)
+	}
+	shipped := make(map[string]bool)
+	for _, service := range config.Services {
+		shipped[service.Name] = true
+	}
+	for _, spec := range servicePortSpecs() {
+		if !shipped[spec.Service] {
+			t.Errorf("port %s names service %q, which services.json does not have", spec.Name, spec.Service)
+		}
 	}
 }

@@ -635,36 +635,6 @@ func TestServiceOutputGoesToItsOwnFileWhenStdoutCarriesStatus(t *testing.T) {
 	}
 }
 
-func TestWaitForEOFReturnsWhenTheParentClosesStdin(t *testing.T) {
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("pipe: %v", err)
-	}
-	defer reader.Close()
-
-	returned := make(chan struct{})
-	go func() {
-		if err := waitForEOF(reader); err != nil {
-			t.Errorf("waitForEOF: %v", err)
-		}
-		close(returned)
-	}()
-
-	writer.WriteString("anything the parent writes is ignored\n")
-	select {
-	case <-returned:
-		t.Fatal("returned before stdin closed")
-	case <-time.After(50 * time.Millisecond):
-	}
-
-	writer.Close()
-	select {
-	case <-returned:
-	case <-time.After(5 * time.Second):
-		t.Fatal("did not return after stdin closed")
-	}
-}
-
 func TestDependentsStartOnceTheirDependencysHealthCheckTimesOut(t *testing.T) {
 	supervisor, processes, output := newFakeSupervisor(t, []Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
@@ -1506,6 +1476,34 @@ func TestPortCommandText(t *testing.T) {
 			text, err := got.MarshalText()
 			if err != nil || string(text) != test.text {
 				t.Errorf("MarshalText = %q, %v; want %q", text, err, test.text)
+			}
+		})
+	}
+}
+
+func TestPinSourceFollowsTheConfigPrecedence(t *testing.T) {
+	tests := []struct {
+		name    string
+		sources woofx3config.Sources
+		want    PortSource
+	}{
+		{
+			name: "environment over everything",
+			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: "1"}, Dotenv: map[string]string{keyAPIPort: "2"},
+				File: map[string]string{keyAPIPort: "3"}},
+			want: SourceEnv,
+		},
+		{
+			name:    "a blank variable does not count",
+			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: " "}, Dotenv: map[string]string{keyAPIPort: "2"}},
+			want:    SourceDotenv,
+		},
+		{name: "file", sources: woofx3config.Sources{File: map[string]string{keyAPIPort: "3"}}, want: SourceFile},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := pinSource(test.sources, keyAPIPort); got != test.want {
+				t.Errorf("pinSource = %v, want %v", got, test.want)
 			}
 		})
 	}
