@@ -46,6 +46,10 @@ type derivedURL struct {
 	PortKey string
 	// Format takes the port.
 	Format string
+	// Public marks a URL that is allowed to name the engine's public address,
+	// such as the edge in front of it, so its port need not be the service's
+	// own listening port.
+	Public bool
 }
 
 const loopbackHost = "127.0.0.1"
@@ -92,7 +96,7 @@ func derivedURLs() []derivedURL {
 		{Key: "WOOFX3_BARKLOADER_WS_URL", PortKey: keyBarkloaderPort, Format: "ws://" + loopbackHost + ":%d/ws"},
 		{Key: "WOOFX3_DATABASE_PROXY_URL", PortKey: keyDBProxyPort, Format: "http://" + loopbackHost + ":%d"},
 		{Key: "WOOFX3_MESSAGEBUS_URL", PortKey: keyMessagebusWebSocketPort, Format: "ws://" + loopbackHost + ":%d"},
-		{Key: "WOOFX3_SCENE_MANAGER_URL", PortKey: keySceneManagerPort, Format: "http://" + loopbackHost + ":%d"},
+		{Key: "WOOFX3_SCENE_MANAGER_URL", PortKey: keySceneManagerPort, Format: "http://" + loopbackHost + ":%d", Public: true},
 	}
 }
 
@@ -250,7 +254,7 @@ func ResolvePorts(lookup func(string) string, opener PortOpener, store BrowserSo
 			continue
 		}
 		pinKey, pinned := pinnedBy[derived.PortKey]
-		if !pinned {
+		if !pinned || derived.Public {
 			continue
 		}
 		if err := checkURLAgreesWithPin(derived.Key, configured, pinKey, byKey[derived.PortKey]); err != nil {

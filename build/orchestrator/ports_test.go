@@ -181,6 +181,18 @@ func TestResolvePortsDerivesURLsOnlyWhenUnset(t *testing.T) {
 	}
 }
 
+func TestResolvePortsAcceptsAPublicSceneManagerURLOnAnotherPort(t *testing.T) {
+	config := allPinned()
+	config["WOOFX3_SCENE_MANAGER_URL"] = "http://127.0.0.1:8080"
+	resolution, err := ResolvePorts(lookupOf(config), &scriptedOpener{}, &memoryPortStore{})
+	if err != nil {
+		t.Fatalf("ResolvePorts: %v, want the scene manager URL to be free to name the edge's port", err)
+	}
+	if _, set := resolution.Env["WOOFX3_SCENE_MANAGER_URL"]; set {
+		t.Error("WOOFX3_SCENE_MANAGER_URL was overridden, want the configured value left alone")
+	}
+}
+
 func TestResolvePortsRefusesConflictingConfiguration(t *testing.T) {
 	cases := []struct {
 		name     string
