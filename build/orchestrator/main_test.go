@@ -31,7 +31,7 @@ func discardLogger() *slog.Logger {
 // mustResolve resolves a service as loadConfig would, with no variables set.
 func mustResolve(t *testing.T, service Service) Service {
 	t.Helper()
-	resolved, err := resolveService(service, func(string) string { return "" })
+	resolved, err := resolveService(service, lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("resolve %s: %v", service.Name, err)
 	}
@@ -774,18 +774,6 @@ func TestShippedServicesJSONChecksWhereEachServiceListens(t *testing.T) {
 		env  map[string]string
 		want map[string]string
 	}{
-		// The defaults must match apiPort in build/config/.woofx3.json, the
-		// default port in sceneManager/src/config.ts, HOST_DEFAULTS.port in
-		// connectors/src/config/host.ts, and the edge's in
-		// build/config/Caddyfile.edge.
-		{
-			name: "defaults",
-			want: map[string]string{
-				"api":          "http://127.0.0.1:5050/ready",
-				"sceneManager": "http://127.0.0.1:9101/health",
-				"connectors":   "http://127.0.0.1:9102/health",
-			},
-		},
 		{
 			name: "ports set",
 			env: map[string]string{
@@ -860,7 +848,7 @@ func TestBinaryFileNameFollowsTheBuildTarget(t *testing.T) {
 // Service executables sort together in a listing, so each one carries the
 // woofx3. prefix; caddy is third-party and keeps its own name.
 func TestShippedServiceOutputsArePrefixedAndUnique(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(string) string { return "" })
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
@@ -1111,7 +1099,11 @@ func TestTheAPIsHealthCheckFollowsItsPortFromTheRuntimeConfig(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LoadSources: %v", err)
 			}
-			config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources, nil))
+			resolution, err := ResolvePorts(runtimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
+			if err != nil {
+				t.Fatalf("ResolvePorts: %v", err)
+			}
+			config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources, resolution.Env))
 			if err != nil {
 				t.Fatalf("load services.json: %v", err)
 			}
@@ -1254,7 +1246,7 @@ func TestResolveServiceRefusesAHealthCheckOnARunOnceStep(t *testing.T) {
 // archives, a desktop shell) must migrate before db-proxy, the only service
 // that opens the database, starts.
 func TestShippedServicesJSONMigratesBeforeDBProxyStarts(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(string) string { return "" })
+	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
@@ -1334,7 +1326,8 @@ func TestTheReadyEventCarriesThePorts(t *testing.T) {
 }
 
 // Every service fails at startup naming a missing port or URL key, so each
-// one must inherit all of them, next to the secrets.
+// one must inherit all of them, next to the secrets. The edge's Caddyfile
+// reads the api and sceneManager ports from the same environment.
 func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.T) {
 	resolution, err := ResolvePorts(lookupOf(nil), loopbackOpener{}, &memoryPortStore{})
 	if err != nil {
@@ -1348,10 +1341,11 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 	supervisor, processes, output := newFakeSupervisor(t, []Service{
 		{Name: "api", Output: "api"},
 		{Name: "sceneManager", Output: "sceneManager"},
+		{Name: "edge", Output: "edge", Type: "binary"},
 	}, func(string) bool { return true })
 	supervisor.childIO = childIO{envOverrides: envOverrides, ports: &resolution.Ports}
 
-	supervisor.StartInOrder([]string{"api", "sceneManager"})
+	supervisor.StartInOrder([]string{"api", "sceneManager", "edge"})
 	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
 	supervisor.StopAll()
 
@@ -1361,7 +1355,7 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 	}
 	processes.mu.Lock()
 	defer processes.mu.Unlock()
-	for _, name := range []string{"api", "sceneManager"} {
+	for _, name := range []string{"api", "sceneManager", "edge"} {
 		env := processes.attrs[name].Env
 		for key, entry := range want {
 			if !slices.Contains(env, entry) {

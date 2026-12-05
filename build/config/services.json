@@ -5,7 +5,7 @@
       "entry": "src/server.ts",
       "name": "api",
       "dependencies": ["message-bus", "db-proxy", "barkloader"],
-      "health_endpoint": "http://127.0.0.1:${WOOFX3_API_PORT:-5050}/ready",
+      "health_endpoint": "http://127.0.0.1:${WOOFX3_API_PORT}/ready",
       "output": "woofx3.api",
       "path": "../api",
       "type": "bun"
@@ -22,7 +22,7 @@
     {
       "name": "connectors",
       "dependencies": ["message-bus", "db-proxy"],
-      "health_endpoint": "http://127.0.0.1:${WOOFX3_CONNECTORS_PORT:-9102}/health",
+      "health_endpoint": "http://127.0.0.1:${WOOFX3_CONNECTORS_PORT}/health",
       "type": "bun",
       "path": "../connectors",
       "enabled": true,
@@ -57,7 +57,7 @@
     {
       "name": "sceneManager",
       "dependencies": ["message-bus", "db-proxy"],
-      "health_endpoint": "http://127.0.0.1:${WOOFX3_SCENE_MANAGER_PORT:-9101}/health",
+      "health_endpoint": "http://127.0.0.1:${WOOFX3_SCENE_MANAGER_PORT}/health",
       "type": "bun",
       "path": "../sceneManager",
       "enabled": true,

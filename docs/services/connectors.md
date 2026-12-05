@@ -530,7 +530,7 @@ includes `platform.gateway.api.execute` among its requests.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `WOOFX3_CONNECTORS_PORT` | `9102` | Loopback port of `/health`. Worktree slots use their base port + 6. |
+| `WOOFX3_CONNECTORS_PORT` | required; the orchestrator resolves it (see [Service ports](./deployment.md#service-ports)) | Loopback port of `/health`. Worktree slots use their base port + 6. |
 | `WOOFX3_CONNECTORS_RECONCILE_INTERVAL_MS` | `60000` | Backstop: every link is read this often. |
 | `WOOFX3_CONNECTORS_BACKOFF_BASE_MS` | `1000` | First retry ceiling. |
 | `WOOFX3_CONNECTORS_BACKOFF_MAX_MS` | `300000` | Retry ceiling cap. |
