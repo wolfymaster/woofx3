@@ -70,8 +70,8 @@ pages, and listens on loopback. Each setting is a `.woofx3.json` key or its
 | `messagebusWebSocketSameOrigin` | `WOOFX3_MESSAGEBUS_WEBSOCKET_SAME_ORIGIN` | `true` | Rejects a WebSocket upgrade whose `Origin` names a different host and port than the one it was sent to. `false` turns the check off. |
 | `messagebusWebSocketAllowedOrigins` | `WOOFX3_MESSAGEBUS_WEBSOCKET_ALLOWED_ORIGINS` | none | A comma-separated list of origins (`http://127.0.0.1:5173,https://app.example`): only upgrades from these are accepted. Needs the same-origin check off. |
 | `messagebusTcpDisabled` | `WOOFX3_MESSAGEBUS_TCP_DISABLED` | `false` | `true` turns off the plain TCP listener, leaving only the WebSocket one. |
-| `messagebusServerListeningPort` | `WOOFX3_MESSAGEBUS_SERVER_LISTENING_PORT` | `4222` | The TCP listener's port. |
-| `messagebusWebSocketPort` | `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT` | `4225` | The WebSocket listener's port. |
+| `messagebusServerListeningPort` | `WOOFX3_MESSAGEBUS_SERVER_LISTENING_PORT` | required | The TCP listener's port. Not needed when the TCP listener is disabled. |
+| `messagebusWebSocketPort` | `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT` | required | The WebSocket listener's port. |
 
 Keys are spelt `messagebusWebSocket…`, like `messagebusWebSocketPort`, and
 variables `WOOFX3_MESSAGEBUS_WEBSOCKET_…`, like `WOOFX3_MESSAGEBUS_WEBSOCKET_PORT`.
