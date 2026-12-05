@@ -121,6 +121,13 @@ func main() {
 		}
 		fatalExit(sharedLogger, reporter, "Failed to claim the service ports", err)
 	}
+	// The picked ports were released after picking and the claim may have
+	// waited on the user, so they are checked again here, as late as they
+	// can be: the health endpoints and the services' environment below are
+	// built from them.
+	if err := claim.ReclaimDynamic(claimCtx, &ports); err != nil {
+		fatalExit(sharedLogger, reporter, "Failed to claim the service ports", err)
+	}
 	logger.Info("Resolved the service ports", "ports", ports.Ports)
 
 	// The health endpoints expand the resolved ports, so they check the
