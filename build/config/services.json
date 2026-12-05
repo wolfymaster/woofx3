@@ -6,7 +6,7 @@
       "name": "api",
       "dependencies": ["message-bus", "db-proxy", "barkloader"],
       "health_endpoint": "http://127.0.0.1:${WOOFX3_API_PORT:-5050}/ready",
-      "output": "api",
+      "output": "woofx3.api",
       "path": "../api",
       "type": "bun"
     },
@@ -14,7 +14,8 @@
       "enabled": true,
       "name": "barkloader",
       "dependencies": ["message-bus", "db-proxy"],
-      "output": "barkloader",
+      "output": "woofx3.barkloader",
+      "cargo_package": "barkloader",
       "path": "../barkloader",
       "type": "rust"
     },
@@ -26,7 +27,7 @@
       "path": "../connectors",
       "enabled": true,
       "entry": "src/server.ts",
-      "output": "connectors"
+      "output": "woofx3.connectors"
     },
     {
       "name": "db-proxy",
@@ -34,7 +35,7 @@
       "type": "go",
       "path": "../db",
       "enabled": true,
-      "output": "db-proxy"
+      "output": "woofx3.dbproxy"
     },
     {
       "name": "migrate",
@@ -42,7 +43,7 @@
       "path": "../db",
       "enabled": true,
       "entry": "./database/migrate",
-      "output": "migrate",
+      "output": "woofx3.migrate",
       "args": ["-cmd", "up"],
       "run_once": true
     },
@@ -51,7 +52,7 @@
       "type": "go",
       "path": "../services/nats",
       "enabled": true,
-      "output": "messagebus"
+      "output": "woofx3.messagebus"
     },
     {
       "name": "sceneManager",
@@ -61,7 +62,7 @@
       "path": "../sceneManager",
       "enabled": true,
       "entry": "src/server.ts",
-      "output": "sceneManager",
+      "output": "woofx3.scenemanager",
       "assets": "public"
     },
     {
@@ -70,7 +71,7 @@
       "type": "go",
       "path": "../workflow",
       "enabled": true,
-      "output": "wooflow"
+      "output": "woofx3.wooflow"
     },
     {
       "name": "edge",

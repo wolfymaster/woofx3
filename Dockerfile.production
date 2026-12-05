@@ -67,8 +67,8 @@ ARG WOOFX3_TWITCH_PUBLIC_CLIENT_ID
 RUN chmod +x main.sh scripts/*.sh \
     && CARGO_BUILD_JOBS="${BUILD_JOBS:-$(nproc)}" ./main.sh --target linux-amd64 \
     && ls -la /src/build/dist/linux-amd64/ \
-    && test -f /src/build/dist/linux-amd64/orchestrator \
-    && test -x /src/build/dist/linux-amd64/orchestrator
+    && test -f /src/build/dist/linux-amd64/woofx3.orchestrator \
+    && test -x /src/build/dist/linux-amd64/woofx3.orchestrator
 
 ARG CADDY_VERSION
 ARG CADDY_SHA512

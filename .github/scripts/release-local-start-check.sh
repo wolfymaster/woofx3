@@ -53,7 +53,7 @@ mkdir -p "$DATA_DIR" "$WORK_DIR/secrets"
     WOOFX3_ALLOWED_ORIGINS="$ALLOWED_ORIGINS" \
     WOOFX3_SCENE_MANAGER_ALLOWED_ORIGINS="$ALLOWED_ORIGINS,null" \
     WOOFX3_SUPERVISOR_STATUS=stdout-jsonl \
-    ./orchestrator
+    ./woofx3.orchestrator
 ) >"$WORK_DIR/status.jsonl" 2>"$WORK_DIR/orchestrator.stderr" &
 ORCHESTRATOR_PID=$!
 

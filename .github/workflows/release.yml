@@ -156,7 +156,7 @@ jobs:
           mkdir -p linux-amd64
           docker cp "${CID}:/app/." linux-amd64/
           docker rm "$CID"
-          test -x linux-amd64/orchestrator
+          test -x linux-amd64/woofx3.orchestrator
           test "$(jq -r .version linux-amd64/.woofx3.json)" = "$TAG"
           test "$(jq -r .twitchPublicClientId linux-amd64/.woofx3.json)" = "$TWITCH_PUBLIC_CLIENT_ID"
           .github/scripts/release-local-start-check.sh linux-amd64
@@ -224,7 +224,7 @@ jobs:
           cd build
           chmod +x main.sh scripts/*.sh
           ./main.sh --clean --target windows-amd64
-          test -f dist/windows-amd64/orchestrator.exe
+          test -f dist/windows-amd64/woofx3.orchestrator.exe
           test "$(jq -r .version dist/windows-amd64/.woofx3.json)" = "$WOOFX3_VERSION"
           test "$(jq -r .twitchPublicClientId dist/windows-amd64/.woofx3.json)" = "$WOOFX3_TWITCH_PUBLIC_CLIENT_ID"
           test -f dist/services-windows-amd64.zip
