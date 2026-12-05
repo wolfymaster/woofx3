@@ -66,7 +66,17 @@ const (
 	eventReady   = "ready"
 	eventStopped = "stopped"
 	eventError   = "error"
+	// eventNeedsDecision holds the boot on a port until the supervisor
+	// sends one of the event's commands.
+	eventNeedsDecision   = "needs_decision"
+	eventConflictCleared = "conflict_cleared"
+	eventPortChanged     = "port_changed"
 )
+
+// timedEvent is a status event that takes the time it is emitted at.
+type timedEvent interface {
+	withTime(at string) any
+}
 
 type statusEvent struct {
 	Event   string `json:"event"`
@@ -77,6 +87,83 @@ type statusEvent struct {
 	Message string `json:"message,omitempty"`
 	// Ports is set on ready: where a supervisor reaches each service.
 	Ports *ResolvedPorts `json:"ports,omitempty"`
+	// PortDiagnosis is set on an error about a port no supervisor can
+	// decide on.
+	*PortDiagnosis
+}
+
+func (e statusEvent) withTime(at string) any {
+	e.Time = at
+	return e
+}
+
+type needsDecisionEvent struct {
+	Event string `json:"event"`
+	Time  string `json:"time"`
+	PortDiagnosis
+	Commands []PortCommand `json:"commands"`
+}
+
+func (e needsDecisionEvent) withTime(at string) any {
+	e.Time = at
+	return e
+}
+
+type conflictClearedEvent struct {
+	Event string `json:"event"`
+	Time  string `json:"time"`
+}
+
+func (e conflictClearedEvent) withTime(at string) any {
+	e.Time = at
+	return e
+}
+
+type portChangedEvent struct {
+	Event   string `json:"event"`
+	Time    string `json:"time"`
+	Service string `json:"service"`
+	OldPort int    `json:"oldPort"`
+	NewPort int    `json:"newPort"`
+}
+
+func (e portChangedEvent) withTime(at string) any {
+	e.Time = at
+	return e
+}
+
+// PortCommand is a supervisor's decision about a port the boot is held on.
+type PortCommand int
+
+const (
+	// CommandRetry checks the port again.
+	CommandRetry PortCommand = iota + 1
+	// CommandChangePort moves the saved browser source port to a free one.
+	CommandChangePort
+)
+
+var errUnknownPortCommand = errors.New("unknown command")
+
+func (c PortCommand) MarshalText() ([]byte, error) {
+	switch c {
+	case CommandRetry:
+		return []byte("retry"), nil
+	case CommandChangePort:
+		return []byte("change_port"), nil
+	}
+	return nil, fmt.Errorf("%w: %d", errUnknownPortCommand, int(c))
+}
+
+func (c *PortCommand) UnmarshalText(text []byte) error {
+	switch string(text) {
+	case "retry":
+		*c = CommandRetry
+	case "change_port":
+		*c = CommandChangePort
+	default:
+		return fmt.Errorf("%w: %q", errUnknownPortCommand, text)
+	}
+	return nil
 }
 
 // statusReporter writes status events as JSON lines. A nil reporter, or one
@@ -134,7 +221,27 @@ func (r *statusReporter) failure(name string, message string) {
 	r.emit(statusEvent{Event: eventError, Name: name, Message: message})
 }
 
-func (r *statusReporter) emit(event statusEvent) {
+// portFailure reports a port no supervisor can decide on, which stops the
+// orchestrator.
+func (r *statusReporter) portFailure(message string, diagnosis PortDiagnosis) {
+	r.emit(statusEvent{Event: eventError, Message: message, PortDiagnosis: &diagnosis})
+}
+
+// needsDecision reports the boot held on a port until one of commands
+// arrives.
+func (r *statusReporter) needsDecision(diagnosis PortDiagnosis, commands []PortCommand) {
+	r.emit(needsDecisionEvent{Event: eventNeedsDecision, PortDiagnosis: diagnosis, Commands: commands})
+}
+
+func (r *statusReporter) conflictCleared() {
+	r.emit(conflictClearedEvent{Event: eventConflictCleared})
+}
+
+func (r *statusReporter) portChanged(service string, oldPort, newPort int) {
+	r.emit(portChangedEvent{Event: eventPortChanged, Service: service, OldPort: oldPort, NewPort: newPort})
+}
+
+func (r *statusReporter) emit(event timedEvent) {
 	if r == nil {
 		return
 	}
@@ -144,8 +251,7 @@ func (r *statusReporter) emit(event statusEvent) {
 		return
 	}
 
-	event.Time = r.clock.Now().UTC().Format(time.RFC3339Nano)
-	line, err := json.Marshal(event)
+	line, err := json.Marshal(event.withTime(r.clock.Now().UTC().Format(time.RFC3339Nano)))
 	if err != nil {
 		panic(fmt.Sprintf("status event does not marshal: %v", err))
 	}
