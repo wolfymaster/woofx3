@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.91.0](https://github.com/wolfymaster/woofx3/compare/v0.90.2...v0.91.0) (2026-12-06)
+
+### Features
+
+* **logging:** prune old log files when the Go logger starts ([9aa45b7](https://github.com/wolfymaster/woofx3/commit/9aa45b787c969eecb62c1bb777f1cd3299b2998a))
+* **logging:** prune old log files when the Rust logger starts ([9778830](https://github.com/wolfymaster/woofx3/commit/9778830ee1db73495878b8bb51345820452f3379))
+* **logging:** prune old log files when the TypeScript logger starts ([5375336](https://github.com/wolfymaster/woofx3/commit/5375336b4be54ae9bebd761eaf5a87e3d46e44f8))
+
 ## [0.90.2](https://github.com/wolfymaster/woofx3/compare/v0.90.1...v0.90.2) (2026-12-04)
 
 ### Bug Fixes
