@@ -25,7 +25,8 @@ const (
 	// DefaultRecorderDrainTimeout is how long shutdown waits for queued writes
 	// after the engine has stopped. With engine.DefaultStopDrainTimeout and
 	// engine.DefaultStopSettleTimeout it must fit inside dependentStopPeriod
-	// in build/orchestrator/main.go, after which db-proxy is stopped.
+	// in build/orchestrator/internal/supervisor/stop.go, after which db-proxy
+	// is stopped.
 	DefaultRecorderDrainTimeout = 500 * time.Millisecond
 	// DefaultRecorderDropLogInterval is the least time between two warnings
 	// about dropped writes, so a full queue does not flood the log.

@@ -52,7 +52,7 @@ VOLUME_NAME="${VOLUME_NAME:-woofx3-upgrade-compat-data}"
 READY_TIMEOUT_SECONDS="${READY_TIMEOUT_SECONDS:-300}"
 # What a host gives a stopping engine before it kills it. Must match
 # RAILWAY_DEPLOYMENT_DRAINING_SECONDS as the maintenance API sets it, and stay
-# above stopGracePeriod in build/orchestrator/main.go.
+# above stopGracePeriod in build/orchestrator/internal/supervisor/stop.go.
 STOP_TIMEOUT_SECONDS="${STOP_TIMEOUT_SECONDS:-30}"
 
 BASE_URL="http://127.0.0.1:${PORT}"

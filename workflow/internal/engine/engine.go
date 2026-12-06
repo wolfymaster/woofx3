@@ -126,7 +126,7 @@ const (
 	// their own. With DefaultStopSettleTimeout it must fit inside the time the
 	// orchestrator gives this service before it stops db-proxy, which the
 	// outcomes are recorded through (dependentStopPeriod in
-	// build/orchestrator/main.go).
+	// build/orchestrator/internal/supervisor/stop.go).
 	DefaultStopDrainTimeout = 5 * time.Second
 	// DefaultStopSettleTimeout is how long Stop then waits for the runs it
 	// abandoned to unwind and record their outcome.
