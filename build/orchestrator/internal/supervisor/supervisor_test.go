@@ -1,4 +1,4 @@
-package main
+package supervisor
 
 import (
 	"bytes"
@@ -87,7 +87,7 @@ func TestAPrebuiltBinaryThatIsNotInstalledIsSkipped(t *testing.T) {
 		{Name: "off", Type: "bun", Output: "off", Enabled: false},
 	}}
 
-	got := servicesToRun(baseDir, config, discardLogger(), nil)
+	got := ServicesToRun(baseDir, config, discardLogger(), nil)
 
 	names := make([]string, 0, len(got))
 	for _, service := range got {
@@ -105,7 +105,7 @@ func TestAPrebuiltBinaryThatIsInstalledRuns(t *testing.T) {
 	}
 	config := &config.Config{Services: []config.Service{{Name: "edge", Type: "binary", Output: "caddy", Enabled: true}}}
 
-	got := servicesToRun(baseDir, config, discardLogger(), nil)
+	got := ServicesToRun(baseDir, config, discardLogger(), nil)
 
 	if len(got) != 1 || got[0].Name != "edge" {
 		t.Fatalf("services to run = %v, want [edge]", got)
@@ -123,7 +123,7 @@ func TestStopAllWaitsForAServiceToExitAfterSIGTERM(t *testing.T) {
 	trapped := filepath.Join(directory, "trapped")
 	script := `trap 'sleep 1; touch "$0"; exit 0' TERM; touch "$1"; while true; do sleep 0.05; done`
 
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 	supervisor.AddService(mustResolve(t, config.Service{Name: "slow", Args: []string{"-c", script, marker, trapped}}))
 	if err := supervisor.startServiceProcess(supervisor.services["slow"], "/bin/sh"); err != nil {
 		t.Fatalf("start: %v", err)
@@ -157,7 +157,7 @@ func TestStopAllStopsDependentsBeforeWhatTheyDependOn(t *testing.T) {
 	// already finished.
 	foundationScript := `trap '[ -f "$0" ] && touch "$1"; exit 0' TERM; touch "$2"; while true; do sleep 0.05; done`
 
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 	supervisor.AddService(mustResolve(t, config.Service{
 		Name: "foundation",
 		Args: []string{"-c", foundationScript, dependentExited, stoppedInOrder, foundationTrapped},
@@ -368,7 +368,7 @@ func newFakeSupervisor(t *testing.T, services []config.Service, healthy func(end
 	}
 	processes := &fakeProcesses{}
 
-	supervisor := NewSupervisor(baseDir, discardLogger(), reporter, childIO{})
+	supervisor := NewSupervisor(baseDir, discardLogger(), reporter, ChildIO{})
 	supervisor.clock = clock
 	supervisor.startProcess = processes.start
 	supervisor.checkHealth = func(_ context.Context, endpoint string) bool { return healthy(endpoint) }
@@ -405,7 +405,7 @@ func TestReadyIsReportedOnceEveryServiceIsHealthy(t *testing.T) {
 	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
 
 	supervisor.StopAll()
-	supervisor.reporter.Stopped()
+	supervisor.reporter.(*status.Reporter).Stopped()
 
 	if got := processes.startedServices(); !reflect.DeepEqual(got, []string{"bus", "api", "edge"}) {
 		t.Errorf("started %v, want dependency order", got)
@@ -500,7 +500,7 @@ func TestAServiceThatCannotStartIsReportedAsAnError(t *testing.T) {
 }
 
 func TestServicesShareTheOrchestratorStdioByDefault(t *testing.T) {
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 
 	files, closeFiles, err := supervisor.childFiles("api")
 	if err != nil {
@@ -526,9 +526,9 @@ func TestServiceOutputGoesToItsOwnFileWhenStdoutCarriesStatus(t *testing.T) {
 
 	// As main sets it up: the orchestrator's own log directory, which the
 	// data directory relocates.
-	supervisor := NewSupervisor(baseDir, discardLogger(), nil, childIO{
-		stdin:           devNull,
-		outputDirectory: logging.ResolveLogDirectory(filepath.Join(baseDir, "logs")),
+	supervisor := NewSupervisor(baseDir, discardLogger(), nil, ChildIO{
+		Stdin:           devNull,
+		OutputDirectory: logging.ResolveLogDirectory(filepath.Join(baseDir, "logs")),
 	})
 
 	files, closeFiles, err := supervisor.childFiles("api")
@@ -628,12 +628,12 @@ func TestShippedServicesJSONChecksWhereEachServiceListens(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			config, err := config.Load(filepath.Join("..", "config", "services.json"), func(key string) string { return tc.env[key] })
+			config, err := config.Load(filepath.Join("..", "..", "..", "config", "services.json"), func(key string) string { return tc.env[key] })
 			if err != nil {
 				t.Fatalf("load services.json: %v", err)
 			}
 
-			supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+			supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 			for _, service := range config.Services {
 				if service.Enabled {
 					supervisor.AddService(service)
@@ -722,7 +722,7 @@ func TestAHealthCheckPassesOnlyOn200(t *testing.T) {
 				w.WriteHeader(tc.status)
 			}))
 			defer server.Close()
-			supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+			supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 
 			if got := supervisor.checkHealth(context.Background(), server.URL); got != tc.want {
 				t.Errorf("check of a %d = %v, want %v", tc.status, got, tc.want)
@@ -745,7 +745,7 @@ func TestAHealthCheckEndsWhenItsContextIsCancelled(t *testing.T) {
 	}))
 	defer server.Close()
 	defer close(release)
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 	ctx, cancel := context.WithCancel(context.Background())
 
 	result := make(chan bool, 1)
@@ -953,11 +953,11 @@ func TestARunOnceStepStoppedWithTheEngineIsNotAFailure(t *testing.T) {
 // archives, a desktop shell) must migrate before db-proxy, the only service
 // that opens the database, starts.
 func TestShippedServicesJSONMigratesBeforeDBProxyStarts(t *testing.T) {
-	config, err := config.Load(filepath.Join("..", "config", "services.json"), shippedPortsEnv(t))
+	config, err := config.Load(filepath.Join("..", "..", "..", "config", "services.json"), shippedPortsEnv(t))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 	for _, service := range config.Services {
 		if service.Enabled {
 			supervisor.AddService(service)
@@ -1026,16 +1026,16 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 		t.Fatalf("ResolvePorts: %v", err)
 	}
 	secrets := map[string]string{"WOOFX3_BARKLOADER_KEY": "secret"}
-	envOverrides, err := mergeEnvOverrides(secrets, resolution.Env)
+	envOverrides, err := MergeEnvOverrides(secrets, resolution.Env)
 	if err != nil {
-		t.Fatalf("mergeEnvOverrides: %v", err)
+		t.Fatalf("MergeEnvOverrides: %v", err)
 	}
 	supervisor, processes, output := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api"},
 		{Name: "sceneManager", Output: "sceneManager"},
 		{Name: "edge", Output: "edge", Type: "binary"},
 	}, func(string) bool { return true })
-	supervisor.childIO = childIO{envOverrides: envOverrides, ports: &resolution.Ports}
+	supervisor.childIO = ChildIO{EnvOverrides: envOverrides, Ports: &resolution.Ports}
 
 	supervisor.StartInOrder([]string{"api", "sceneManager", "edge"})
 	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
@@ -1063,7 +1063,7 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 }
 
 func TestMergeEnvOverridesRefusesAKeySetTwice(t *testing.T) {
-	_, err := mergeEnvOverrides(map[string]string{"WOOFX3_API_PORT": "1"}, map[string]string{"WOOFX3_API_PORT": "2"})
+	_, err := MergeEnvOverrides(map[string]string{"WOOFX3_API_PORT": "1"}, map[string]string{"WOOFX3_API_PORT": "2"})
 	if err == nil || !strings.Contains(err.Error(), "WOOFX3_API_PORT") {
 		t.Errorf("err = %v, want one naming WOOFX3_API_PORT", err)
 	}

@@ -1,4 +1,4 @@
-package main
+package supervisor
 
 import (
 	"bufio"
@@ -190,7 +190,7 @@ func startScriptedServices(t *testing.T, services []config.Service, processes ma
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), reporter, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), reporter, ChildIO{})
 	supervisor.clock = clock
 	supervisor.startProcess = func(path string, argv []string, attr *os.ProcAttr) (serviceHandle, error) {
 		process := processes[filepath.Base(path)]
@@ -285,7 +285,7 @@ func TestStopAllReturnsOnceEveryServicesExitIsReported(t *testing.T) {
 func TestAServiceStartedWhileStoppingIsAskedToStopAtOnce(t *testing.T) {
 	clock := newFakeClock()
 	calls := &callLog{}
-	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
+	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, ChildIO{})
 	supervisor.clock = clock
 	supervisor.AddService(mustResolve(t, config.Service{Name: "late", Output: "late"}))
 	binaryPath := filepath.Join(supervisor.baseDir, "late")
@@ -332,7 +332,7 @@ func TestAServiceStartedWhileStoppingIsAskedToStopAtOnce(t *testing.T) {
 // that writes through them. A dependency on the completed migrate step must
 // not move db-proxy into an earlier wave.
 func TestStopAllStopsTheShippedServicesInReverseDependencyOrder(t *testing.T) {
-	shipped, err := config.Load(filepath.Join("..", "config", "services.json"), shippedPortsEnv(t))
+	shipped, err := config.Load(filepath.Join("..", "..", "..", "config", "services.json"), shippedPortsEnv(t))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}

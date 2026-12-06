@@ -1,6 +1,6 @@
 //go:build !windows
 
-package main
+package supervisor
 
 import (
 	"os"
@@ -22,8 +22,8 @@ func (p osProcess) RequestStop() error {
 	return p.process.Signal(syscall.SIGTERM)
 }
 
-// bindServicesToOrchestratorLifetime does nothing here, so services outlive an
+// BindServicesToOrchestratorLifetime does nothing here, so services outlive an
 // orchestrator killed with SIGKILL.
-func bindServicesToOrchestratorLifetime() error {
+func BindServicesToOrchestratorLifetime() error {
 	return nil
 }

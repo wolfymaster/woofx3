@@ -1,6 +1,6 @@
 //go:build windows
 
-package main
+package supervisor
 
 import (
 	"fmt"
@@ -42,7 +42,7 @@ func (p osProcess) RequestStop() error {
 	return windows.GenerateConsoleCtrlEvent(windows.CTRL_BREAK_EVENT, uint32(p.process.Pid))
 }
 
-// bindServicesToOrchestratorLifetime puts the orchestrator in a job object
+// BindServicesToOrchestratorLifetime puts the orchestrator in a job object
 // that kills every process in it when its last handle closes. The services
 // inherit the job when they are created, and only the orchestrator holds the
 // handle, so when the orchestrator exits, however it exits, the services go
@@ -54,7 +54,7 @@ func (p osProcess) RequestStop() error {
 //
 // The handle is never closed: closing it would kill the orchestrator along
 // with the services. The operating system closes it when the process exits.
-func bindServicesToOrchestratorLifetime() error {
+func BindServicesToOrchestratorLifetime() error {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return fmt.Errorf("create job object: %w", err)
