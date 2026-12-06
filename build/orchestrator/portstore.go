@@ -33,7 +33,7 @@ type BrowserSourcePortFile struct {
 }
 
 // NewBrowserSourcePortFile keeps the browser source port under stateDir (see
-// engineStateDir).
+// datadir.StateDir).
 func NewBrowserSourcePortFile(stateDir string) *BrowserSourcePortFile {
 	return &BrowserSourcePortFile{path: filepath.Join(stateDir, portsFile)}
 }

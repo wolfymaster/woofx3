@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	woofx3config "github.com/wolfymaster/woofx3/common/config"
+
+	"orchestrator/internal/datadir"
 )
 
 var barkloaderKeySpec = SecretSpec{Name: "barkloader-key", EnvKey: "WOOFX3_BARKLOADER_KEY", ConfigKey: "barkloaderKey", Kind: SecretToken}
@@ -328,12 +330,12 @@ func TestServiceEnvironment(t *testing.T) {
 }
 
 // Without a data directory the secrets must land in data/, the tree the
-// production image keeps on its volume, and copyLegacyData must carry them
-// into a data directory set later, so neither recreating a container nor
+// production image keeps on its volume, and datadir.CopyLegacyData must carry
+// them into a data directory set later, so neither recreating a container nor
 // moving to WOOFX3_DATA_DIR changes them.
 func TestResolveSecretsKeepsSecretsInPersistedState(t *testing.T) {
 	workDir := t.TempDir()
-	first, err := ResolveSecrets([]SecretSpec{barkloaderKeySpec}, woofx3config.Sources{}, engineStateDir(workDir, ""), fixedRandom(0x33), discardLogger())
+	first, err := ResolveSecrets([]SecretSpec{barkloaderKeySpec}, woofx3config.Sources{}, datadir.StateDir(workDir, ""), fixedRandom(0x33), discardLogger())
 	if err != nil {
 		t.Fatalf("ResolveSecrets without a data dir: %v", err)
 	}
@@ -346,10 +348,10 @@ func TestResolveSecretsKeepsSecretsInPersistedState(t *testing.T) {
 	}
 
 	dataDir := filepath.Join(t.TempDir(), "engine")
-	if err := copyLegacyData(workDir, dataDir, discardLogger()); err != nil {
-		t.Fatalf("copyLegacyData: %v", err)
+	if err := datadir.CopyLegacyData(workDir, dataDir, discardLogger()); err != nil {
+		t.Fatalf("CopyLegacyData: %v", err)
 	}
-	second, err := ResolveSecrets([]SecretSpec{barkloaderKeySpec}, woofx3config.Sources{}, engineStateDir(workDir, dataDir), fixedRandom(0x44), discardLogger())
+	second, err := ResolveSecrets([]SecretSpec{barkloaderKeySpec}, woofx3config.Sources{}, datadir.StateDir(workDir, dataDir), fixedRandom(0x44), discardLogger())
 	if err != nil {
 		t.Fatalf("ResolveSecrets with a data dir: %v", err)
 	}

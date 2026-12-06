@@ -1,4 +1,6 @@
-package main
+// Package datadir decides where an engine keeps its state and carries the
+// state an engine wrote before it had a data directory into one.
+package datadir
 
 import (
 	"errors"
@@ -18,7 +20,7 @@ import (
 // without them.
 var legacyDataDirectories = []string{"data", "modules"}
 
-// copyLegacyData gives a data directory the state an engine wrote before it
+// CopyLegacyData gives a data directory the state an engine wrote before it
 // had one. Without WOOFX3_DATA_DIR the services resolve their relative paths
 // against the working directory they inherit from the orchestrator; with it,
 // against the data directory. For each directory in legacyDataDirectories
@@ -31,7 +33,7 @@ var legacyDataDirectories = []string{"data", "modules"}
 // touched: it is the engine's state from an earlier run. Each copy is
 // written beside its destination and renamed into place, so a copy cut
 // short is redone on the next start rather than mistaken for a finished one.
-func copyLegacyData(workDir, dataDir string, logger *slog.Logger) error {
+func CopyLegacyData(workDir, dataDir string, logger *slog.Logger) error {
 	if dataDir == "" {
 		return nil
 	}
@@ -95,4 +97,14 @@ func within(path, directory string) bool {
 		return false
 	}
 	return relative == "." || (relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator)))
+}
+
+// StateDir is the directory the services resolve their relative paths
+// against: the data directory when one is set, otherwise the working
+// directory they inherit from the orchestrator.
+func StateDir(workDir, dataDir string) string {
+	if dataDir != "" {
+		return dataDir
+	}
+	return workDir
 }

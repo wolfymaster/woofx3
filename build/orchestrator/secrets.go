@@ -91,20 +91,10 @@ func (k SecretKind) generate(random io.Reader) (string, error) {
 
 // secretsSubdir holds generated secrets, one file per SecretSpec.Name, under
 // the state dir. It sits inside data/ because that tree is what an engine
-// persists: copyLegacyData carries it into a new data directory, and the
-// production image keeps it on its /app/data volume. Anywhere else, the
+// persists: datadir.CopyLegacyData carries it into a new data directory, and
+// the production image keeps it on its /app/data volume. Anywhere else, the
 // secrets would change whenever the container is recreated.
 var secretsSubdir = filepath.Join("data", "secrets")
-
-// engineStateDir is the directory the services resolve their relative paths
-// against: the data directory when one is set, otherwise the working
-// directory they inherit from the orchestrator.
-func engineStateDir(workDir, dataDir string) string {
-	if dataDir != "" {
-		return dataDir
-	}
-	return workDir
-}
 
 // secretNamePattern keeps a SecretSpec.Name usable as a file name on every OS.
 var secretNamePattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)

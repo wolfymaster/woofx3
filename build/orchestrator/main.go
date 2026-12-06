@@ -21,6 +21,8 @@ import (
 
 	woofx3config "github.com/wolfymaster/woofx3/common/config"
 	"github.com/wolfymaster/woofx3/common/logging"
+
+	"orchestrator/internal/datadir"
 )
 
 func main() {
@@ -86,11 +88,11 @@ func main() {
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to get the working directory", err)
 	}
-	if err := copyLegacyData(workDir, woofx3config.DataDir(), logger); err != nil {
+	if err := datadir.CopyLegacyData(workDir, woofx3config.DataDir(), logger); err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to copy existing engine data into the data directory", err)
 	}
 
-	stateDir := engineStateDir(workDir, woofx3config.DataDir())
+	stateDir := datadir.StateDir(workDir, woofx3config.DataDir())
 	secrets, err := ResolveSecrets(engineSecretSpecs(), sources, stateDir, rand.Reader, logger)
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to resolve the engine secrets", err)

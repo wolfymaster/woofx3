@@ -1,6 +1,8 @@
-package main
+package datadir
 
 import (
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
@@ -33,7 +35,7 @@ func TestCopyLegacyDataCopiesTheDatabaseAndModulesOnFirstRun(t *testing.T) {
 	writeFile(t, filepath.Join(workDir, "modules", "chat-games", "manifest.json"), "{}")
 	writeFile(t, filepath.Join(workDir, "logs", "api.log"), "log")
 
-	if err := copyLegacyData(workDir, dataDir, discardLogger()); err != nil {
+	if err := CopyLegacyData(workDir, dataDir, discardLogger()); err != nil {
 		t.Fatalf("copyLegacyData: %v", err)
 	}
 
@@ -61,7 +63,7 @@ func TestCopyLegacyDataNeverTouchesADirectoryAlreadyInTheDataDirectory(t *testin
 	writeFile(t, filepath.Join(workDir, "modules", "a", "manifest.json"), "{}")
 	writeFile(t, filepath.Join(dataDir, "data", "woofx3.db"), "current")
 
-	if err := copyLegacyData(workDir, dataDir, discardLogger()); err != nil {
+	if err := CopyLegacyData(workDir, dataDir, discardLogger()); err != nil {
 		t.Fatalf("copyLegacyData: %v", err)
 	}
 
@@ -79,7 +81,7 @@ func TestCopyLegacyDataRedoesACopyThatWasCutShort(t *testing.T) {
 	writeFile(t, filepath.Join(workDir, "data", "woofx3.db"), "system")
 	writeFile(t, filepath.Join(dataDir, "data.partial", "stale.db"), "half")
 
-	if err := copyLegacyData(workDir, dataDir, discardLogger()); err != nil {
+	if err := CopyLegacyData(workDir, dataDir, discardLogger()); err != nil {
 		t.Fatalf("copyLegacyData: %v", err)
 	}
 
@@ -97,12 +99,12 @@ func TestCopyLegacyDataRedoesACopyThatWasCutShort(t *testing.T) {
 func TestCopyLegacyDataDoesNothingWithoutADataDirectoryOrExistingData(t *testing.T) {
 	workDir := t.TempDir()
 	writeFile(t, filepath.Join(workDir, "data", "woofx3.db"), "system")
-	if err := copyLegacyData(workDir, "", discardLogger()); err != nil {
+	if err := CopyLegacyData(workDir, "", discardLogger()); err != nil {
 		t.Fatalf("copyLegacyData without a data directory: %v", err)
 	}
 
 	dataDir := t.TempDir()
-	if err := copyLegacyData(t.TempDir(), dataDir, discardLogger()); err != nil {
+	if err := CopyLegacyData(t.TempDir(), dataDir, discardLogger()); err != nil {
 		t.Fatalf("copyLegacyData with nothing to copy: %v", err)
 	}
 	entries, err := os.ReadDir(dataDir)
@@ -119,7 +121,7 @@ func TestCopyLegacyDataIgnoresAFileNamedLikeADataDirectory(t *testing.T) {
 	dataDir := t.TempDir()
 	writeFile(t, filepath.Join(workDir, "data"), "not a directory")
 
-	if err := copyLegacyData(workDir, dataDir, discardLogger()); err != nil {
+	if err := CopyLegacyData(workDir, dataDir, discardLogger()); err != nil {
 		t.Fatalf("copyLegacyData: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dataDir, "data")); !os.IsNotExist(err) {
@@ -131,7 +133,7 @@ func TestCopyLegacyDataRefusesADataDirectoryInsideTheDataItWouldCopy(t *testing.
 	workDir := t.TempDir()
 	writeFile(t, filepath.Join(workDir, "data", "woofx3.db"), "system")
 
-	err := copyLegacyData(workDir, filepath.Join(workDir, "data", "engine"), discardLogger())
+	err := CopyLegacyData(workDir, filepath.Join(workDir, "data", "engine"), discardLogger())
 	if err == nil {
 		t.Fatal("copyLegacyData copied a directory into itself")
 	}
@@ -157,4 +159,8 @@ func TestWithin(t *testing.T) {
 			}
 		})
 	}
+}
+
+func discardLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
