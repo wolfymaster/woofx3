@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.92.0](https://github.com/wolfymaster/woofx3/compare/v0.91.0...v0.92.0) (2026-12-06)
+
+### Features
+
+* **orchestrator:** diagnose why a held port cannot be bound ([e83c8b8](https://github.com/wolfymaster/woofx3/commit/e83c8b80c5d97fb44b1631a946d1f508b20e10a5))
+* **orchestrator:** hand the resolved ports to services and report them ([2e17d52](https://github.com/wolfymaster/woofx3/commit/2e17d520480c660dfadbbeea087d21ced497e7b4))
+* **orchestrator:** hold the boot on an unavailable port until decided ([d4428fa](https://github.com/wolfymaster/woofx3/commit/d4428fa77d62eabf54c4747ac5c12184ee2d5620))
+* **orchestrator:** look up what holds a port on each platform ([9d4dce5](https://github.com/wolfymaster/woofx3/commit/9d4dce5cb2cfbf66c9ed7410c6af90b7c9b87372))
+* **orchestrator:** re-pick dynamic ports lost before the services start ([6075679](https://github.com/wolfymaster/woofx3/commit/607567968b3185ac3a7adf0c627c825e3447f74b))
+* **orchestrator:** report port decisions as status events ([c637a35](https://github.com/wolfymaster/woofx3/commit/c637a3525ba9f4cf022dbb478d53318756c1047b))
+* **orchestrator:** resolve service ports from pins or free ports ([76fab4c](https://github.com/wolfymaster/woofx3/commit/76fab4ce346237d6e4325cc3874ec9f1138dce85))
+* **orchestrator:** save the browser source port in the state directory ([7d0d5f8](https://github.com/wolfymaster/woofx3/commit/7d0d5f8ed4bcb1177d2e73370b63602455f4cb9d))
+
+### Bug Fixes
+
+* **api:** follow the scene manager URL when no streamware URL is set ([e1aa945](https://github.com/wolfymaster/woofx3/commit/e1aa94538e6926ef8731692f3e0a8e5f36b05bbb))
+* **api:** require its port and the URLs it dials, with no defaults ([959dc43](https://github.com/wolfymaster/woofx3/commit/959dc43448c89081982b0e33b0c7bfbca04d1756))
+* **barkloader:** require the listening port and the api port ([2a91886](https://github.com/wolfymaster/woofx3/commit/2a91886dd26b9eb9db5bfa1de3c8e24b6ce7222d))
+* **config:** require ports in the Go services ([12e30e4](https://github.com/wolfymaster/woofx3/commit/12e30e474c14fae6e86fdf845e51c6b106b051ee))
+* **config:** set the barkloader port in the shipped config ([8b9d55e](https://github.com/wolfymaster/woofx3/commit/8b9d55e222cac0cc52875c307693f457b9b2ef22))
+* **config:** set the message bus TCP port in the shipped config ([35bb42f](https://github.com/wolfymaster/woofx3/commit/35bb42fbcfd82c29cbaa331ee0ef49b4f5f796e3))
+* **config:** set the scene manager and connectors ports in the shipped config ([0658b59](https://github.com/wolfymaster/woofx3/commit/0658b59edd91536d6506022e2f83712120c01540))
+* **connectors:** require WOOFX3_CONNECTORS_PORT, with no default ([402fbca](https://github.com/wolfymaster/woofx3/commit/402fbca90708fcf5f8c9eaa8abd782160c60a215))
+* **orchestrator:** let the scene manager URL name the engine's public address ([6dbefa3](https://github.com/wolfymaster/woofx3/commit/6dbefa33556589ef6d65b6ca42cbc307c58de247))
+* **orchestrator:** take health and edge ports only from resolved env ([013b476](https://github.com/wolfymaster/woofx3/commit/013b476ad5bbda277d04cf67488c923c9e0fc2ac))
+* **sceneManager:** require its port, bus URL and barkloader URL ([c8c3146](https://github.com/wolfymaster/woofx3/commit/c8c31467d16e03d52eeae470385b88e3b4238471))
+
 ## [0.91.0](https://github.com/wolfymaster/woofx3/compare/v0.90.2...v0.91.0) (2026-12-06)
 
 ### Features
