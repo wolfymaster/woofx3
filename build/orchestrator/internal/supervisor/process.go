@@ -1,9 +1,13 @@
 package supervisor
 
 import (
+	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
+
+	"orchestrator/internal/ports"
 )
 
 // childOutputFileName is the file in the log directory that receives a
@@ -77,4 +81,63 @@ func serviceEnvironment(base []string, overrides map[string]string) []string {
 		out = append(out, key+"="+overrides[key])
 	}
 	return out
+}
+
+// MergeEnvOverrides joins sets of variables the orchestrator sets for the
+// services. Each set owns its keys; one key in two would let either win.
+func MergeEnvOverrides(sets ...map[string]string) (map[string]string, error) {
+	merged := make(map[string]string)
+	for _, set := range sets {
+		for key, value := range set {
+			if _, duplicate := merged[key]; duplicate {
+				return nil, fmt.Errorf("%s is set by two parts of the orchestrator", key)
+			}
+			merged[key] = value
+		}
+	}
+	return merged, nil
+}
+
+// ChildIO is what the services inherit from the orchestrator: what their
+// standard streams are connected to, and their environment. The zero value
+// shares the orchestrator's own.
+type ChildIO struct {
+	// Stdin replaces the orchestrator's stdin for the services when set.
+	Stdin *os.File
+	// OutputDirectory, when set, receives each service's stdout and stderr in
+	// a file of its own instead of the orchestrator's.
+	OutputDirectory string
+	// EnvOverrides are set in each service's environment over the
+	// orchestrator's own (see serviceEnvironment).
+	EnvOverrides map[string]string
+	// Ports are the ports the services are told to listen on, reported with
+	// ready. Nil reports none.
+	Ports *ports.ResolvedPorts
+}
+
+// childFiles are the stdin, stdout and stderr a service starts with, and a
+// function that closes the ones opened for it.
+func (s *Supervisor) childFiles(serviceName string) ([]*os.File, func(), error) {
+	stdin := os.Stdin
+	if s.childIO.Stdin != nil {
+		stdin = s.childIO.Stdin
+	}
+	if s.childIO.OutputDirectory == "" {
+		return []*os.File{stdin, os.Stdout, os.Stderr}, func() {}, nil
+	}
+
+	if err := os.MkdirAll(s.childIO.OutputDirectory, 0o755); err != nil {
+		return nil, nil, fmt.Errorf("create service output directory: %w", err)
+	}
+	path := filepath.Join(s.childIO.OutputDirectory, childOutputFileName(serviceName))
+	output, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open service output file: %w", err)
+	}
+	closeOutput := func() {
+		if err := output.Close(); err != nil {
+			s.logger.Warn("Could not close the service output file", "service", serviceName, "error", err)
+		}
+	}
+	return []*os.File{stdin, output, output}, closeOutput, nil
 }
