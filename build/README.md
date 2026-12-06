@@ -21,7 +21,9 @@ build/
 │   ├── build-orchestrator.sh # Orchestrator builder
 │   └── package.sh            # Archive packaging
 ├── orchestrator/
-│   ├── main.go               # Supervisor process
+│   ├── main.go               # Supervisor process entry point
+│   ├── internal/             # Its packages: config, ports, status,
+│   │                         # supervisor, secrets, datadir, clock, fsutil
 │   └── go.mod                # Go module
 ├── main.sh                   # Build entry point
 └── README.md                 # This file

@@ -79,7 +79,7 @@ func (s *ModuleStorageService) Connect(ctx context.Context, appCtx *runtime.Appl
 // closeTimeout bounds Disconnect. It covers replication's own shutdown sync
 // timeout with room to spare, and must stay below what the orchestrator leaves
 // db-proxy between SIGTERM and SIGKILL: stopGracePeriod less
-// dependentStopPeriod, in build/orchestrator/main.go.
+// dependentStopPeriod, in build/orchestrator/internal/supervisor/stop.go.
 const closeTimeout = 15 * time.Second
 
 // Disconnect closes the pool and, when replicated, flushes to the replica.
