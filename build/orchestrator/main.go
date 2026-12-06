@@ -23,6 +23,7 @@ import (
 	"github.com/wolfymaster/woofx3/common/logging"
 
 	"orchestrator/internal/datadir"
+	"orchestrator/internal/secrets"
 )
 
 func main() {
@@ -93,7 +94,7 @@ func main() {
 	}
 
 	stateDir := datadir.StateDir(workDir, woofx3config.DataDir())
-	secrets, err := ResolveSecrets(engineSecretSpecs(), sources, stateDir, rand.Reader, logger)
+	engineSecrets, err := secrets.ResolveSecrets(secrets.EngineSpecs(), sources, stateDir, rand.Reader, logger)
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to resolve the engine secrets", err)
 	}
@@ -139,7 +140,7 @@ func main() {
 		fatalExit(sharedLogger, reporter, "Failed to load configuration", err)
 	}
 
-	envOverrides, err := mergeEnvOverrides(secrets, ports.Env)
+	envOverrides, err := mergeEnvOverrides(engineSecrets, ports.Env)
 	if err != nil {
 		fatalExit(sharedLogger, reporter, "Failed to build the services' environment", err)
 	}
@@ -1287,17 +1288,4 @@ func (s *Supervisor) checkHealthOverHTTP(ctx context.Context, endpoint string) b
 	defer response.Body.Close()
 
 	return response.StatusCode == http.StatusOK
-}
-
-// engineSecretSpecs lists the secrets every service that reads one refuses to
-// start without, so each is resolved, and generated on first run, by the
-// orchestrator.
-func engineSecretSpecs() []SecretSpec {
-	return []SecretSpec{
-		{Name: "barkloader-key", EnvKey: "WOOFX3_BARKLOADER_KEY", ConfigKey: "barkloaderKey", Kind: SecretToken},
-		{Name: "scene-manager-token-secret", EnvKey: "WOOFX3_SCENE_MANAGER_TOKEN_SECRET", ConfigKey: "sceneManagerTokenSecret", Kind: SecretToken},
-		{Name: "messagebus-token", EnvKey: "WOOFX3_MESSAGEBUS_TOKEN", ConfigKey: "messagebusToken", Kind: SecretToken},
-		{Name: "db-proxy-token", EnvKey: "WOOFX3_DB_PROXY_TOKEN", ConfigKey: "dbProxyToken", Kind: SecretToken},
-		{Name: "secrets-key", EnvKey: "WOOFX3_SECRETS_KEY", ConfigKey: "secretsKey", Kind: SecretAESKey},
-	}
 }

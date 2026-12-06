@@ -1,9 +1,9 @@
-package main
+package secrets
 
 import "testing"
 
 func TestEngineSecretSpecsRegisterTheSecretsServicesRequire(t *testing.T) {
-	specs := engineSecretSpecs()
+	specs := EngineSpecs()
 	if err := checkSecretSpecs(specs); err != nil {
 		t.Fatalf("the engine secret registry is invalid: %v", err)
 	}

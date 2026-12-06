@@ -10,6 +10,8 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -352,4 +354,31 @@ func (p osProcess) Wait() (processExit, error) {
 		return processExit{}, err
 	}
 	return processExit{description: state.String(), success: state.Success()}, nil
+}
+
+// serviceEnvironment is base with overrides set over it. Each overridden key
+// is removed from base before the override is appended, because a process
+// may read either of two entries for one key: Go's os.Getenv in the child
+// takes the first.
+func serviceEnvironment(base []string, overrides map[string]string) []string {
+	if len(overrides) == 0 {
+		return base
+	}
+	out := make([]string, 0, len(base)+len(overrides))
+	for _, entry := range base {
+		key, _, _ := strings.Cut(entry, "=")
+		if _, overridden := overrides[key]; overridden {
+			continue
+		}
+		out = append(out, entry)
+	}
+	keys := make([]string, 0, len(overrides))
+	for key := range overrides {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		out = append(out, key+"="+overrides[key])
+	}
+	return out
 }

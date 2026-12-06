@@ -1,4 +1,6 @@
-package main
+// Package secrets resolves the engine secrets every service needs, and
+// generates and keeps those the configuration does not set.
+package secrets
 
 import (
 	"encoding/base64"
@@ -11,7 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 
 	woofx3config "github.com/wolfymaster/woofx3/common/config"
@@ -228,31 +229,4 @@ func writeSecretFile(dir, name, value string) error {
 		return fmt.Errorf("restricting %s: %w", dir, err)
 	}
 	return fsutil.WriteFileAtomic(dir, name, []byte(value), secretFileMode)
-}
-
-// serviceEnvironment is base with overrides set over it. Each overridden key
-// is removed from base before the override is appended, because a process
-// may read either of two entries for one key: Go's os.Getenv in the child
-// takes the first.
-func serviceEnvironment(base []string, overrides map[string]string) []string {
-	if len(overrides) == 0 {
-		return base
-	}
-	out := make([]string, 0, len(base)+len(overrides))
-	for _, entry := range base {
-		key, _, _ := strings.Cut(entry, "=")
-		if _, overridden := overrides[key]; overridden {
-			continue
-		}
-		out = append(out, entry)
-	}
-	keys := make([]string, 0, len(overrides))
-	for key := range overrides {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		out = append(out, key+"="+overrides[key])
-	}
-	return out
 }

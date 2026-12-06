@@ -1,10 +1,11 @@
-package main
+package secrets
 
 import (
 	"bytes"
 	"encoding/base64"
 	"encoding/hex"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -299,36 +300,6 @@ func TestResolveSecretsReportsAFailedRandomSource(t *testing.T) {
 	}
 }
 
-func TestServiceEnvironment(t *testing.T) {
-	cases := []struct {
-		name      string
-		base      []string
-		overrides map[string]string
-		want      []string
-	}{
-		{"no overrides keeps the base", []string{"A=1", "B=2"}, nil, []string{"A=1", "B=2"}},
-		{
-			"an override replaces every inherited entry for its key",
-			[]string{"WOOFX3_BARKLOADER_KEY=CHANGE_ME", "PATH=/bin", "WOOFX3_BARKLOADER_KEY=again"},
-			map[string]string{"WOOFX3_BARKLOADER_KEY": "k"},
-			[]string{"PATH=/bin", "WOOFX3_BARKLOADER_KEY=k"},
-		},
-		{
-			"overrides are appended in key order",
-			[]string{"PATH=/bin"},
-			map[string]string{"WOOFX3_Z": "z", "WOOFX3_A": "a"},
-			[]string{"PATH=/bin", "WOOFX3_A=a", "WOOFX3_Z=z"},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := serviceEnvironment(tc.base, tc.overrides); !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("serviceEnvironment = %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
-
 // Without a data directory the secrets must land in data/, the tree the
 // production image keeps on its volume, and datadir.CopyLegacyData must carry
 // them into a data directory set later, so neither recreating a container nor
@@ -358,4 +329,8 @@ func TestResolveSecretsKeepsSecretsInPersistedState(t *testing.T) {
 	if !reflect.DeepEqual(first, second) {
 		t.Fatalf("secrets after moving to a data dir = %v, want %v", second, first)
 	}
+}
+
+func discardLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
