@@ -7,6 +7,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"orchestrator/internal/fsutil"
 )
 
 // portsFile holds the ports an engine keeps across runs, under
@@ -66,5 +68,5 @@ func (f *BrowserSourcePortFile) Save(port int) error {
 	if err := os.MkdirAll(dir, portsDirMode); err != nil {
 		return fmt.Errorf("creating %s: %w", dir, err)
 	}
-	return writeFileAtomic(dir, filepath.Base(f.path), data, portsFileMode)
+	return fsutil.WriteFileAtomic(dir, filepath.Base(f.path), data, portsFileMode)
 }
