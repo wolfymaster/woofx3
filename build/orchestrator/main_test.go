@@ -24,6 +24,7 @@ import (
 
 	"orchestrator/internal/config"
 	"orchestrator/internal/ports"
+	"orchestrator/internal/status"
 )
 
 func discardLogger() *slog.Logger {
@@ -39,6 +40,10 @@ func mustResolve(t *testing.T, service config.Service) config.Service {
 		t.Fatalf("resolve %s: %v", service.Name, err)
 	}
 	return resolved
+}
+
+func lookupOf(values map[string]string) func(string) string {
+	return func(key string) string { return values[key] }
 }
 
 // shippedPortsEnv looks up every port variable as the orchestrator sets them,
@@ -287,16 +292,16 @@ func (b *syncBuffer) Write(p []byte) (int, error) {
 	return b.buffer.Write(p)
 }
 
-func (b *syncBuffer) events(t *testing.T) []statusEvent {
+func (b *syncBuffer) events(t *testing.T) []status.Event {
 	t.Helper()
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	var events []statusEvent
+	var events []status.Event
 	for _, line := range strings.Split(strings.TrimSpace(b.buffer.String()), "\n") {
 		if line == "" {
 			continue
 		}
-		var event statusEvent
+		var event status.Event
 		if err := json.Unmarshal([]byte(line), &event); err != nil {
 			t.Fatalf("status line %q is not JSON: %v", line, err)
 		}
@@ -306,10 +311,10 @@ func (b *syncBuffer) events(t *testing.T) []statusEvent {
 }
 
 // summary renders events as "event[:name:status]" for comparison.
-func summary(events []statusEvent) []string {
+func summary(events []status.Event) []string {
 	out := make([]string, 0, len(events))
 	for _, event := range events {
-		if event.Event == eventService {
+		if event.Event == status.EventService {
 			out = append(out, event.Event+":"+event.Name+":"+event.Status)
 		} else {
 			out = append(out, event.Event)
@@ -341,7 +346,7 @@ func waitFor(t *testing.T, what string, condition func() bool) {
 	}
 }
 
-func hasEvent(events []statusEvent, kind string) bool {
+func hasEvent(events []status.Event, kind string) bool {
 	for _, event := range events {
 		if event.Event == kind {
 			return true
@@ -357,7 +362,7 @@ func newFakeSupervisor(t *testing.T, services []config.Service, healthy func(end
 	baseDir := t.TempDir()
 	clock := newFakeClock()
 	output := &syncBuffer{}
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, output, clock, discardLogger())
+	reporter, err := status.NewReporter(status.Options{StatusToStdout: true}, output, clock, discardLogger())
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
@@ -397,10 +402,10 @@ func TestReadyIsReportedOnceEveryServiceIsHealthy(t *testing.T) {
 		t.Fatalf("startup order: %v", err)
 	}
 	supervisor.StartInOrder(order)
-	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
+	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
 
 	supervisor.StopAll()
-	supervisor.reporter.stopped()
+	supervisor.reporter.Stopped()
 
 	if got := processes.startedServices(); !reflect.DeepEqual(got, []string{"bus", "api", "edge"}) {
 		t.Errorf("started %v, want dependency order", got)
@@ -416,12 +421,12 @@ func TestReadyIsReportedOnceEveryServiceIsHealthy(t *testing.T) {
 		t.Fatalf("events = %v, want them to start with %v", got, wantPrefix)
 	}
 	rest := got[len(wantPrefix):]
-	if rest[len(rest)-1] != eventStopped {
+	if rest[len(rest)-1] != status.EventStopped {
 		t.Errorf("last event = %q, want stopped", rest[len(rest)-1])
 	}
 	stoppedServices := 0
 	for _, event := range rest {
-		if event == eventReady {
+		if event == status.EventReady {
 			t.Errorf("ready reported twice: %v", got)
 		}
 		if strings.HasSuffix(event, ":stopped") {
@@ -441,7 +446,7 @@ func TestAServiceThatNeverPassesItsHealthCheckIsReportedUnhealthyAndTheEngineNev
 	supervisor.StartInOrder([]string{"api"})
 	waitFor(t, "unhealthy", func() bool {
 		for _, event := range output.events(t) {
-			if event.Event == eventService && event.Status == "unhealthy" {
+			if event.Event == status.EventService && event.Status == "unhealthy" {
 				return true
 			}
 		}
@@ -450,7 +455,7 @@ func TestAServiceThatNeverPassesItsHealthCheckIsReportedUnhealthyAndTheEngineNev
 	supervisor.StopAll()
 
 	events := output.events(t)
-	if hasEvent(events, eventReady) {
+	if hasEvent(events, status.EventReady) {
 		t.Errorf("ready reported for an unhealthy engine: %v", summary(events))
 	}
 	if got := processes.startedServices(); !reflect.DeepEqual(got, []string{"api"}) {
@@ -483,115 +488,14 @@ func TestAServiceThatCannotStartIsReportedAsAnError(t *testing.T) {
 	}
 
 	supervisor.StartInOrder([]string{"api"})
-	waitFor(t, "error", func() bool { return hasEvent(output.events(t), eventError) })
+	waitFor(t, "error", func() bool { return hasEvent(output.events(t), status.EventError) })
 
 	for _, event := range output.events(t) {
-		if event.Event == eventError {
+		if event.Event == status.EventError {
 			if event.Name != "api" || !strings.Contains(event.Message, "exec format error") {
 				t.Errorf("error event = %+v", event)
 			}
 		}
-	}
-}
-
-func TestStatusLinesAreJSONWithTheEventTime(t *testing.T) {
-	clock := newFakeClock()
-	var output bytes.Buffer
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &output, clock, discardLogger())
-	if err != nil {
-		t.Fatalf("reporter: %v", err)
-	}
-
-	reporter.service("api", StatusHealthy, 42, "")
-	reporter.service("edge", StatusSkipped, 0, "prebuilt binary not installed")
-	reporter.ready(nil)
-	reporter.failure("", "services.json not found")
-	reporter.stopped()
-
-	want := strings.Join([]string{
-		`{"event":"service","time":"2026-01-02T03:04:05Z","name":"api","status":"healthy","pid":42}`,
-		`{"event":"service","time":"2026-01-02T03:04:05Z","name":"edge","status":"skipped","message":"prebuilt binary not installed"}`,
-		`{"event":"ready","time":"2026-01-02T03:04:05Z"}`,
-		`{"event":"error","time":"2026-01-02T03:04:05Z","message":"services.json not found"}`,
-		`{"event":"stopped","time":"2026-01-02T03:04:05Z"}`,
-	}, "\n") + "\n"
-	if output.String() != want {
-		t.Errorf("status output:\n%s\nwant:\n%s", output.String(), want)
-	}
-}
-
-func TestStatusGoesToBothStdoutAndTheStatusFile(t *testing.T) {
-	statusFile := filepath.Join(t.TempDir(), "run", "status.jsonl")
-	var stdout bytes.Buffer
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true, statusFile: statusFile}, &stdout, newFakeClock(), discardLogger())
-	if err != nil {
-		t.Fatalf("reporter: %v", err)
-	}
-
-	reporter.ready(nil)
-	reporter.Close()
-
-	written, err := os.ReadFile(statusFile)
-	if err != nil {
-		t.Fatalf("read status file: %v", err)
-	}
-	if string(written) != stdout.String() || !strings.Contains(stdout.String(), `"event":"ready"`) {
-		t.Errorf("status file %q, stdout %q: want the same ready line in both", written, stdout.String())
-	}
-}
-
-func TestWithoutSupervisionOptionsNothingIsReported(t *testing.T) {
-	reporter, err := newStatusReporter(supervisionOptions{}, os.Stdout, newFakeClock(), discardLogger())
-	if err != nil || reporter != nil {
-		t.Fatalf("reporter = %v, %v; want none", reporter, err)
-	}
-	// A nil reporter is what the supervisor holds then, and must be inert.
-	reporter.service("api", StatusHealthy, 1, "")
-	reporter.ready(nil)
-	reporter.stopped()
-	reporter.failure("api", "x")
-	reporter.Close()
-}
-
-func TestParseSupervisionOptions(t *testing.T) {
-	env := func(values map[string]string) func(string) string {
-		return func(key string) string { return values[key] }
-	}
-
-	cases := []struct {
-		name string
-		args []string
-		env  map[string]string
-		want supervisionOptions
-	}{
-		{name: "nothing set", want: supervisionOptions{}},
-		{name: "stdout", env: map[string]string{statusModeEnv: "stdout-jsonl"}, want: supervisionOptions{statusToStdout: true}},
-		{name: "file", args: []string{"--status-file", "/run/woofx3/status.jsonl"}, want: supervisionOptions{statusFile: "/run/woofx3/status.jsonl"}},
-		{name: "stdin", args: []string{"--exit-on-stdin-eof"}, want: supervisionOptions{exitOnStdinEOF: true}},
-		{
-			name: "all",
-			args: []string{"--status-file=status.jsonl", "--exit-on-stdin-eof"},
-			env:  map[string]string{statusModeEnv: "stdout-jsonl"},
-			want: supervisionOptions{statusToStdout: true, statusFile: "status.jsonl", exitOnStdinEOF: true},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := parseSupervisionOptions(tc.args, env(tc.env))
-			if err != nil {
-				t.Fatalf("parseSupervisionOptions: %v", err)
-			}
-			if got != tc.want {
-				t.Errorf("options = %+v, want %+v", got, tc.want)
-			}
-		})
-	}
-
-	if _, err := parseSupervisionOptions(nil, env(map[string]string{statusModeEnv: "stdout"})); err == nil {
-		t.Error("an unknown status mode was accepted")
-	}
-	if _, err := parseSupervisionOptions([]string{"--status"}, env(nil)); err == nil {
-		t.Error("an unknown flag was accepted")
 	}
 }
 
@@ -669,7 +573,7 @@ func TestDependentsStartOnceTheirDependencysHealthCheckTimesOut(t *testing.T) {
 			unhealthy = i
 		case "service:edge:starting":
 			edgeStarting = i
-		case eventReady:
+		case status.EventReady:
 			t.Errorf("ready reported although the api never passed its check: %v", got)
 		}
 	}
@@ -689,7 +593,7 @@ func TestAnUnhealthyServiceThatRecoversMakesTheEngineReady(t *testing.T) {
 		return slices.Contains(summary(output.events(t)), "service:api:unhealthy")
 	})
 	recovered.Store(true)
-	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
+	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
 	supervisor.StopAll()
 
 	got := summary(output.events(t))
@@ -777,28 +681,6 @@ func TestBinaryFileNameFollowsTheBuildTarget(t *testing.T) {
 			}
 		})
 	}
-}
-
-// Status is written by the supervisor's goroutines while main closes the
-// reporter on its way out; neither may see the other half done.
-func TestTheStatusReporterCanBeClosedWhileEventsAreEmitted(t *testing.T) {
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &syncBuffer{}, newFakeClock(), discardLogger())
-	if err != nil {
-		t.Fatalf("reporter: %v", err)
-	}
-
-	var emitters sync.WaitGroup
-	for range 4 {
-		emitters.Add(1)
-		go func() {
-			defer emitters.Done()
-			for range 100 {
-				reporter.ready(nil)
-			}
-		}()
-	}
-	reporter.Close()
-	emitters.Wait()
 }
 
 // The service loops and dependency waits poll forever while the engine runs;
@@ -905,14 +787,14 @@ func TestServiceStatusEventsAreWrittenUnderTheSupervisorLock(t *testing.T) {
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
 	}, func(string) bool { return true })
 	output := &lockCheckingWriter{supervisor: supervisor}
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, output, newFakeClock(), discardLogger())
+	reporter, err := status.NewReporter(status.Options{StatusToStdout: true}, output, newFakeClock(), discardLogger())
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
 	supervisor.reporter = reporter
 
 	supervisor.StartInOrder([]string{"api"})
-	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
+	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
 	supervisor.StopAll()
 
 	if got := summary(output.events(t)); !reflect.DeepEqual(got, []string{"service:api:starting", "service:api:healthy", "ready", "service:api:stopped"}) {
@@ -972,7 +854,7 @@ func TestARunOnceStepCompletesBeforeItsDependentsStartAndCountsTowardsReady(t *t
 		t.Fatalf("startup order: %v", err)
 	}
 	supervisor.StartInOrder(order)
-	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
+	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
 	supervisor.StopAll()
 
 	if got := processes.startedServices(); !reflect.DeepEqual(got, []string{"migrate", "db-proxy"}) {
@@ -1031,7 +913,7 @@ func TestAFailedRunOnceStepKeepsItsDependentsDownAndIsDelivered(t *testing.T) {
 		t.Errorf("started %v, want db-proxy held back", got)
 	}
 	events := output.events(t)
-	if hasEvent(events, eventReady) {
+	if hasEvent(events, status.EventReady) {
 		t.Errorf("ready reported after a failed step: %v", summary(events))
 	}
 	wantPrefix := []string{"service:migrate:starting", "service:migrate:stopped", "error"}
@@ -1062,7 +944,7 @@ func TestARunOnceStepStoppedWithTheEngineIsNotAFailure(t *testing.T) {
 		t.Errorf("a step stopped with the engine was reported failed: %v", err)
 	default:
 	}
-	if hasEvent(output.events(t), eventError) {
+	if hasEvent(output.events(t), status.EventError) {
 		t.Errorf("events = %v, want no error", summary(output.events(t)))
 	}
 }
@@ -1130,23 +1012,8 @@ func TestARunOnceStepThatCannotStartIsDelivered(t *testing.T) {
 		t.Errorf("started %v, want nothing", got)
 	}
 	events := output.events(t)
-	if len(events) == 0 || events[0].Event != eventError || events[0].Name != "migrate" {
+	if len(events) == 0 || events[0].Event != status.EventError || events[0].Name != "migrate" {
 		t.Errorf("events = %v, want an error about the step", summary(events))
-	}
-}
-
-func TestTheReadyEventCarriesThePorts(t *testing.T) {
-	var output bytes.Buffer
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &output, newFakeClock(), discardLogger())
-	if err != nil {
-		t.Fatalf("reporter: %v", err)
-	}
-
-	reporter.ready(&ports.ResolvedPorts{API: 1, Barkloader: 2, DBProxy: 3, MessagebusTCP: 4, MessagebusWebSocket: 5, SceneManager: 6, Connectors: 7})
-
-	want := `{"event":"ready","time":"2026-01-02T03:04:05Z","ports":{"api":1,"barkloader":2,"dbProxy":3,"messagebusTcp":4,"messagebusWebSocket":5,"sceneManager":6,"connectors":7}}` + "\n"
-	if output.String() != want {
-		t.Errorf("ready line:\n%s\nwant:\n%s", output.String(), want)
 	}
 }
 
@@ -1171,7 +1038,7 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 	supervisor.childIO = childIO{envOverrides: envOverrides, ports: &resolution.Ports}
 
 	supervisor.StartInOrder([]string{"api", "sceneManager", "edge"})
-	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), eventReady) })
+	waitFor(t, "ready", func() bool { return hasEvent(output.events(t), status.EventReady) })
 	supervisor.StopAll()
 
 	want := make(map[string]string, len(envOverrides))
@@ -1189,7 +1056,7 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 		}
 	}
 	for _, event := range output.events(t) {
-		if event.Event == eventReady && (event.Ports == nil || *event.Ports != resolution.Ports) {
+		if event.Event == status.EventReady && (event.Ports == nil || *event.Ports != resolution.Ports) {
 			t.Errorf("ready ports = %+v, want %+v", event.Ports, resolution.Ports)
 		}
 	}
@@ -1199,44 +1066,5 @@ func TestMergeEnvOverridesRefusesAKeySetTwice(t *testing.T) {
 	_, err := mergeEnvOverrides(map[string]string{"WOOFX3_API_PORT": "1"}, map[string]string{"WOOFX3_API_PORT": "2"})
 	if err == nil || !strings.Contains(err.Error(), "WOOFX3_API_PORT") {
 		t.Errorf("err = %v, want one naming WOOFX3_API_PORT", err)
-	}
-}
-
-func TestPortStatusEventsMatchTheProtocol(t *testing.T) {
-	var output bytes.Buffer
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &output, newFakeClock(), discardLogger())
-	if err != nil {
-		t.Fatalf("reporter: %v", err)
-	}
-	persisted := ports.PortDiagnosis{
-		Service: "sceneManager", Port: 9101, Error: "Only one usage of each socket address is normally permitted.",
-		ErrorCode: 10048, Source: ports.SourcePersisted, Key: "WOOFX3_SCENE_MANAGER_PORT", Process: &ports.PortProcess{Name: "chrome.exe", PID: 1234},
-	}
-	reserved := ports.PortDiagnosis{
-		Service: "api", Port: 50010, Error: "An attempt was made to access a socket in a way forbidden by its access permissions.",
-		ErrorCode: 10013, Source: ports.SourceDotenv, Key: "WOOFX3_API_PORT", Reserved: true,
-	}
-
-	reporter.NeedsDecision(persisted, []ports.PortCommand{ports.CommandRetry, ports.CommandChangePort})
-	reporter.NeedsDecision(reserved, []ports.PortCommand{ports.CommandRetry})
-	reporter.PortChanged("sceneManager", 9101, 43211)
-	reporter.ConflictCleared()
-	reporter.portFailure("Failed to claim the service ports", reserved)
-
-	want := strings.Join([]string{
-		`{"event":"needs_decision","time":"2026-01-02T03:04:05Z","service":"sceneManager","port":9101,` +
-			`"error":"Only one usage of each socket address is normally permitted.","errorCode":10048,"source":"persisted",` +
-			`"key":"WOOFX3_SCENE_MANAGER_PORT","process":{"name":"chrome.exe","pid":1234},"reserved":false,"commands":["retry","change_port"]}`,
-		`{"event":"needs_decision","time":"2026-01-02T03:04:05Z","service":"api","port":50010,` +
-			`"error":"An attempt was made to access a socket in a way forbidden by its access permissions.","errorCode":10013,"source":"dotenv",` +
-			`"key":"WOOFX3_API_PORT","process":null,"reserved":true,"commands":["retry"]}`,
-		`{"event":"port_changed","time":"2026-01-02T03:04:05Z","service":"sceneManager","oldPort":9101,"newPort":43211}`,
-		`{"event":"conflict_cleared","time":"2026-01-02T03:04:05Z"}`,
-		`{"event":"error","time":"2026-01-02T03:04:05Z","message":"Failed to claim the service ports","service":"api","port":50010,` +
-			`"error":"An attempt was made to access a socket in a way forbidden by its access permissions.","errorCode":10013,"source":"dotenv",` +
-			`"key":"WOOFX3_API_PORT","process":null,"reserved":true}`,
-	}, "\n") + "\n"
-	if output.String() != want {
-		t.Errorf("status output:\n%s\nwant:\n%s", output.String(), want)
 	}
 }

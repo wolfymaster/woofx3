@@ -1,4 +1,4 @@
-package main
+package status
 
 import (
 	"context"
@@ -39,7 +39,7 @@ func TestParseCommandLine(t *testing.T) {
 
 func TestTheCommandReaderDeliversValidCommandsAndEndsAtEOF(t *testing.T) {
 	input, writer := io.Pipe()
-	reader := startCommandReader(input, discardLogger())
+	reader := StartCommandReader(input, discardLogger())
 
 	go func() {
 		writer.Write([]byte("\n   \n{\"command\":\"bogus\"}\nnot json\n{\"command\":\"retry\"}\n{\"command\":\"change_port\"}\n"))

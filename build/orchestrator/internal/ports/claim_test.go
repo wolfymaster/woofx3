@@ -1,17 +1,26 @@
-package main
+package ports_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"log/slog"
 	"net"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"orchestrator/internal/clock"
 	"orchestrator/internal/ports"
+	"orchestrator/internal/status"
 )
+
+// These tests report through the real status reporter, and internal/status
+// imports this package, so they cannot be internal tests.
 
 // claimHarness runs ClaimHeld against a real loopback port held by a test
 // listener, reporting into a buffer.
@@ -39,7 +48,7 @@ func newClaimHarness(t *testing.T, origin ports.PortOrigin) *claimHarness {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
 	output := &syncBuffer{}
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, output, newFakeClock(), discardLogger())
+	reporter, err := status.NewReporter(status.Options{StatusToStdout: true}, output, clock.System{}, discardLogger())
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
@@ -78,6 +87,22 @@ func (h *claimHarness) waitForEvents(t *testing.T, count int) {
 		}
 		time.Sleep(time.Millisecond)
 	}
+}
+
+// syncBuffer is a bytes.Buffer safe to read while the claim writes.
+type syncBuffer struct {
+	mu     sync.Mutex
+	buffer bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buffer.Write(p)
+}
+
+func discardLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
 // The configuration keys of the ports the claims below hold.
@@ -158,27 +183,27 @@ func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 			name:       "retry fails then succeeds once the port is free",
 			origin:     ports.PortPinned,
 			steps:      []claimStep{{events: 1, command: ports.CommandRetry}, {events: 2, release: true, command: ports.CommandRetry}},
-			wantEvents: []string{eventNeedsDecision, eventNeedsDecision, eventConflictCleared},
+			wantEvents: []string{status.EventNeedsDecision, status.EventNeedsDecision, status.EventConflictCleared},
 		},
 		{
 			name:       "change_port moves the saved browser source port",
 			origin:     ports.PortPersisted,
 			steps:      []claimStep{{events: 1, command: ports.CommandChangePort}},
-			wantEvents: []string{eventNeedsDecision, eventPortChanged, eventConflictCleared},
+			wantEvents: []string{status.EventNeedsDecision, status.EventPortChanged, status.EventConflictCleared},
 			wantMoved:  true,
 		},
 		{
 			name:       "change_port on a pinned port is ignored",
 			origin:     ports.PortPinned,
 			steps:      []claimStep{{events: 1, command: ports.CommandChangePort}, {events: 1, release: true, command: ports.CommandRetry}},
-			wantEvents: []string{eventNeedsDecision, eventConflictCleared},
+			wantEvents: []string{status.EventNeedsDecision, status.EventConflictCleared},
 		},
 		{
 			name:       "stdin closing while holding stops the claim",
 			origin:     ports.PortPersisted,
 			steps:      []claimStep{{events: 1, command: ports.CommandRetry}, {events: 2}},
 			wantErr:    ports.ErrStoppedWhileHolding,
-			wantEvents: []string{eventNeedsDecision, eventNeedsDecision},
+			wantEvents: []string{status.EventNeedsDecision, status.EventNeedsDecision},
 		},
 	}
 	for _, test := range tests {
@@ -288,7 +313,7 @@ func TestClaimHeldNeedsAPinnedAndTheSavedPortSettledOneAtATime(t *testing.T) {
 	}
 
 	events := h.events(t)
-	want := []string{eventNeedsDecision, eventNeedsDecision, eventPortChanged, eventConflictCleared}
+	want := []string{status.EventNeedsDecision, status.EventNeedsDecision, status.EventPortChanged, status.EventConflictCleared}
 	if got := eventNames(events); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("events = %v, want %v", got, want)
 	}

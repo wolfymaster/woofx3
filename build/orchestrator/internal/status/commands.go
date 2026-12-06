@@ -1,4 +1,4 @@
-package main
+package status
 
 import (
 	"bufio"
@@ -21,7 +21,7 @@ type commandLine struct {
 	Command ports.PortCommand `json:"command"`
 }
 
-// commandReader reads supervisor commands from the orchestrator's stdin, one
+// CommandReader reads supervisor commands from the orchestrator's stdin, one
 // JSON object per line, and notices when stdin closes. The supervisor holds
 // the other end of stdin, so EOF means it has gone, even when it was killed
 // without a chance to stop the orchestrator.
@@ -29,20 +29,20 @@ type commandLine struct {
 // Its goroutine ends when stdin closes. A blocked read cannot be interrupted
 // portably, so there is no other way to stop it; it holds nothing but stdin
 // and ends with the process.
-type commandReader struct {
+type CommandReader struct {
 	commands chan ports.PortCommand
 	ctx      context.Context
 	cancel   context.CancelCauseFunc
 	logger   *slog.Logger
 }
 
-// errStdinClosed is the cause of a commandReader's context ending.
+// errStdinClosed is the cause of a CommandReader's context ending.
 var errStdinClosed = errors.New("standard input closed")
 
-// startCommandReader reads commands from input until it closes.
-func startCommandReader(input io.Reader, logger *slog.Logger) *commandReader {
+// StartCommandReader reads commands from input until it closes.
+func StartCommandReader(input io.Reader, logger *slog.Logger) *CommandReader {
 	ctx, cancel := context.WithCancelCause(context.Background())
-	reader := &commandReader{commands: make(chan ports.PortCommand), ctx: ctx, cancel: cancel, logger: logger}
+	reader := &CommandReader{commands: make(chan ports.PortCommand), ctx: ctx, cancel: cancel, logger: logger}
 	go reader.run(input)
 	return reader
 }
@@ -50,16 +50,16 @@ func startCommandReader(input io.Reader, logger *slog.Logger) *commandReader {
 // Commands delivers each valid command. A command waits until it is
 // received, so whoever is not waiting for a decision must still receive
 // and ignore them.
-func (r *commandReader) Commands() <-chan ports.PortCommand {
+func (r *CommandReader) Commands() <-chan ports.PortCommand {
 	return r.commands
 }
 
 // Context ends once stdin closes or cannot be read.
-func (r *commandReader) Context() context.Context {
+func (r *CommandReader) Context() context.Context {
 	return r.ctx
 }
 
-func (r *commandReader) run(input io.Reader) {
+func (r *CommandReader) run(input io.Reader) {
 	// A line longer than the scanner's 64 KiB limit is not a command; the
 	// read then fails and stops the orchestrator as if stdin had closed.
 	scanner := bufio.NewScanner(input)

@@ -15,6 +15,7 @@ import (
 
 	"orchestrator/internal/clock"
 	"orchestrator/internal/config"
+	"orchestrator/internal/status"
 )
 
 // helperModeEnv makes the test binary act as a service that exits cleanly
@@ -185,7 +186,7 @@ func startScriptedServices(t *testing.T, services []config.Service, processes ma
 	clock := newFakeClock()
 	calls := &callLog{}
 	output := &syncBuffer{}
-	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, output, clock, discardLogger())
+	reporter, err := status.NewReporter(status.Options{StatusToStdout: true}, output, clock, discardLogger())
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
@@ -269,7 +270,7 @@ func TestStopAllReturnsOnceEveryServicesExitIsReported(t *testing.T) {
 
 	stopped := map[string]bool{}
 	for _, event := range output.events(t) {
-		if event.Event == eventService && event.Status == StatusStopped.String() {
+		if event.Event == status.EventService && event.Status == StatusStopped.String() {
 			stopped[event.Name] = true
 		}
 	}
@@ -425,7 +426,7 @@ func TestStopAllLetsARunningRunOnceStepFinish(t *testing.T) {
 			if killed && times["migrate:kill"].Sub(stopStarted) < stopGracePeriod {
 				t.Errorf("the step was killed after %s, before the %s grace period was over", times["migrate:kill"].Sub(stopStarted), stopGracePeriod)
 			}
-			if hasEvent(output.events(t), eventError) {
+			if hasEvent(output.events(t), status.EventError) {
 				t.Errorf("events = %v: a step stopped with the engine was reported as failed", summary(output.events(t)))
 			}
 		})

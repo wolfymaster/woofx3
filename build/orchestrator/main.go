@@ -24,6 +24,7 @@ import (
 	"orchestrator/internal/datadir"
 	"orchestrator/internal/ports"
 	"orchestrator/internal/secrets"
+	"orchestrator/internal/status"
 )
 
 func main() {
@@ -34,7 +35,7 @@ func main() {
 	}
 	baseDir := filepath.Dir(execPath)
 
-	options, err := parseSupervisionOptions(os.Args[1:], os.Getenv)
+	options, err := status.ParseOptions(os.Args[1:], os.Getenv)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Invalid arguments: %v\n", err)
 		os.Exit(2)
@@ -45,7 +46,7 @@ func main() {
 		ServiceName:  "orchestrator",
 		LogDirectory: logDirectory,
 	}
-	if options.statusToStdout {
+	if options.StatusToStdout {
 		// Stdout carries the status lines alone.
 		loggingConfig.EnableFileTransport = true
 	}
@@ -57,7 +58,7 @@ func main() {
 	defer sharedLogger.Close()
 	logger := sharedLogger.Slog()
 
-	reporter, err := newStatusReporter(options, os.Stdout, clock.System{}, logger)
+	reporter, err := status.NewReporter(options, os.Stdout, clock.System{}, logger)
 	if err != nil {
 		fatalExit(sharedLogger, nil, "Failed to open the status output", err)
 	}
@@ -68,9 +69,9 @@ func main() {
 	// The reader starts before the ports are claimed: a supervisor answers
 	// a held port through stdin, and closing stdin must stop the
 	// orchestrator while it holds.
-	var reader *commandReader
-	if options.exitOnStdinEOF {
-		reader = startCommandReader(os.Stdin, logger)
+	var reader *status.CommandReader
+	if options.ExitOnStdinEOF {
+		reader = status.StartCommandReader(os.Stdin, logger)
 	}
 
 	configPath := filepath.Join(baseDir, "services.json")
@@ -112,14 +113,14 @@ func main() {
 	var decisions <-chan ports.PortCommand
 	if reader != nil {
 		claimCtx = reader.Context()
-		if options.statusToStdout {
+		if options.StatusToStdout {
 			decisions = reader.Commands()
 		}
 	}
 	if err := claim.ClaimHeld(claimCtx, &resolution, decisions); err != nil {
 		if errors.Is(err, ports.ErrStoppedWhileHolding) {
 			logger.Info("Standard input closed while holding for a port decision, exiting")
-			reporter.stopped()
+			reporter.Stopped()
 			return
 		}
 		fatalExit(sharedLogger, reporter, "Failed to claim the service ports", err)
@@ -145,10 +146,10 @@ func main() {
 		fatalExit(sharedLogger, reporter, "Failed to build the services' environment", err)
 	}
 	serviceIO := childIO{envOverrides: envOverrides, ports: &resolution.Ports}
-	if options.statusToStdout {
+	if options.StatusToStdout {
 		serviceIO.outputDirectory = logging.ResolveLogDirectory(logDirectory)
 	}
-	if options.exitOnStdinEOF {
+	if options.ExitOnStdinEOF {
 		// The services must not read the stdin whose EOF stops the
 		// orchestrator, nor keep it open.
 		devNull, err := os.Open(os.DevNull)
@@ -166,7 +167,7 @@ func main() {
 
 	if len(supervisor.services) == 0 {
 		logger.Info("No enabled services found, exiting")
-		reporter.stopped()
+		reporter.Stopped()
 		return
 	}
 
@@ -229,23 +230,23 @@ waitForStop:
 		fatalExit(sharedLogger, reporter, "Stopped because a run-once step failed", runOnceFailure)
 	}
 	logger.Info("All services stopped, exiting")
-	reporter.stopped()
+	reporter.Stopped()
 }
 
 // fatalExit reports a fatal failure and terminates. os.Exit skips deferred
 // closers, so the logger and the status output are flushed here before the
 // process goes away.
-func fatalExit(logger *logging.Logger, reporter *statusReporter, message string, err error) {
+func fatalExit(logger *logging.Logger, reporter *status.Reporter, message string, err error) {
 	var conflict *ports.PortConflictError
 	if errors.As(err, &conflict) {
 		logger.Error(message, "error", err)
-		reporter.portFailure(fmt.Sprintf("%s: %v", message, err), conflict.Diagnosis)
+		reporter.PortFailure(fmt.Sprintf("%s: %v", message, err), conflict.Diagnosis)
 	} else if err != nil {
 		logger.Error(message, "error", err)
-		reporter.failure("", fmt.Sprintf("%s: %v", message, err))
+		reporter.Failure("", fmt.Sprintf("%s: %v", message, err))
 	} else {
 		logger.Error(message)
-		reporter.failure("", message)
+		reporter.Failure("", message)
 	}
 	reporter.Close()
 	logger.Close()
@@ -270,7 +271,7 @@ func mergeEnvOverrides(sets ...map[string]string) (map[string]string, error) {
 // servicesToRun returns the enabled services, minus prebuilt binaries that are
 // not installed. Those are skipped with a warning rather than retried forever:
 // a release archive has no edge, and runs its services directly.
-func servicesToRun(baseDir string, serviceConfig *config.Config, logger *slog.Logger, reporter *statusReporter) []config.Service {
+func servicesToRun(baseDir string, serviceConfig *config.Config, logger *slog.Logger, reporter *status.Reporter) []config.Service {
 	var out []config.Service
 	for _, service := range serviceConfig.Services {
 		if !service.Enabled {
@@ -280,7 +281,7 @@ func servicesToRun(baseDir string, serviceConfig *config.Config, logger *slog.Lo
 			binaryPath := filepath.Join(baseDir, binaryFileName(service))
 			if _, err := os.Stat(binaryPath); err != nil {
 				logger.Warn("Skipping service: its prebuilt binary is not installed", "service", service.Name, "path", binaryPath)
-				reporter.service(service.Name, StatusSkipped, 0, "prebuilt binary not installed")
+				reporter.Service(service.Name, StatusSkipped.String(), 0, "prebuilt binary not installed")
 				continue
 			}
 		}
@@ -466,7 +467,7 @@ type Supervisor struct {
 	// httpClient makes the health checks; one client, so they reuse
 	// connections.
 	httpClient *http.Client
-	reporter   *statusReporter
+	reporter   *status.Reporter
 	childIO    childIO
 }
 
@@ -489,7 +490,7 @@ type childIO struct {
 
 // NewSupervisor returns a supervisor of no services yet. reporter may be nil,
 // to report nothing.
-func NewSupervisor(baseDir string, logger *slog.Logger, reporter *statusReporter, serviceIO childIO) *Supervisor {
+func NewSupervisor(baseDir string, logger *slog.Logger, reporter *status.Reporter, serviceIO childIO) *Supervisor {
 	ctx, cancel := context.WithCancel(context.Background())
 	config := defaultSupervisorConfig()
 	supervisor := &Supervisor{
@@ -848,7 +849,7 @@ func (s *Supervisor) manageService(serviceProcess *ServiceProcess) {
 			if startable {
 				if err := s.startServiceProcess(serviceProcess, binaryPath); err != nil {
 					s.logger.Error("Failed to start service", "service", service.Name, "error", err)
-					s.reporter.failure(service.Name, fmt.Sprintf("failed to start: %v", err))
+					s.reporter.Failure(service.Name, fmt.Sprintf("failed to start: %v", err))
 					if service.RunOnce {
 						// Nothing starts a step again, and its dependents
 						// wait for it: a step that cannot start fails the
@@ -945,7 +946,7 @@ func (s *Supervisor) transition(serviceProcess *ServiceProcess, process serviceH
 	if to == StatusHealthy {
 		serviceProcess.LastHealth = s.clock.Now()
 	}
-	s.reporter.service(serviceProcess.Service.Name, to, process.Pid(), "")
+	s.reporter.Service(serviceProcess.Service.Name, to.String(), process.Pid(), "")
 	nowReady := s.reportReadyLocked()
 	s.mu.Unlock()
 
@@ -967,7 +968,7 @@ func (s *Supervisor) reportReadyLocked() bool {
 		}
 	}
 	s.readyReported = true
-	s.reporter.ready(s.childIO.ports)
+	s.reporter.Ready(s.childIO.ports)
 	return true
 }
 
@@ -1000,7 +1001,7 @@ func (s *Supervisor) startServiceProcess(serviceProcess *ServiceProcess, binaryP
 	serviceProcess.LastHealth = s.clock.Now()
 	startedWhileStopping := s.stopping
 	stopDeadline := s.stopDeadline
-	s.reporter.service(service.Name, StatusStarting, process.Pid(), "")
+	s.reporter.Service(service.Name, StatusStarting.String(), process.Pid(), "")
 	s.mu.Unlock()
 	s.logger.Info("Started service", "service", service.Name, "pid", process.Pid())
 	if startedWhileStopping {
@@ -1043,14 +1044,14 @@ func (s *Supervisor) recordExit(serviceProcess *ServiceProcess, process serviceH
 	nowReady := false
 	if completed {
 		serviceProcess.Status = StatusCompleted
-		s.reporter.service(service.Name, StatusCompleted, process.Pid(), exit.description)
+		s.reporter.Service(service.Name, StatusCompleted.String(), process.Pid(), exit.description)
 		nowReady = s.reportReadyLocked()
 	} else {
 		serviceProcess.Status = StatusStopped
-		s.reporter.service(service.Name, StatusStopped, process.Pid(), exit.description)
+		s.reporter.Service(service.Name, StatusStopped.String(), process.Pid(), exit.description)
 	}
 	if failed {
-		s.reporter.failure(service.Name, fmt.Sprintf("run-once step failed: %s", exit.description))
+		s.reporter.Failure(service.Name, fmt.Sprintf("run-once step failed: %s", exit.description))
 	}
 	s.mu.Unlock()
 
