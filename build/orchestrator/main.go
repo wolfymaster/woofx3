@@ -22,6 +22,7 @@ import (
 	woofx3config "github.com/wolfymaster/woofx3/common/config"
 	"github.com/wolfymaster/woofx3/common/logging"
 
+	"orchestrator/internal/clock"
 	"orchestrator/internal/datadir"
 	"orchestrator/internal/secrets"
 )
@@ -57,7 +58,7 @@ func main() {
 	defer sharedLogger.Close()
 	logger := sharedLogger.Slog()
 
-	reporter, err := newStatusReporter(options, os.Stdout, systemClock{}, logger)
+	reporter, err := newStatusReporter(options, os.Stdout, clock.System{}, logger)
 	if err != nil {
 		fatalExit(sharedLogger, nil, "Failed to open the status output", err)
 	}
@@ -607,7 +608,7 @@ type Supervisor struct {
 	// supervisor is not stopping.
 	runOnceFailed chan error
 
-	clock        clock
+	clock        clock.Clock
 	startProcess processStarter
 	checkHealth  func(ctx context.Context, endpoint string) bool
 	// httpClient makes the health checks; one client, so they reuse
@@ -650,7 +651,7 @@ func NewSupervisor(baseDir string, logger *slog.Logger, reporter *statusReporter
 		// One failure is enough to stop the orchestrator; later ones are
 		// dropped rather than block the goroutine that records them.
 		runOnceFailed: make(chan error, 1),
-		clock:         systemClock{},
+		clock:         clock.System{},
 		startProcess:  startOSProcess,
 		httpClient:    &http.Client{Timeout: config.healthRequestTimeout},
 		reporter:      reporter,

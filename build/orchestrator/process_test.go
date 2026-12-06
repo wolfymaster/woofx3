@@ -12,6 +12,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"orchestrator/internal/clock"
 )
 
 // helperModeEnv makes the test binary act as a service that exits cleanly
@@ -101,7 +103,7 @@ type scriptedProcess struct {
 	stopErr error
 	// reapDelay is how long Wait takes to return after the process exits.
 	reapDelay  time.Duration
-	clock      clock
+	clock      clock.Clock
 	calls      *callLog
 	exited     chan struct{}
 	exitedOnce sync.Once

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -14,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"orchestrator/internal/clock"
 )
 
 // statusModeEnv selects where machine-readable status goes. A desktop shell
@@ -174,7 +175,7 @@ type statusReporter struct {
 	mu      sync.Mutex
 	writers []io.Writer
 	closers []io.Closer
-	clock   clock
+	clock   clock.Clock
 	logger  *slog.Logger
 	// writeFailed keeps a broken writer from logging a warning per event.
 	writeFailed bool
@@ -182,7 +183,7 @@ type statusReporter struct {
 
 // newStatusReporter opens the destinations the options ask for. It returns nil
 // when they ask for none.
-func newStatusReporter(options supervisionOptions, stdout io.Writer, clock clock, logger *slog.Logger) (*statusReporter, error) {
+func newStatusReporter(options supervisionOptions, stdout io.Writer, clock clock.Clock, logger *slog.Logger) (*statusReporter, error) {
 	if !options.statusToStdout && options.statusFile == "" {
 		return nil, nil
 	}
@@ -290,30 +291,6 @@ func (r *statusReporter) Close() {
 // service's stdout and stderr when the orchestrator's stdout is not theirs.
 func childOutputFileName(serviceName string) string {
 	return serviceName + ".output.log"
-}
-
-// clock is the time source of the supervisor's polling, so tests can run its
-// loops without waiting on the wall clock.
-type clock interface {
-	Now() time.Time
-	// Sleep waits for d, or until ctx is done, and returns ctx's error in
-	// that case.
-	Sleep(ctx context.Context, d time.Duration) error
-}
-
-type systemClock struct{}
-
-func (systemClock) Now() time.Time { return time.Now() }
-
-func (systemClock) Sleep(ctx context.Context, d time.Duration) error {
-	timer := time.NewTimer(d)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
-	}
 }
 
 // serviceHandle is a started service process.
