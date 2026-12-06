@@ -23,4 +23,4 @@ if [ "$(id -u)" = "0" ]; then
   exec setpriv --reuid="$APP_UID" --regid="$APP_UID" --clear-groups "$0" "$@"
 fi
 
-exec /app/orchestrator
+exec /app/woofx3.orchestrator

@@ -15,10 +15,11 @@ import {
   halfRandom,
   RecordingLogger,
   shippedLinkReaders,
+  TEST_HOST_ENV,
   testCompanion,
 } from "./testing";
 
-const config: HostConfig = hostConfig(HostEnvSchema.parse({}));
+const config: HostConfig = hostConfig(HostEnvSchema.parse(TEST_HOST_ENV));
 const gateway: GatewayConfig = gatewayConfig(GatewayEnvSchema.parse({}));
 
 const linkedSettings = fixedLinkStore({ twitch_token: "tok", "integration.twitch.enabled": "true" });

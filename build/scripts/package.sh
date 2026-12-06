@@ -105,7 +105,7 @@ cd "$DIR"
 export WOOFX3_ROOT_PATH="${WOOFX3_ROOT_PATH:-$DIR}"
 
 # The orchestrator migrates the database before any service starts.
-exec "$DIR/orchestrator"
+exec "$DIR/woofx3.orchestrator"
 EOF
             chmod +x "$TARGET_DIR/start.sh"
             ;;
@@ -114,7 +114,7 @@ EOF
 @echo off
 cd /d "%~dp0"
 if not defined WOOFX3_ROOT_PATH set WOOFX3_ROOT_PATH=%cd%
-orchestrator.exe
+woofx3.orchestrator.exe
 EOF
             ;;
     esac
@@ -139,8 +139,8 @@ start.bat
 
 Or run the orchestrator directly:
 ```bash
-./orchestrator        # Linux
-orchestrator.exe      # Windows
+./woofx3.orchestrator      # Linux
+woofx3.orchestrator.exe  # Windows
 ```
 
 Run from this directory (or set `WOOFX3_ROOT_PATH` to it). Services that

@@ -7,8 +7,6 @@ import type { ChatEnv } from "./chat";
  * budget next to its adapter, so there is no host-wide one here.
  */
 export const HOST_DEFAULTS = {
-  /** Loopback port of GET /health (docs/services/connectors.md). */
-  port: 9102,
   /** Backstop: links are re-read this often even when no settings event arrives. */
   reconcileIntervalMs: 60_000,
   backoffBaseMs: 1_000,
@@ -39,9 +37,10 @@ export const HOST_DEFAULTS = {
    * dbProxyTimeoutMs plus the chat drain plus the larger of stopDeadlineMs and
    * the longest served budget (Host checks the budgets once the adapters are loaded). Under the
    * orchestrator, connectors depends on the bus and db-proxy, which are asked
-   * to stop once dependentStopPeriod (8s, build/orchestrator/main.go) has
-   * passed; a drain that runs longer loses them. The bus and db-proxy going
-   * away during that final drain only costs the last unflushed replies.
+   * to stop once dependentStopPeriod (8s,
+   * build/orchestrator/internal/supervisor/stop.go) has passed; a drain that
+   * runs longer loses them. The bus and db-proxy going away during that final
+   * drain only costs the last unflushed replies.
    */
   shutdownDeadlineMs: 15_000,
 } as const;
@@ -57,7 +56,11 @@ const positiveMs = z.number().int().positive();
 
 // loadRuntimeEnv coerces all-digit values to numbers before the schema sees them.
 export const HostEnvSchema = z.object({
-  woofx3ConnectorsPort: z.number().int().min(1).max(65_535).default(HOST_DEFAULTS.port),
+  woofx3ConnectorsPort: z
+    .number({ error: (issue) => (issue.input === undefined ? "WOOFX3_CONNECTORS_PORT is required" : undefined) })
+    .int()
+    .min(1)
+    .max(65_535),
   woofx3ConnectorsReconcileIntervalMs: positiveMs.default(HOST_DEFAULTS.reconcileIntervalMs),
   woofx3ConnectorsBackoffBaseMs: positiveMs.default(HOST_DEFAULTS.backoffBaseMs),
   woofx3ConnectorsBackoffMaxMs: positiveMs.default(HOST_DEFAULTS.backoffMaxMs),

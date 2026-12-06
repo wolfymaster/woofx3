@@ -356,6 +356,39 @@ fn engine_secret(
     Ok(secret)
 }
 
+const PORT_ENV_VAR: &str = "BARKLOADER_PORT";
+
+#[derive(Debug, thiserror::Error)]
+enum PortError {
+    #[error("{PORT_ENV_VAR} is required: set it to the port barkloader listens on")]
+    Missing,
+    #[error("{PORT_ENV_VAR} must not be 0: the Host allow-list needs the bound port")]
+    Zero,
+    #[error("{PORT_ENV_VAR} must be a port number, got {value:?}: {source}")]
+    Invalid {
+        value: String,
+        source: std::num::ParseIntError,
+    },
+}
+
+/// The listening port, with no default: ports are assigned by whatever
+/// starts the engine, so a missing value must stop startup.
+fn resolve_port(lookup: impl Fn(&str) -> String) -> Result<u16, PortError> {
+    let raw = lookup(PORT_ENV_VAR);
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Err(PortError::Missing);
+    }
+    match raw.parse::<u16>() {
+        Ok(0) => Err(PortError::Zero),
+        Ok(port) => Ok(port),
+        Err(source) => Err(PortError::Invalid {
+            value: raw.to_string(),
+            source,
+        }),
+    }
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     // Console + file logging always; OpenTelemetry export only when configured.
@@ -397,17 +430,10 @@ async fn main() -> std::io::Result<()> {
         drop(logging);
         std::process::exit(1);
     }
-    let port: u16 = match get_env_or_default("BARKLOADER_PORT", "9653").parse() {
-        Ok(port) if port != 0 => port,
-        Ok(_) => {
-            tracing::error!(
-                "BARKLOADER_PORT must not be 0: the Host allow-list needs the bound port"
-            );
-            drop(logging);
-            std::process::exit(1);
-        }
+    let port = match resolve_port(|key| get_env_or_default(key, "")) {
+        Ok(port) => port,
         Err(e) => {
-            tracing::error!("BARKLOADER_PORT must be a port number: {}", e);
+            tracing::error!("{}", e);
             drop(logging);
             std::process::exit(1);
         }
@@ -514,6 +540,32 @@ mod tests {
             assert_eq!((env_var, config_key), expected);
             value.to_string()
         }
+    }
+
+    #[test]
+    fn test_resolve_port_missing_names_the_key() {
+        let err = resolve_port(|_| String::new()).unwrap_err();
+        assert!(matches!(err, PortError::Missing));
+        assert!(err.to_string().contains("BARKLOADER_PORT"));
+    }
+
+    #[test]
+    fn test_resolve_port_zero_and_invalid_are_errors() {
+        assert!(matches!(resolve_port(|_| "0".into()), Err(PortError::Zero)));
+        for value in ["fifty", "70000", "-1"] {
+            assert!(
+                matches!(
+                    resolve_port(|_| value.into()),
+                    Err(PortError::Invalid { .. })
+                ),
+                "{value}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_resolve_port_valid() {
+        assert_eq!(resolve_port(|_| " 9653 ".into()).unwrap(), 9653);
     }
 
     #[test]

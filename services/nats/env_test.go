@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -323,5 +324,29 @@ func TestAPortThatIsNotANumberFailsTheLoad(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestALoadedConfigurationWithoutPortsFailsValidation(t *testing.T) {
+	isolateLocation(t)
+	t.Setenv("WOOFX3_MESSAGEBUS_ALLOW_UNAUTHENTICATED", "true")
+	path := writeFile(t, t.TempDir(), ".woofx3.json", `{}`)
+
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if err := cfg.Validate(); !errors.Is(err, ErrPortRequired) {
+		t.Fatalf("Validate() = %v, want ErrPortRequired", err)
+	}
+
+	t.Setenv("WOOFX3_MESSAGEBUS_SERVER_LISTENING_PORT", "4300")
+	t.Setenv("WOOFX3_MESSAGEBUS_WEBSOCKET_PORT", "4301")
+	cfg, err = LoadConfig(path)
+	if err != nil {
+		t.Fatalf("LoadConfig: %v", err)
+	}
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("Validate() with both ports = %v", err)
 	}
 }

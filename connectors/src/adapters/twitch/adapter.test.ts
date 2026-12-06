@@ -29,6 +29,7 @@ import {
   noLiveStatus,
   RecordingLogger,
   shippedLinkReaders,
+  TEST_HOST_ENV,
   testCompanion,
   text,
   unreadMeter,
@@ -425,7 +426,7 @@ describe("TwitchAdapter in the host", () => {
     const bus = new FakeBus();
     const time = new FakeTime();
     const host = new Host({
-      config: hostConfig(HostEnvSchema.parse({})),
+      config: hostConfig(HostEnvSchema.parse(TEST_HOST_ENV)),
       gateway: gatewayConfig(GatewayEnvSchema.parse({})),
       chat: chatConfig(ChatEnvSchema.parse({})),
       dispatcherDb: new FakeDispatcherDb(),

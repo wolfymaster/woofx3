@@ -12,10 +12,6 @@ use crate::util::get_env_or_default_with_key;
 const CALLBACK_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const CALLBACK_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// The api's own port when nothing configures one; it must match the
-/// default in `api/src/config.ts`.
-const DEFAULT_API_PORT: u16 = 8080;
-
 /// Completion report for an asynchronous asset-processing job
 /// (thumbnailing today). Barkloader does the work off the request path
 /// and POSTs the outcome, rather than making the caller hold a connection
@@ -43,6 +39,10 @@ pub struct ProcessingCallback {
 
 #[derive(Debug, Error)]
 pub enum CallbackConfigError {
+    #[error(
+        "the api's address is required: set apiUrl (WOOFX3_API_URL) or apiPort (WOOFX3_API_PORT)"
+    )]
+    ApiAddressMissing,
     #[error("apiUrl (WOOFX3_API_URL) {value:?} is not a URL: {source}")]
     ApiUrl {
         value: String,
@@ -66,7 +66,8 @@ pub enum CallbackRefused {
 }
 
 /// The api's base URL, as the api itself resolves it: `WOOFX3_API_URL` /
-/// `apiUrl` when set, else `http://127.0.0.1:<apiPort>`. Both services read
+/// `apiUrl` when set, else `http://127.0.0.1:<apiPort>`; with neither set it is an
+/// error, as the api's port is assigned by the deployment. Both services read
 /// the same environment and `.woofx3.json`, so the derived URL is the one
 /// the api builds its `callback_url` from. `lookup(env_var, config_key)`
 /// returns "" for unset. The flag is true when the URL was derived.
@@ -87,7 +88,7 @@ fn resolve_api_url(
     }
     let port = lookup("WOOFX3_API_PORT", "apiPort");
     let port = match port.trim() {
-        "" => DEFAULT_API_PORT,
+        "" => return Err(CallbackConfigError::ApiAddressMissing),
         value => value
             .parse::<u16>()
             .map_err(|_| CallbackConfigError::ApiPort(value.to_string()))?,
@@ -447,9 +448,14 @@ mod tests {
         let (url, derived) = resolve_api_url(lookup(&[("WOOFX3_API_PORT", "5050")])).unwrap();
         assert_eq!(url.as_str(), "http://127.0.0.1:5050/");
         assert!(derived);
+    }
 
-        let (url, _) = resolve_api_url(lookup(&[])).unwrap();
-        assert_eq!(url.as_str(), "http://127.0.0.1:8080/");
+    #[test]
+    fn test_resolve_api_url_missing_names_both_keys() {
+        let err = resolve_api_url(lookup(&[])).unwrap_err();
+        assert!(matches!(err, CallbackConfigError::ApiAddressMissing));
+        let message = err.to_string();
+        assert!(message.contains("WOOFX3_API_URL") && message.contains("WOOFX3_API_PORT"));
     }
 
     #[test]

@@ -54,7 +54,6 @@ x-bun-workspace-volumes: &bun-workspace-volumes
   - bun-module-sdk-modules:/app/shared/clients/typescript/module-sdk/node_modules
   - bun-nats-modules:/app/shared/clients/typescript/nats/node_modules
   - bun-scene-modules:/app/shared/clients/typescript/scene/node_modules
-  - bun-servicediscovery-modules:/app/shared/clients/typescript/servicediscovery/node_modules
   - bun-twitch-client-modules:/app/shared/clients/typescript/twitch/node_modules
   - bun-widget-host-modules:/app/shared/clients/typescript/widget-host/node_modules
 
@@ -240,7 +239,6 @@ volumes:
   bun-module-sdk-modules:
   bun-nats-modules:
   bun-scene-modules:
-  bun-servicediscovery-modules:
   bun-twitch-client-modules:
   bun-widget-host-modules:
 
