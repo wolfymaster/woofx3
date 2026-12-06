@@ -1,4 +1,4 @@
-package main
+package ports
 
 import (
 	"context"
@@ -17,7 +17,7 @@ const maxDynamicPortReclaims = 3
 // variables and URLs, up to maxDynamicPortReclaims times; after that it is
 // a *PortConflictError, reported like a held port without a supervisor:
 // there is nothing for a supervisor to decide about a port nobody chose.
-func (c *portClaim) ReclaimDynamic(ctx context.Context, resolution *PortResolution) error {
+func (c *PortClaim) ReclaimDynamic(ctx context.Context, resolution *PortResolution) error {
 	for _, spec := range servicePortSpecs() {
 		if resolution.isHeld(spec.Name) {
 			continue

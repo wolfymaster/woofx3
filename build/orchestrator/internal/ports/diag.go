@@ -1,12 +1,15 @@
-package main
+package ports
 
 import (
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"syscall"
 	"time"
+
+	woofx3config "github.com/wolfymaster/woofx3/common/config"
 )
 
 // ownerLookupTimeout bounds the search for what holds a port. The search is
@@ -131,4 +134,18 @@ func (d PortDiagnosis) String() string {
 		message += "; inside a port range Windows reserves"
 	}
 	return message
+}
+
+// PinSource is the source a pin under key came from: the first of the
+// process environment, then .env, that sets it, as config.RuntimeGetenv
+// merges them. A pin neither of those sets can only have come from
+// .woofx3.json.
+func PinSource(sources woofx3config.Sources, key string) PortSource {
+	if strings.TrimSpace(sources.Process[key]) != "" {
+		return SourceEnv
+	}
+	if strings.TrimSpace(sources.Dotenv[key]) != "" {
+		return SourceDotenv
+	}
+	return SourceFile
 }

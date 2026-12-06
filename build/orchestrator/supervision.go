@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"orchestrator/internal/clock"
+	"orchestrator/internal/ports"
 )
 
 // statusModeEnv selects where machine-readable status goes. A desktop shell
@@ -89,10 +90,10 @@ type statusEvent struct {
 	PID     int    `json:"pid,omitempty"`
 	Message string `json:"message,omitempty"`
 	// Ports is set on ready: where a supervisor reaches each service.
-	Ports *ResolvedPorts `json:"ports,omitempty"`
+	Ports *ports.ResolvedPorts `json:"ports,omitempty"`
 	// PortDiagnosis is set on an error about a port no supervisor can
 	// decide on.
-	*PortDiagnosis
+	*ports.PortDiagnosis
 }
 
 func (e statusEvent) withTime(at string) any {
@@ -103,8 +104,8 @@ func (e statusEvent) withTime(at string) any {
 type needsDecisionEvent struct {
 	Event string `json:"event"`
 	Time  string `json:"time"`
-	PortDiagnosis
-	Commands []PortCommand `json:"commands"`
+	ports.PortDiagnosis
+	Commands []ports.PortCommand `json:"commands"`
 }
 
 func (e needsDecisionEvent) withTime(at string) any {
@@ -133,40 +134,6 @@ type portChangedEvent struct {
 func (e portChangedEvent) withTime(at string) any {
 	e.Time = at
 	return e
-}
-
-// PortCommand is a supervisor's decision about a port the boot is held on.
-type PortCommand int
-
-const (
-	// CommandRetry checks the port again.
-	CommandRetry PortCommand = iota + 1
-	// CommandChangePort moves the saved browser source port to a free one.
-	CommandChangePort
-)
-
-var errUnknownPortCommand = errors.New("unknown command")
-
-func (c PortCommand) MarshalText() ([]byte, error) {
-	switch c {
-	case CommandRetry:
-		return []byte("retry"), nil
-	case CommandChangePort:
-		return []byte("change_port"), nil
-	}
-	return nil, fmt.Errorf("%w: %d", errUnknownPortCommand, int(c))
-}
-
-func (c *PortCommand) UnmarshalText(text []byte) error {
-	switch string(text) {
-	case "retry":
-		*c = CommandRetry
-	case "change_port":
-		*c = CommandChangePort
-	default:
-		return fmt.Errorf("%w: %q", errUnknownPortCommand, text)
-	}
-	return nil
 }
 
 // statusReporter writes status events as JSON lines. A nil reporter, or one
@@ -210,7 +177,7 @@ func (r *statusReporter) service(name string, status ServiceStatus, pid int, mes
 }
 
 // ready reports the engine ready, with the service ports unless ports is nil.
-func (r *statusReporter) ready(ports *ResolvedPorts) {
+func (r *statusReporter) ready(ports *ports.ResolvedPorts) {
 	r.emit(statusEvent{Event: eventReady, Ports: ports})
 }
 
@@ -226,21 +193,21 @@ func (r *statusReporter) failure(name string, message string) {
 
 // portFailure reports a port no supervisor can decide on, which stops the
 // orchestrator.
-func (r *statusReporter) portFailure(message string, diagnosis PortDiagnosis) {
+func (r *statusReporter) portFailure(message string, diagnosis ports.PortDiagnosis) {
 	r.emit(statusEvent{Event: eventError, Message: message, PortDiagnosis: &diagnosis})
 }
 
-// needsDecision reports the boot held on a port until one of commands
+// NeedsDecision reports the boot held on a port until one of commands
 // arrives.
-func (r *statusReporter) needsDecision(diagnosis PortDiagnosis, commands []PortCommand) {
+func (r *statusReporter) NeedsDecision(diagnosis ports.PortDiagnosis, commands []ports.PortCommand) {
 	r.emit(needsDecisionEvent{Event: eventNeedsDecision, PortDiagnosis: diagnosis, Commands: commands})
 }
 
-func (r *statusReporter) conflictCleared() {
+func (r *statusReporter) ConflictCleared() {
 	r.emit(conflictClearedEvent{Event: eventConflictCleared})
 }
 
-func (r *statusReporter) portChanged(service string, oldPort, newPort int) {
+func (r *statusReporter) PortChanged(service string, oldPort, newPort int) {
 	r.emit(portChangedEvent{Event: eventPortChanged, Service: service, OldPort: oldPort, NewPort: newPort})
 }
 

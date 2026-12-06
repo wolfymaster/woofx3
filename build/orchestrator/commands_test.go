@@ -6,16 +6,18 @@ import (
 	"io"
 	"testing"
 	"time"
+
+	"orchestrator/internal/ports"
 )
 
 func TestParseCommandLine(t *testing.T) {
 	tests := []struct {
 		line    string
-		want    PortCommand
+		want    ports.PortCommand
 		wantErr bool
 	}{
-		{line: `{"command":"retry"}`, want: CommandRetry},
-		{line: `{"command":"change_port"}`, want: CommandChangePort},
+		{line: `{"command":"retry"}`, want: ports.CommandRetry},
+		{line: `{"command":"change_port"}`, want: ports.CommandChangePort},
 		{line: `{"command":"reboot"}`, wantErr: true},
 		{line: `{"command":"retry","port":1}`, wantErr: true},
 		{line: `{"command":null}`, wantErr: true},
@@ -42,7 +44,7 @@ func TestTheCommandReaderDeliversValidCommandsAndEndsAtEOF(t *testing.T) {
 	go func() {
 		writer.Write([]byte("\n   \n{\"command\":\"bogus\"}\nnot json\n{\"command\":\"retry\"}\n{\"command\":\"change_port\"}\n"))
 	}()
-	for _, want := range []PortCommand{CommandRetry, CommandChangePort} {
+	for _, want := range []ports.PortCommand{ports.CommandRetry, ports.CommandChangePort} {
 		select {
 		case got := <-reader.Commands():
 			if got != want {

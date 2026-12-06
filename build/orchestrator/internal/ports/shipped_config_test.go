@@ -1,7 +1,8 @@
-package main
+package ports
 
 import (
 	"maps"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -14,7 +15,7 @@ import (
 
 // shippedConfigDir holds the .woofx3.json and services.json the container
 // image and the release archives run.
-var shippedConfigDir = filepath.Join("..", "config")
+var shippedConfigDir = filepath.Join("..", "..", "..", "config")
 
 // shippedRuntimeConfig is the shipped .woofx3.json as the orchestrator reads
 // it: each key under its variable name.
@@ -114,5 +115,78 @@ func TestTheShippedHealthEndpointsRequireTheirPort(t *testing.T) {
 				t.Fatalf("config.Load = %v, want an error naming %s", err, key)
 			}
 		})
+	}
+}
+
+// The api reads its port from WOOFX3_API_PORT or, failing that, apiPort in
+// .woofx3.json; its health check must follow both.
+func TestTheAPIsHealthCheckFollowsItsPortFromTheRuntimeConfig(t *testing.T) {
+	cases := []struct {
+		name    string
+		envPort string
+		want    string
+	}{
+		{name: "apiPort in .woofx3.json", want: "http://127.0.0.1:6061/ready"},
+		{name: "WOOFX3_API_PORT beats the file", envPort: "7071", want: "http://127.0.0.1:7071/ready"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			if err := os.WriteFile(filepath.Join(root, ".woofx3.json"), []byte(`{"apiPort": "6061"}`), 0o644); err != nil {
+				t.Fatalf("write config: %v", err)
+			}
+			t.Setenv("WOOFX3_ROOT", root)
+			t.Setenv("WOOFX3_CONFIG", "")
+			t.Setenv("WOOFX3_API_PORT", tc.envPort)
+
+			sources, err := woofx3config.LoadSources(woofx3config.ResolveLocation(""))
+			if err != nil {
+				t.Fatalf("LoadSources: %v", err)
+			}
+			resolution, err := ResolvePorts(config.RuntimeGetenv(sources, nil), LoopbackOpener{}, &memoryPortStore{})
+			if err != nil {
+				t.Fatalf("ResolvePorts: %v", err)
+			}
+			config, err := config.Load(filepath.Join(shippedConfigDir, "services.json"), config.RuntimeGetenv(sources, resolution.Env))
+			if err != nil {
+				t.Fatalf("load services.json: %v", err)
+			}
+
+			for _, service := range config.Services {
+				if service.Name == "api" && service.ResolvedHealthURL() != tc.want {
+					t.Errorf("api health endpoint = %q, want %q", service.ResolvedHealthURL(), tc.want)
+				}
+			}
+		})
+	}
+}
+
+// With no port configured anywhere, the api's health check must follow the
+// port the orchestrator picked for it, not the fallback in services.json.
+func TestTheAPIsHealthCheckFollowsAResolvedPort(t *testing.T) {
+	t.Setenv("WOOFX3_ROOT", t.TempDir())
+	t.Setenv("WOOFX3_CONFIG", "")
+	for _, spec := range servicePortSpecs() {
+		t.Setenv(spec.Key, "")
+	}
+
+	sources, err := woofx3config.LoadSources(woofx3config.ResolveLocation(""))
+	if err != nil {
+		t.Fatalf("LoadSources: %v", err)
+	}
+	resolution, err := ResolvePorts(config.RuntimeGetenv(sources, nil), LoopbackOpener{}, &memoryPortStore{})
+	if err != nil {
+		t.Fatalf("ResolvePorts: %v", err)
+	}
+	config, err := config.Load(filepath.Join(shippedConfigDir, "services.json"), config.RuntimeGetenv(sources, resolution.Env))
+	if err != nil {
+		t.Fatalf("load services.json: %v", err)
+	}
+
+	want := "http://127.0.0.1:" + resolution.Env[keyAPIPort] + "/ready"
+	for _, service := range config.Services {
+		if service.Name == "api" && service.ResolvedHealthURL() != want {
+			t.Errorf("api health endpoint = %q, want %q", service.ResolvedHealthURL(), want)
+		}
 	}
 }

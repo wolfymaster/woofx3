@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+
+	"orchestrator/internal/ports"
 )
 
 // errMissingCommand is a command line without a command.
@@ -16,7 +18,7 @@ var errMissingCommand = errors.New(`no "command"`)
 
 // commandLine is one supervisor command on stdin.
 type commandLine struct {
-	Command PortCommand `json:"command"`
+	Command ports.PortCommand `json:"command"`
 }
 
 // commandReader reads supervisor commands from the orchestrator's stdin, one
@@ -28,7 +30,7 @@ type commandLine struct {
 // portably, so there is no other way to stop it; it holds nothing but stdin
 // and ends with the process.
 type commandReader struct {
-	commands chan PortCommand
+	commands chan ports.PortCommand
 	ctx      context.Context
 	cancel   context.CancelCauseFunc
 	logger   *slog.Logger
@@ -40,7 +42,7 @@ var errStdinClosed = errors.New("standard input closed")
 // startCommandReader reads commands from input until it closes.
 func startCommandReader(input io.Reader, logger *slog.Logger) *commandReader {
 	ctx, cancel := context.WithCancelCause(context.Background())
-	reader := &commandReader{commands: make(chan PortCommand), ctx: ctx, cancel: cancel, logger: logger}
+	reader := &commandReader{commands: make(chan ports.PortCommand), ctx: ctx, cancel: cancel, logger: logger}
 	go reader.run(input)
 	return reader
 }
@@ -48,7 +50,7 @@ func startCommandReader(input io.Reader, logger *slog.Logger) *commandReader {
 // Commands delivers each valid command. A command waits until it is
 // received, so whoever is not waiting for a decision must still receive
 // and ignore them.
-func (r *commandReader) Commands() <-chan PortCommand {
+func (r *commandReader) Commands() <-chan ports.PortCommand {
 	return r.commands
 }
 
@@ -83,7 +85,7 @@ func (r *commandReader) run(input io.Reader) {
 
 // parseCommandLine reads one command line strictly: one JSON object with a
 // known command and nothing else.
-func parseCommandLine(line []byte) (PortCommand, error) {
+func parseCommandLine(line []byte) (ports.PortCommand, error) {
 	decoder := json.NewDecoder(bytes.NewReader(line))
 	decoder.DisallowUnknownFields()
 	var parsed commandLine

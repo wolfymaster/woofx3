@@ -1,4 +1,4 @@
-package main
+package ports
 
 import (
 	"context"
@@ -21,15 +21,22 @@ func (e *PortConflictError) Error() string {
 	return e.Diagnosis.String()
 }
 
-// portClaim makes sure every service port can be bound before any service
+// Reporter is told when the boot holds on a port and how the hold ends.
+type Reporter interface {
+	NeedsDecision(diagnosis PortDiagnosis, commands []PortCommand)
+	ConflictCleared()
+	PortChanged(service string, oldPort, newPort int)
+}
+
+// PortClaim makes sure every service port can be bound before any service
 // starts. A pinned or saved port that cannot be bound is never swapped for
 // another silently: the boot holds on it until the supervisor decides, or
 // fails when there is no supervisor to ask.
-type portClaim struct {
+type PortClaim struct {
 	opener   PortOpener
 	finder   PortOwnerFinder
 	store    BrowserSourcePortStore
-	reporter *statusReporter
+	reporter Reporter
 	logger   *slog.Logger
 	// pinSource is where the pin under a configuration key came from.
 	pinSource func(key string) PortSource
@@ -39,11 +46,11 @@ func NewPortClaim(
 	opener PortOpener,
 	finder PortOwnerFinder,
 	store BrowserSourcePortStore,
-	reporter *statusReporter,
+	reporter Reporter,
 	logger *slog.Logger,
 	pinSource func(key string) PortSource,
-) *portClaim {
-	return &portClaim{opener: opener, finder: finder, store: store, reporter: reporter, logger: logger, pinSource: pinSource}
+) *PortClaim {
+	return &PortClaim{opener: opener, finder: finder, store: store, reporter: reporter, logger: logger, pinSource: pinSource}
 }
 
 // ClaimHeld checks every pinned and saved port and settles, one at a time,
@@ -52,7 +59,7 @@ func NewPortClaim(
 // free, moved, or ctx ends (the supervisor has gone), which returns
 // ErrStoppedWhileHolding. Without commands, it returns a
 // *PortConflictError for the first such port.
-func (c *portClaim) ClaimHeld(ctx context.Context, resolution *PortResolution, commands <-chan PortCommand) error {
+func (c *PortClaim) ClaimHeld(ctx context.Context, resolution *PortResolution, commands <-chan PortCommand) error {
 	held := append(resolution.HeldFrom(PortPinned), resolution.HeldFrom(PortPersisted)...)
 	var unavailable []HeldPort
 	for _, port := range held {
@@ -85,20 +92,20 @@ func (c *portClaim) ClaimHeld(ctx context.Context, resolution *PortResolution, c
 		}
 	}
 	if heldForDecision {
-		c.reporter.conflictCleared()
+		c.reporter.ConflictCleared()
 	}
 	return nil
 }
 
 // holdForDecision reports diagnosis and waits, with no time limit, for a
 // command that clears port.
-func (c *portClaim) holdForDecision(ctx context.Context, resolution *PortResolution, port HeldPort, diagnosis PortDiagnosis, commands <-chan PortCommand) error {
+func (c *PortClaim) holdForDecision(ctx context.Context, resolution *PortResolution, port HeldPort, diagnosis PortDiagnosis, commands <-chan PortCommand) error {
 	offered := []PortCommand{CommandRetry}
 	if port.Origin == PortPersisted {
 		offered = append(offered, CommandChangePort)
 	}
 	c.logger.Warn("Holding the boot for a decision about a port", "diagnosis", diagnosis.String())
-	c.reporter.needsDecision(diagnosis, offered)
+	c.reporter.NeedsDecision(diagnosis, offered)
 	for {
 		var command PortCommand
 		select {
@@ -118,7 +125,7 @@ func (c *portClaim) holdForDecision(ctx context.Context, resolution *PortResolut
 				return nil
 			}
 			diagnosis = c.diagnose(ctx, port, failure.Err)
-			c.reporter.needsDecision(diagnosis, offered)
+			c.reporter.NeedsDecision(diagnosis, offered)
 		case CommandChangePort:
 			if port.Origin != PortPersisted {
 				c.logger.Warn("Ignoring change_port: the port is pinned in the configuration", "service", port.Name, "key", port.Key)
@@ -133,7 +140,7 @@ func (c *portClaim) holdForDecision(ctx context.Context, resolution *PortResolut
 
 // changePort moves the saved browser source port to a free port and saves
 // it, so the next boot reuses it too.
-func (c *portClaim) changePort(resolution *PortResolution, port HeldPort) error {
+func (c *PortClaim) changePort(resolution *PortResolution, port HeldPort) error {
 	picked, err := pickFreePorts(c.opener, 1, resolution.inUse())
 	if err != nil {
 		return fmt.Errorf("moving the browser source port: %w", err)
@@ -145,13 +152,13 @@ func (c *portClaim) changePort(resolution *PortResolution, port HeldPort) error 
 		return err
 	}
 	c.logger.Info("Moved the browser source port", "oldPort", port.Port, "newPort", picked[0])
-	c.reporter.portChanged(port.Service, port.Port, picked[0])
+	c.reporter.PortChanged(port.Service, port.Port, picked[0])
 	return nil
 }
 
 // check binds and releases port. It returns the failure when port cannot be
 // bound, and an error only when it could not be released.
-func (c *portClaim) check(port HeldPort) (*PortUnavailableError, error) {
+func (c *PortClaim) check(port HeldPort) (*PortUnavailableError, error) {
 	err := CheckHeldPorts(c.opener, []HeldPort{port})
 	var unavailable *PortUnavailableError
 	if errors.As(err, &unavailable) {
@@ -160,7 +167,7 @@ func (c *portClaim) check(port HeldPort) (*PortUnavailableError, error) {
 	return nil, err
 }
 
-func (c *portClaim) diagnose(ctx context.Context, port HeldPort, bindErr error) PortDiagnosis {
+func (c *PortClaim) diagnose(ctx context.Context, port HeldPort, bindErr error) PortDiagnosis {
 	source := SourceDynamic
 	switch port.Origin {
 	case PortPersisted:

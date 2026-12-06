@@ -1,4 +1,4 @@
-package main
+package ports
 
 import (
 	"context"
@@ -20,7 +20,7 @@ func (o refusingOpener) Listen(port int) (net.Listener, error) {
 	if port != 0 && o.refused(port) {
 		return nil, &net.OpError{Op: "listen", Net: "tcp", Err: os.NewSyscallError("bind", syscall.EADDRINUSE)}
 	}
-	return loopbackOpener{}.Listen(port)
+	return LoopbackOpener{}.Listen(port)
 }
 
 func TestReclaimDynamic(t *testing.T) {
@@ -56,17 +56,15 @@ func TestReclaimDynamic(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			store := &memoryPortStore{}
-			resolution, err := ResolvePorts(lookupOf(map[string]string{keyAPIPort: "5050"}), loopbackOpener{}, store)
+			resolution, err := ResolvePorts(lookupOf(map[string]string{keyAPIPort: "5050"}), LoopbackOpener{}, store)
 			if err != nil {
 				t.Fatalf("ResolvePorts: %v", err)
 			}
 			before := resolution.Ports
 			opener := refusingOpener{refused: test.refuse(resolution)}
-			reporter, err := newStatusReporter(supervisionOptions{}, nil, newFakeClock(), discardLogger())
-			if err != nil {
-				t.Fatalf("reporter: %v", err)
-			}
-			claim := NewPortClaim(opener, fakeOwnerFinder{}, store, reporter, discardLogger(), func(string) PortSource { return SourceEnv })
+			// ReclaimDynamic reports nothing: a dynamic port has no decision
+			// to hold for.
+			claim := NewPortClaim(opener, fakeOwnerFinder{}, store, nil, discardLogger(), func(string) PortSource { return SourceEnv })
 
 			err = claim.ReclaimDynamic(context.Background(), &resolution)
 			if test.wantErr {

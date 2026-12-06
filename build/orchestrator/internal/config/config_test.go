@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"orchestrator/internal/ports"
 )
 
 func TestResolveEndpoint(t *testing.T) {
@@ -131,5 +133,38 @@ func TestResolveServiceRefusesAHealthCheckOnARunOnceStep(t *testing.T) {
 		if _, err := ResolveService(service, func(string) string { return "" }); err == nil {
 			t.Errorf("ResolveService(%+v) = nil error, want a refusal", service)
 		}
+	}
+}
+
+// shippedPortsEnv looks up every port variable as the orchestrator sets them,
+// which the shipped services.json's health endpoints require.
+func shippedPortsEnv(t *testing.T) func(string) string {
+	t.Helper()
+	resolution, err := ports.ResolvePorts(func(string) string { return "" }, ports.LoopbackOpener{}, ports.NewBrowserSourcePortFile(t.TempDir()))
+	if err != nil {
+		t.Fatalf("ResolvePorts: %v", err)
+	}
+	return func(key string) string { return resolution.Env[key] }
+}
+
+// Service executables sort together in a listing, so each one carries the
+// woofx3. prefix; caddy is third-party and keeps its own name.
+func TestShippedServiceOutputsArePrefixedAndUnique(t *testing.T) {
+	config, err := Load(filepath.Join("..", "..", "..", "config", "services.json"), shippedPortsEnv(t))
+	if err != nil {
+		t.Fatalf("load services.json: %v", err)
+	}
+
+	seen := map[string]string{}
+	for _, service := range config.Services {
+		t.Run(service.Name, func(t *testing.T) {
+			if service.Output != "caddy" && !strings.HasPrefix(service.Output, "woofx3.") {
+				t.Errorf("output = %q, want the woofx3. prefix", service.Output)
+			}
+			if other, dup := seen[service.Output]; dup {
+				t.Errorf("output %q is also the output of %s", service.Output, other)
+			}
+			seen[service.Output] = service.Name
+		})
 	}
 }

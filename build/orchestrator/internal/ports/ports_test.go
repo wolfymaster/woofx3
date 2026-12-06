@@ -1,7 +1,9 @@
-package main
+package ports
 
 import (
 	"errors"
+	"io"
+	"log/slog"
 	"net"
 	"path/filepath"
 	"strconv"
@@ -25,6 +27,10 @@ func (s *memoryPortStore) Save(port int) error {
 	s.found = true
 	s.saves++
 	return nil
+}
+
+func discardLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
 func lookupOf(values map[string]string) func(string) string {
@@ -123,7 +129,7 @@ func TestResolvePortsBlankIsUnset(t *testing.T) {
 }
 
 func TestResolvePortsPicksDistinctBindablePorts(t *testing.T) {
-	resolution, err := ResolvePorts(lookupOf(nil), loopbackOpener{}, &memoryPortStore{})
+	resolution, err := ResolvePorts(lookupOf(nil), LoopbackOpener{}, &memoryPortStore{})
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
@@ -135,7 +141,7 @@ func TestResolvePortsPicksDistinctBindablePorts(t *testing.T) {
 			t.Errorf("port %d handed out twice", port)
 		}
 		seen[value] = true
-		listener, err := loopbackOpener{}.Listen(port)
+		listener, err := LoopbackOpener{}.Listen(port)
 		if err != nil {
 			t.Errorf("%s port %d is not bindable after resolution: %v", spec.Name, port, err)
 			continue
@@ -289,7 +295,7 @@ func TestResolvePortsPersistsTheBrowserSourcePort(t *testing.T) {
 }
 
 func TestResolvePortsEnvCoversEveryServiceKey(t *testing.T) {
-	resolution, err := ResolvePorts(lookupOf(nil), loopbackOpener{}, &memoryPortStore{})
+	resolution, err := ResolvePorts(lookupOf(nil), LoopbackOpener{}, &memoryPortStore{})
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
@@ -307,14 +313,14 @@ func TestResolvePortsEnvCoversEveryServiceKey(t *testing.T) {
 }
 
 func TestCheckHeldPortsNamesAnUnbindableSavedPort(t *testing.T) {
-	taken, err := loopbackOpener{}.Listen(0)
+	taken, err := LoopbackOpener{}.Listen(0)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
 	port := taken.Addr().(*net.TCPAddr).Port
 	held := []HeldPort{{Name: "sceneManager", Key: keySceneManagerPort, Port: port, Origin: PortPersisted}}
 
-	err = CheckHeldPorts(loopbackOpener{}, held)
+	err = CheckHeldPorts(LoopbackOpener{}, held)
 	var unavailable *PortUnavailableError
 	if !errors.As(err, &unavailable) {
 		t.Fatalf("err = %v, want a PortUnavailableError", err)
@@ -328,13 +334,13 @@ func TestCheckHeldPortsNamesAnUnbindableSavedPort(t *testing.T) {
 	if err := taken.Close(); err != nil {
 		t.Fatalf("close: %v", err)
 	}
-	if err := CheckHeldPorts(loopbackOpener{}, held); err != nil {
+	if err := CheckHeldPorts(LoopbackOpener{}, held); err != nil {
 		t.Errorf("CheckHeldPorts on a free port: %v", err)
 	}
 }
 
 func TestEveryServicePortNamesAShippedService(t *testing.T) {
-	config, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
+	config, err := config.Load(filepath.Join(shippedConfigDir, "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}

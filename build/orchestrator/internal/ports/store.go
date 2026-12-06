@@ -1,4 +1,4 @@
-package main
+package ports
 
 import (
 	"encoding/json"
@@ -12,8 +12,8 @@ import (
 )
 
 // portsFile holds the ports an engine keeps across runs, under
-// <state dir>/data for the reason secretsSubdir sits there: that tree is
-// what an engine persists.
+// <state dir>/data for the reason the engine secrets sit there (see
+// internal/secrets): that tree is what an engine persists.
 var portsFile = filepath.Join("data", "ports.json")
 
 const (

@@ -20,24 +20,36 @@ import (
 	"testing"
 	"time"
 
-	woofx3config "github.com/wolfymaster/woofx3/common/config"
 	"github.com/wolfymaster/woofx3/common/logging"
 
 	"orchestrator/internal/config"
+	"orchestrator/internal/ports"
 )
 
 func discardLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }
 
-// mustResolve resolves a service as loadConfig would, with no variables set.
+// mustResolve resolves a service as config.Load would, with every port
+// variable set.
 func mustResolve(t *testing.T, service config.Service) config.Service {
 	t.Helper()
-	resolved, err := config.ResolveService(service, lookupOf(allPinned()))
+	resolved, err := config.ResolveService(service, shippedPortsEnv(t))
 	if err != nil {
 		t.Fatalf("resolve %s: %v", service.Name, err)
 	}
 	return resolved
+}
+
+// shippedPortsEnv looks up every port variable as the orchestrator sets them,
+// which the shipped services.json's health endpoints require.
+func shippedPortsEnv(t *testing.T) func(string) string {
+	t.Helper()
+	resolution, err := ports.ResolvePorts(lookupOf(nil), ports.LoopbackOpener{}, ports.NewBrowserSourcePortFile(t.TempDir()))
+	if err != nil {
+		t.Fatalf("ResolvePorts: %v", err)
+	}
+	return lookupOf(resolution.Env)
 }
 
 func TestAServiceIsLaunchedWithItsDeclaredArguments(t *testing.T) {
@@ -767,28 +779,6 @@ func TestBinaryFileNameFollowsTheBuildTarget(t *testing.T) {
 	}
 }
 
-// Service executables sort together in a listing, so each one carries the
-// woofx3. prefix; caddy is third-party and keeps its own name.
-func TestShippedServiceOutputsArePrefixedAndUnique(t *testing.T) {
-	config, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
-	if err != nil {
-		t.Fatalf("load services.json: %v", err)
-	}
-
-	seen := map[string]string{}
-	for _, service := range config.Services {
-		t.Run(service.Name, func(t *testing.T) {
-			if service.Output != "caddy" && !strings.HasPrefix(service.Output, "woofx3.") {
-				t.Errorf("output = %q, want the woofx3. prefix", service.Output)
-			}
-			if other, dup := seen[service.Output]; dup {
-				t.Errorf("output %q is also the output of %s", service.Output, other)
-			}
-			seen[service.Output] = service.Name
-		})
-	}
-}
-
 // Status is written by the supervisor's goroutines while main closes the
 // reporter on its way out; neither may see the other half done.
 func TestTheStatusReporterCanBeClosedWhileEventsAreEmitted(t *testing.T) {
@@ -964,49 +954,6 @@ func TestAServicesOwnHealthTimeoutGatesItsUnhealthyReport(t *testing.T) {
 	}
 }
 
-// The api reads its port from WOOFX3_API_PORT or, failing that, apiPort in
-// .woofx3.json; its health check must follow both.
-func TestTheAPIsHealthCheckFollowsItsPortFromTheRuntimeConfig(t *testing.T) {
-	cases := []struct {
-		name    string
-		envPort string
-		want    string
-	}{
-		{name: "apiPort in .woofx3.json", want: "http://127.0.0.1:6061/ready"},
-		{name: "WOOFX3_API_PORT beats the file", envPort: "7071", want: "http://127.0.0.1:7071/ready"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			root := t.TempDir()
-			if err := os.WriteFile(filepath.Join(root, ".woofx3.json"), []byte(`{"apiPort": "6061"}`), 0o644); err != nil {
-				t.Fatalf("write config: %v", err)
-			}
-			t.Setenv("WOOFX3_ROOT", root)
-			t.Setenv("WOOFX3_CONFIG", "")
-			t.Setenv("WOOFX3_API_PORT", tc.envPort)
-
-			sources, err := woofx3config.LoadSources(woofx3config.ResolveLocation(""))
-			if err != nil {
-				t.Fatalf("LoadSources: %v", err)
-			}
-			resolution, err := ResolvePorts(config.RuntimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
-			if err != nil {
-				t.Fatalf("ResolvePorts: %v", err)
-			}
-			config, err := config.Load(filepath.Join("..", "config", "services.json"), config.RuntimeGetenv(sources, resolution.Env))
-			if err != nil {
-				t.Fatalf("load services.json: %v", err)
-			}
-
-			for _, service := range config.Services {
-				if service.Name == "api" && service.ResolvedHealthURL() != tc.want {
-					t.Errorf("api health endpoint = %q, want %q", service.ResolvedHealthURL(), tc.want)
-				}
-			}
-		})
-	}
-}
-
 // migrateAndDBProxy are a run-once step shaped like the shipped migrate entry
 // and the service that waits for it.
 func migrateAndDBProxy() []config.Service {
@@ -1124,7 +1071,7 @@ func TestARunOnceStepStoppedWithTheEngineIsNotAFailure(t *testing.T) {
 // archives, a desktop shell) must migrate before db-proxy, the only service
 // that opens the database, starts.
 func TestShippedServicesJSONMigratesBeforeDBProxyStarts(t *testing.T) {
-	config, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
+	config, err := config.Load(filepath.Join("..", "config", "services.json"), shippedPortsEnv(t))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
@@ -1195,7 +1142,7 @@ func TestTheReadyEventCarriesThePorts(t *testing.T) {
 		t.Fatalf("reporter: %v", err)
 	}
 
-	reporter.ready(&ResolvedPorts{API: 1, Barkloader: 2, DBProxy: 3, MessagebusTCP: 4, MessagebusWebSocket: 5, SceneManager: 6, Connectors: 7})
+	reporter.ready(&ports.ResolvedPorts{API: 1, Barkloader: 2, DBProxy: 3, MessagebusTCP: 4, MessagebusWebSocket: 5, SceneManager: 6, Connectors: 7})
 
 	want := `{"event":"ready","time":"2026-01-02T03:04:05Z","ports":{"api":1,"barkloader":2,"dbProxy":3,"messagebusTcp":4,"messagebusWebSocket":5,"sceneManager":6,"connectors":7}}` + "\n"
 	if output.String() != want {
@@ -1207,7 +1154,7 @@ func TestTheReadyEventCarriesThePorts(t *testing.T) {
 // one must inherit all of them, next to the secrets. The edge's Caddyfile
 // reads the api and sceneManager ports from the same environment.
 func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.T) {
-	resolution, err := ResolvePorts(lookupOf(nil), loopbackOpener{}, &memoryPortStore{})
+	resolution, err := ports.ResolvePorts(lookupOf(nil), ports.LoopbackOpener{}, ports.NewBrowserSourcePortFile(t.TempDir()))
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
@@ -1255,55 +1202,25 @@ func TestMergeEnvOverridesRefusesAKeySetTwice(t *testing.T) {
 	}
 }
 
-// With no port configured anywhere, the api's health check must follow the
-// port the orchestrator picked for it, not the fallback in services.json.
-func TestTheAPIsHealthCheckFollowsAResolvedPort(t *testing.T) {
-	t.Setenv("WOOFX3_ROOT", t.TempDir())
-	t.Setenv("WOOFX3_CONFIG", "")
-	for _, spec := range servicePortSpecs() {
-		t.Setenv(spec.Key, "")
-	}
-
-	sources, err := woofx3config.LoadSources(woofx3config.ResolveLocation(""))
-	if err != nil {
-		t.Fatalf("LoadSources: %v", err)
-	}
-	resolution, err := ResolvePorts(config.RuntimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
-	if err != nil {
-		t.Fatalf("ResolvePorts: %v", err)
-	}
-	config, err := config.Load(filepath.Join("..", "config", "services.json"), config.RuntimeGetenv(sources, resolution.Env))
-	if err != nil {
-		t.Fatalf("load services.json: %v", err)
-	}
-
-	want := "http://127.0.0.1:" + resolution.Env[keyAPIPort] + "/ready"
-	for _, service := range config.Services {
-		if service.Name == "api" && service.ResolvedHealthURL() != want {
-			t.Errorf("api health endpoint = %q, want %q", service.ResolvedHealthURL(), want)
-		}
-	}
-}
-
 func TestPortStatusEventsMatchTheProtocol(t *testing.T) {
 	var output bytes.Buffer
 	reporter, err := newStatusReporter(supervisionOptions{statusToStdout: true}, &output, newFakeClock(), discardLogger())
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
-	persisted := PortDiagnosis{
+	persisted := ports.PortDiagnosis{
 		Service: "sceneManager", Port: 9101, Error: "Only one usage of each socket address is normally permitted.",
-		ErrorCode: 10048, Source: SourcePersisted, Key: keySceneManagerPort, Process: &PortProcess{Name: "chrome.exe", PID: 1234},
+		ErrorCode: 10048, Source: ports.SourcePersisted, Key: "WOOFX3_SCENE_MANAGER_PORT", Process: &ports.PortProcess{Name: "chrome.exe", PID: 1234},
 	}
-	reserved := PortDiagnosis{
+	reserved := ports.PortDiagnosis{
 		Service: "api", Port: 50010, Error: "An attempt was made to access a socket in a way forbidden by its access permissions.",
-		ErrorCode: 10013, Source: SourceDotenv, Key: keyAPIPort, Reserved: true,
+		ErrorCode: 10013, Source: ports.SourceDotenv, Key: "WOOFX3_API_PORT", Reserved: true,
 	}
 
-	reporter.needsDecision(persisted, []PortCommand{CommandRetry, CommandChangePort})
-	reporter.needsDecision(reserved, []PortCommand{CommandRetry})
-	reporter.portChanged("sceneManager", 9101, 43211)
-	reporter.conflictCleared()
+	reporter.NeedsDecision(persisted, []ports.PortCommand{ports.CommandRetry, ports.CommandChangePort})
+	reporter.NeedsDecision(reserved, []ports.PortCommand{ports.CommandRetry})
+	reporter.PortChanged("sceneManager", 9101, 43211)
+	reporter.ConflictCleared()
 	reporter.portFailure("Failed to claim the service ports", reserved)
 
 	want := strings.Join([]string{
@@ -1321,62 +1238,5 @@ func TestPortStatusEventsMatchTheProtocol(t *testing.T) {
 	}, "\n") + "\n"
 	if output.String() != want {
 		t.Errorf("status output:\n%s\nwant:\n%s", output.String(), want)
-	}
-}
-
-func TestPortCommandText(t *testing.T) {
-	tests := []struct {
-		text    string
-		want    PortCommand
-		wantErr error
-	}{
-		{text: "retry", want: CommandRetry},
-		{text: "change_port", want: CommandChangePort},
-		{text: "Retry", wantErr: errUnknownPortCommand},
-		{text: "", wantErr: errUnknownPortCommand},
-	}
-	for _, test := range tests {
-		t.Run(test.text, func(t *testing.T) {
-			var got PortCommand
-			err := got.UnmarshalText([]byte(test.text))
-			if !errors.Is(err, test.wantErr) || got != test.want {
-				t.Fatalf("UnmarshalText(%q) = %v, %v; want %v, %v", test.text, got, err, test.want, test.wantErr)
-			}
-			if err != nil {
-				return
-			}
-			text, err := got.MarshalText()
-			if err != nil || string(text) != test.text {
-				t.Errorf("MarshalText = %q, %v; want %q", text, err, test.text)
-			}
-		})
-	}
-}
-
-func TestPinSourceFollowsTheConfigPrecedence(t *testing.T) {
-	tests := []struct {
-		name    string
-		sources woofx3config.Sources
-		want    PortSource
-	}{
-		{
-			name: "environment over everything",
-			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: "1"}, Dotenv: map[string]string{keyAPIPort: "2"},
-				File: map[string]string{keyAPIPort: "3"}},
-			want: SourceEnv,
-		},
-		{
-			name:    "a blank variable does not count",
-			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: " "}, Dotenv: map[string]string{keyAPIPort: "2"}},
-			want:    SourceDotenv,
-		},
-		{name: "file", sources: woofx3config.Sources{File: map[string]string{keyAPIPort: "3"}}, want: SourceFile},
-	}
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			if got := pinSource(test.sources, keyAPIPort); got != test.want {
-				t.Errorf("pinSource = %v, want %v", got, test.want)
-			}
-		})
 	}
 }

@@ -9,30 +9,32 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"orchestrator/internal/ports"
 )
 
 // claimHarness runs ClaimHeld against a real loopback port held by a test
 // listener, reporting into a buffer.
 type claimHarness struct {
-	resolution PortResolution
-	store      *memoryPortStore
+	resolution ports.PortResolution
+	store      *savedPortStore
 	output     *syncBuffer
-	claim      *portClaim
+	claim      *ports.PortClaim
 	taken      net.Listener
 }
 
-func newClaimHarness(t *testing.T, origin PortOrigin) *claimHarness {
+func newClaimHarness(t *testing.T, origin ports.PortOrigin) *claimHarness {
 	t.Helper()
 	taken := listenLoopback(t)
 	port := listenerPort(taken)
-	store := &memoryPortStore{}
+	store := &savedPortStore{}
 	lookup := map[string]string{}
-	if origin == PortPersisted {
+	if origin == ports.PortPersisted {
 		store.port, store.found = port, true
 	} else {
-		lookup[keyAPIPort] = strconv.Itoa(port)
+		lookup[apiPortKey] = strconv.Itoa(port)
 	}
-	resolution, err := ResolvePorts(lookupOf(lookup), loopbackOpener{}, store)
+	resolution, err := ports.ResolvePorts(lookupOf(lookup), ports.LoopbackOpener{}, store)
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
@@ -41,8 +43,8 @@ func newClaimHarness(t *testing.T, origin PortOrigin) *claimHarness {
 	if err != nil {
 		t.Fatalf("reporter: %v", err)
 	}
-	finder := fakeOwnerFinder{owner: PortOwner{Process: &PortProcess{Name: "obs", PID: 4242}}}
-	claim := NewPortClaim(loopbackOpener{}, finder, store, reporter, discardLogger(), func(string) PortSource { return SourceDotenv })
+	finder := ownerFinder{owner: ports.PortOwner{Process: &ports.PortProcess{Name: "obs", PID: 4242}}}
+	claim := ports.NewPortClaim(ports.LoopbackOpener{}, finder, store, reporter, discardLogger(), func(string) ports.PortSource { return ports.SourceDotenv })
 	return &claimHarness{resolution: resolution, store: store, output: output, claim: claim, taken: taken}
 }
 
@@ -78,6 +80,54 @@ func (h *claimHarness) waitForEvents(t *testing.T, count int) {
 	}
 }
 
+// The configuration keys of the ports the claims below hold.
+const (
+	apiPortKey          = "WOOFX3_API_PORT"
+	sceneManagerPortKey = "WOOFX3_SCENE_MANAGER_PORT"
+)
+
+// savedPortStore is a ports.BrowserSourcePortStore in memory.
+type savedPortStore struct {
+	port  int
+	found bool
+}
+
+func (s *savedPortStore) Load() (int, bool, error) { return s.port, s.found, nil }
+
+func (s *savedPortStore) Save(port int) error {
+	s.port = port
+	s.found = true
+	return nil
+}
+
+// ownerFinder reports owner for every port.
+type ownerFinder struct {
+	owner ports.PortOwner
+}
+
+func (f ownerFinder) FindOwner(context.Context, int) (ports.PortOwner, error) {
+	return f.owner, nil
+}
+
+func lookupOf(values map[string]string) func(string) string {
+	return func(key string) string { return values[key] }
+}
+
+// listenLoopback holds a loopback port for the rest of the test.
+func listenLoopback(t *testing.T) net.Listener {
+	t.Helper()
+	listener, err := ports.LoopbackOpener{}.Listen(0)
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	return listener
+}
+
+func listenerPort(listener net.Listener) int {
+	return listener.Addr().(*net.TCPAddr).Port
+}
+
 func eventNames(events []map[string]any) []string {
 	var names []string
 	for _, event := range events {
@@ -92,13 +142,13 @@ func eventNames(events []map[string]any) []string {
 type claimStep struct {
 	events  int
 	release bool
-	command PortCommand
+	command ports.PortCommand
 }
 
 func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 	tests := []struct {
 		name       string
-		origin     PortOrigin
+		origin     ports.PortOrigin
 		steps      []claimStep
 		wantErr    error
 		wantEvents []string
@@ -106,28 +156,28 @@ func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 	}{
 		{
 			name:       "retry fails then succeeds once the port is free",
-			origin:     PortPinned,
-			steps:      []claimStep{{events: 1, command: CommandRetry}, {events: 2, release: true, command: CommandRetry}},
+			origin:     ports.PortPinned,
+			steps:      []claimStep{{events: 1, command: ports.CommandRetry}, {events: 2, release: true, command: ports.CommandRetry}},
 			wantEvents: []string{eventNeedsDecision, eventNeedsDecision, eventConflictCleared},
 		},
 		{
 			name:       "change_port moves the saved browser source port",
-			origin:     PortPersisted,
-			steps:      []claimStep{{events: 1, command: CommandChangePort}},
+			origin:     ports.PortPersisted,
+			steps:      []claimStep{{events: 1, command: ports.CommandChangePort}},
 			wantEvents: []string{eventNeedsDecision, eventPortChanged, eventConflictCleared},
 			wantMoved:  true,
 		},
 		{
 			name:       "change_port on a pinned port is ignored",
-			origin:     PortPinned,
-			steps:      []claimStep{{events: 1, command: CommandChangePort}, {events: 1, release: true, command: CommandRetry}},
+			origin:     ports.PortPinned,
+			steps:      []claimStep{{events: 1, command: ports.CommandChangePort}, {events: 1, release: true, command: ports.CommandRetry}},
 			wantEvents: []string{eventNeedsDecision, eventConflictCleared},
 		},
 		{
 			name:       "stdin closing while holding stops the claim",
-			origin:     PortPersisted,
-			steps:      []claimStep{{events: 1, command: CommandRetry}, {events: 2}},
-			wantErr:    ErrStoppedWhileHolding,
+			origin:     ports.PortPersisted,
+			steps:      []claimStep{{events: 1, command: ports.CommandRetry}, {events: 2}},
+			wantErr:    ports.ErrStoppedWhileHolding,
 			wantEvents: []string{eventNeedsDecision, eventNeedsDecision},
 		},
 	}
@@ -137,7 +187,7 @@ func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 			heldPort := listenerPort(h.taken)
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			commands := make(chan PortCommand)
+			commands := make(chan ports.PortCommand)
 			result := make(chan error, 1)
 			go func() { result <- h.claim.ClaimHeld(ctx, &h.resolution, commands) }()
 
@@ -176,7 +226,7 @@ func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 			}
 			first := events[0]
 			wantCommands := "retry"
-			if test.origin == PortPersisted {
+			if test.origin == ports.PortPersisted {
 				wantCommands = "retry,change_port"
 			}
 			var offered []string
@@ -204,11 +254,11 @@ func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 			if newPort == heldPort || h.store.port != newPort {
 				t.Errorf("saved port %d, resolved %d, held %d", h.store.port, newPort, heldPort)
 			}
-			if h.resolution.Env[keySceneManagerPort] != strconv.Itoa(newPort) ||
+			if h.resolution.Env[sceneManagerPortKey] != strconv.Itoa(newPort) ||
 				h.resolution.Env["WOOFX3_SCENE_MANAGER_URL"] != "http://127.0.0.1:"+strconv.Itoa(newPort) {
 				t.Errorf("env not moved: %v", h.resolution.Env)
 			}
-			if held := h.resolution.HeldFrom(PortPersisted); len(held) != 1 || held[0].Port != newPort {
+			if held := h.resolution.HeldFrom(ports.PortPersisted); len(held) != 1 || held[0].Port != newPort {
 				t.Errorf("held = %v, want the new port", held)
 			}
 		})
@@ -216,23 +266,23 @@ func TestClaimHeldHoldsForTheSupervisorsDecision(t *testing.T) {
 }
 
 func TestClaimHeldNeedsAPinnedAndTheSavedPortSettledOneAtATime(t *testing.T) {
-	h := newClaimHarness(t, PortPersisted)
+	h := newClaimHarness(t, ports.PortPersisted)
 	pinned := listenLoopback(t)
-	resolution, err := ResolvePorts(lookupOf(map[string]string{keyAPIPort: strconv.Itoa(listenerPort(pinned))}), loopbackOpener{}, h.store)
+	resolution, err := ports.ResolvePorts(lookupOf(map[string]string{apiPortKey: strconv.Itoa(listenerPort(pinned))}), ports.LoopbackOpener{}, h.store)
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
 	h.resolution = resolution
 
-	commands := make(chan PortCommand)
+	commands := make(chan ports.PortCommand)
 	result := make(chan error, 1)
 	go func() { result <- h.claim.ClaimHeld(context.Background(), &h.resolution, commands) }()
 	h.waitForEvents(t, 1)
 	if err := pinned.Close(); err != nil {
 		t.Fatalf("release: %v", err)
 	}
-	commands <- CommandRetry
-	commands <- CommandChangePort
+	commands <- ports.CommandRetry
+	commands <- ports.CommandChangePort
 	if err := <-result; err != nil {
 		t.Fatalf("ClaimHeld: %v", err)
 	}
@@ -242,7 +292,7 @@ func TestClaimHeldNeedsAPinnedAndTheSavedPortSettledOneAtATime(t *testing.T) {
 	if got := eventNames(events); strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("events = %v, want %v", got, want)
 	}
-	if events[0]["service"] != "api" || events[0]["source"] != "dotenv" || events[0]["key"] != keyAPIPort {
+	if events[0]["service"] != "api" || events[0]["source"] != "dotenv" || events[0]["key"] != apiPortKey {
 		t.Errorf("first hold = %v, want the pinned api port", events[0])
 	}
 	if events[1]["service"] != "sceneManager" || events[1]["source"] != "persisted" {
@@ -251,19 +301,19 @@ func TestClaimHeldNeedsAPinnedAndTheSavedPortSettledOneAtATime(t *testing.T) {
 }
 
 func TestClaimHeldWithoutASupervisorFailsWithTheDiagnosis(t *testing.T) {
-	h := newClaimHarness(t, PortPinned)
+	h := newClaimHarness(t, ports.PortPinned)
 	port := listenerPort(h.taken)
 
 	err := h.claim.ClaimHeld(context.Background(), &h.resolution, nil)
-	var conflict *PortConflictError
+	var conflict *ports.PortConflictError
 	if !errors.As(err, &conflict) {
 		t.Fatalf("ClaimHeld = %v, want a PortConflictError", err)
 	}
 	got := conflict.Diagnosis
-	if got.Service != "api" || got.Port != port || got.Key != keyAPIPort || got.Source != SourceDotenv || got.Error == "" {
+	if got.Service != "api" || got.Port != port || got.Key != apiPortKey || got.Source != ports.SourceDotenv || got.Error == "" {
 		t.Errorf("diagnosis = %+v", got)
 	}
-	for _, want := range []string{"api", strconv.Itoa(port), keyAPIPort, got.Error, "obs (pid 4242)"} {
+	for _, want := range []string{"api", strconv.Itoa(port), apiPortKey, got.Error, "obs (pid 4242)"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("exit message %q does not name %q", err, want)
 		}
@@ -274,11 +324,11 @@ func TestClaimHeldWithoutASupervisorFailsWithTheDiagnosis(t *testing.T) {
 }
 
 func TestClaimHeldPassesFreePortsWithoutEvents(t *testing.T) {
-	h := newClaimHarness(t, PortPinned)
+	h := newClaimHarness(t, ports.PortPinned)
 	if err := h.taken.Close(); err != nil {
 		t.Fatalf("release: %v", err)
 	}
-	if err := h.claim.ClaimHeld(context.Background(), &h.resolution, make(chan PortCommand)); err != nil {
+	if err := h.claim.ClaimHeld(context.Background(), &h.resolution, make(chan ports.PortCommand)); err != nil {
 		t.Fatalf("ClaimHeld: %v", err)
 	}
 	if events := h.events(t); len(events) != 0 {

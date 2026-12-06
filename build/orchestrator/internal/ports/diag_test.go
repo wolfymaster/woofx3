@@ -1,4 +1,4 @@
-package main
+package ports
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"syscall"
 	"testing"
+
+	woofx3config "github.com/wolfymaster/woofx3/common/config"
 )
 
 func TestParseExcludedPortRanges(t *testing.T) {
@@ -256,7 +258,7 @@ func TestOSErrorOf(t *testing.T) {
 
 func TestOSErrorOfAPortInUseHasThePlatformsNumber(t *testing.T) {
 	taken := listenLoopback(t)
-	_, err := loopbackOpener{}.Listen(listenerPort(taken))
+	_, err := LoopbackOpener{}.Listen(listenerPort(taken))
 	if err == nil {
 		t.Fatal("binding a port that is in use succeeded")
 	}
@@ -331,7 +333,7 @@ func TestPortSourceMarshalText(t *testing.T) {
 // listenLoopback holds a loopback port for the rest of the test.
 func listenLoopback(t *testing.T) net.Listener {
 	t.Helper()
-	listener, err := loopbackOpener{}.Listen(0)
+	listener, err := LoopbackOpener{}.Listen(0)
 	if err != nil {
 		t.Fatalf("listen: %v", err)
 	}
@@ -341,4 +343,32 @@ func listenLoopback(t *testing.T) net.Listener {
 
 func listenerPort(listener net.Listener) int {
 	return listener.Addr().(*net.TCPAddr).Port
+}
+
+func TestPinSourceFollowsTheConfigPrecedence(t *testing.T) {
+	tests := []struct {
+		name    string
+		sources woofx3config.Sources
+		want    PortSource
+	}{
+		{
+			name: "environment over everything",
+			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: "1"}, Dotenv: map[string]string{keyAPIPort: "2"},
+				File: map[string]string{keyAPIPort: "3"}},
+			want: SourceEnv,
+		},
+		{
+			name:    "a blank variable does not count",
+			sources: woofx3config.Sources{Process: map[string]string{keyAPIPort: " "}, Dotenv: map[string]string{keyAPIPort: "2"}},
+			want:    SourceDotenv,
+		},
+		{name: "file", sources: woofx3config.Sources{File: map[string]string{keyAPIPort: "3"}}, want: SourceFile},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := PinSource(test.sources, keyAPIPort); got != test.want {
+				t.Errorf("PinSource = %v, want %v", got, test.want)
+			}
+		})
+	}
 }

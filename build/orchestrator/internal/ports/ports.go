@@ -1,4 +1,8 @@
-package main
+// Package ports decides the port every service listens on, keeps the browser
+// source port across runs, and claims the ports before any service starts:
+// a pinned or saved port that cannot be bound holds the boot for a
+// supervisor's decision, and the diagnosis names what holds it.
+package ports
 
 import (
 	"errors"
@@ -201,10 +205,10 @@ type PortOpener interface {
 	Listen(port int) (net.Listener, error)
 }
 
-// loopbackOpener is the PortOpener of a real run.
-type loopbackOpener struct{}
+// LoopbackOpener is the PortOpener of a real run.
+type LoopbackOpener struct{}
 
-func (loopbackOpener) Listen(port int) (net.Listener, error) {
+func (LoopbackOpener) Listen(port int) (net.Listener, error) {
 	return net.Listen("tcp", net.JoinHostPort(loopbackHost, strconv.Itoa(port)))
 }
 
