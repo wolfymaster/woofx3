@@ -11,6 +11,7 @@
 mod file_exporter;
 pub mod metric_buckets;
 pub mod propagation;
+pub mod retention;
 
 const LOGS_PATH: &str = "/v1/logs";
 const TRACES_PATH: &str = "/v1/traces";
@@ -46,6 +47,9 @@ const DEFAULT_LOG_LEVEL: &str = "info";
 const LOG_DIRECTORY_ENV: &str = "WOOFX3_LOG_DIR";
 const LOG_LEVEL_ENV: &str = "WOOFX3_LOG_LEVEL";
 const RUST_LOG_ENV: &str = "RUST_LOG";
+const LOG_RETENTION_DAYS_ENV: &str = "WOOFX3_LOG_RETENTION_DAYS";
+/// Days of log files kept when `WOOFX3_LOG_RETENTION_DAYS` is unset.
+pub const DEFAULT_LOG_RETENTION_DAYS: u64 = 7;
 const SERVICE_VERSION_KEY: &str = "service.version";
 const FILE_TIMESTAMP_FORMAT: &str = "%Y%m%d_%H%M";
 
@@ -69,6 +73,8 @@ pub enum LoggingError {
         #[source]
         source: std::io::Error,
     },
+    #[error("invalid {key} `{value}`: expected a whole number of days, 0 or more")]
+    LogRetention { key: &'static str, value: String },
     #[error("invalid log filter `{directive}`: {source}")]
     LogFilter {
         directive: String,
@@ -136,9 +142,11 @@ pub fn init(service_name: &str) -> Result<LoggingGuard, LoggingError> {
         source,
     })?;
 
-    let (file_writer, file_writer_guard) = tracing_appender::non_blocking(
-        tracing_appender::rolling::never(&log_directory, log_file_name(service_name)),
-    );
+    let retention_days =
+        resolve_retention_days(std::env::var(LOG_RETENTION_DAYS_ENV).ok().as_deref())?;
+    let log_file = log_file_name(service_name);
+    let (file_writer, file_writer_guard) =
+        tracing_appender::non_blocking(tracing_appender::rolling::never(&log_directory, &log_file));
 
     let console_layer = tracing_subscriber::fmt::layer()
         .with_target(true)
@@ -190,6 +198,13 @@ pub fn init(service_name: &str) -> Result<LoggingGuard, LoggingError> {
         .with(otel_trace_layer)
         .with(otel_log_layer)
         .try_init()?;
+
+    retention::prune_at_startup(
+        &log_directory,
+        Local::now(),
+        retention_days,
+        &log_directory.join(&log_file),
+    );
 
     Ok(LoggingGuard {
         _file_writer: file_writer_guard,
@@ -338,6 +353,17 @@ fn resolve_filter() -> Result<EnvFilter, LoggingError> {
         .unwrap_or_else(|| DEFAULT_LOG_LEVEL.to_string());
 
     EnvFilter::try_new(&directive).map_err(|source| LoggingError::LogFilter { directive, source })
+}
+
+/// Days of log files to keep; `0` disables pruning. Unset or blank means the default.
+fn resolve_retention_days(value: Option<&str>) -> Result<u64, LoggingError> {
+    match value.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Ok(DEFAULT_LOG_RETENTION_DAYS),
+        Some(raw) => raw.parse().map_err(|_| LoggingError::LogRetention {
+            key: LOG_RETENTION_DAYS_ENV,
+            value: raw.to_string(),
+        }),
+    }
 }
 
 /// `WOOFX3_LOG_DIR`, else `logDir` from the config, else `logs`; a relative
@@ -558,6 +584,30 @@ mod tests {
     #[test]
     fn trace_file_name_is_json_lines() {
         assert!(trace_file_name("barkloader").ends_with(".traces.jsonl"));
+    }
+
+    #[test]
+    fn test_resolve_retention_days_valid_values() {
+        for (input, want) in [
+            (None, DEFAULT_LOG_RETENTION_DAYS),
+            (Some(""), DEFAULT_LOG_RETENTION_DAYS),
+            (Some(" 3 "), 3),
+            (Some("0"), 0),
+        ] {
+            assert_eq!(resolve_retention_days(input).unwrap(), want);
+        }
+    }
+
+    #[test]
+    fn test_resolve_retention_days_invalid_values_name_the_key() {
+        for input in ["-1", "abc", "1.5"] {
+            let error = resolve_retention_days(Some(input)).unwrap_err();
+            assert!(matches!(
+                &error,
+                LoggingError::LogRetention { key: LOG_RETENTION_DAYS_ENV, value } if value == input
+            ));
+            assert!(error.to_string().contains("WOOFX3_LOG_RETENTION_DAYS"));
+        }
     }
 
     #[test]

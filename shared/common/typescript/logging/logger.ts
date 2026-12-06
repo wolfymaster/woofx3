@@ -12,6 +12,7 @@ import { makeLogFileName } from "./naming";
 import { currentTraceContext, initTelemetry, type Telemetry } from "./otel";
 import { createOtelLogStream } from "./otel-log-stream";
 import { parseOtelPairs } from "./otel-pairs";
+import { pruneLogs } from "./retention";
 import type { CreateServiceLoggerOptions, LoggerContext, LoggingConfig, LogMetadata, SharedLogger } from "./types";
 
 const defaultRedactPaths = [
@@ -26,6 +27,8 @@ const defaultRedactPaths = [
   "*.secret",
   "*.token",
 ];
+
+export const DEFAULT_LOG_RETENTION_DAYS = 7;
 
 const contextKeys = new Set(["eventId", "eventType", "instanceId", "requestId", "spanId", "traceFlags", "traceId"]);
 
@@ -48,6 +51,18 @@ function toPositiveInt(value: string | undefined, fallback: number, name: string
   return parsed;
 }
 
+/** An unset value takes the fallback; a set value that is not a non-negative integer fails startup rather than silently keeping or deleting the wrong logs. */
+function toNonNegativeInt(value: string | undefined, fallback: number, name: string): number {
+  if (value == null || value === "") {
+    return fallback;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new Error(`${name} must be a non-negative integer, got "${value}"`);
+  }
+  return parsed;
+}
+
 /** An unset value takes the fallback; a set value outside 0..1 fails startup rather than silently sampling at the wrong rate. */
 function toRatio(value: string | undefined, fallback: number, name: string): number {
   if (value == null || value.trim() === "") {
@@ -64,6 +79,7 @@ export function resolveConfig(configOverride?: Partial<LoggingConfig>): LoggingC
   const defaults: LoggingConfig = {
     level: "info",
     logDir: "logs",
+    logRetentionDays: DEFAULT_LOG_RETENTION_DAYS,
     otelEnabled: false,
     otelExporterEndpoint: "",
     otelExporterHeaders: {},
@@ -89,6 +105,11 @@ export function resolveConfig(configOverride?: Partial<LoggingConfig>): LoggingC
   const fromEnv: Partial<LoggingConfig> = {
     level: (process.env.WOOFX3_LOG_LEVEL as LevelWithSilent | undefined) ?? defaults.level,
     logDir: process.env.WOOFX3_LOG_DIR ?? defaults.logDir,
+    logRetentionDays: toNonNegativeInt(
+      process.env.WOOFX3_LOG_RETENTION_DAYS,
+      defaults.logRetentionDays,
+      "WOOFX3_LOG_RETENTION_DAYS"
+    ),
     otelEnabled,
     otelExporterEndpoint,
     otelExporterHeaders: parseOtelPairs(process.env.WOOFX3_OTEL_EXPORTER_HEADERS, "WOOFX3_OTEL_EXPORTER_HEADERS"),
@@ -168,10 +189,15 @@ function splitContext(metadata: LogMetadata): { context: LoggerContext; metadata
   };
 }
 
-function createPinoLogger(serviceName: string, config: LoggingConfig, telemetry: Telemetry): PinoLogger {
+function createPinoLogger(
+  serviceName: string,
+  config: LoggingConfig,
+  telemetry: Telemetry
+): { logger: PinoLogger; logFilePath: string | null } {
   fs.mkdirSync(config.logDir, { recursive: true });
 
   const streams: StreamEntry[] = [];
+  let logFilePath: string | null = null;
 
   if (config.prettyConsole) {
     streams.push({
@@ -181,6 +207,7 @@ function createPinoLogger(serviceName: string, config: LoggingConfig, telemetry:
 
   if (config.singleLineFile) {
     const filePath = path.join(config.logDir, makeLogFileName(serviceName, new Date()));
+    logFilePath = filePath;
     // Ensure the boot file exists as soon as the logger is initialized.
     fs.closeSync(fs.openSync(filePath, "a"));
     streams.push({
@@ -200,7 +227,7 @@ function createPinoLogger(serviceName: string, config: LoggingConfig, telemetry:
     });
   }
 
-  return pino(
+  const logger = pino(
     {
       base: undefined,
       level: config.level,
@@ -216,6 +243,7 @@ function createPinoLogger(serviceName: string, config: LoggingConfig, telemetry:
     },
     multistream(streams)
   );
+  return { logger, logFilePath };
 }
 
 class SharedPinoLogger implements SharedLogger {
@@ -300,14 +328,31 @@ export function createServiceLogger(options: CreateServiceLoggerOptions): Shared
     ...(options.logDir != null ? { logDir: options.logDir } : {}),
   });
   const telemetry = initTelemetry({ config, serviceName: options.serviceName });
-  const logger = createPinoLogger(options.serviceName, config, telemetry);
-  return new SharedPinoLogger(
+  const { logger, logFilePath } = createPinoLogger(options.serviceName, config, telemetry);
+  const shared = new SharedPinoLogger(
     logger,
     options.serviceName,
     config.runtimeLevelChanges,
     telemetry.tracingActive,
     options.context ?? {}
   );
+  if (logFilePath !== null) {
+    pruneOldLogs(shared, config, logFilePath);
+  }
+  return shared;
+}
+
+function pruneOldLogs(logger: SharedLogger, config: LoggingConfig, keep: string): void {
+  const result = pruneLogs({ dir: config.logDir, now: new Date(), retentionDays: config.logRetentionDays, keep });
+  if (result.deleted > 0) {
+    logger.info("pruned old log files", { deleted: result.deleted, retentionDays: config.logRetentionDays });
+  }
+  if (result.errors.length > 0) {
+    logger.warn("could not prune some old log files", {
+      failures: result.errors.length,
+      firstError: result.errors[0].message,
+    });
+  }
 }
 
 export function makeLogger(options: CreateServiceLoggerOptions): SharedLogger {
