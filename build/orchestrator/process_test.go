@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"orchestrator/internal/clock"
+	"orchestrator/internal/config"
 )
 
 // helperModeEnv makes the test binary act as a service that exits cleanly
@@ -169,9 +170,9 @@ func (p *scriptedProcess) exit() {
 // returns the supervisor with them running, and where its status goes.
 func startScripted(t *testing.T, processes map[string]*scriptedProcess) (*Supervisor, *fakeClock, *callLog, *syncBuffer) {
 	t.Helper()
-	services := make([]Service, 0, len(processes))
+	services := make([]config.Service, 0, len(processes))
 	for name := range processes {
-		services = append(services, Service{Name: name, Output: name})
+		services = append(services, config.Service{Name: name, Output: name})
 	}
 	return startScriptedServices(t, services, processes)
 }
@@ -179,7 +180,7 @@ func startScripted(t *testing.T, processes map[string]*scriptedProcess) (*Superv
 // startScriptedServices is startScripted for services declared in full. Each
 // service with a process in processes is started; the others are added and
 // left stopped.
-func startScriptedServices(t *testing.T, services []Service, processes map[string]*scriptedProcess) (*Supervisor, *fakeClock, *callLog, *syncBuffer) {
+func startScriptedServices(t *testing.T, services []config.Service, processes map[string]*scriptedProcess) (*Supervisor, *fakeClock, *callLog, *syncBuffer) {
 	t.Helper()
 	clock := newFakeClock()
 	calls := &callLog{}
@@ -285,7 +286,7 @@ func TestAServiceStartedWhileStoppingIsAskedToStopAtOnce(t *testing.T) {
 	calls := &callLog{}
 	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
 	supervisor.clock = clock
-	supervisor.AddService(mustResolve(t, Service{Name: "late", Output: "late"}))
+	supervisor.AddService(mustResolve(t, config.Service{Name: "late", Output: "late"}))
 	binaryPath := filepath.Join(supervisor.baseDir, "late")
 	if err := os.WriteFile(binaryPath, []byte{}, 0o755); err != nil {
 		t.Fatalf("write: %v", err)
@@ -330,13 +331,13 @@ func TestAServiceStartedWhileStoppingIsAskedToStopAtOnce(t *testing.T) {
 // that writes through them. A dependency on the completed migrate step must
 // not move db-proxy into an earlier wave.
 func TestStopAllStopsTheShippedServicesInReverseDependencyOrder(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
+	shipped, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
-	var services []Service
+	var services []config.Service
 	processes := map[string]*scriptedProcess{}
-	for _, service := range config.Services {
+	for _, service := range shipped.Services {
 		if !service.Enabled {
 			continue
 		}
@@ -398,7 +399,7 @@ func TestStopAllLetsARunningRunOnceStepFinish(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			step := &scriptedProcess{polite: true}
 			supervisor, clock, calls, output := startScriptedServices(t,
-				[]Service{{Name: "migrate", Output: "migrate", RunOnce: true}},
+				[]config.Service{{Name: "migrate", Output: "migrate", RunOnce: true}},
 				map[string]*scriptedProcess{"migrate": step},
 			)
 			stopStarted := clock.Now()

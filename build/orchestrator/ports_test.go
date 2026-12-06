@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"orchestrator/internal/config"
 )
 
 // memoryPortStore is a BrowserSourcePortStore that counts its saves.
@@ -332,7 +334,7 @@ func TestCheckHeldPortsNamesAnUnbindableSavedPort(t *testing.T) {
 }
 
 func TestEveryServicePortNamesAShippedService(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
+	config, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}

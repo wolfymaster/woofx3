@@ -22,6 +22,8 @@ import (
 
 	woofx3config "github.com/wolfymaster/woofx3/common/config"
 	"github.com/wolfymaster/woofx3/common/logging"
+
+	"orchestrator/internal/config"
 )
 
 func discardLogger() *slog.Logger {
@@ -29,9 +31,9 @@ func discardLogger() *slog.Logger {
 }
 
 // mustResolve resolves a service as loadConfig would, with no variables set.
-func mustResolve(t *testing.T, service Service) Service {
+func mustResolve(t *testing.T, service config.Service) config.Service {
 	t.Helper()
-	resolved, err := resolveService(service, lookupOf(allPinned()))
+	resolved, err := config.ResolveService(service, lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("resolve %s: %v", service.Name, err)
 	}
@@ -39,7 +41,7 @@ func mustResolve(t *testing.T, service Service) Service {
 }
 
 func TestAServiceIsLaunchedWithItsDeclaredArguments(t *testing.T) {
-	service := Service{Name: "edge", Args: []string{"run", "--config", "Caddyfile.edge"}}
+	service := config.Service{Name: "edge", Args: []string{"run", "--config", "Caddyfile.edge"}}
 
 	got := serviceArgv("/app/caddy", service)
 
@@ -50,7 +52,7 @@ func TestAServiceIsLaunchedWithItsDeclaredArguments(t *testing.T) {
 }
 
 func TestAServiceWithoutArgumentsGetsOnlyItsPath(t *testing.T) {
-	got := serviceArgv("/app/api", Service{Name: "api"})
+	got := serviceArgv("/app/api", config.Service{Name: "api"})
 
 	if !reflect.DeepEqual(got, []string{"/app/api"}) {
 		t.Fatalf("argv = %v, want just the binary path", got)
@@ -62,7 +64,7 @@ func TestAPrebuiltBinaryThatIsNotInstalledIsSkipped(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(baseDir, "api"), []byte{}, 0o755); err != nil {
 		t.Fatalf("write api: %v", err)
 	}
-	config := &Config{Services: []Service{
+	config := &config.Config{Services: []config.Service{
 		{Name: "api", Type: "bun", Output: "api", Enabled: true},
 		{Name: "edge", Type: "binary", Output: "caddy", Enabled: true},
 		{Name: "off", Type: "bun", Output: "off", Enabled: false},
@@ -84,7 +86,7 @@ func TestAPrebuiltBinaryThatIsInstalledRuns(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(baseDir, "caddy"), []byte{}, 0o755); err != nil {
 		t.Fatalf("write caddy: %v", err)
 	}
-	config := &Config{Services: []Service{{Name: "edge", Type: "binary", Output: "caddy", Enabled: true}}}
+	config := &config.Config{Services: []config.Service{{Name: "edge", Type: "binary", Output: "caddy", Enabled: true}}}
 
 	got := servicesToRun(baseDir, config, discardLogger(), nil)
 
@@ -105,7 +107,7 @@ func TestStopAllWaitsForAServiceToExitAfterSIGTERM(t *testing.T) {
 	script := `trap 'sleep 1; touch "$0"; exit 0' TERM; touch "$1"; while true; do sleep 0.05; done`
 
 	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
-	supervisor.AddService(mustResolve(t, Service{Name: "slow", Args: []string{"-c", script, marker, trapped}}))
+	supervisor.AddService(mustResolve(t, config.Service{Name: "slow", Args: []string{"-c", script, marker, trapped}}))
 	if err := supervisor.startServiceProcess(supervisor.services["slow"], "/bin/sh"); err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -139,11 +141,11 @@ func TestStopAllStopsDependentsBeforeWhatTheyDependOn(t *testing.T) {
 	foundationScript := `trap '[ -f "$0" ] && touch "$1"; exit 0' TERM; touch "$2"; while true; do sleep 0.05; done`
 
 	supervisor := NewSupervisor(t.TempDir(), discardLogger(), nil, childIO{})
-	supervisor.AddService(mustResolve(t, Service{
+	supervisor.AddService(mustResolve(t, config.Service{
 		Name: "foundation",
 		Args: []string{"-c", foundationScript, dependentExited, stoppedInOrder, foundationTrapped},
 	}))
-	supervisor.AddService(mustResolve(t, Service{
+	supervisor.AddService(mustResolve(t, config.Service{
 		Name:         "dependent",
 		Args:         []string{"-c", dependentScript, dependentExited, dependentTrapped},
 		Dependencies: []string{"foundation"},
@@ -338,7 +340,7 @@ func hasEvent(events []statusEvent, kind string) bool {
 
 // newFakeSupervisor is a supervisor of fake processes on a fake clock, whose
 // binaries exist so the start path is the real one.
-func newFakeSupervisor(t *testing.T, services []Service, healthy func(endpoint string) bool) (*Supervisor, *fakeProcesses, *syncBuffer) {
+func newFakeSupervisor(t *testing.T, services []config.Service, healthy func(endpoint string) bool) (*Supervisor, *fakeProcesses, *syncBuffer) {
 	t.Helper()
 	baseDir := t.TempDir()
 	clock := newFakeClock()
@@ -372,7 +374,7 @@ func TestReadyIsReportedOnceEveryServiceIsHealthy(t *testing.T) {
 		}
 		return checks.Add(1) > 3
 	}
-	supervisor, processes, output := newFakeSupervisor(t, []Service{
+	supervisor, processes, output := newFakeSupervisor(t, []config.Service{
 		{Name: "bus", Output: "bus"},
 		{Name: "api", Output: "api", Dependencies: []string{"bus"}, HealthEndpoint: "http://127.0.0.1:5050/ready"},
 		{Name: "edge", Output: "edge", Dependencies: []string{"api"}},
@@ -420,7 +422,7 @@ func TestReadyIsReportedOnceEveryServiceIsHealthy(t *testing.T) {
 }
 
 func TestAServiceThatNeverPassesItsHealthCheckIsReportedUnhealthyAndTheEngineNeverReady(t *testing.T) {
-	supervisor, processes, output := newFakeSupervisor(t, []Service{
+	supervisor, processes, output := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
 	}, func(string) bool { return false })
 
@@ -455,13 +457,15 @@ func TestAServiceThatNeverPassesItsHealthCheckIsReportedUnhealthyAndTheEngineNev
 			unhealthyAt = at
 		}
 	}
-	if waited := unhealthyAt.Sub(startedAt); waited <= defaultHealthTimeout {
-		t.Errorf("reported unhealthy %s after starting, want after the %s timeout", waited, defaultHealthTimeout)
+	// The service sets no health_timeout, so this is the default.
+	healthTimeout := supervisor.services["api"].healthTimeout
+	if waited := unhealthyAt.Sub(startedAt); waited <= healthTimeout {
+		t.Errorf("reported unhealthy %s after starting, want after the %s timeout", waited, healthTimeout)
 	}
 }
 
 func TestAServiceThatCannotStartIsReportedAsAnError(t *testing.T) {
-	supervisor, _, output := newFakeSupervisor(t, []Service{{Name: "api", Output: "api"}}, func(string) bool { return true })
+	supervisor, _, output := newFakeSupervisor(t, []config.Service{{Name: "api", Output: "api"}}, func(string) bool { return true })
 	supervisor.startProcess = func(string, []string, *os.ProcAttr) (serviceHandle, error) {
 		return nil, errors.New("exec format error")
 	}
@@ -636,7 +640,7 @@ func TestServiceOutputGoesToItsOwnFileWhenStdoutCarriesStatus(t *testing.T) {
 }
 
 func TestDependentsStartOnceTheirDependencysHealthCheckTimesOut(t *testing.T) {
-	supervisor, processes, output := newFakeSupervisor(t, []Service{
+	supervisor, processes, output := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
 		{Name: "edge", Output: "edge", Dependencies: []string{"api"}},
 	}, func(string) bool { return false })
@@ -664,7 +668,7 @@ func TestDependentsStartOnceTheirDependencysHealthCheckTimesOut(t *testing.T) {
 
 func TestAnUnhealthyServiceThatRecoversMakesTheEngineReady(t *testing.T) {
 	var recovered atomic.Bool
-	supervisor, _, output := newFakeSupervisor(t, []Service{
+	supervisor, _, output := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
 	}, func(string) bool { return recovered.Load() })
 
@@ -680,88 +684,6 @@ func TestAnUnhealthyServiceThatRecoversMakesTheEngineReady(t *testing.T) {
 	want := []string{"service:api:starting", "service:api:unhealthy", "service:api:healthy", "ready"}
 	if len(got) < len(want) || !reflect.DeepEqual(got[:len(want)], want) {
 		t.Errorf("events = %v, want them to start with %v", got, want)
-	}
-}
-
-func TestResolveEndpoint(t *testing.T) {
-	env := map[string]string{"WOOFX3_API_PORT": "6060", "EMPTY": ""}
-	getenv := func(key string) string { return env[key] }
-
-	cases := []struct {
-		name     string
-		endpoint string
-		want     string
-	}{
-		{name: "literal", endpoint: "http://127.0.0.1:5050/ready", want: "http://127.0.0.1:5050/ready"},
-		{name: "set variable beats its default", endpoint: "http://127.0.0.1:${WOOFX3_API_PORT:-5050}/ready", want: "http://127.0.0.1:6060/ready"},
-		{name: "unset variable takes its default", endpoint: "http://127.0.0.1:${UNSET_PORT:-5050}/ready", want: "http://127.0.0.1:5050/ready"},
-		{name: "empty variable takes its default", endpoint: "http://127.0.0.1:${EMPTY:-5050}/ready", want: "http://127.0.0.1:5050/ready"},
-		{name: "set variable without a default", endpoint: "http://127.0.0.1:${WOOFX3_API_PORT}/ready", want: "http://127.0.0.1:6060/ready"},
-		{name: "https", endpoint: "https://localhost/health", want: "https://localhost/health"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := resolveEndpoint(tc.endpoint, getenv)
-			if err != nil {
-				t.Fatalf("resolveEndpoint(%q): %v", tc.endpoint, err)
-			}
-			if got != tc.want {
-				t.Errorf("resolveEndpoint(%q) = %q, want %q", tc.endpoint, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestResolveEndpointRejectsAnEndpointThatCannotBeChecked(t *testing.T) {
-	getenv := func(string) string { return "" }
-
-	cases := []struct {
-		name     string
-		endpoint string
-	}{
-		{name: "unset variable without a default", endpoint: "http://127.0.0.1:${UNSET_PORT}/ready"},
-		{name: "empty default", endpoint: "http://127.0.0.1:${UNSET_PORT:-}/ready"},
-		{name: "not a URL", endpoint: "http://127.0.0.1:%zz/ready"},
-		{name: "relative", endpoint: "/ready"},
-		{name: "not http", endpoint: "tcp://127.0.0.1:5050"},
-		{name: "no host", endpoint: "http:///ready"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got, err := resolveEndpoint(tc.endpoint, getenv); err == nil {
-				t.Errorf("resolveEndpoint(%q) = %q, want an error", tc.endpoint, got)
-			}
-		})
-	}
-}
-
-func TestLoadConfigFailsOnAnEnabledServicesUnusableHealthEndpoint(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "services.json")
-	config := `{"services": [
-		{"name": "api", "enabled": true, "output": "api", "health_endpoint": "http://127.0.0.1:${WOOFX3_API_PORT}/ready"}
-	]}`
-	if err := os.WriteFile(path, []byte(config), 0o644); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-
-	_, err := loadConfig(path, func(string) string { return "" })
-
-	if err == nil || !strings.Contains(err.Error(), "WOOFX3_API_PORT") {
-		t.Fatalf("loadConfig = %v, want an error naming the unset variable", err)
-	}
-}
-
-func TestLoadConfigIgnoresADisabledServicesHealthEndpoint(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "services.json")
-	config := `{"services": [
-		{"name": "extra", "enabled": false, "output": "extra", "health_endpoint": "http://127.0.0.1:${EXTRA_PORT}/ready"}
-	]}`
-	if err := os.WriteFile(path, []byte(config), 0o644); err != nil {
-		t.Fatalf("write: %v", err)
-	}
-
-	if _, err := loadConfig(path, func(string) string { return "" }); err != nil {
-		t.Fatalf("loadConfig: %v", err)
 	}
 }
 
@@ -790,7 +712,7 @@ func TestShippedServicesJSONChecksWhereEachServiceListens(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			config, err := loadConfig(filepath.Join("..", "config", "services.json"), func(key string) string { return tc.env[key] })
+			config, err := config.Load(filepath.Join("..", "config", "services.json"), func(key string) string { return tc.env[key] })
 			if err != nil {
 				t.Fatalf("load services.json: %v", err)
 			}
@@ -838,7 +760,7 @@ func TestBinaryFileNameFollowsTheBuildTarget(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.output, func(t *testing.T) {
-			if got := binaryFileName(Service{Output: tc.output}); got != tc.want {
+			if got := binaryFileName(config.Service{Output: tc.output}); got != tc.want {
 				t.Errorf("binaryFileName = %q, want %q on %s", got, tc.want, runtime.GOOS)
 			}
 		})
@@ -848,7 +770,7 @@ func TestBinaryFileNameFollowsTheBuildTarget(t *testing.T) {
 // Service executables sort together in a listing, so each one carries the
 // woofx3. prefix; caddy is third-party and keeps its own name.
 func TestShippedServiceOutputsArePrefixedAndUnique(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
+	config, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
@@ -892,7 +814,7 @@ func TestTheStatusReporterCanBeClosedWhileEventsAreEmitted(t *testing.T) {
 // The service loops and dependency waits poll forever while the engine runs;
 // none of them may outlive StopAll.
 func TestNoSupervisorGoroutineOutlivesStopAll(t *testing.T) {
-	supervisor, _, _ := newFakeSupervisor(t, []Service{
+	supervisor, _, _ := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
 		{Name: "edge", Output: "edge", Dependencies: []string{"api"}},
 	}, func(string) bool { return false })
@@ -989,7 +911,7 @@ func (w *lockCheckingWriter) Write(p []byte) (int, error) {
 // exit of its process can change its status at any moment, so each event is
 // written while the change it reports still holds the supervisor's lock.
 func TestServiceStatusEventsAreWrittenUnderTheSupervisorLock(t *testing.T) {
-	supervisor, _, _ := newFakeSupervisor(t, []Service{
+	supervisor, _, _ := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready"},
 	}, func(string) bool { return true })
 	output := &lockCheckingWriter{supervisor: supervisor}
@@ -1011,42 +933,10 @@ func TestServiceStatusEventsAreWrittenUnderTheSupervisorLock(t *testing.T) {
 	}
 }
 
-func TestHealthTimeoutDefaultsAndParses(t *testing.T) {
-	cases := []struct {
-		name    string
-		timeout string
-		want    time.Duration
-	}{
-		{name: "unset", want: defaultHealthTimeout},
-		{name: "set", timeout: "90s", want: 90 * time.Second},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			resolved, err := resolveService(Service{Name: "api", HealthTimeout: tc.timeout}, func(string) string { return "" })
-			if err != nil {
-				t.Fatalf("resolveService: %v", err)
-			}
-			if resolved.healthTimeout != tc.want {
-				t.Errorf("health timeout = %s, want %s", resolved.healthTimeout, tc.want)
-			}
-		})
-	}
-}
-
-func TestAnInvalidHealthTimeoutIsRejected(t *testing.T) {
-	for _, timeout := range []string{"90", "soon", "0s", "-5s"} {
-		t.Run(timeout, func(t *testing.T) {
-			if _, err := resolveService(Service{Name: "api", HealthTimeout: timeout}, func(string) string { return "" }); err == nil {
-				t.Errorf("health_timeout %q was accepted", timeout)
-			}
-		})
-	}
-}
-
 // First-run migrations and boot module installs can keep the api from ready
 // for longer than the default; a service's own health_timeout is what holds.
 func TestAServicesOwnHealthTimeoutGatesItsUnhealthyReport(t *testing.T) {
-	supervisor, _, output := newFakeSupervisor(t, []Service{
+	supervisor, _, output := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api", HealthEndpoint: "http://127.0.0.1:5050/ready", HealthTimeout: "90s"},
 	}, func(string) bool { return false })
 
@@ -1099,18 +989,18 @@ func TestTheAPIsHealthCheckFollowsItsPortFromTheRuntimeConfig(t *testing.T) {
 			if err != nil {
 				t.Fatalf("LoadSources: %v", err)
 			}
-			resolution, err := ResolvePorts(runtimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
+			resolution, err := ResolvePorts(config.RuntimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
 			if err != nil {
 				t.Fatalf("ResolvePorts: %v", err)
 			}
-			config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources, resolution.Env))
+			config, err := config.Load(filepath.Join("..", "config", "services.json"), config.RuntimeGetenv(sources, resolution.Env))
 			if err != nil {
 				t.Fatalf("load services.json: %v", err)
 			}
 
 			for _, service := range config.Services {
-				if service.Name == "api" && service.healthURL != tc.want {
-					t.Errorf("api health endpoint = %q, want %q", service.healthURL, tc.want)
+				if service.Name == "api" && service.ResolvedHealthURL() != tc.want {
+					t.Errorf("api health endpoint = %q, want %q", service.ResolvedHealthURL(), tc.want)
 				}
 			}
 		})
@@ -1119,8 +1009,8 @@ func TestTheAPIsHealthCheckFollowsItsPortFromTheRuntimeConfig(t *testing.T) {
 
 // migrateAndDBProxy are a run-once step shaped like the shipped migrate entry
 // and the service that waits for it.
-func migrateAndDBProxy() []Service {
-	return []Service{
+func migrateAndDBProxy() []config.Service {
+	return []config.Service{
 		{Name: "migrate", Output: "migrate", Args: []string{"-cmd", "up"}, RunOnce: true},
 		{Name: "db-proxy", Output: "db-proxy", Dependencies: []string{"migrate"}},
 	}
@@ -1230,23 +1120,11 @@ func TestARunOnceStepStoppedWithTheEngineIsNotAFailure(t *testing.T) {
 	}
 }
 
-func TestResolveServiceRefusesAHealthCheckOnARunOnceStep(t *testing.T) {
-	cases := []Service{
-		{Name: "migrate", RunOnce: true, HealthEndpoint: "http://127.0.0.1:1/health"},
-		{Name: "migrate", RunOnce: true, HealthTimeout: "90s"},
-	}
-	for _, service := range cases {
-		if _, err := resolveService(service, func(string) string { return "" }); err == nil {
-			t.Errorf("resolveService(%+v) = nil error, want a refusal", service)
-		}
-	}
-}
-
 // Every way of running the shipped services.json (the image, the release
 // archives, a desktop shell) must migrate before db-proxy, the only service
 // that opens the database, starts.
 func TestShippedServicesJSONMigratesBeforeDBProxyStarts(t *testing.T) {
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
+	config, err := config.Load(filepath.Join("..", "config", "services.json"), lookupOf(allPinned()))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
@@ -1281,7 +1159,7 @@ func TestShippedServicesJSONMigratesBeforeDBProxyStarts(t *testing.T) {
 // leave it waiting forever.
 func TestARunOnceStepThatCannotStartIsDelivered(t *testing.T) {
 	supervisor, processes, output := newFakeSupervisor(t, migrateAndDBProxy(), func(string) bool { return true })
-	if err := os.Remove(filepath.Join(supervisor.baseDir, binaryFileName(Service{Output: "migrate"}))); err != nil {
+	if err := os.Remove(filepath.Join(supervisor.baseDir, binaryFileName(config.Service{Output: "migrate"}))); err != nil {
 		t.Fatalf("remove the step's binary: %v", err)
 	}
 
@@ -1338,7 +1216,7 @@ func TestEveryServiceInheritsTheResolvedPortsAndReportsThemWhenReady(t *testing.
 	if err != nil {
 		t.Fatalf("mergeEnvOverrides: %v", err)
 	}
-	supervisor, processes, output := newFakeSupervisor(t, []Service{
+	supervisor, processes, output := newFakeSupervisor(t, []config.Service{
 		{Name: "api", Output: "api"},
 		{Name: "sceneManager", Output: "sceneManager"},
 		{Name: "edge", Output: "edge", Type: "binary"},
@@ -1390,19 +1268,19 @@ func TestTheAPIsHealthCheckFollowsAResolvedPort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadSources: %v", err)
 	}
-	resolution, err := ResolvePorts(runtimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
+	resolution, err := ResolvePorts(config.RuntimeGetenv(sources, nil), loopbackOpener{}, &memoryPortStore{})
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
-	config, err := loadConfig(filepath.Join("..", "config", "services.json"), runtimeGetenv(sources, resolution.Env))
+	config, err := config.Load(filepath.Join("..", "config", "services.json"), config.RuntimeGetenv(sources, resolution.Env))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
 
 	want := "http://127.0.0.1:" + resolution.Env[keyAPIPort] + "/ready"
 	for _, service := range config.Services {
-		if service.Name == "api" && service.healthURL != want {
-			t.Errorf("api health endpoint = %q, want %q", service.healthURL, want)
+		if service.Name == "api" && service.ResolvedHealthURL() != want {
+			t.Errorf("api health endpoint = %q, want %q", service.ResolvedHealthURL(), want)
 		}
 	}
 }

@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	woofx3config "github.com/wolfymaster/woofx3/common/config"
+
+	"orchestrator/internal/config"
 )
 
 // shippedConfigDir holds the .woofx3.json and services.json the container
@@ -50,11 +52,11 @@ func TestTheShippedConfigPinsNoServicePortOrURL(t *testing.T) {
 }
 
 func TestTheShippedConfigResolvesEveryPortDynamically(t *testing.T) {
-	config := shippedRuntimeConfig(t)
+	runtimeConfig := shippedRuntimeConfig(t)
 	picks := []int{41001, 41002, 41003, 41004, 41005, 41006, 41007}
 	store := &memoryPortStore{}
 
-	resolution, err := ResolvePorts(lookupOf(config), &scriptedOpener{ports: picks}, store)
+	resolution, err := ResolvePorts(lookupOf(runtimeConfig), &scriptedOpener{ports: picks}, store)
 	if err != nil {
 		t.Fatalf("ResolvePorts: %v", err)
 	}
@@ -72,7 +74,7 @@ func TestTheShippedConfigResolvesEveryPortDynamically(t *testing.T) {
 		t.Errorf("saved browser source port = %d (found %v), want %d", store.port, store.found, resolution.Ports.SceneManager)
 	}
 
-	services, err := loadConfig(filepath.Join(shippedConfigDir, "services.json"), lookupOf(woofx3config.MergeByPrecedence(config, resolution.Env)))
+	services, err := config.Load(filepath.Join(shippedConfigDir, "services.json"), lookupOf(woofx3config.MergeByPrecedence(runtimeConfig, resolution.Env)))
 	if err != nil {
 		t.Fatalf("load services.json: %v", err)
 	}
@@ -83,8 +85,8 @@ func TestTheShippedConfigResolvesEveryPortDynamically(t *testing.T) {
 	}
 	got := make(map[string]string)
 	for _, service := range services.Services {
-		if service.Enabled && service.healthURL != "" {
-			got[service.Name] = service.healthURL
+		if service.Enabled && service.ResolvedHealthURL() != "" {
+			got[service.Name] = service.ResolvedHealthURL()
 		}
 	}
 	if !maps.Equal(got, want) {
@@ -106,10 +108,10 @@ func TestTheShippedHealthEndpointsRequireTheirPort(t *testing.T) {
 			env := maps.Clone(resolution.Env)
 			delete(env, key)
 
-			_, err := loadConfig(filepath.Join(shippedConfigDir, "services.json"), lookupOf(env))
+			_, err := config.Load(filepath.Join(shippedConfigDir, "services.json"), lookupOf(env))
 
 			if err == nil || !strings.Contains(err.Error(), key) {
-				t.Fatalf("loadConfig = %v, want an error naming %s", err, key)
+				t.Fatalf("config.Load = %v, want an error naming %s", err, key)
 			}
 		})
 	}
