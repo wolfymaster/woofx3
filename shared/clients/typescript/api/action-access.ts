@@ -109,8 +109,10 @@ export function resolveAccess(facts: AccessFacts, platform: PlatformId, action: 
     return "not-allowed";
   }
   const entry = facts.platforms.find((candidate) => candidate.id === platform);
-  const viaLink = rule.platformAction === null;
-  if (entry === undefined || (viaLink ? !(platform in rule.scopes) : !entry.actions.includes(rule.platformAction))) {
+  const { platformAction } = rule;
+  const viaLink = platformAction === null;
+  const supported = entry !== undefined && (viaLink ? platform in rule.scopes : entry.actions.includes(platformAction));
+  if (entry === undefined || !supported) {
     return "unsupported";
   }
   if (!entry.linked) {
