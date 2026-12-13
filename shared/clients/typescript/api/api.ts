@@ -1,5 +1,6 @@
 // Shared API Types for woofx3 UI and Backend
 
+import type { PlatformAccessInfo } from "./action-access";
 import type { EngineCapabilities } from "./capabilities";
 import type { ActionStep, CommandSnapshot, CommandVisibility } from "./command";
 import type {
@@ -2855,6 +2856,14 @@ export interface Woofx3EngineApi {
    * nothing reached a platform is not held, so a retry sends again.
    */
   sendToPlatforms(params: SendToPlatformsParams): Promise<PlatformGatewayResult>;
+
+  /**
+   * Which platforms the engine can act on, their state and actions, and the
+   * scopes the caller's link on each was granted. Feeds `resolveAccess`
+   * (./action-access.ts); the caller's role is not part of it. Rejects when
+   * the platform gateway cannot be asked.
+   */
+  getPlatformAccess(): Promise<PlatformAccessInfo>;
 
   // Overlay Tokens
   //

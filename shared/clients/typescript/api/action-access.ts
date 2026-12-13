@@ -37,11 +37,14 @@ export interface PlatformAccess {
   actions: readonly string[];
 }
 
-/** Everything resolution reads. `version` changes whenever any other field does. */
-export interface AccessFacts {
-  version: number;
-  role: InstanceRole;
+/** What `getPlatformAccess` returns: the engine's half of the facts. The role comes from whoever hosts the caller. */
+export interface PlatformAccessInfo {
   platforms: readonly PlatformAccess[];
+}
+
+/** Everything resolution reads. */
+export interface AccessFacts extends PlatformAccessInfo {
+  role: InstanceRole;
 }
 
 interface ActionRule {

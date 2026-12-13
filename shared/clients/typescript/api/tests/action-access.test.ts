@@ -20,7 +20,6 @@ function facts(over: {
   actions?: string[];
 }): AccessFacts {
   return {
-    version: 1,
     role: over.role ?? "owner",
     platforms: [
       {
@@ -73,7 +72,7 @@ describe("resolveAccess", () => {
   }
 
   test("a platform the facts do not list is unsupported", () => {
-    const empty: AccessFacts = { version: 1, role: "owner", platforms: [] };
+    const empty: AccessFacts = { role: "owner", platforms: [] };
     expect(resolveAccess(empty, "twitch", "moderation.ban")).toBe("unsupported");
   });
 

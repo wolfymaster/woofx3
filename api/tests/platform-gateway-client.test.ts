@@ -238,7 +238,83 @@ describe("sendToPlatforms route", () => {
 });
 
 describe("the platform gateway", () => {
-  test("has its method on the RPC surface", () => {
+  test("has its methods on the RPC surface", () => {
     expect(RPC_METHODS).toContain("sendToPlatforms");
+    expect(RPC_METHODS).toContain("getPlatformAccess");
+  });
+});
+
+describe("getPlatformAccess route", () => {
+  const CAPABILITIES = {
+    platforms: [
+      {
+        id: "twitch",
+        displayName: "Twitch",
+        state: "connected",
+        connected: true,
+        enabled: true,
+        actions: ["moderation.timeout", "moderation.ban"],
+      },
+    ],
+  };
+  const LINKED = {
+    revision: 1,
+    account: { userId: "u1", scopes: ["moderator:manage:banned_users"], expiresAt: null, authFailedAt: null },
+  };
+
+  function call(nats: unknown, link: unknown): Promise<unknown> {
+    const host = { platformGateway: clientOn(nats), twitchToken: { link: async () => link } };
+    const route = platformRoutes.getPlatformAccess as unknown as () => Promise<unknown>;
+    return route.call(host);
+  }
+
+  const reply = (data: unknown) => gatewayReply(data, PLATFORM_GATEWAY_REPLY_TYPES.capabilities);
+
+  test("joins the gateway's platforms with the link's scopes", async () => {
+    const { nats, asked } = busAnswering(reply(CAPABILITIES));
+
+    expect(await call(nats, LINKED)).toEqual({
+      platforms: [
+        {
+          id: "twitch",
+          state: "connected",
+          linked: true,
+          scopes: ["moderator:manage:banned_users"],
+          actions: ["moderation.timeout", "moderation.ban"],
+        },
+      ],
+    });
+    expect(asked[0]?.subject).toBe(PLATFORM_GATEWAY_SUBJECTS.capabilities);
+  });
+
+  const unlinked: { name: string; link: unknown }[] = [
+    { name: "nothing is linked", link: { revision: 0, account: null } },
+    {
+      name: "the link's token renewal was refused",
+      link: { revision: 2, account: { ...LINKED.account, authFailedAt: 1_700_000_000_000 } },
+    },
+  ];
+  for (const { name, link } of unlinked) {
+    test(`grants no scopes when ${name}`, async () => {
+      const { nats } = busAnswering(reply(CAPABILITIES));
+      const result = (await call(nats, link)) as { platforms: { scopes: string[] }[] };
+      expect(result.platforms[0]?.scopes).toEqual([]);
+    });
+  }
+
+  const refusals: { name: string; answer: unknown | Error; message: string }[] = [
+    { name: "the gateway reports an error", answer: reply({ error: "no adapters" }), message: "no adapters" },
+    { name: "the reply has the wrong type", answer: gatewayReply(CAPABILITIES), message: "unexpected" },
+    { name: "the bus fails", answer: new Error("down"), message: "down" },
+  ];
+  for (const { name, answer, message } of refusals) {
+    test(`rejects when ${name}`, async () => {
+      const { nats } = busAnswering(answer);
+      await expect(call(nats, LINKED)).rejects.toThrow(message);
+    });
+  }
+
+  test("rejects when there is no bus", async () => {
+    await expect(call(null, LINKED)).rejects.toThrow("no message bus");
   });
 });

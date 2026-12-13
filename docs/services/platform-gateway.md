@@ -321,6 +321,24 @@ types' `Validate` methods in Go. In Go, `FieldOptionsReply` decodes and
 encodes both wire forms (the bare array and `{ error }`), and both reply types
 write an empty list rather than `null` when there is nothing to list.
 
+### Offering actions: `getPlatformAccess`
+
+A dashboard decides which user actions to show (timeout, ban, shoutout)
+without asking the engine per row. The api serves one read,
+`getPlatformAccess()`, answering `{ platforms: [{ id, state, linked, scopes,
+actions }] }`: each platform's gateway state and actions from
+`platform.capabilities.get`, joined with whether the caller's account is linked
+on it and which scopes that link was granted (none while the link's token
+renewal is refused). The caller's role is not part of the answer; it belongs to
+whoever hosts the caller. `resolveAccess` in `@woofx3/api/action-access`
+combines the two into `ready`, `not-linked`, `needs-reconnect`, `unavailable`,
+`not-allowed` or `unsupported`, with no further calls. The read rejects when
+the gateway cannot be asked, and a client keeps what it already has.
+
+The engine still enforces every action; this answer only decides what a
+client shows. A client refreshes it when `twitch.link.changed` arrives, on
+window focus and reconnect, and after an action is refused as `forbidden`.
+
 ### Sending from the dashboard
 
 The api serves one platform-neutral RPC, `sendToPlatforms`, so the dashboard
