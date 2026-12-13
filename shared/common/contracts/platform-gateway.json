@@ -102,6 +102,10 @@
         { "name": "viewer", "type": "string", "required": true, "maxLength": 200 },
         { "name": "reason", "type": "string", "required": false, "maxLength": 500 }
       ]
+    },
+    {
+      "id": "chat.shoutout",
+      "fields": [{ "name": "viewer", "type": "string", "required": true, "maxLength": 200 }]
     }
   ]
 }

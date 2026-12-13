@@ -145,6 +145,7 @@ export const EgressActionId = {
   MODERATION_WARN: "moderation.warn",
   MODERATION_TIMEOUT: "moderation.timeout",
   MODERATION_BAN: "moderation.ban",
+  CHAT_SHOUTOUT: "chat.shoutout",
 } as const;
 export type EgressActionId = (typeof EgressActionId)[keyof typeof EgressActionId];
 
@@ -200,6 +201,11 @@ export interface ModerationBanPayload {
   reason?: string;
 }
 
+/** The payload of `chat.shoutout`. */
+export interface ChatShoutoutPayload {
+  viewer: string;
+}
+
 /** Each action's payload, so `EgressPayloads[A]` narrows with the action id. */
 export interface EgressPayloads {
   "chat.send": ChatSendPayload;
@@ -209,6 +215,7 @@ export interface EgressPayloads {
   "moderation.warn": ModerationWarnPayload;
   "moderation.timeout": ModerationTimeoutPayload;
   "moderation.ban": ModerationBanPayload;
+  "chat.shoutout": ChatShoutoutPayload;
 }
 
 /** The platform event a request answers. */
@@ -485,6 +492,18 @@ const MODERATION_BAN_FORMS: readonly PayloadForm<ModerationBanPayload>[] = [
   { fields: ["viewer", "reason"], parse: parseModerationBanPayload },
 ];
 
+function parseChatShoutoutPayload(object: JsonObject): GatewayParseResult<ChatShoutoutPayload> {
+  const viewer = readRequiredString(object, "viewer", 200);
+  if (!viewer.ok) {
+    return viewer;
+  }
+  return ok({ viewer: viewer.value });
+}
+
+const CHAT_SHOUTOUT_FORMS: readonly PayloadForm<ChatShoutoutPayload>[] = [
+  { fields: ["viewer"], parse: parseChatShoutoutPayload },
+];
+
 const PAYLOAD_FORMS: { readonly [A in EgressActionId]: readonly PayloadForm<EgressPayloads[A]>[] } = {
   "chat.send": CHAT_SEND_FORMS,
   "chat.announce": CHAT_ANNOUNCE_FORMS,
@@ -493,6 +512,7 @@ const PAYLOAD_FORMS: { readonly [A in EgressActionId]: readonly PayloadForm<Egre
   "moderation.warn": MODERATION_WARN_FORMS,
   "moderation.timeout": MODERATION_TIMEOUT_FORMS,
   "moderation.ban": MODERATION_BAN_FORMS,
+  "chat.shoutout": CHAT_SHOUTOUT_FORMS,
 };
 
 /**
