@@ -12,7 +12,14 @@ import type { PlatformId, PlatformState } from "./platform-gateway.gen";
 export type InstanceRole = "owner" | "admin" | "member";
 
 /** A user action a client may offer on a person. The id never changes meaning once shipped. */
-export const ACTION_IDS = ["moderation.timeout", "moderation.ban", "chat.shoutout"] as const;
+export const ACTION_IDS = [
+  "moderation.timeout",
+  "moderation.ban",
+  "chat.shoutout",
+  "moderation.blockedTerms.add",
+  "moderation.blockedTerms.remove",
+  "moderation.chatSettings",
+] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
 /**
@@ -48,8 +55,12 @@ export interface AccessFacts extends PlatformAccessInfo {
 }
 
 interface ActionRule {
-  /** The gateway action or platform command that performs it; must appear in `PlatformAccess.actions`. */
-  platformAction: string;
+  /**
+   * The gateway action that performs it; must appear in `PlatformAccess.actions`. Null for what the
+   * platform's own API performs with the linked account, which needs the link and its scopes but not
+   * the gateway running; such an action is supported by the platforms that name a scope for it.
+   */
+  platformAction: string | null;
   roles: readonly InstanceRole[];
   /** The scope a platform needs to have been granted, per platform; a platform not listed needs none. */
   scopes: Partial<Record<PlatformId, string>>;
@@ -72,6 +83,23 @@ export const ACTION_RULES: Readonly<Record<ActionId, ActionRule>> = {
     roles: ["owner", "admin", "member"],
     scopes: { twitch: "moderator:manage:shoutouts" },
   },
+  // Adding a term is open to every member and removal is not: removing one can silently unblock a slur.
+  "moderation.blockedTerms.add": {
+    platformAction: null,
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: "moderator:manage:blocked_terms" },
+  },
+  "moderation.blockedTerms.remove": {
+    platformAction: null,
+    roles: ["owner", "admin"],
+    scopes: { twitch: "moderator:manage:blocked_terms" },
+  },
+  // A lockdown changes chat for everyone, so it stays with the people who run the channel.
+  "moderation.chatSettings": {
+    platformAction: null,
+    roles: ["owner", "admin"],
+    scopes: { twitch: "moderator:manage:chat_settings" },
+  },
 };
 
 /** An unknown platform resolves to `unsupported`, as does a platform that lacks the action. */
@@ -81,7 +109,10 @@ export function resolveAccess(facts: AccessFacts, platform: PlatformId, action: 
     return "not-allowed";
   }
   const entry = facts.platforms.find((candidate) => candidate.id === platform);
-  if (entry === undefined || !entry.actions.includes(rule.platformAction)) {
+  const { platformAction } = rule;
+  const viaLink = platformAction === null;
+  const supported = entry !== undefined && (viaLink ? platform in rule.scopes : entry.actions.includes(platformAction));
+  if (entry === undefined || !supported) {
     return "unsupported";
   }
   if (!entry.linked) {
@@ -91,7 +122,7 @@ export function resolveAccess(facts: AccessFacts, platform: PlatformId, action: 
   if (scope !== undefined && !entry.scopes.includes(scope)) {
     return "needs-reconnect";
   }
-  return entry.state === "connected" ? "ready" : "unavailable";
+  return viaLink || entry.state === "connected" ? "ready" : "unavailable";
 }
 
 /** Every action's status on one platform, for a subject that offers several. */

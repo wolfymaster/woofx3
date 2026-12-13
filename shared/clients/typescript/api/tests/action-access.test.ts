@@ -63,6 +63,30 @@ describe("resolveAccess", () => {
       want: "needs-reconnect",
     },
     { name: "platform degraded", action: "moderation.ban", facts: facts({ state: "degraded" }), want: "unavailable" },
+    {
+      name: "a link action ignores the gateway being down",
+      action: "moderation.blockedTerms.add",
+      facts: facts({ state: "stopped", actions: [], scopes: ["moderator:manage:blocked_terms"] }),
+      want: "ready",
+    },
+    {
+      name: "a link action still needs its scope",
+      action: "moderation.chatSettings",
+      facts: facts({}),
+      want: "needs-reconnect",
+    },
+    {
+      name: "member may add a blocked term but not remove one",
+      action: "moderation.blockedTerms.remove",
+      facts: facts({ role: "member", scopes: ["moderator:manage:blocked_terms"] }),
+      want: "not-allowed",
+    },
+    {
+      name: "a link action needs the account linked",
+      action: "moderation.blockedTerms.add",
+      facts: facts({ linked: false, scopes: [] }),
+      want: "not-linked",
+    },
     { name: "platform stopped", action: "moderation.ban", facts: facts({ state: "stopped" }), want: "unavailable" },
   ];
   for (const c of cases) {
@@ -81,6 +105,9 @@ describe("resolveAccess", () => {
       "moderation.timeout": "ready",
       "moderation.ban": "not-allowed",
       "chat.shoutout": "ready",
+      "moderation.blockedTerms.add": "needs-reconnect",
+      "moderation.blockedTerms.remove": "not-allowed",
+      "moderation.chatSettings": "not-allowed",
     });
   });
 });
