@@ -1,0 +1,101 @@
+import type { PlatformId, PlatformState } from "./platform-gateway.gen";
+
+/**
+ * Whether a caller may use one action on one platform right now, resolved
+ * from a facts bundle with no I/O. The engine enforces every action itself;
+ * this answer only decides what a client shows.
+ *
+ * Not to be confused with ENGINE_CAPABILITIES (./capabilities.ts), which says
+ * which features an engine build has.
+ */
+
+export type InstanceRole = "owner" | "admin" | "member";
+
+/** A user action a client may offer on a person. The id never changes meaning once shipped. */
+export const ACTION_IDS = ["moderation.timeout", "moderation.ban", "chat.shoutout"] as const;
+export type ActionId = (typeof ACTION_IDS)[number];
+
+/**
+ * - ready: offer it
+ * - not-linked: the platform account is not connected; offer a way to connect
+ * - needs-reconnect: the link lacks the scope; offer a reconnect
+ * - unavailable: the platform is connected but not running now; show why
+ * - not-allowed: the caller's role may not; hide
+ * - unsupported: the platform cannot perform it; hide
+ */
+export type AccessStatus = "ready" | "not-linked" | "needs-reconnect" | "unavailable" | "not-allowed" | "unsupported";
+
+/** What one platform reports, plus what the caller's link on it was granted. */
+export interface PlatformAccess {
+  id: PlatformId;
+  state: PlatformState;
+  /** The caller has a linked account on this platform. */
+  linked: boolean;
+  /** Scopes the link was granted; empty when not linked. */
+  scopes: readonly string[];
+  /** Actions the platform can perform whatever its state: the gateway's `actions` list. */
+  actions: readonly string[];
+}
+
+/** Everything resolution reads. `version` changes whenever any other field does. */
+export interface AccessFacts {
+  version: number;
+  role: InstanceRole;
+  platforms: readonly PlatformAccess[];
+}
+
+interface ActionRule {
+  /** The gateway action or platform command that performs it; must appear in `PlatformAccess.actions`. */
+  platformAction: string;
+  roles: readonly InstanceRole[];
+  /** The scope a platform needs to have been granted, per platform; a platform not listed needs none. */
+  scopes: Partial<Record<PlatformId, string>>;
+}
+
+// Timeouts are open to every member (they expire); a ban lasts until lifted, so it stays with owners and admins.
+export const ACTION_RULES: Readonly<Record<ActionId, ActionRule>> = {
+  "moderation.timeout": {
+    platformAction: "moderation.timeout",
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: "moderator:manage:banned_users" },
+  },
+  "moderation.ban": {
+    platformAction: "moderation.ban",
+    roles: ["owner", "admin"],
+    scopes: { twitch: "moderator:manage:banned_users" },
+  },
+  "chat.shoutout": {
+    platformAction: "chat.shoutout",
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: "moderator:manage:shoutouts" },
+  },
+};
+
+/** An unknown platform resolves to `unsupported`, as does a platform that lacks the action. */
+export function resolveAccess(facts: AccessFacts, platform: PlatformId, action: ActionId): AccessStatus {
+  const rule = ACTION_RULES[action];
+  if (!rule.roles.includes(facts.role)) {
+    return "not-allowed";
+  }
+  const entry = facts.platforms.find((candidate) => candidate.id === platform);
+  if (entry === undefined || !entry.actions.includes(rule.platformAction)) {
+    return "unsupported";
+  }
+  if (!entry.linked) {
+    return "not-linked";
+  }
+  const scope = rule.scopes[platform];
+  if (scope !== undefined && !entry.scopes.includes(scope)) {
+    return "needs-reconnect";
+  }
+  return entry.state === "connected" ? "ready" : "unavailable";
+}
+
+/** Every action's status on one platform, for a subject that offers several. */
+export function resolveAllAccess(facts: AccessFacts, platform: PlatformId): Record<ActionId, AccessStatus> {
+  const resolved = {} as Record<ActionId, AccessStatus>;
+  for (const action of ACTION_IDS) {
+    resolved[action] = resolveAccess(facts, platform, action);
+  }
+  return resolved;
+}
