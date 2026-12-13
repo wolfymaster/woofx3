@@ -100,6 +100,7 @@ Unicode code points, the same in both languages.
 | `chat.announce` | `message` (required, up to 500) |
 | `chat.pin` | `{ messageId }` to pin an existing line, or `{ message, durationSeconds? }` to post and pin one; `durationSeconds` is 30 to 1200 |
 | `chat.delete` | `messageId` (required, up to 200): removes one chat line |
+| `chat.shoutout` | `viewer` (required, up to 200): the platform's native shoutout of that viewer's channel |
 | `moderation.warn` | `viewer` (required, up to 200), `reason` (required, up to 500): the platform's own formal warning |
 | `moderation.timeout` | `viewer` (required, up to 200), `durationSeconds` (required, 1 to 1209600), `reason` (up to 500) |
 | `moderation.ban` | `viewer` (required, up to 200), `reason` (up to 500) |

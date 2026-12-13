@@ -2,6 +2,7 @@ import {
   type ChatDeletePayload,
   type ChatPinPayload,
   type ChatSendPayload,
+  type ChatShoutoutPayload,
   type FailureCode,
   isTwitchAnnouncementColor,
   type ModerationBanPayload,
@@ -107,6 +108,9 @@ export function twitchEgress(deps: TwitchEgressDeps): EgressHandlers {
     "chat.delete": {
       handle: (payload, _options, ctx) => queued(deps, ctx, () => deleteMessage(deps, ctx, payload)),
     },
+    "chat.shoutout": {
+      handle: (payload, _options, ctx) => queued(deps, ctx, () => shoutout(deps, ctx, payload)),
+    },
     "moderation.warn": {
       handle: (payload, _options, ctx) => queued(deps, ctx, () => warn(deps, ctx, payload)),
     },
@@ -134,6 +138,23 @@ async function deleteMessage(
     DELETE_STATUS_FAILURES
   );
   return attempt.kind === "answered" ? { status: "delivered" } : attempt.outcome;
+}
+
+/**
+ * Twitch's native shoutout of another channel. Twitch limits how often a
+ * channel may be shouted out and answers 429 beyond it, which reads as
+ * `rate_limited`; the broadcaster cannot shout out themselves.
+ */
+async function shoutout(
+  deps: TwitchEgressDeps,
+  ctx: EgressContext,
+  payload: ChatShoutoutPayload
+): Promise<PlatformOutcome> {
+  const session = deps.session();
+  if (session.kind === "ready" && session.broadcasterId === payload.viewer) {
+    return refusedHere("the broadcaster cannot shout out their own channel");
+  }
+  return write(deps, ctx, { operation: "sendShoutout", params: { to_broadcaster_id: payload.viewer } });
 }
 
 /** Twitch's own warning, which the viewer must acknowledge before chatting again. A 409 is tried once more. */
