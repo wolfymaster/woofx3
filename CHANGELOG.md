@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.93.0](https://github.com/wolfymaster/woofx3/compare/v0.92.0...v0.93.0) (2026-12-13)
+
+### Features
+
+* **api:** advertise the platforms.access engine capability ([c4a81c4](https://github.com/wolfymaster/woofx3/commit/c4a81c467983e7a9584006ffaa231ace42e81720))
+* **api:** resolve action access from one facts bundle ([efc06ce](https://github.com/wolfymaster/woofx3/commit/efc06ce8603ddf04c5dfd5deb79ced34b78bf693))
+* **api:** resolve link-performed moderation actions from the access facts ([664fa9d](https://github.com/wolfymaster/woofx3/commit/664fa9dbff9805db1845868f1308143585ac2ae7))
+* **api:** serve platform access facts for client action gating ([17c49e1](https://github.com/wolfymaster/woofx3/commit/17c49e1b3f27bb9df0cee0d24561c77052e91ef8))
+* **connectors:** perform chat.shoutout on Twitch ([c92a16b](https://github.com/wolfymaster/woofx3/commit/c92a16b92052b04f1a10bdb27171eb2a89c3088d))
+* **contracts:** add the chat.shoutout gateway action ([3ab8209](https://github.com/wolfymaster/woofx3/commit/3ab820962b49c4805c378f6609b448af02bc7b65))
+
+### Bug Fixes
+
+* **api:** narrow the platform action before checking support ([564056b](https://github.com/wolfymaster/woofx3/commit/564056bb48b9accdb967b66af8dd2b81aa6ff7e6))
+
 ## [0.92.0](https://github.com/wolfymaster/woofx3/compare/v0.91.0...v0.92.0) (2026-12-06)
 
 ### Features
