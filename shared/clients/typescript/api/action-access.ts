@@ -19,6 +19,10 @@ export const ACTION_IDS = [
   "moderation.blockedTerms.add",
   "moderation.blockedTerms.remove",
   "moderation.chatSettings",
+  "chat.announce",
+  "chat.pin",
+  "stream.info.manage",
+  "stream.ads.manage",
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -62,8 +66,8 @@ interface ActionRule {
    */
   platformAction: string | null;
   roles: readonly InstanceRole[];
-  /** The scope a platform needs to have been granted, per platform; a platform not listed needs none. */
-  scopes: Partial<Record<PlatformId, string>>;
+  /** The scopes a platform needs to have been granted, all of them, per platform; a platform not listed needs none. */
+  scopes: Partial<Record<PlatformId, readonly string[]>>;
 }
 
 // Timeouts are open to every member (they expire); a ban lasts until lifted, so it stays with owners and admins.
@@ -71,34 +75,55 @@ export const ACTION_RULES: Readonly<Record<ActionId, ActionRule>> = {
   "moderation.timeout": {
     platformAction: "moderation.timeout",
     roles: ["owner", "admin", "member"],
-    scopes: { twitch: "moderator:manage:banned_users" },
+    scopes: { twitch: ["moderator:manage:banned_users"] },
   },
   "moderation.ban": {
     platformAction: "moderation.ban",
     roles: ["owner", "admin"],
-    scopes: { twitch: "moderator:manage:banned_users" },
+    scopes: { twitch: ["moderator:manage:banned_users"] },
   },
   "chat.shoutout": {
     platformAction: "chat.shoutout",
     roles: ["owner", "admin", "member"],
-    scopes: { twitch: "moderator:manage:shoutouts" },
+    scopes: { twitch: ["moderator:manage:shoutouts"] },
   },
   // Adding a term is open to every member and removal is not: removing one can silently unblock a slur.
   "moderation.blockedTerms.add": {
     platformAction: null,
     roles: ["owner", "admin", "member"],
-    scopes: { twitch: "moderator:manage:blocked_terms" },
+    scopes: { twitch: ["moderator:manage:blocked_terms"] },
   },
   "moderation.blockedTerms.remove": {
     platformAction: null,
     roles: ["owner", "admin"],
-    scopes: { twitch: "moderator:manage:blocked_terms" },
+    scopes: { twitch: ["moderator:manage:blocked_terms"] },
   },
   // A lockdown changes chat for everyone, so it stays with the people who run the channel.
   "moderation.chatSettings": {
     platformAction: null,
     roles: ["owner", "admin"],
-    scopes: { twitch: "moderator:manage:chat_settings" },
+    scopes: { twitch: ["moderator:manage:chat_settings"] },
+  },
+  // The streamer's own channel controls: no role split, as the dashboard widgets have none.
+  "chat.announce": {
+    platformAction: null,
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: ["moderator:manage:announcements"] },
+  },
+  "chat.pin": {
+    platformAction: null,
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: ["moderator:manage:chat_messages"] },
+  },
+  "stream.info.manage": {
+    platformAction: null,
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: ["channel:manage:broadcast"] },
+  },
+  "stream.ads.manage": {
+    platformAction: null,
+    roles: ["owner", "admin", "member"],
+    scopes: { twitch: ["channel:read:ads", "channel:manage:ads"] },
   },
 };
 
@@ -118,8 +143,8 @@ export function resolveAccess(facts: AccessFacts, platform: PlatformId, action: 
   if (!entry.linked) {
     return "not-linked";
   }
-  const scope = rule.scopes[platform];
-  if (scope !== undefined && !entry.scopes.includes(scope)) {
+  const required = rule.scopes[platform] ?? [];
+  if (!required.every((scope) => entry.scopes.includes(scope))) {
     return "needs-reconnect";
   }
   return viaLink || entry.state === "connected" ? "ready" : "unavailable";

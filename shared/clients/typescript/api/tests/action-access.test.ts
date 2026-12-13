@@ -87,6 +87,24 @@ describe("resolveAccess", () => {
       facts: facts({ linked: false, scopes: [] }),
       want: "not-linked",
     },
+    {
+      name: "ads need both the read and the manage scope",
+      action: "stream.ads.manage",
+      facts: facts({ scopes: ["channel:read:ads"] }),
+      want: "needs-reconnect",
+    },
+    {
+      name: "ads with both scopes",
+      action: "stream.ads.manage",
+      facts: facts({ scopes: ["channel:read:ads", "channel:manage:ads"], actions: [] }),
+      want: "ready",
+    },
+    {
+      name: "announce needs its scope",
+      action: "chat.announce",
+      facts: facts({ role: "member" }),
+      want: "needs-reconnect",
+    },
     { name: "platform stopped", action: "moderation.ban", facts: facts({ state: "stopped" }), want: "unavailable" },
   ];
   for (const c of cases) {
@@ -108,6 +126,10 @@ describe("resolveAccess", () => {
       "moderation.blockedTerms.add": "needs-reconnect",
       "moderation.blockedTerms.remove": "not-allowed",
       "moderation.chatSettings": "not-allowed",
+      "chat.announce": "needs-reconnect",
+      "chat.pin": "needs-reconnect",
+      "stream.info.manage": "needs-reconnect",
+      "stream.ads.manage": "needs-reconnect",
     });
   });
 });
