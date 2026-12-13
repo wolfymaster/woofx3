@@ -126,6 +126,7 @@ const SINGLE_WRITE_ACTIONS: Array<[action: EgressActionId, payload: EgressPayloa
   ["chat.announce", { message: "giveaway at 9" }],
   ["chat.pin", { messageId: "m-9" }],
   ["chat.delete", { messageId: "m-9" }],
+  ["chat.shoutout", { viewer: "v-1" }],
   ["moderation.warn", { viewer: "v-1", reason: "no links please" }],
   ["moderation.timeout", { viewer: "v-1", durationSeconds: 600 }],
   ["moderation.ban", { viewer: "v-1" }],
@@ -380,6 +381,23 @@ describe("twitch egress, moderation", () => {
       { operation: "banUser", params: { user_id: "v-1", duration: 600, reason: "spam" } },
       { operation: "banUser", params: { user_id: "v-1" } },
     ]);
+  });
+
+  test("chat.shoutout shouts out the viewer's channel", async () => {
+    const { session, calls } = scriptedSession(noContent);
+    expect(await perform(session, "chat.shoutout", { viewer: "v-1" })).toEqual({ status: "delivered" });
+    expect(calls.map((call) => call.args)).toEqual([
+      { operation: "sendShoutout", params: { to_broadcaster_id: "v-1" } },
+    ]);
+  });
+
+  test("chat.shoutout refuses the broadcaster's own channel without calling Twitch", async () => {
+    const { session, calls } = scriptedSession();
+    expect(await perform(session, "chat.shoutout", { viewer: BROADCASTER_ID })).toMatchObject({
+      status: "failed",
+      code: "invalid",
+    });
+    expect(calls).toHaveLength(0);
   });
 
   // Delete Chat Messages without a message id clears the whole chat.
