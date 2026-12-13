@@ -98,17 +98,18 @@ const (
 	ActionModerationWarn    ActionID = "moderation.warn"
 	ActionModerationTimeout ActionID = "moderation.timeout"
 	ActionModerationBan     ActionID = "moderation.ban"
+	ActionChatShoutout      ActionID = "chat.shoutout"
 )
 
 // ActionIDs returns every ActionID in contract order.
 func ActionIDs() []ActionID {
-	return []ActionID{ActionChatSend, ActionChatAnnounce, ActionChatPin, ActionChatDelete, ActionModerationWarn, ActionModerationTimeout, ActionModerationBan}
+	return []ActionID{ActionChatSend, ActionChatAnnounce, ActionChatPin, ActionChatDelete, ActionModerationWarn, ActionModerationTimeout, ActionModerationBan, ActionChatShoutout}
 }
 
 // Valid reports whether v is one of the contract's values.
 func (v ActionID) Valid() bool {
 	switch v {
-	case ActionChatSend, ActionChatAnnounce, ActionChatPin, ActionChatDelete, ActionModerationWarn, ActionModerationTimeout, ActionModerationBan:
+	case ActionChatSend, ActionChatAnnounce, ActionChatPin, ActionChatDelete, ActionModerationWarn, ActionModerationTimeout, ActionModerationBan, ActionChatShoutout:
 		return true
 	}
 	return false
@@ -453,6 +454,18 @@ func checkModerationBanPayload(fields map[string]json.RawMessage) error {
 	return nil
 }
 
+// ChatShoutoutPayload is the payload of chat.shoutout.
+type ChatShoutoutPayload struct {
+	Viewer string `json:"viewer"`
+}
+
+func checkChatShoutoutPayload(fields map[string]json.RawMessage) error {
+	if err := checkString(fields, "viewer", true, 200); err != nil {
+		return err
+	}
+	return nil
+}
+
 // ValidatePayload checks a request payload against its action's fields: it
 // must be a JSON object holding only declared fields, of exactly one variant
 // when the action has several, with every value of the declared type and
@@ -473,6 +486,8 @@ func ValidatePayload(action ActionID, payload json.RawMessage) error {
 		return validateForms(payload, [][]string{{"viewer", "durationSeconds", "reason"}}, checkModerationTimeoutPayload)
 	case ActionModerationBan:
 		return validateForms(payload, [][]string{{"viewer", "reason"}}, checkModerationBanPayload)
+	case ActionChatShoutout:
+		return validateForms(payload, [][]string{{"viewer"}}, checkChatShoutoutPayload)
 	}
 	return invalid("action", "unknown action %q", action)
 }

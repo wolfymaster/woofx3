@@ -2,7 +2,9 @@ import {
   type GatewayRequest,
   PLATFORM_GATEWAY_REPLY_TYPES,
   PLATFORM_GATEWAY_SUBJECTS,
+  type PlatformCapability,
   type PlatformGatewayResult,
+  parseCapabilitiesReply,
   parseGatewayReply,
   parseGatewayRequest,
 } from "@woofx3/api/platform-gateway";
@@ -89,7 +91,51 @@ export class PlatformGatewayClient {
     }
     return result;
   }
+
+  /** Asks which platforms the gateway has adapters for, their state and the actions each can perform. */
+  async capabilities(): Promise<CapabilitiesResult> {
+    const { nats, timeoutMs } = this.deps;
+    if (!nats) {
+      return { ok: false, error: "The platform gateway cannot be reached: no message bus" };
+    }
+    let reply: { data: Uint8Array };
+    try {
+      reply = await nats.request(PLATFORM_GATEWAY_SUBJECTS.capabilities, new TextEncoder().encode("{}"), {
+        timeout: timeoutMs,
+      });
+    } catch (err) {
+      return { ok: false, error: `The platform gateway did not answer a capabilities request: ${errorMessage(err)}` };
+    }
+    return readCapabilitiesReply(reply.data);
+  }
 }
+
+export function readCapabilitiesReply(raw: Uint8Array): CapabilitiesResult {
+  let envelope: { type?: unknown; data?: unknown };
+  try {
+    envelope = JSON.parse(new TextDecoder().decode(raw)) as { type?: unknown; data?: unknown };
+  } catch {
+    return { ok: false, error: "The platform gateway sent an unreadable capabilities reply" };
+  }
+  if (
+    typeof envelope !== "object" ||
+    envelope === null ||
+    envelope.type !== PLATFORM_GATEWAY_REPLY_TYPES.capabilities
+  ) {
+    return { ok: false, error: "The platform gateway sent an unexpected capabilities reply" };
+  }
+  const parsed = parseCapabilitiesReply(envelope.data);
+  if (!parsed.ok) {
+    return { ok: false, error: `${parsed.error.field}: ${parsed.error.problem}` };
+  }
+  if ("error" in parsed.value) {
+    return { ok: false, error: parsed.value.error };
+  }
+  return { ok: true, platforms: parsed.value.platforms };
+}
+
+/** The platforms the gateway has adapters for, or why it could not say. */
+export type CapabilitiesResult = { ok: true; platforms: PlatformCapability[] } | { ok: false; error: string };
 
 /** The gateway's CloudEvent reply as a result; an unreadable one is `failed`, since the request may have acted. */
 export function readGatewayReply(raw: Uint8Array): PlatformGatewayResult {

@@ -101,6 +101,13 @@ export const ENGINE_CAPABILITIES = {
    * id publishes the names used before the grammar.
    */
   eventsCanonicalNames: "events.canonicalNames",
+  /**
+   * `getPlatformAccess` (./action-access.ts): each platform's state and
+   * actions with the scopes the caller's link was granted, and the
+   * `chat.shoutout` gateway action. An engine without the id offers no
+   * user actions on a person.
+   */
+  platformsAccess: "platforms.access",
 } as const;
 
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[keyof typeof ENGINE_CAPABILITIES];

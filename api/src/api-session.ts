@@ -285,6 +285,7 @@ export const RPC_METHODS = [
   "setRelayConfig",
   "setEventsTarget",
   "sendToPlatforms",
+  "getPlatformAccess",
   "deleteTwitchToken",
   "getTwitchLink",
   "startTwitchDeviceLogin",

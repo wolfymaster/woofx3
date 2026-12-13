@@ -649,6 +649,28 @@
       }
     },
     {
+      "name": "chat.shoutout names the viewer",
+      "invalidField": null,
+      "request": {
+        "action": "chat.shoutout",
+        "target": { "kind": "platforms", "ids": ["twitch"] },
+        "payload": { "viewer": "141981764" },
+        "idempotencyKey": "dashboard:shoutout-1",
+        "requestedBy": { "kind": "api", "ref": "dash-1" }
+      }
+    },
+    {
+      "name": "chat.shoutout without a viewer",
+      "invalidField": "payload.viewer",
+      "request": {
+        "action": "chat.shoutout",
+        "target": { "kind": "platforms", "ids": ["twitch"] },
+        "payload": {},
+        "idempotencyKey": "dashboard:shoutout-2",
+        "requestedBy": { "kind": "api", "ref": "dash-1" }
+      }
+    },
+    {
       "name": "moderation.warn with a reason",
       "invalidField": null,
       "request": {
