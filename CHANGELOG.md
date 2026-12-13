@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.94.0](https://github.com/wolfymaster/woofx3/compare/v0.93.0...v0.94.0) (2026-12-13)
+
+### Features
+
+* **api:** resolve announce, pin, stream info and ad actions from the access facts ([d144abe](https://github.com/wolfymaster/woofx3/commit/d144abeab5feb4726217c1a414b3e8100680562f))
+
 ## [0.93.0](https://github.com/wolfymaster/woofx3/compare/v0.92.0...v0.93.0) (2026-12-13)
 
 ### Features
