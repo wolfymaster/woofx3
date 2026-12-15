@@ -10,6 +10,12 @@ export interface PublishTarget {
   messageBus: EventPublisher;
   logger: Logger;
   metrics: EventMetrics;
+  /**
+   * True for an event type another connection already delivers, so this one
+   * drops it rather than publish a second copy. Called with the built event's
+   * subject, which for a Twitch event is its type. Unset, nothing is dropped.
+   */
+  deliveredElsewhere?: (eventType: string) => boolean;
 }
 
 /** A built event: the subject it goes out on and its encoded CloudEvent. */
@@ -42,6 +48,10 @@ export async function publishEvent(
     return;
   }
   const [subject, data] = built;
+  if (target.deliveredElsewhere?.(subject) === true) {
+    target.logger.debug("twitch: another connection delivers this event; this copy is dropped", { subject });
+    return;
+  }
   target.metrics.record(TWITCH_PLATFORM, subject, occurredAt);
   try {
     await target.messageBus.publish(subject, data);

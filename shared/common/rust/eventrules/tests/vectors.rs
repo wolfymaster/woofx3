@@ -8,10 +8,11 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 use woofx3_eventrules::{
     Catalog, Envelope, Facts, KindEntry, Provenance, Publisher, RULES_VERSION, RulesError,
-    always_logged, browser_default, classify, emits_actor, is_default_alert_taxonomy, is_fresh,
-    is_pattern, kind_from_trigger, log_withheld, may_claim, may_declare, may_keep, may_publish,
-    may_publish_as_module, metric, proxy_subscription, proxy_subscriptions, retention,
-    session_total, static_types, stream_tally, wakes_engine,
+    always_logged, browser_default, classify, emits_actor, events_from, is_default_alert_taxonomy,
+    is_fresh, is_pattern, kind_from_trigger, log_withheld, may_claim, may_declare, may_keep,
+    may_publish, may_publish_as_module, metric, proxy_natives, proxy_subscription,
+    proxy_subscriptions, retention, session_total, sources, static_types, stream_tally,
+    wakes_engine,
 };
 
 /// A policy and the name the vectors give it.
@@ -160,6 +161,32 @@ fn test_vectors_policies() {
         .map(|(name, policy)| (name.to_string(), json!(static_types(*policy))))
         .collect();
     assert_eq!(Value::Object(lists), vectors["staticTypes"]);
+    let mut failures = Vec::new();
+    for case in cases(&vectors, "sources") {
+        let got = json!(sources(
+            case["type"].as_str().unwrap(),
+            case["platform"].as_str().unwrap()
+        ));
+        if got != case["want"] {
+            failures.push(format!("sources {}: {got}", case["name"]));
+        }
+    }
+    for case in cases(&vectors, "proxyNatives") {
+        let got = json!(proxy_natives(case["platform"].as_str().unwrap()));
+        if got != case["want"] {
+            failures.push(format!("proxyNatives {}: {got}", case["name"]));
+        }
+    }
+    for case in cases(&vectors, "eventsFrom") {
+        let got = json!(events_from(
+            case["platform"].as_str().unwrap(),
+            case["native"].as_str().unwrap()
+        ));
+        if got != case["want"] {
+            failures.push(format!("eventsFrom {}: {got}", case["name"]));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 fn verdict_view(outcome: Result<(), RulesError>) -> Value {

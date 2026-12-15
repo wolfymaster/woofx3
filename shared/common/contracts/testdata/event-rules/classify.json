@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 9,
+  "rulesVersion": 10,
   "cases": [
     {
       "name": "cheer names its viewer and bits",

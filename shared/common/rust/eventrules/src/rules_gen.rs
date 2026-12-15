@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 9;
+pub const RULES_VERSION: u32 = 10;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -978,6 +978,158 @@ fn static_entries() -> Vec<KindEntry> {
         },
     ]
 }
+
+/// One platform's own subscription types that can produce an event type.
+struct EventSource {
+    r#type: &'static str,
+    platform: &'static str,
+    natives: &'static [&'static str],
+}
+
+/// Every event's platform sources, in catalog order; a type with none is
+/// produced by the engine itself.
+const EVENT_SOURCES: &[EventSource] = &[
+    EventSource {
+        r#type: "chat.message.posted",
+        platform: "twitch",
+        natives: &["channel.chat.message"],
+    },
+    EventSource {
+        r#type: "bits.cheered",
+        platform: "twitch",
+        natives: &["channel.cheer"],
+    },
+    EventSource {
+        r#type: "follow.received",
+        platform: "twitch",
+        natives: &["channel.follow"],
+    },
+    EventSource {
+        r#type: "hype_train.started",
+        platform: "twitch",
+        natives: &["channel.hype_train.begin"],
+    },
+    EventSource {
+        r#type: "raid.received",
+        platform: "twitch",
+        natives: &["channel.raid"],
+    },
+    EventSource {
+        r#type: "reward.redeemed",
+        platform: "twitch",
+        natives: &["channel.channel_points_custom_reward_redemption.add"],
+    },
+    EventSource {
+        r#type: "stream.started",
+        platform: "twitch",
+        natives: &["stream.online"],
+    },
+    EventSource {
+        r#type: "stream.ended",
+        platform: "twitch",
+        natives: &["stream.offline"],
+    },
+    EventSource {
+        r#type: "subscription.started",
+        platform: "twitch",
+        natives: &["channel.subscribe", "channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "subscription.gifted",
+        platform: "twitch",
+        natives: &["channel.subscription.gift", "channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "subscription.renewed",
+        platform: "twitch",
+        natives: &["channel.subscription.message", "channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "subscription.gift_upgraded",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "subscription.prime_upgraded",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "raid.cancelled",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "subscription.gift_forwarded",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "chat.announcement.posted",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "charity.donation.received",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "bits.badge_tier.reached",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "watch_streak.shared",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.subscription.started",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.subscription.gifted",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.raid.received",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.subscription.renewed",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.subscription.gift_upgraded",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.subscription.prime_upgraded",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.subscription.gift_forwarded",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "shared.chat.announcement.posted",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "ad_break.started",
+        platform: "twitch",
+        natives: &["channel.ad_break.begin"],
+    },
+];
 
 /// Matched in order; the first namespace that holds a name decides it.
 const NAMESPACES: &[Namespace] = &[

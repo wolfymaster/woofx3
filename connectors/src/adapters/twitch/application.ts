@@ -29,8 +29,10 @@ import { type PublishTarget, publishEvent, TWITCH_PLATFORM } from "./lib/publish
 import type { SelfSentRegistry } from "./lib/self-sent";
 import { enqueueShoutoutOverNats } from "./lib/shoutoutQueue";
 import { DirectEventTransport } from "./lib/transport/direct";
+import { deliveredByProxy, directSubscriptions, EVENT_RULES } from "./lib/transport/event-sources";
 import { ProxyEventTransport } from "./lib/transport/proxy";
 import { dialProxy } from "./lib/transport/proxy-socket";
+import { ProxyWithDirectTransport } from "./lib/transport/proxy-with-direct";
 import { TransportRegistry } from "./lib/transport/registry";
 import { type EventTransport, TRANSPORT_IDS } from "./lib/transport/types";
 import TwitchApi, { isTwitchApiCommand, type TwitchApiCall, twitchApiErrorCodeOf } from "./lib/twitch";
@@ -436,7 +438,7 @@ export default class TwitchApplication {
       if (proxy === undefined) {
         throw new Error("twitch: the proxy transport has no proxy config");
       }
-      return new ProxyEventTransport({
+      const proxyTransport = new ProxyEventTransport({
         url: proxy.url,
         token: proxy.token,
         logger: ctx.logger,
@@ -456,6 +458,16 @@ export default class TwitchApplication {
           publishedIdsCapacity: proxy.publishedIdsCapacity,
         },
       });
+      // A native the engine holds itself can also produce events the proxy delivers (a sub
+      // notice in chat is a subscription.started), so the direct connection drops those copies.
+      const directTransport = new DirectEventTransport(
+        { ...eventBusCtx, deliveredElsewhere: deliveredByProxy(TWITCH_PLATFORM, EVENT_RULES) },
+        listener,
+        TWITCH_DEFAULTS.subscriptionSettleTimeoutMs
+      );
+      return new ProxyWithDirectTransport(proxyTransport, directTransport, (desired) =>
+        directSubscriptions(desired, TRANSPORT_IDS.Proxy, TWITCH_PLATFORM, EVENT_RULES)
+      );
     });
     const eventBus = transports.create(ctx.config.transport);
     connection.eventBus = eventBus;

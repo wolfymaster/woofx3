@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -571,7 +572,7 @@ const validEventRules = `{
     {"prefix": "badge.", "kind": "fact", "origin": "engine", "publishers": ["engine", "workflow"], "declaredBy": "anyModule"}
   ],
   "kinds": [
-    {"type": "bits.cheered", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits", "tallyPlatform": "twitch"},
+    {"type": "bits.cheered", "domain": "activity", "kind": "fact", "audience": "self", "unit": "bits", "tallyPlatform": "twitch", "sources": {"twitch": ["channel.cheer", "channel.chat.notification"]}},
     {"type": "stream.started", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none", "lifecycle": "stream.start"},
     {"type": "badge.awarded", "domain": "activity", "kind": "fact", "audience": "self", "unit": "none"}
   ],
@@ -612,6 +613,10 @@ func TestEventRulesAcceptsAndEmitsTheSmallestRules(t *testing.T) {
 	}
 	if rules.Kinds[0].Retention != defaultRetentionClass {
 		t.Fatalf("an entry naming no retention has class %q; want %q", rules.Kinds[0].Retention, defaultRetentionClass)
+	}
+	wantSources := []eventSource{{Type: "bits.cheered", Platform: "twitch", Natives: []string{"channel.cheer", "channel.chat.notification"}}}
+	if got := rules.eventSources(); !reflect.DeepEqual(got, wantSources) {
+		t.Fatalf("eventSources() = %v; want %v", got, wantSources)
 	}
 	if _, err := emitEventRulesGo(rules, "eventrules"); err != nil {
 		t.Fatalf("emitting Go: %v", err)
@@ -668,6 +673,14 @@ func TestEventRulesRefusesBadRules(t *testing.T) {
 		{"forever freshness", `"PT1M"`, `"forever"`, "not a duration"},
 		{"zero rules version", `"rulesVersion": 6`, `"rulesVersion": 0`, "rulesVersion"},
 		{"trailing data", "\"refresh\"]}\n}", "\"refresh\"]}\n} {}", "trailing data"},
+		{"sources on an unknown platform", `"sources": {"twitch"`, `"sources": {"myspace"`, `sources.myspace: "myspace" is not a platform`},
+		{"sources naming no platform", `"sources": {"twitch": ["channel.cheer", "channel.chat.notification"]}`, `"sources": {}`, "names no platform"},
+		{"sources with an empty list", `"twitch": ["channel.cheer", "channel.chat.notification"]`, `"twitch": []`, "lists no subscription type"},
+		{"sources with a duplicate native", `["channel.cheer", "channel.chat.notification"]`, `["channel.cheer", "channel.cheer"]`, `duplicate subscription type "channel.cheer"`},
+		{"sources with a blank native", `["channel.cheer", "channel.chat.notification"]`, `["channel.cheer", " "]`, "non-blank subscription type"},
+		{"sources on an engine event", `"unit": "none"}
+  ],`, `"unit": "none", "sources": {"twitch": ["channel.badge"]}}
+  ],`, "only an event of origin platform"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

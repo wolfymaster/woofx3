@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 9,
+  "rulesVersion": 10,
   "cases": [
     {
       "name": "chat.message.posted",
@@ -2371,5 +2371,72 @@
     ],
     "streamTally": [],
     "wakesEngine": ["stream.started"]
-  }
+  },
+  "sources": [
+    { "name": "single source", "type": "follow.received", "platform": "twitch", "want": ["channel.follow"] },
+    {
+      "name": "several sources, in catalog order",
+      "type": "subscription.started",
+      "platform": "twitch",
+      "want": ["channel.subscribe", "channel.chat.notification"]
+    },
+    { "name": "produced by the engine itself", "type": "ad_break.ended", "platform": "twitch", "want": [] },
+    { "name": "unknown type", "type": "weather.changed", "platform": "twitch", "want": [] },
+    { "name": "unknown platform", "type": "follow.received", "platform": "myspace", "want": [] }
+  ],
+  "eventsFrom": [
+    { "name": "one event", "platform": "twitch", "native": "channel.follow", "want": ["follow.received"] },
+    {
+      "name": "one of several sources of an event",
+      "platform": "twitch",
+      "native": "channel.subscription.gift",
+      "want": ["subscription.gifted"]
+    },
+    {
+      "name": "several events, in catalog order",
+      "platform": "twitch",
+      "native": "channel.chat.notification",
+      "want": [
+        "subscription.started",
+        "subscription.gifted",
+        "subscription.renewed",
+        "subscription.gift_upgraded",
+        "subscription.prime_upgraded",
+        "raid.cancelled",
+        "subscription.gift_forwarded",
+        "chat.announcement.posted",
+        "charity.donation.received",
+        "bits.badge_tier.reached",
+        "watch_streak.shared",
+        "shared.subscription.started",
+        "shared.subscription.gifted",
+        "shared.raid.received",
+        "shared.subscription.renewed",
+        "shared.subscription.gift_upgraded",
+        "shared.subscription.prime_upgraded",
+        "shared.subscription.gift_forwarded",
+        "shared.chat.announcement.posted"
+      ]
+    },
+    { "name": "unknown subscription type", "platform": "twitch", "native": "channel.weather", "want": [] },
+    { "name": "unknown platform", "platform": "myspace", "native": "channel.follow", "want": [] }
+  ],
+  "proxyNatives": [
+    {
+      "name": "natives whose every event the proxy delivers, in catalog order",
+      "platform": "twitch",
+      "want": [
+        "channel.cheer",
+        "channel.follow",
+        "channel.raid",
+        "channel.channel_points_custom_reward_redemption.add",
+        "stream.online",
+        "stream.offline",
+        "channel.subscribe",
+        "channel.subscription.gift",
+        "channel.subscription.message"
+      ]
+    },
+    { "name": "unknown platform", "platform": "myspace", "want": [] }
+  ]
 }

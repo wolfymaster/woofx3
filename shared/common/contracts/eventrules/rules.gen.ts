@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 9;
+export const RULES_VERSION = 10;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -584,6 +584,45 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     highVolume: false,
     retention: "log",
   },
+];
+
+/** One platform's own subscription types that can produce an event type. */
+export interface EventSource {
+  readonly type: string;
+  readonly platform: string;
+  readonly natives: readonly string[];
+}
+
+/** Every event's platform sources, in catalog order; a type with none is produced by the engine itself. */
+export const EVENT_SOURCES: readonly EventSource[] = [
+  { type: "chat.message.posted", platform: "twitch", natives: ["channel.chat.message"] },
+  { type: "bits.cheered", platform: "twitch", natives: ["channel.cheer"] },
+  { type: "follow.received", platform: "twitch", natives: ["channel.follow"] },
+  { type: "hype_train.started", platform: "twitch", natives: ["channel.hype_train.begin"] },
+  { type: "raid.received", platform: "twitch", natives: ["channel.raid"] },
+  { type: "reward.redeemed", platform: "twitch", natives: ["channel.channel_points_custom_reward_redemption.add"] },
+  { type: "stream.started", platform: "twitch", natives: ["stream.online"] },
+  { type: "stream.ended", platform: "twitch", natives: ["stream.offline"] },
+  { type: "subscription.started", platform: "twitch", natives: ["channel.subscribe", "channel.chat.notification"] },
+  { type: "subscription.gifted", platform: "twitch", natives: ["channel.subscription.gift", "channel.chat.notification"] },
+  { type: "subscription.renewed", platform: "twitch", natives: ["channel.subscription.message", "channel.chat.notification"] },
+  { type: "subscription.gift_upgraded", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "subscription.prime_upgraded", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "raid.cancelled", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "subscription.gift_forwarded", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "chat.announcement.posted", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "charity.donation.received", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "bits.badge_tier.reached", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "watch_streak.shared", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.subscription.started", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.subscription.gifted", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.raid.received", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.subscription.renewed", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.subscription.gift_upgraded", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.subscription.prime_upgraded", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.subscription.gift_forwarded", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "shared.chat.announcement.posted", platform: "twitch", natives: ["channel.chat.notification"] },
+  { type: "ad_break.started", platform: "twitch", natives: ["channel.ad_break.begin"] },
 ];
 
 /** Matched in order; the first namespace that holds a name decides it. */

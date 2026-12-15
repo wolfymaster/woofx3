@@ -173,6 +173,23 @@ func TestPolicyVectors(t *testing.T) {
 		} `json:"cases"`
 		ProxySubscriptions []string            `json:"proxySubscriptions"`
 		StaticTypes        map[string][]string `json:"staticTypes"`
+		Sources            []struct {
+			Name     string   `json:"name"`
+			Type     string   `json:"type"`
+			Platform string   `json:"platform"`
+			Want     []string `json:"want"`
+		} `json:"sources"`
+		EventsFrom []struct {
+			Name     string   `json:"name"`
+			Platform string   `json:"platform"`
+			Native   string   `json:"native"`
+			Want     []string `json:"want"`
+		} `json:"eventsFrom"`
+		ProxyNatives []struct {
+			Name     string   `json:"name"`
+			Platform string   `json:"platform"`
+			Want     []string `json:"want"`
+		} `json:"proxyNatives"`
 	}](t, "policies.json")
 	policies := map[string]func(Facts) bool{
 		"alwaysLogged": AlwaysLogged, "browserDefault": BrowserDefault, "logWithheld": LogWithheld, "metric": Metric,
@@ -230,6 +247,30 @@ func TestPolicyVectors(t *testing.T) {
 		if got := StaticTypes(policy); !slices.Equal(got, want) {
 			t.Errorf("StaticTypes(%s) = %v; want %v", name, got, want)
 		}
+	}
+	if len(vectors.Sources) == 0 || len(vectors.EventsFrom) == 0 || len(vectors.ProxyNatives) == 0 {
+		t.Fatal("policies.json has no sources, eventsFrom or proxyNatives cases")
+	}
+	for _, tc := range vectors.Sources {
+		t.Run("sources/"+tc.Name, func(t *testing.T) {
+			if got := Sources(tc.Type, tc.Platform); !reflect.DeepEqual(got, tc.Want) {
+				t.Fatalf("Sources(%q, %q) = %v; want %v", tc.Type, tc.Platform, got, tc.Want)
+			}
+		})
+	}
+	for _, tc := range vectors.ProxyNatives {
+		t.Run("proxyNatives/"+tc.Name, func(t *testing.T) {
+			if got := ProxyNatives(tc.Platform); !reflect.DeepEqual(got, tc.Want) {
+				t.Fatalf("ProxyNatives(%q) = %v; want %v", tc.Platform, got, tc.Want)
+			}
+		})
+	}
+	for _, tc := range vectors.EventsFrom {
+		t.Run("eventsFrom/"+tc.Name, func(t *testing.T) {
+			if got := EventsFrom(tc.Platform, tc.Native); !reflect.DeepEqual(got, tc.Want) {
+				t.Fatalf("EventsFrom(%q, %q) = %v; want %v", tc.Platform, tc.Native, got, tc.Want)
+			}
+		})
 	}
 }
 

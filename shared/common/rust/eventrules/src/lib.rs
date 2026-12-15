@@ -557,6 +557,58 @@ pub fn proxy_subscriptions() -> Vec<String> {
     static_types(proxy_subscription)
 }
 
+/// The platform's own subscription types that can produce `event_type`;
+/// empty for an unknown type or platform.
+pub fn sources(event_type: &str, platform: &str) -> Vec<String> {
+    EVENT_SOURCES
+        .iter()
+        .find(|source| source.r#type == event_type && source.platform == platform)
+        .map(|source| {
+            source
+                .natives
+                .iter()
+                .map(|native| native.to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The event types the platform's subscription type `native_type` can
+/// produce, in catalog order.
+pub fn events_from(platform: &str, native_type: &str) -> Vec<String> {
+    EVENT_SOURCES
+        .iter()
+        .filter(|source| source.platform == platform && source.natives.contains(&native_type))
+        .map(|source| source.r#type.to_string())
+        .collect()
+}
+
+/// The platform's native subscription types a platform proxy relays: those
+/// every event of which is in [`proxy_subscriptions`], in catalog order. A
+/// native that can also produce an event the proxy does not deliver, such as
+/// Twitch's chat notifications, is left to the engine's own connection.
+pub fn proxy_natives(platform: &str) -> Vec<String> {
+    let delivered = proxy_subscriptions();
+    let mut natives: Vec<String> = Vec::new();
+    for source in EVENT_SOURCES
+        .iter()
+        .filter(|source| source.platform == platform)
+    {
+        for native in source.natives {
+            if natives.iter().any(|seen| seen == native) {
+                continue;
+            }
+            if events_from(platform, native)
+                .iter()
+                .all(|event_type| delivered.contains(event_type))
+            {
+                natives.push(native.to_string());
+            }
+        }
+    }
+    natives
+}
+
 /// The static types `policy` answers true for, in catalog order, as it
 /// answers for an event of the type with no platform that is not simulated:
 /// the type lists consumers derive from a policy, such as the session total

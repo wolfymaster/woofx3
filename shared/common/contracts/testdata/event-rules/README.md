@@ -12,6 +12,9 @@ a runtime generated from another version must not run them.
   `maxAgeMs`, and every policy's answer, the retention and `isFresh` for it.
   `proxySubscriptions` is the list `proxySubscriptions()` returns, in order, and
   `staticTypes` the list `staticTypes(policy)` returns for every policy.
+  `sources` cases give the list `sources(type, platform)` returns, and
+  `eventsFrom` cases the list `eventsFrom(platform, native)` returns, and
+  `proxyNatives` cases the list `proxyNatives(platform)` returns.
 - `declare.json`: `declare` cases give `mayDeclare` verdicts for a new install (with the `claimed` namespace, if any), `keep` cases `mayKeep` verdicts for a module already installed, `claim` cases `mayClaim` verdicts, `publish` cases
   `mayPublish` verdicts, `publishAsModule` cases `mayPublishAsModule` verdicts, `alertTaxonomy` cases the answers of `isDefaultAlertTaxonomy`, `patterns` the answers of `isPattern`, and `emits`
   the `marked` flag and actor paths `emitsActor` reads from a trigger's emits,
