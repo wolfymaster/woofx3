@@ -122,6 +122,20 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
 {{- end}}
 ];
 
+/** One platform's own subscription types that can produce an event type. */
+export interface EventSource {
+  readonly type: string;
+  readonly platform: string;
+  readonly natives: readonly string[];
+}
+
+/** Every event's platform sources, in catalog order; a type with none is produced by the engine itself. */
+export const EVENT_SOURCES: readonly EventSource[] = [
+{{- range .Sources}}
+  { type: {{quote .Type}}, platform: {{quote .Platform}}, natives: [{{range $i, $n := .Natives}}{{if $i}}, {{end}}{{quote $n}}{{end}}] },
+{{- end}}
+];
+
 /** Matched in order; the first namespace that holds a name decides it. */
 export const NAMESPACES: readonly Namespace[] = [
 {{- range .Namespaces}}

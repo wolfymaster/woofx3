@@ -7,6 +7,7 @@ import {
   Catalog,
   classify,
   emitsActor,
+  eventsFrom,
   type Facts,
   isFresh,
   isPattern,
@@ -21,6 +22,7 @@ import {
   mayPublish,
   metric,
   type Provenance,
+  proxyNatives,
   PUBLISHERS,
   parseKindEntry,
   proxySubscription,
@@ -29,6 +31,7 @@ import {
   type RulesResult,
   retention,
   sessionTotal,
+  sources,
   staticTypes,
   streamTally,
   type Verdict,
@@ -153,6 +156,21 @@ describe("policy vectors", () => {
     }
     expect(lists).toEqual(vectors.staticTypes as Json);
   });
+  for (const c of list(vectors, "sources")) {
+    test(`sources: ${String(c.name)}`, () => {
+      expect(sources(String(c.type), String(c.platform))).toEqual(c.want as string[]);
+    });
+  }
+  for (const c of list(vectors, "proxyNatives")) {
+    test(`proxyNatives: ${String(c.name)}`, () => {
+      expect(proxyNatives(String(c.platform))).toEqual(c.want as string[]);
+    });
+  }
+  for (const c of list(vectors, "eventsFrom")) {
+    test(`eventsFrom: ${String(c.name)}`, () => {
+      expect(eventsFrom(String(c.platform), String(c.native))).toEqual(c.want as string[]);
+    });
+  }
 });
 
 function verdictView(verdict: Verdict): Json {

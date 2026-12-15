@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 9,
+  "rulesVersion": 10,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "lifecycle", "state", "command"],
@@ -272,7 +272,8 @@
       "kind": "fact",
       "audience": "self",
       "unit": "none",
-      "highVolume": true
+      "highVolume": true,
+      "sources": { "twitch": ["channel.chat.message"] }
     },
     {
       "type": "bits.cheered",
@@ -282,7 +283,8 @@
       "unit": "bits",
       "actor": { "id": "userId", "login": "userName", "anonymousWhen": "isAnonymous" },
       "amount": { "path": "amount" },
-      "tallyPlatform": "twitch"
+      "tallyPlatform": "twitch",
+      "sources": { "twitch": ["channel.cheer"] }
     },
     {
       "type": "follow.received",
@@ -291,9 +293,17 @@
       "audience": "self",
       "unit": "none",
       "actor": { "id": "userId", "login": "userName" },
-      "tallyPlatform": "twitch"
+      "tallyPlatform": "twitch",
+      "sources": { "twitch": ["channel.follow"] }
     },
-    { "type": "hype_train.started", "domain": "monetization", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    {
+      "type": "hype_train.started",
+      "domain": "monetization",
+      "kind": "lifecycle",
+      "audience": "self",
+      "unit": "none",
+      "sources": { "twitch": ["channel.hype_train.begin"] }
+    },
     {
       "type": "raid.received",
       "domain": "activity",
@@ -302,7 +312,8 @@
       "unit": "viewers",
       "actor": { "id": "fromBroadcasterUserId", "login": "fromBroadcasterUserName" },
       "amount": { "path": "viewers" },
-      "tallyPlatform": "twitch"
+      "tallyPlatform": "twitch",
+      "sources": { "twitch": ["channel.raid"] }
     },
     {
       "type": "reward.redeemed",
@@ -311,7 +322,8 @@
       "audience": "self",
       "unit": "points",
       "actor": { "id": "userId", "login": "userName" },
-      "amount": { "path": "rewardCost" }
+      "amount": { "path": "rewardCost" },
+      "sources": { "twitch": ["channel.channel_points_custom_reward_redemption.add"] }
     },
     {
       "type": "stream.started",
@@ -319,7 +331,8 @@
       "kind": "lifecycle",
       "audience": "self",
       "unit": "none",
-      "lifecycle": "stream.start"
+      "lifecycle": "stream.start",
+      "sources": { "twitch": ["stream.online"] }
     },
     {
       "type": "stream.ended",
@@ -327,7 +340,8 @@
       "kind": "lifecycle",
       "audience": "self",
       "unit": "none",
-      "lifecycle": "stream.end"
+      "lifecycle": "stream.end",
+      "sources": { "twitch": ["stream.offline"] }
     },
     {
       "type": "subscription.started",
@@ -337,7 +351,8 @@
       "unit": "subs",
       "actor": { "id": "userId", "login": "userName" },
       "metricUnless": "isGift",
-      "tallyPlatform": "twitch"
+      "tallyPlatform": "twitch",
+      "sources": { "twitch": ["channel.subscribe", "channel.chat.notification"] }
     },
     {
       "type": "subscription.gifted",
@@ -347,7 +362,8 @@
       "unit": "subs",
       "actor": { "id": "gifterId", "login": "gifterName", "anonymousWhen": "isAnonymous" },
       "amount": { "path": "amount" },
-      "tallyPlatform": "twitch"
+      "tallyPlatform": "twitch",
+      "sources": { "twitch": ["channel.subscription.gift", "channel.chat.notification"] }
     },
     {
       "type": "subscription.renewed",
@@ -355,7 +371,8 @@
       "kind": "fact",
       "audience": "self",
       "unit": "subs",
-      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" },
+      "sources": { "twitch": ["channel.subscription.message", "channel.chat.notification"] }
     },
     {
       "type": "subscription.gift_upgraded",
@@ -363,7 +380,8 @@
       "kind": "fact",
       "audience": "self",
       "unit": "count",
-      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" },
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "subscription.prime_upgraded",
@@ -371,85 +389,131 @@
       "kind": "fact",
       "audience": "self",
       "unit": "count",
-      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" },
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
-    { "type": "raid.cancelled", "domain": "activity", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    {
+      "type": "raid.cancelled",
+      "domain": "activity",
+      "kind": "lifecycle",
+      "audience": "self",
+      "unit": "none",
+      "sources": { "twitch": ["channel.chat.notification"] }
+    },
     {
       "type": "subscription.gift_forwarded",
       "domain": "monetization",
       "kind": "fact",
       "audience": "self",
       "unit": "count",
-      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" }
+      "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" },
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
-    { "type": "chat.announcement.posted", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    {
+      "type": "chat.announcement.posted",
+      "domain": "chat",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "none",
+      "sources": { "twitch": ["channel.chat.notification"] }
+    },
     {
       "type": "charity.donation.received",
       "domain": "monetization",
       "kind": "fact",
       "audience": "self",
-      "unit": "money"
+      "unit": "money",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
-    { "type": "bits.badge_tier.reached", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
-    { "type": "watch_streak.shared", "domain": "chat", "kind": "fact", "audience": "self", "unit": "none" },
+    {
+      "type": "bits.badge_tier.reached",
+      "domain": "chat",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "none",
+      "sources": { "twitch": ["channel.chat.notification"] }
+    },
+    {
+      "type": "watch_streak.shared",
+      "domain": "chat",
+      "kind": "fact",
+      "audience": "self",
+      "unit": "none",
+      "sources": { "twitch": ["channel.chat.notification"] }
+    },
     {
       "type": "shared.subscription.started",
       "domain": "monetization",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "subs"
+      "unit": "subs",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.subscription.gifted",
       "domain": "monetization",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "subs"
+      "unit": "subs",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.raid.received",
       "domain": "activity",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "viewers"
+      "unit": "viewers",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.subscription.renewed",
       "domain": "monetization",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "subs"
+      "unit": "subs",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.subscription.gift_upgraded",
       "domain": "monetization",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "count"
+      "unit": "count",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.subscription.prime_upgraded",
       "domain": "monetization",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "count"
+      "unit": "count",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.subscription.gift_forwarded",
       "domain": "monetization",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "count"
+      "unit": "count",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     {
       "type": "shared.chat.announcement.posted",
       "domain": "chat",
       "kind": "fact",
       "audience": "otherChannel",
-      "unit": "none"
+      "unit": "none",
+      "sources": { "twitch": ["channel.chat.notification"] }
     },
     { "type": "ad_break.scheduled", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none" },
-    { "type": "ad_break.started", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none" },
+    {
+      "type": "ad_break.started",
+      "domain": "stream",
+      "kind": "lifecycle",
+      "audience": "self",
+      "unit": "none",
+      "sources": { "twitch": ["channel.ad_break.begin"] }
+    },
     { "type": "ad_break.ended", "domain": "stream", "kind": "lifecycle", "audience": "self", "unit": "none" },
     {
       "type": "moderation.action.taken",

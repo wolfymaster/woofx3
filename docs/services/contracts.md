@@ -99,7 +99,13 @@ trigger)`, the policies (`metric`, `sessionTotal`, `streamTally`,
 `alwaysLogged`, `browserDefault`, `logWithheld`, `wakesEngine`, `proxySubscription`), `retention(facts)`, `isFresh(facts, now, maxAge?)`,
 `mayPublish(publisher, type)`, `mayPublishAsModule(moduleId, provenance, type)`,
 `mayDeclare(moduleId, trigger, provenance, claimed?)`, `mayKeep(moduleId, trigger, provenance)`, `mayClaim(namespace)`,
-`isPattern(subject)`, `isDefaultAlertTaxonomy(entry)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`). An unknown event type is never an
+`isPattern(subject)`, `isDefaultAlertTaxonomy(entry)`, `proxySubscriptions()` and `staticTypes(policy)`, the static types a policy holds for (the session total types are `staticTypes(sessionTotal)`),
+`sources(type, platform)`, the platform's own subscription types that can produce
+an event type, and its inverse `eventsFrom(platform, native)`, the event types one
+of them can produce, in catalog order. Both answer an empty list for a type,
+platform or subscription type the catalog does not name. `proxyNatives(platform)`
+lists the platform's subscription types a platform proxy relays: those every event
+of which is in `proxySubscriptions()`, in catalog order. An unknown event type is never an
 error: `classify` returns facts with no entry and every policy answers false. A
 malformed envelope is an error, and so is a second entry for a type the catalog
 already holds. `classify`'s `simulated` fact is the envelope's own `simulated`
@@ -144,7 +150,16 @@ not a data shape is an error.
   tallies count it (`tallyPlatform`), the payload path of a boolean that keeps
   an event of the type out of the metrics when true (`metricUnless`: a
   subscribe a gift paid for, `isGift`), whether it fires at chat rate
-  (`highVolume`), and its retention class. Its origin is the
+  (`highVolume`), its retention class, and `sources`: per platform id, the
+  platform's own subscription types that can produce it, such as
+  `{ "twitch": ["channel.subscribe", "channel.chat.notification"] }`. The
+  subscription type strings are the platform's names and are not interpreted.
+  An entry with no `sources` is produced by the engine itself on every
+  transport (`ad_break.scheduled`, `ad_break.ended`, engine events). The
+  generator refuses `sources` on an event whose origin is not `platform`, an
+  unknown platform id, a platform with an empty list and a subscription type
+  listed twice. Scopes, versions and conditions of a subscription are the
+  platform adapter's, not the catalog's. Its origin is the
   origin of its namespace. Platform ids are read from `platform-gateway.json`.
 - `policies`: named predicates over facts, never over event types or platforms.
   The language is closed: `all`, `any`, `not`, `eq`, `in`, a policy name and a

@@ -300,6 +300,62 @@ func ProxySubscriptions() []string {
 	return StaticTypes(ProxySubscription)
 }
 
+// Sources are the platform's own subscription types that can produce
+// eventType; empty for an unknown type or platform.
+func Sources(eventType, platform string) []string {
+	for _, source := range eventSources() {
+		if source.Type == eventType && source.Platform == platform {
+			return slices.Clone(source.Natives)
+		}
+	}
+	return []string{}
+}
+
+// EventsFrom are the event types the platform's subscription type nativeType
+// can produce, in catalog order.
+func EventsFrom(platform, nativeType string) []string {
+	types := []string{}
+	for _, source := range eventSources() {
+		if source.Platform == platform && slices.Contains(source.Natives, nativeType) {
+			types = append(types, source.Type)
+		}
+	}
+	return types
+}
+
+// ProxyNatives are the platform's native subscription types a platform
+// proxy relays: those every event of which is in ProxySubscriptions, in
+// catalog order. A native that can also produce an event the proxy does not
+// deliver, such as Twitch's chat notifications, is left to the engine's own
+// connection.
+func ProxyNatives(platform string) []string {
+	delivered := ProxySubscriptions()
+	natives := []string{}
+	for _, source := range eventSources() {
+		if source.Platform != platform {
+			continue
+		}
+		for _, native := range source.Natives {
+			if slices.Contains(natives, native) {
+				continue
+			}
+			if allIn(EventsFrom(platform, native), delivered) {
+				natives = append(natives, native)
+			}
+		}
+	}
+	return natives
+}
+
+func allIn(values, set []string) bool {
+	for _, value := range values {
+		if !slices.Contains(set, value) {
+			return false
+		}
+	}
+	return true
+}
+
 // StaticTypes are the static types policy answers true for, in catalog order,
 // as it answers for an event of the type with no platform that is not
 // simulated: the type lists consumers derive from a policy, such as the

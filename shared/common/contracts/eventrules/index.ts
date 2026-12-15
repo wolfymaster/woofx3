@@ -17,6 +17,7 @@ import {
   AUDIENCES,
   type DeclaredBy,
   DOMAINS,
+  EVENT_SOURCES,
   type Facts,
   FRESHNESS_DEFAULT_MAX_AGE_MS,
   freshnessApplies,
@@ -389,6 +390,33 @@ export function isPattern(subject: string): boolean {
 /** The static types a platform proxy subscribes to on a sleeping engine's behalf, in catalog order. */
 export function proxySubscriptions(): string[] {
   return staticTypes(proxySubscription);
+}
+
+/** The platform's own subscription types that can produce eventType; empty for an unknown type or platform. */
+export function sources(eventType: string, platform: string): string[] {
+  const source = EVENT_SOURCES.find((entry) => entry.type === eventType && entry.platform === platform);
+  return source === undefined ? [] : [...source.natives];
+}
+
+/** The event types the platform's subscription type nativeType can produce, in catalog order. */
+export function eventsFrom(platform: string, nativeType: string): string[] {
+  return EVENT_SOURCES.filter((entry) => entry.platform === platform && entry.natives.includes(nativeType)).map(
+    (entry) => entry.type
+  );
+}
+
+/**
+ * The platform's native subscription types a platform proxy relays: those
+ * every event of which is in `proxySubscriptions()`, in catalog order. A
+ * native that can also produce an event the proxy does not deliver, such as
+ * Twitch's chat notifications, is left to the engine's own connection.
+ */
+export function proxyNatives(platform: string): string[] {
+  const delivered = new Set(proxySubscriptions());
+  const natives = [
+    ...new Set(EVENT_SOURCES.filter((entry) => entry.platform === platform).flatMap((entry) => entry.natives)),
+  ];
+  return natives.filter((native) => eventsFrom(platform, native).every((eventType) => delivered.has(eventType)));
 }
 
 /**

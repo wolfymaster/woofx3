@@ -26,6 +26,10 @@ const platformGatewayFile = "platform-gateway.json"
 // rules file's retentionDefaults must define it.
 const defaultRetentionClass = "log"
 
+// platformOrigin is the origin axis value of events a platform asserts, the
+// only events that name platform sources.
+const platformOrigin = "platform"
+
 // publisherKinds name who publishes on the bus. They are fixed by the
 // generator rather than listed in the rules because each runtime's
 // mayPublish takes one as its argument. "module" is every module's function
@@ -121,6 +125,9 @@ type ruleKind struct {
 	Retention    string `json:"retention"`
 	// HighVolume marks an event that fires at chat rate: the highVolume fact.
 	HighVolume bool `json:"highVolume"`
+	// Sources are, per platform id, the platform's own subscription types
+	// that can produce the event. None means the engine produces it itself.
+	Sources map[string][]string `json:"sources"`
 
 	// Origin is the origin of the namespace the type falls under, filled by
 	// validation; the rules file never states it.
@@ -436,8 +443,66 @@ func (r *eventRules) validateKinds() error {
 		if err := k.validatePaths(key); err != nil {
 			return err
 		}
+		if err := r.validateSources(key, *k); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// validateSources keeps the native subscription types opaque: they are the
+// platform's own names, so only their shape within one list is checked.
+func (r *eventRules) validateSources(key string, k ruleKind) error {
+	if k.Sources == nil {
+		return nil
+	}
+	if k.Origin != platformOrigin {
+		return fmt.Errorf("%s.sources: only an event of origin platform has platform sources; %q has origin %q", key, k.Type, k.Origin)
+	}
+	if len(k.Sources) == 0 {
+		return fmt.Errorf("%s.sources: names no platform; leave it out for an event the engine produces itself", key)
+	}
+	for _, platform := range sortedKeys(k.Sources) {
+		platformKey := key + ".sources." + platform
+		if !slices.Contains(r.platforms, platform) {
+			return fmt.Errorf("%s: %q is not a platform of %s", platformKey, platform, platformGatewayFile)
+		}
+		natives := k.Sources[platform]
+		if len(natives) == 0 {
+			return fmt.Errorf("%s: lists no subscription type", platformKey)
+		}
+		seen := map[string]bool{}
+		for i, native := range natives {
+			if native == "" || strings.TrimSpace(native) != native {
+				return fmt.Errorf("%s[%d]: %q must be a non-blank subscription type with no surrounding space", platformKey, i, native)
+			}
+			if seen[native] {
+				return fmt.Errorf("%s[%d]: duplicate subscription type %q", platformKey, i, native)
+			}
+			seen[native] = true
+		}
+	}
+	return nil
+}
+
+// eventSource is one platform's native subscription types that produce an
+// event type, as the runtimes' sources and eventsFrom read them.
+type eventSource struct {
+	Type     string
+	Platform string
+	Natives  []string
+}
+
+// eventSources lists every kind's sources in catalog order, platforms sorted
+// within a kind, so eventsFrom answers in catalog order in every language.
+func (r eventRules) eventSources() []eventSource {
+	var sources []eventSource
+	for _, k := range r.Kinds {
+		for _, platform := range sortedKeys(k.Sources) {
+			sources = append(sources, eventSource{Type: k.Type, Platform: platform, Natives: k.Sources[platform]})
+		}
+	}
+	return sources
 }
 
 func (k ruleKind) validatePaths(key string) error {

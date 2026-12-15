@@ -178,6 +178,25 @@ fn static_entries() -> Vec<KindEntry> {
     ]
 }
 
+/// One platform's own subscription types that can produce an event type.
+struct EventSource {
+    r#type: &'static str,
+    platform: &'static str,
+    natives: &'static [&'static str],
+}
+
+/// Every event's platform sources, in catalog order; a type with none is
+/// produced by the engine itself.
+const EVENT_SOURCES: &[EventSource] = &[
+{{- range .Sources}}
+    EventSource {
+        r#type: {{quote .Type}},
+        platform: {{quote .Platform}},
+        natives: &[{{range $i, $n := .Natives}}{{if $i}}, {{end}}{{quote $n}}{{end}}],
+    },
+{{- end}}
+];
+
 /// Matched in order; the first namespace that holds a name decides it.
 const NAMESPACES: &[Namespace] = &[
 {{- range .Namespaces}}

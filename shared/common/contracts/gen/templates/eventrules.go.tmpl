@@ -134,6 +134,24 @@ func staticEntries() []KindEntry {
 	}
 }
 
+// eventSource is one platform's own subscription types that can produce an
+// event type.
+type eventSource struct {
+	Type     string
+	Platform string
+	Natives  []string
+}
+
+// eventSources are every event's platform sources, in catalog order; a type
+// with none is produced by the engine itself.
+func eventSources() []eventSource {
+	return []eventSource{
+{{- range .Sources}}
+		{Type: {{quote .Type}}, Platform: {{quote .Platform}}, Natives: []string{ {{- range $i, $n := .Natives}}{{if $i}}, {{end}}{{quote $n}}{{end -}} }},
+{{- end}}
+	}
+}
+
 // namespaces are matched in order; the first that holds a name decides it.
 func namespaces() []Namespace {
 	return []Namespace{

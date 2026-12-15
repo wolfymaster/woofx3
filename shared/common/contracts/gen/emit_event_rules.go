@@ -59,6 +59,7 @@ type rulesData struct {
 	Freshness  rulesPolicy
 	Alert      ruleAlertTaxonomy
 	Policies   []rulesPolicy
+	Sources    []eventSource
 }
 
 // rustReservedVariants are the PascalCase words Rust does not accept as an enum
@@ -137,6 +138,7 @@ func (r eventRules) data(pkg string, d dialect, pick func(*rulesPolicy) *lowered
 		Source: eventRulesSource, Package: pkg, Version: r.RulesVersion, Enums: r.enums(),
 		Kinds: r.Kinds, Namespaces: r.Namespaces,
 		Retention: r.retention, FreshMs: r.freshnessMaxMs, Alert: r.AlertTaxonomy,
+		Sources: r.eventSources(),
 	}
 	*pick(&data.Freshness) = lowerPredicate(r.freshnessPolicy, d)
 	docs := policyDocs()
