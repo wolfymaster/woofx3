@@ -54,10 +54,10 @@ func (s *streamGaugeService) RecordStreamGaugeSample(ctx context.Context, req *c
 
 	segment, err := s.sessions.GetOpenSegment()
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, twirp.NewError(twirp.FailedPrecondition, "no stream segment is open; gauges are sampled only while live")
-		}
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to load the open segment: %w", err))
+	}
+	if segment == nil {
+		return nil, twirp.NewError(twirp.FailedPrecondition, "no stream segment is open; gauges are sampled only while live")
 	}
 	if sampledAt.Before(segment.StartedAt) {
 		return nil, twirp.NewError(twirp.FailedPrecondition, "sampled_at is before the open segment started")
