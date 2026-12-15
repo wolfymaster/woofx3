@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.94.1](https://github.com/wolfymaster/woofx3/compare/v0.94.0...v0.94.1) (2026-12-15)
+
+### Bug Fixes
+
+* **db:** stop erroring on the no-segment poll in stream sessions ([1b76fbf](https://github.com/wolfymaster/woofx3/commit/1b76fbf1d91c303a65263c2f9cf2adf1a21d2bab))
+
 ## [0.94.0](https://github.com/wolfymaster/woofx3/compare/v0.93.0...v0.94.0) (2026-12-13)
 
 ### Features
