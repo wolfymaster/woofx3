@@ -159,7 +159,8 @@ not a data shape is an error.
   generator refuses `sources` on an event whose origin is not `platform`, an
   unknown platform id, a platform with an empty list and a subscription type
   listed twice. Scopes, versions and conditions of a subscription are the
-  platform adapter's, not the catalog's. Its origin is the
+  platform adapter's, not the catalog's. [Adding a platform integration](./platform-integrations.md)
+  describes how the connectors host derives its subscriptions from `sources`. Its origin is the
   origin of its namespace. Platform ids are read from `platform-gateway.json`.
 - `policies`: named predicates over facts, never over event types or platforms.
   The language is closed: `all`, `any`, `not`, `eq`, `in`, a policy name and a
