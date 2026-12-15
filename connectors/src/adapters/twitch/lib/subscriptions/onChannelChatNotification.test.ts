@@ -4,8 +4,11 @@ import type { EventSubChannelChatNotificationEvent } from "@twurple/eventsub-bas
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
-import { countingIds, FakeTime, unreadEventMetrics } from "../../../../host/testing";
+import { countingIds, FakeTime, RecordingLogger, unreadEventMetrics } from "../../../../host/testing";
 import type { Context } from "../../types";
+import { TWITCH_PLATFORM } from "../publishEvent";
+import { SelfSentRegistry } from "../self-sent";
+import { deliveredByProxy, EVENT_RULES } from "../transport/event-sources";
 import onChannelChatNotification from "./onChannelChatNotification";
 
 type Handler = (event: EventSubChannelChatNotificationEvent) => Promise<void>;
@@ -104,5 +107,115 @@ describe("onChannelChatNotification", () => {
   test("a raid notice in this channel publishes nothing, since raid.received already announces it", async () => {
     await handler(notice("raid", null, { raiderId: "raider-1", raiderDisplayName: "Raider", viewerCount: 20 }));
     expect(publishedTopics()).toEqual([]);
+  });
+});
+
+describe("onChannelChatNotification beside the proxy", () => {
+  const NOTICES = [
+    notice("sub", null, { tier: "1000" }),
+    notice("resub", null, {
+      tier: "1000",
+      isPrime: false,
+      durationMonths: 1,
+      cumulativeMonths: 3,
+      streakMonths: 2,
+      isGift: false,
+      isGifterAnonymous: false,
+      gifterId: null,
+      gifterDisplayName: null,
+    }),
+    notice("community_sub_gift", null, { amount: 5, tier: "1000" }),
+    notice("gift_paid_upgrade", null, { isGifterAnonymous: false, gifterId: "g-1", gifterDisplayName: "G" }),
+    notice("prime_paid_upgrade", null, { tier: "1000" }),
+    notice("pay_it_forward", null, { isGifterAnonymous: false, gifterId: "g-1", gifterDisplayName: "G" }),
+    notice("charity_donation", null, {
+      charityName: "Cats",
+      amount: { localizedValue: 5, currency: "USD" },
+    }),
+    notice("announcement", null, { announcementColor: "PRIMARY" }),
+    notice("shared_chat_sub", PARTNER, { tier: "1000" }),
+    notice("bits_badge_tier", null, { newTier: 1000 }),
+  ];
+
+  async function publishedFor(deliveredElsewhere: Context["deliveredElsewhere"]) {
+    const published: string[] = [];
+    const logger = new RecordingLogger();
+    const ctx: Context = {
+      broadcaster: { id: BROADCASTER } as HelixUser,
+      logger,
+      metrics: unreadEventMetrics(),
+      clock: new FakeTime(),
+      ids: countingIds(),
+      timers: new FakeTime(),
+      selfSent: new SelfSentRegistry({ capacity: 1, ttlMs: 1 }, new FakeTime()),
+      messageBus: {
+        publish: async (subject) => {
+          published.push(subject);
+        },
+      },
+      events: new EventFactory({ source: "test" }),
+      deliveredElsewhere,
+    };
+    let handler: Handler | undefined;
+    const listener = {
+      onChannelChatNotification: mock((_broadcaster: string, _user: string, h: Handler) => {
+        handler = h;
+        return {};
+      }),
+    };
+    // stylegate:ignore ANY-TST-004 reason="The same one-method listener double is cast the same way in the suite above; EventSubWsListener has no fake to share."
+    onChannelChatNotification(ctx, listener as unknown as EventSubWsListener);
+    for (const event of NOTICES) {
+      await handler?.(event);
+    }
+    return {
+      topics: published,
+      dropped: logger.at("debug").map((entry) => entry.metadata?.subject),
+    };
+  }
+
+  test.each<{
+    transport: string;
+    deliveredElsewhere: Context["deliveredElsewhere"];
+    published: string[];
+    dropped: string[];
+  }>([
+    {
+      transport: "proxy",
+      deliveredElsewhere: deliveredByProxy(TWITCH_PLATFORM, EVENT_RULES),
+      // Gift and prime upgrades and pay-it-forwards reach the engine only as chat notices, so it publishes them.
+      published: [
+        EventType.GiftPaidUpgrade,
+        EventType.PrimePaidUpgrade,
+        EventType.PayItForward,
+        EventType.CharityDonation,
+        EventType.Announcement,
+        EventType.SharedSubscribe,
+        EventType.BitsBadgeTier,
+      ],
+      dropped: [EventType.Subscribe, EventType.Resub, EventType.SubscriptionGift],
+    },
+    {
+      transport: "direct",
+      deliveredElsewhere: undefined,
+      published: [
+        EventType.Subscribe,
+        EventType.Resub,
+        EventType.SubscriptionGift,
+        EventType.GiftPaidUpgrade,
+        EventType.PrimePaidUpgrade,
+        EventType.PayItForward,
+        EventType.CharityDonation,
+        EventType.Announcement,
+        EventType.SharedSubscribe,
+        EventType.BitsBadgeTier,
+      ],
+      dropped: [],
+    },
+  ])("on the $transport transport, publishes only what no other connection delivers", async (row) => {
+    const { topics, dropped } = await publishedFor(row.deliveredElsewhere);
+
+    expect(topics).toEqual(row.published);
+    expect(dropped).toEqual(row.dropped);
   });
 });

@@ -212,7 +212,43 @@ describe("TwitchApplication", () => {
     try {
       expect(await app.start(ctx, running)).toBe("connected");
       expect(app.eventSubStatus().ready).toBe(true);
-      expect(lastListener?.start).not.toHaveBeenCalled();
+      // The proxy never delivers chat, hype train or ad breaks, so the engine holds its own EventSub connection for them.
+      expect(lastListener?.start).toHaveBeenCalledTimes(1);
+      expect(lastListener?.onChannelChatMessage).toHaveBeenCalledTimes(1);
+      expect(lastListener?.onChannelChatNotification).toHaveBeenCalledTimes(1);
+      expect(lastListener?.onChannelHypeTrainBeginV2).toHaveBeenCalledTimes(1);
+      expect(lastListener?.onChannelAdBreakBegin).toHaveBeenCalledTimes(1);
+      expect(lastListener?.onChannelFollow).not.toHaveBeenCalled();
+      expect(lastListener?.onStreamOnline).not.toHaveBeenCalled();
+
+      // The proxy relays channel.subscribe, so the engine's own chat notice copy of subscription.started is dropped.
+      const onNotice = (lastListener?.onChannelChatNotification.mock.calls[0] as unknown[] | undefined)?.[2] as
+        | ((event: Record<string, unknown>) => Promise<void>)
+        | undefined;
+      const noticeFields = {
+        broadcasterId: "broadcaster-1",
+        broadcasterDisplayName: "Stream",
+        chatterId: "chatter-1",
+        chatterDisplayName: "Viewer",
+        chatterIsAnonymous: false,
+        messageId: "message-1",
+        messageText: "",
+        sourceBroadcasterId: null,
+        sourceBroadcasterDisplayName: null,
+      };
+      await onNotice?.({ ...noticeFields, type: "sub", tier: "1000" });
+      await onNotice?.({ ...noticeFields, type: "announcement", announcementColor: "PRIMARY" });
+      await onNotice?.({
+        ...noticeFields,
+        type: "gift_paid_upgrade",
+        isGifterAnonymous: false,
+        gifterId: "g-1",
+        gifterDisplayName: "G",
+      });
+      expect(ctx.bus.publish).toHaveBeenCalledWith("chat.announcement.posted", expect.any(Uint8Array));
+      // A gift upgrade reaches the engine only as a chat notice, so the proxy never has it.
+      expect(ctx.bus.publish).toHaveBeenCalledWith("subscription.gift_upgraded", expect.any(Uint8Array));
+      expect(ctx.bus.publish).not.toHaveBeenCalledWith("subscription.started", expect.any(Uint8Array));
 
       const envelope = {
         id: "msg-1",

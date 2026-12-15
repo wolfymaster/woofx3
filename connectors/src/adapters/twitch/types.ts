@@ -33,6 +33,8 @@ export interface Context {
   ids: IdSource;
   /** Timers that outlive one callback, such as the synthesized ad break end. */
   timers: Timers;
+  /** True for an event type another connection already delivers; see PublishTarget. */
+  deliveredElsewhere?: (eventType: string) => boolean;
   /** Told when stream.started / stream.ended arrives, after it is published. */
   onStreamLiveChange?: (live: boolean, startedAt?: string) => void;
 }
