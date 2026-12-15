@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.95.0](https://github.com/wolfymaster/woofx3/compare/v0.94.1...v0.95.0) (2026-12-15)
+
+### Features
+
+* **contracts:** name the platform subscriptions that produce each event ([7313d52](https://github.com/wolfymaster/woofx3/commit/7313d522bda939f8f5b89e671ee20aac2f0a2013))
+
+### Bug Fixes
+
+* **connectors:** derive the engine's direct subscriptions from the event rules ([562b259](https://github.com/wolfymaster/woofx3/commit/562b2590c937e9f5088a85e079bd93ce6f880671))
+
 ## [0.94.1](https://github.com/wolfymaster/woofx3/compare/v0.94.0...v0.94.1) (2026-12-15)
 
 ### Bug Fixes
