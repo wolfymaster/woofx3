@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 9
+const RulesVersion = 10
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -557,6 +557,49 @@ func staticEntries() []KindEntry {
 			Actor:     &ActorPaths{ID: "viewer", Login: "chatterLogin"},
 			Retention: RetentionClassLog,
 		},
+	}
+}
+
+// eventSource is one platform's own subscription types that can produce an
+// event type.
+type eventSource struct {
+	Type     string
+	Platform string
+	Natives  []string
+}
+
+// eventSources are every event's platform sources, in catalog order; a type
+// with none is produced by the engine itself.
+func eventSources() []eventSource {
+	return []eventSource{
+		{Type: "chat.message.posted", Platform: "twitch", Natives: []string{"channel.chat.message"}},
+		{Type: "bits.cheered", Platform: "twitch", Natives: []string{"channel.cheer"}},
+		{Type: "follow.received", Platform: "twitch", Natives: []string{"channel.follow"}},
+		{Type: "hype_train.started", Platform: "twitch", Natives: []string{"channel.hype_train.begin"}},
+		{Type: "raid.received", Platform: "twitch", Natives: []string{"channel.raid"}},
+		{Type: "reward.redeemed", Platform: "twitch", Natives: []string{"channel.channel_points_custom_reward_redemption.add"}},
+		{Type: "stream.started", Platform: "twitch", Natives: []string{"stream.online"}},
+		{Type: "stream.ended", Platform: "twitch", Natives: []string{"stream.offline"}},
+		{Type: "subscription.started", Platform: "twitch", Natives: []string{"channel.subscribe", "channel.chat.notification"}},
+		{Type: "subscription.gifted", Platform: "twitch", Natives: []string{"channel.subscription.gift", "channel.chat.notification"}},
+		{Type: "subscription.renewed", Platform: "twitch", Natives: []string{"channel.subscription.message", "channel.chat.notification"}},
+		{Type: "subscription.gift_upgraded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "subscription.prime_upgraded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "raid.cancelled", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "subscription.gift_forwarded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "chat.announcement.posted", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "charity.donation.received", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "bits.badge_tier.reached", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "watch_streak.shared", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.subscription.started", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.subscription.gifted", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.raid.received", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.subscription.renewed", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.subscription.gift_upgraded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.subscription.prime_upgraded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.subscription.gift_forwarded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "shared.chat.announcement.posted", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
+		{Type: "ad_break.started", Platform: "twitch", Natives: []string{"channel.ad_break.begin"}},
 	}
 }
 
