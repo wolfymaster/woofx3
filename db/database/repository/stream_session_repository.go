@@ -177,27 +177,37 @@ func (r *StreamSessionRepository) ListSegmentsForSessions(streamSessionIDs []uui
 	return segments, err
 }
 
-// GetOpenSegment returns the open segment (the stream is live),
-// or gorm.ErrRecordNotFound when it is not.
+// GetOpenSegment returns the open segment (the stream is live), or nil when
+// there is none. Callers poll this while offline, so absence is a result, not
+// an error.
 func (r *StreamSessionRepository) GetOpenSegment() (*models.StreamSessionSegment, error) {
-	var segment models.StreamSessionSegment
+	var segments []models.StreamSessionSegment
 	err := r.db.
 		Where("ended_at IS NULL").
-		First(&segment).Error
-	return &segment, err
+		Limit(1).
+		Find(&segments).Error
+	if err != nil || len(segments) == 0 {
+		return nil, err
+	}
+	return &segments[0], nil
 }
 
 // LastEndedSegment returns the session's most recently ended segment, which is
 // the "when did the stream last go down" input to the extend-or-split
-// decision. Returns gorm.ErrRecordNotFound when the session has never been
-// live -- a distinct case the caller must not collapse into a zero time.
+// decision. Returns nil when the session has no ended segment (never live, or
+// live now) -- a distinct case the caller must not collapse into a zero time.
+// The broadcast-end check polls this, so absence is a result, not an error.
 func (r *StreamSessionRepository) LastEndedSegment(streamSessionID uuid.UUID) (*models.StreamSessionSegment, error) {
-	var segment models.StreamSessionSegment
+	var segments []models.StreamSessionSegment
 	err := r.db.
 		Where("stream_session_id = ? AND ended_at IS NOT NULL", streamSessionID).
 		Order("ended_at DESC").
-		First(&segment).Error
-	return &segment, err
+		Limit(1).
+		Find(&segments).Error
+	if err != nil || len(segments) == 0 {
+		return nil, err
+	}
+	return &segments[0], nil
 }
 
 // OpenSegment starts a live span within a session.

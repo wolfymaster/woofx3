@@ -221,13 +221,11 @@ func (s *streamSessionService) segmentsOf(sessions []*models.StreamSession) ([]*
 }
 
 func (s *streamSessionService) isSegmentOpen() (bool, error) {
-	if _, err := s.repo.GetOpenSegment(); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return false, nil
-		}
+	segment, err := s.repo.GetOpenSegment()
+	if err != nil {
 		return false, twirp.InternalErrorWith(fmt.Errorf("failed to read open segment: %w", err))
 	}
-	return true, nil
+	return segment != nil, nil
 }
 
 // lastSegmentEndedAt is nil when the session has never been live. That is a
@@ -237,12 +235,9 @@ func (s *streamSessionService) isSegmentOpen() (bool, error) {
 func (s *streamSessionService) lastSegmentEndedAt(streamSessionID uuid.UUID) (*timestamppb.Timestamp, error) {
 	segment, err := s.repo.LastEndedSegment(streamSessionID)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, nil
-		}
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to read last stream session segment: %w", err))
 	}
-	if segment.EndedAt == nil {
+	if segment == nil || segment.EndedAt == nil {
 		return nil, nil
 	}
 	return timestamppb.New(*segment.EndedAt), nil
