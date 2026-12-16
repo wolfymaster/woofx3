@@ -58,6 +58,10 @@ function ackIdOf(raw: unknown): string | undefined {
   return t === PROXY_FRAME_TYPES.Event && typeof id === "string" && id !== "" ? id : undefined;
 }
 
+/** The liveness probe the engine sends and the reply the proxy gives. Must match the proxy's EngineProxy in platform-proxy of woofx3-maintenance. */
+export const HEARTBEAT_PING = "ping";
+export const HEARTBEAT_PONG = "pong";
+
 export function ackFrame(ids: readonly string[]): string {
   return JSON.stringify({ t: PROXY_FRAME_TYPES.Ack, ids });
 }

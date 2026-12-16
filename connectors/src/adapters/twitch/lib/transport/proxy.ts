@@ -1,7 +1,7 @@
 import { EventType } from "@woofx3/common/cloudevents/Twitch/events";
 import { type Backoff, type BackoffConfig, createBackoff } from "@woofx3/common/runtime";
 import { errorMessage, type Logger, type RandomSource, type Timers } from "../../../../host/deps";
-import { ackFrame, type ProxyEventFrame, parseProxyFrame } from "./proxy-frames";
+import { ackFrame, HEARTBEAT_PING, HEARTBEAT_PONG, type ProxyEventFrame, parseProxyFrame } from "./proxy-frames";
 import type { DesiredSubscriptions, EventTransport, SubscriptionFailure } from "./types";
 
 export interface ProxyTransportOptions {
@@ -13,6 +13,13 @@ export interface ProxyTransportOptions {
   backoff: BackoffConfig;
   /** How many published event ids are remembered to drop a redelivery whose ack was lost. */
   publishedIdsCapacity: number;
+  /**
+   * How often the socket is pinged. A socket that has heard nothing, not even a pong, since the previous ping is
+   * dead and is closed so the session reconnects: a half-open link raises no close event of its own.
+   */
+  heartbeatIntervalMs: number;
+  /** How long the bus may take to accept one event; past it the event is left unacked, so a hung bus cannot stall the frames behind it. */
+  publishTimeoutMs: number;
 }
 
 export interface ProxyTransportDeps {
@@ -139,8 +146,10 @@ export class ProxyEventTransport implements EventTransport {
         logger.error("twitch: the proxy did not accept the connection in time");
         socket.close();
       }, options.connectTimeoutMs);
+      let awaitingReply = false;
       const end = () => {
         timers.clearTimeout(openTimer);
+        timers.clearInterval(heartbeat);
         this.connected = false;
         if (this.socket === socket) {
           this.socket = undefined;
@@ -148,6 +157,18 @@ export class ProxyEventTransport implements EventTransport {
         this.endSession = undefined;
         resolve();
       };
+      const heartbeat = timers.setInterval(() => {
+        if (awaitingReply) {
+          logger.error("twitch: the proxy stopped answering; closing the connection to reconnect");
+          socket.close();
+          end();
+          return;
+        }
+        if (socket.readyState === WebSocket.OPEN) {
+          awaitingReply = true;
+          socket.send(HEARTBEAT_PING);
+        }
+      }, options.heartbeatIntervalMs);
       this.socket = socket;
       this.endSession = end;
       socket.addEventListener("open", () => {
@@ -162,8 +183,15 @@ export class ProxyEventTransport implements EventTransport {
           logger.warn("twitch: ignoring a binary frame from the proxy");
           return;
         }
+        awaitingReply = false;
         const text = message.data;
-        this.handling = this.handling.then(() => this.handle(socket, text));
+        if (text === HEARTBEAT_PONG) {
+          return;
+        }
+        // A throw must not reject the chain: every later frame would be skipped while the socket stays open.
+        this.handling = this.handling
+          .then(() => this.handle(socket, text))
+          .catch((err) => logger.error("twitch: handling a proxy frame failed", { err: errorMessage(err) }));
       });
       socket.addEventListener("error", () => {
         // The event carries no cause (a refused token and an unreachable host look alike); the close that follows ends the session.
@@ -199,7 +227,7 @@ export class ProxyEventTransport implements EventTransport {
       return;
     }
     try {
-      await this.deps.publish(
+      await this.publishWithin(
         frame.envelope.type,
         encoder.encode(JSON.stringify(frame.envelope)),
         new Date(frame.envelope.occurredat)
@@ -215,6 +243,26 @@ export class ProxyEventTransport implements EventTransport {
     this.remember(frame.id);
     this.ack(socket, frame.id);
     this.notifyLive(frame);
+  }
+
+  private publishWithin(subject: string, data: Uint8Array, occurredAt: Date): Promise<void> {
+    const { timers, publish, options } = this.deps;
+    return new Promise<void>((resolve, reject) => {
+      const timer = timers.setTimeout(
+        () => reject(new Error(`the bus took longer than ${options.publishTimeoutMs} ms`)),
+        options.publishTimeoutMs
+      );
+      publish(subject, data, occurredAt).then(
+        () => {
+          timers.clearTimeout(timer);
+          resolve();
+        },
+        (err) => {
+          timers.clearTimeout(timer);
+          reject(err);
+        }
+      );
+    });
   }
 
   private remember(id: string): void {

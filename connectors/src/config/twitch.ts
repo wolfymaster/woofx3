@@ -74,6 +74,14 @@ export const TWITCH_DEFAULTS = {
    * (50 events), so one reconnect cannot push an unacked event out.
    */
   proxyPublishedIdsCapacity: 1_000,
+  /**
+   * How often the proxy socket is pinged. A link that dies silently (a NAT or load balancer dropping an idle
+   * connection) raises no close event, so only a missing reply reveals it. Well under the proxy's own staleness
+   * limit (90 s), which closes a socket whose pings stop.
+   */
+  proxyHeartbeatIntervalMs: 25_000,
+  /** How long the bus may take to accept one proxy event before it is left unacked for redelivery. */
+  proxyPublishTimeoutMs: 15_000,
 } as const;
 
 /** The proxy token is `<engineId>.<secret>`; the proxy refuses anything else. */
@@ -128,6 +136,8 @@ export interface TwitchProxyConfig {
   connectTimeoutMs: number;
   reconnectBackoff: { baseMs: number; maxMs: number };
   publishedIdsCapacity: number;
+  heartbeatIntervalMs: number;
+  publishTimeoutMs: number;
 }
 
 export interface TwitchConfig {
@@ -197,5 +207,7 @@ function proxyConfig(env: TwitchEnv): TwitchProxyConfig | undefined {
     connectTimeoutMs: TWITCH_DEFAULTS.proxyConnectTimeoutMs,
     reconnectBackoff: TWITCH_DEFAULTS.proxyReconnectBackoff,
     publishedIdsCapacity: TWITCH_DEFAULTS.proxyPublishedIdsCapacity,
+    heartbeatIntervalMs: TWITCH_DEFAULTS.proxyHeartbeatIntervalMs,
+    publishTimeoutMs: TWITCH_DEFAULTS.proxyPublishTimeoutMs,
   };
 }
