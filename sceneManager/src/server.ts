@@ -26,7 +26,9 @@ const runtime = createRuntime({
   runtimeInit: async (application: SceneManagerApplication) => {
     application.register(
       "db",
-      new DatabaseService(dbProxyClientConfig(runtimeConfig.databaseProxyUrl, runtimeConfig.dbProxyToken))
+      new DatabaseService(
+        dbProxyClientConfig(runtimeConfig.databaseProxyUrl, runtimeConfig.dbProxyToken, "scene-manager")
+      )
     );
   },
   runtimeTerminate: async () => {},

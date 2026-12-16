@@ -61,6 +61,12 @@ async fn test_db_proxy_client_sends_the_service_token() {
         "no service token in {headers:?}"
     );
     assert!(
+        headers
+            .iter()
+            .any(|line| line.eq_ignore_ascii_case("x-woofx3-caller: barkloader")),
+        "no caller name in {headers:?}"
+    );
+    assert!(
         lib_module::db_proxy::configure_service_auth("another-token").is_err(),
         "a second configuration must be refused"
     );

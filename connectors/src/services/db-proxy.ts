@@ -15,7 +15,7 @@ export function dbProxyClientConfig(baseURL: string, token: string, timeoutMs: n
   if (!(Number.isInteger(timeoutMs) && timeoutMs > 0)) {
     throw new Error(`the db-proxy timeout must be a whole number of milliseconds above 0, got ${timeoutMs}`);
   }
-  return serviceAuthConfig(baseURL, token, getMeter(), (url, { method, headers, body }) =>
+  return serviceAuthConfig(baseURL, token, "connectors", getMeter(), (url, { method, headers, body }) =>
     fetch(url, {
       method,
       headers,

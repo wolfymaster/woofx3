@@ -55,7 +55,7 @@ describe.each(Object.keys(found) as Lookup[])("DbClient.%s", (name) => {
   test("returns the row db-proxy holds", async () => {
     respondWith(found[name]);
 
-    expect((await lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token")), name))?.id).toBe(
+    expect((await lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")), name))?.id).toBe(
       name === "findWorkflow" ? "wf-1" : "run-1"
     );
   });
@@ -68,7 +68,7 @@ describe.each(Object.keys(found) as Lookup[])("DbClient.%s", (name) => {
     test(`returns null when ${why}`, async () => {
       respondWith(response);
 
-      expect(await lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token")), name)).toBeNull();
+      expect(await lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")), name)).toBeNull();
     });
   }
 
@@ -79,7 +79,7 @@ describe.each(Object.keys(found) as Lookup[])("DbClient.%s", (name) => {
     );
 
     await expect(
-      lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token")), name)
+      lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")), name)
     ).rejects.toBeInstanceOf(DbError);
   });
 
@@ -87,7 +87,7 @@ describe.each(Object.keys(found) as Lookup[])("DbClient.%s", (name) => {
     respondWith(twirpError(500, "internal"));
 
     await expect(
-      lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token")), name)
+      lookup(new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")), name)
     ).rejects.toBeInstanceOf(DbError);
   });
 });

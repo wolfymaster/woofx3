@@ -23,8 +23,15 @@ const DB_PROXY_REQUEST_TIMEOUT: Duration = Duration::from_secs(65);
 /// at startup by `configure_service_auth`.
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 
-/// Builds the shared db-proxy client with `Authorization: Bearer <token>` on
-/// every request. Called once at startup, after the token has passed the
+/// Header in which a client names itself to db-proxy, which puts the name on its
+/// query logs and request spans. Attribution, not authentication.
+const CALLER_HEADER: &str = "x-woofx3-caller";
+
+/// How barkloader names itself to db-proxy.
+const CALLER_NAME: &str = "barkloader";
+
+/// Builds the shared db-proxy client with `Authorization: Bearer <token>` and
+/// the caller name on every request. Called once at startup, after the token has passed the
 /// shared secret rule; a second call is an error rather than a silent swap.
 pub fn configure_service_auth(token: &str) -> Result<()> {
     let token = token.trim();
@@ -36,6 +43,10 @@ pub fn configure_service_auth(token: &str) -> Result<()> {
     authorization.set_sensitive(true);
     let mut headers = reqwest::header::HeaderMap::new();
     headers.insert(reqwest::header::AUTHORIZATION, authorization);
+    headers.insert(
+        reqwest::header::HeaderName::from_static(CALLER_HEADER),
+        reqwest::header::HeaderValue::from_static(CALLER_NAME),
+    );
     let client = reqwest::Client::builder()
         .default_headers(headers)
         .connect_timeout(DB_PROXY_CONNECT_TIMEOUT)

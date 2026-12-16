@@ -18,6 +18,10 @@ import (
 	"github.com/wolfymaster/woofx3/common/runtime/service"
 )
 
+// dbProxyCallerName is how workflow names itself to db-proxy, which puts it on
+// its query logs.
+const dbProxyCallerName = "workflow"
+
 func main() {
 	env, err := runtime.LoadRuntimeEnv(nil)
 	if err != nil {
@@ -94,12 +98,12 @@ func main() {
 			if err != nil {
 				return err
 			}
-			httpClient, err := db.WithServiceToken(newDBHTTPClient(dbTimeout), dbProxyToken)
+			httpClient, err := db.WithServiceToken(newDBHTTPClient(dbTimeout), dbProxyToken, dbProxyCallerName)
 			if err != nil {
 				return err
 			}
 			httpClient = db.WithTracePropagation(db.WithRPCMetrics(httpClient, rpcMetrics))
-			factHTTPClient, err := db.WithServiceToken(newFactHTTPClient(), dbProxyToken)
+			factHTTPClient, err := db.WithServiceToken(newFactHTTPClient(), dbProxyToken, dbProxyCallerName)
 			if err != nil {
 				return err
 			}

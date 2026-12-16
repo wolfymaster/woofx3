@@ -36,7 +36,7 @@ describe("DbClient analytics reads", () => {
     globalThis.fetch = (async () => response()) as unknown as typeof globalThis.fetch;
   }
 
-  const db = () => new DbClient(dbProxyClientConfig("http://db.test", "test-token"));
+  const db = () => new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api"));
 
   test("returns a session's totals", async () => {
     respondWith(() =>

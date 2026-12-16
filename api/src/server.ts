@@ -25,7 +25,7 @@ const runtime = createRuntime({
   runtimeInit: async (application: ApiApplicationHandle) => {
     application.register(
       "db",
-      new DbService(dbProxyClientConfig(runtimeConfig.databaseProxyUrl, runtimeConfig.dbProxyToken))
+      new DbService(dbProxyClientConfig(runtimeConfig.databaseProxyUrl, runtimeConfig.dbProxyToken, "api"))
     );
   },
   runtimeTerminate: async () => {},
