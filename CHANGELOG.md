@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.96.0](https://github.com/wolfymaster/woofx3/compare/v0.95.0...v0.96.0) (2026-12-16)
+
+### Features
+
+* **clients:** name the calling component to db-proxy ([98b0cad](https://github.com/wolfymaster/woofx3/commit/98b0cad376cc9142feadf21f6827db0f9c7d64f2))
+* **db:** attribute queries to the db-proxy caller in logs and spans ([50fd89d](https://github.com/wolfymaster/woofx3/commit/50fd89d3f5357e6515659b6d0bd28ea67635756d))
+
+### Bug Fixes
+
+* **db:** stop erroring on lookups of unset settings ([96c670e](https://github.com/wolfymaster/woofx3/commit/96c670e23aa061c209e90a93d53f80d563264f0d))
+
 ## [0.95.0](https://github.com/wolfymaster/woofx3/compare/v0.94.1...v0.95.0) (2026-12-15)
 
 ### Features
