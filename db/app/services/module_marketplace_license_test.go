@@ -44,7 +44,7 @@ func installCozyLicensed(t *testing.T, svc *moduleService, moduleKey, listingID 
 
 func storedLicenseKey(t *testing.T, svc *moduleService) *string {
 	t.Helper()
-	row, err := svc.repo.GetByModuleID("cozy")
+	row, err := svc.repo.GetByModuleID(context.Background(), "cozy")
 	if err != nil {
 		t.Fatalf("read module row: %v", err)
 	}
@@ -148,12 +148,12 @@ func TestALicenseKeyThatDoesNotOpenReadsAsNone(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Seal: %v", err)
 	}
-	row, err := svc.repo.GetByModuleID("cozy")
+	row, err := svc.repo.GetByModuleID(context.Background(), "cozy")
 	if err != nil {
 		t.Fatalf("read row: %v", err)
 	}
 	row.MarketplaceLicenseKeySealed = &foreign
-	if err := svc.repo.Update(row); err != nil {
+	if err := svc.repo.Update(context.Background(), row); err != nil {
 		t.Fatalf("update row: %v", err)
 	}
 

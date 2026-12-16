@@ -48,10 +48,10 @@ type RecordAlertChange func(tx *gorm.DB, row *models.Alert) error
 // created_at, updated_at and dispatched_at take one value (see writeClock),
 // and RETURNING hands back what was stored in the same round trip, so a
 // snapshot built from the result matches the row exactly.
-func (r *AlertRepository) Create(a NewAlert, record RecordAlertChange) (*models.Alert, error) {
+func (r *AlertRepository) Create(ctx context.Context, a NewAlert, record RecordAlertChange) (*models.Alert, error) {
 	var stored models.Alert
 	id := r.ids.NewUUID()
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		now, at := r.writeClock()
 		res := tx.Raw(
 			`INSERT INTO alerts (id, payload, workflow_id, source_event_id, envelope_id, status, error, version,
@@ -81,9 +81,9 @@ func (r *AlertRepository) Create(a NewAlert, record RecordAlertChange) (*models.
 	return &stored, nil
 }
 
-func (r *AlertRepository) GetByID(id uuid.UUID) (*models.Alert, error) {
+func (r *AlertRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Alert, error) {
 	var a models.Alert
-	err := r.db.Where("id = ?", id).First(&a).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&a).Error
 	return &a, err
 }
 
@@ -106,9 +106,9 @@ func (f AlertFilter) apply(q *gorm.DB) *gorm.DB {
 // `limit <= 0` means "no limit" (returns the full history). Callers
 // driving the alert-log UI should always pass a finite limit + offset;
 // the no-limit path is for tooling / one-off scripts.
-func (r *AlertRepository) List(filter AlertFilter, limit, offset int) ([]*models.Alert, error) {
+func (r *AlertRepository) List(ctx context.Context, filter AlertFilter, limit, offset int) ([]*models.Alert, error) {
 	var alerts []*models.Alert
-	q := filter.apply(r.db.Order("created_at DESC"))
+	q := filter.apply(r.db.WithContext(ctx).Order("created_at DESC"))
 	if limit > 0 {
 		q = q.Limit(limit).Offset(offset)
 	}
@@ -117,9 +117,9 @@ func (r *AlertRepository) List(filter AlertFilter, limit, offset int) ([]*models
 }
 
 // Count returns how many alerts the filter matches, for pagination.
-func (r *AlertRepository) Count(filter AlertFilter) (int64, error) {
+func (r *AlertRepository) Count(ctx context.Context, filter AlertFilter) (int64, error) {
 	var n int64
-	err := filter.apply(r.db.Model(&models.Alert{})).Count(&n).Error
+	err := filter.apply(r.db.WithContext(ctx).Model(&models.Alert{})).Count(&n).Error
 	return n, err
 }
 
@@ -258,11 +258,11 @@ func (r *AlertRepository) timeBound(t time.Time) interface{} {
 // GetByEnvelopeID looks up the most recent alert row for a given
 // AlertPayload envelope id. Returns gorm.ErrRecordNotFound when no row
 // matches.
-func (r *AlertRepository) GetByEnvelopeID(envelopeID string) (*models.Alert, error) {
+func (r *AlertRepository) GetByEnvelopeID(ctx context.Context, envelopeID string) (*models.Alert, error) {
 	if envelopeID == "" {
 		return nil, fmt.Errorf("envelope_id is required")
 	}
-	return r.newestForEnvelope(r.db, envelopeID)
+	return r.newestForEnvelope(r.db.WithContext(ctx), envelopeID)
 }
 
 // newestForEnvelope reads the envelope's newest row, in creation order.
@@ -415,8 +415,8 @@ func (r *AlertRepository) isPostgres() bool {
 // MarkReplayed moves the row with `id` to `replayed` under the same rule as
 // UpdateLifecycle, so a row is marked replayed once. It returns the row as it
 // stands and whether the write applied.
-func (r *AlertRepository) MarkReplayed(id uuid.UUID, record RecordAlertChange) (*models.Alert, bool, error) {
-	return r.transition(AlertStatusReplayed, "", record, func(tx *gorm.DB) (uuid.UUID, error) {
+func (r *AlertRepository) MarkReplayed(ctx context.Context, id uuid.UUID, record RecordAlertChange) (*models.Alert, bool, error) {
+	return r.transition(ctx, AlertStatusReplayed, "", record, func(tx *gorm.DB) (uuid.UUID, error) {
 		return id, nil
 	})
 }
@@ -429,7 +429,7 @@ func (r *AlertRepository) MarkReplayed(id uuid.UUID, record RecordAlertChange) (
 // One envelope can have several rows, when a workflow pins the envelope id
 // with `parameters.id`, and their plays can overlap. Each row is a separate
 // play, and the row id is what says which play a report belongs to.
-func (r *AlertRepository) UpdateLifecycle(
+func (r *AlertRepository) UpdateLifecycle(ctx context.Context,
 	id uuid.UUID,
 	envelopeID string,
 	status string,
@@ -439,7 +439,7 @@ func (r *AlertRepository) UpdateLifecycle(
 	if err := checkLifecycleReport(envelopeID, status); err != nil {
 		return nil, false, err
 	}
-	return r.transition(status, errorMsg, record, func(tx *gorm.DB) (uuid.UUID, error) {
+	return r.transition(ctx, status, errorMsg, record, func(tx *gorm.DB) (uuid.UUID, error) {
 		var a models.Alert
 		if err := tx.Select("id").Where("id = ? AND envelope_id = ?", id, envelopeID).First(&a).Error; err != nil {
 			return uuid.Nil, err
@@ -455,7 +455,7 @@ func (r *AlertRepository) UpdateLifecycle(
 // before deliveries carried one. When an envelope's plays overlap, such a
 // report can land on a later play than the one it describes; an earlier row
 // keeps the status it reached.
-func (r *AlertRepository) UpdateNewestLifecycle(
+func (r *AlertRepository) UpdateNewestLifecycle(ctx context.Context,
 	envelopeID string,
 	status string,
 	errorMsg string,
@@ -464,7 +464,7 @@ func (r *AlertRepository) UpdateNewestLifecycle(
 	if err := checkLifecycleReport(envelopeID, status); err != nil {
 		return nil, false, err
 	}
-	return r.transition(status, errorMsg, record, func(tx *gorm.DB) (uuid.UUID, error) {
+	return r.transition(ctx, status, errorMsg, record, func(tx *gorm.DB) (uuid.UUID, error) {
 		newest, err := r.newestForEnvelope(tx, envelopeID)
 		if err != nil {
 			return uuid.Nil, err
@@ -497,7 +497,7 @@ type resolveAlertRow func(tx *gorm.DB) (uuid.UUID, error)
 // because an entry for it would tell receivers the row moved when it did not,
 // and answers with the same row re-read by its id. An applied write is
 // recorded in its transaction, so it is published if and only if it commits.
-func (r *AlertRepository) transition(
+func (r *AlertRepository) transition(ctx context.Context,
 	status string,
 	errorMsg string,
 	record RecordAlertChange,
@@ -505,7 +505,7 @@ func (r *AlertRepository) transition(
 ) (*models.Alert, bool, error) {
 	var row *models.Alert
 	applied := false
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		id, err := resolve(tx)
 		if err != nil {
 			return err
@@ -606,9 +606,9 @@ func sqlStringList(values []string) string {
 // ListPending returns alerts that have never been
 // dispatched, in chronological order. Used by AlertQueueManager on
 // boot to hydrate the in-memory queue from the persistent backstop.
-func (r *AlertRepository) ListPending() ([]*models.Alert, error) {
+func (r *AlertRepository) ListPending(ctx context.Context) ([]*models.Alert, error) {
 	var alerts []*models.Alert
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("status = ?", "pending").
 		Order("created_at ASC").
 		Find(&alerts).Error
@@ -620,8 +620,8 @@ func (r *AlertRepository) ListPending() ([]*models.Alert, error) {
 // row's final write, and a receiver that keeps the highest version of each row
 // takes it over every snapshot published before. Returns
 // gorm.ErrRecordNotFound when no row matches.
-func (r *AlertRepository) Delete(id uuid.UUID, record RecordAlertChange) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *AlertRepository) Delete(ctx context.Context, id uuid.UUID, record RecordAlertChange) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var deleted models.Alert
 		res := tx.Raw(`DELETE FROM alerts WHERE id = @id RETURNING *`, map[string]interface{}{"id": id}).Scan(&deleted)
 		if res.Error != nil {
@@ -651,14 +651,14 @@ var settledAlertStatuses = func() []string {
 //
 // Nothing is recorded to the outbox: the rows are dropped for age, not by an
 // operator, and a receiver holding copies keeps them for its own window.
-func (r *AlertRepository) PruneSettled(before time.Time, batchSize int) (int64, error) {
+func (r *AlertRepository) PruneSettled(ctx context.Context, before time.Time, batchSize int) (int64, error) {
 	if batchSize < 1 {
 		return 0, fmt.Errorf("prune batch size must be at least 1, got %d", batchSize)
 	}
 	cutoff := r.timeBound(before)
 	var total int64
 	for {
-		result := r.db.Exec(`DELETE FROM alerts WHERE id IN (
+		result := r.db.WithContext(ctx).Exec(`DELETE FROM alerts WHERE id IN (
 			SELECT id FROM alerts WHERE status IN @settled AND created_at < @before LIMIT @limit)`,
 			map[string]interface{}{"settled": settledAlertStatuses, "before": cutoff, "limit": batchSize})
 		if result.Error != nil {

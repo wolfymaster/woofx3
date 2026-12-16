@@ -27,7 +27,7 @@ func NewSettingService(repo *repository.SettingRepository, seal *secrets.Setting
 }
 
 func (s *settingService) GetSetting(ctx context.Context, req *client.GetSettingRequest) (*client.SettingResponse, error) {
-	setting, err := s.repo.GetSettingByKey(req.Key)
+	setting, err := s.repo.GetSettingByKey(ctx, req.Key)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +54,7 @@ func (s *settingService) GetSetting(ctx context.Context, req *client.GetSettingR
 }
 
 func (s *settingService) GetSettings(ctx context.Context, req *client.GetSettingsRequest) (*client.GetSettingsResponse, error) {
-	settings, err := s.repo.GetSettingsByKeys(req.Keys)
+	settings, err := s.repo.GetSettingsByKeys(ctx, req.Keys)
 	if err != nil {
 		return nil, err
 	}
@@ -107,12 +107,12 @@ func (s *settingService) SetSetting(ctx context.Context, req *client.SetSettingR
 		return nil, err
 	}
 	if req.GetOnlyIfAbsent() {
-		if err := s.repo.CreateIfAbsent(req.Key, stored, userID); err != nil {
+		if err := s.repo.CreateIfAbsent(ctx, req.Key, stored, userID); err != nil {
 			return nil, err
 		}
 		return s.GetSetting(ctx, &client.GetSettingRequest{Key: req.Key})
 	}
-	if err := s.repo.UpsertSetting(req.Key, stored, userID); err != nil {
+	if err := s.repo.UpsertSetting(ctx, req.Key, stored, userID); err != nil {
 		return nil, err
 	}
 
@@ -139,7 +139,7 @@ func (s *settingService) SetSettings(ctx context.Context, req *client.SetSetting
 		}
 		// SetSettings doesn't carry a per-update user scope on the proto
 		// today; pass nil to leave the column as-is on existing rows.
-		if err := s.repo.UpsertSetting(update.Key, stored, nil); err != nil {
+		if err := s.repo.UpsertSetting(ctx, update.Key, stored, nil); err != nil {
 			return nil, err
 		}
 
@@ -156,7 +156,7 @@ func (s *settingService) SetSettings(ctx context.Context, req *client.SetSetting
 }
 
 func (s *settingService) DeleteSetting(ctx context.Context, req *client.DeleteSettingRequest) (*client.ResponseStatus, error) {
-	if err := s.repo.DeleteByKey(req.Key); err != nil {
+	if err := s.repo.DeleteByKey(ctx, req.Key); err != nil {
 		return nil, err
 	}
 
@@ -164,7 +164,7 @@ func (s *settingService) DeleteSetting(ctx context.Context, req *client.DeleteSe
 }
 
 func (s *settingService) ListSettingsByPrefix(ctx context.Context, req *client.ListSettingsRequest) (*client.ListSettingsResponse, error) {
-	settings, err := s.repo.GetSettingsByKeyPrefix(req.KeyPrefix)
+	settings, err := s.repo.GetSettingsByKeyPrefix(ctx, req.KeyPrefix)
 	if err != nil {
 		return nil, err
 	}

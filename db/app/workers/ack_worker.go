@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 
@@ -79,7 +80,7 @@ func (w *AckWorker) handleAck(msg *nats.Msg) {
 
 	switch ack.Status {
 	case "success":
-		if err := w.repo.MarkAcknowledged(ack.EventID); err != nil {
+		if err := w.repo.MarkAcknowledged(context.Background(), ack.EventID); err != nil {
 			w.logger.Error("failed to mark acknowledged",
 				"event_id", ack.EventID,
 				"error", err,
@@ -109,7 +110,7 @@ func (w *AckWorker) handleAck(msg *nats.Msg) {
 		)
 
 		if !cached.CanRetry() {
-			if err := w.repo.MarkFailed(ack.EventID, errorMsg); err != nil {
+			if err := w.repo.MarkFailed(context.Background(), ack.EventID, errorMsg); err != nil {
 				w.logger.Error("failed to mark failed",
 					"event_id", ack.EventID,
 					"error", err,

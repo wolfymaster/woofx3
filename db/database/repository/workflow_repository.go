@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -25,8 +26,8 @@ func NewWorkflowRepository(db *gorm.DB, ids database.IDSource) *WorkflowReposito
 }
 
 // Create creates a new WorkflowDefinition
-func (r *WorkflowRepository) Create(wf *models.WorkflowDefinition) error {
-	return r.db.Create(wf).Error
+func (r *WorkflowRepository) Create(ctx context.Context, wf *models.WorkflowDefinition) error {
+	return r.db.WithContext(ctx).Create(wf).Error
 }
 
 // Upsert creates or updates a MODULE-owned WorkflowDefinition keyed on
@@ -53,7 +54,7 @@ func (r *WorkflowRepository) Create(wf *models.WorkflowDefinition) error {
 // through Create — they're excluded from the partial unique index by
 // design, since two independently-authored USER workflows should never
 // collide.
-func (r *WorkflowRepository) Upsert(wf *models.WorkflowDefinition) error {
+func (r *WorkflowRepository) Upsert(ctx context.Context, wf *models.WorkflowDefinition) error {
 	var result struct {
 		ID        uuid.UUID `gorm:"column:id"`
 		Enabled   bool      `gorm:"column:enabled"`
@@ -61,8 +62,8 @@ func (r *WorkflowRepository) Upsert(wf *models.WorkflowDefinition) error {
 		CreatedAt time.Time `gorm:"column:created_at"`
 		UpdatedAt time.Time `gorm:"column:updated_at"`
 	}
-	now := r.db.NowFunc()
-	err := r.db.Raw(`
+	now := r.db.WithContext(ctx).NowFunc()
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO workflow_definitions (id, name, steps, trigger, created_by_type, created_by_ref, manifest_id, taxonomy, enabled, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE manifest_id <> '' DO UPDATE SET
@@ -87,36 +88,36 @@ func (r *WorkflowRepository) Upsert(wf *models.WorkflowDefinition) error {
 }
 
 // Update updates a WorkflowDefinition
-func (r *WorkflowRepository) Update(wf *models.WorkflowDefinition) error {
-	return r.db.Save(wf).Error
+func (r *WorkflowRepository) Update(ctx context.Context, wf *models.WorkflowDefinition) error {
+	return r.db.WithContext(ctx).Save(wf).Error
 }
 
 // GetByID retrieves a WorkflowDefinition by ID
-func (r *WorkflowRepository) GetByID(id uuid.UUID) (*models.WorkflowDefinition, error) {
+func (r *WorkflowRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.WorkflowDefinition, error) {
 	var wf models.WorkflowDefinition
-	err := r.db.Where("id = ?", id).First(&wf).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&wf).Error
 	return &wf, err
 }
 
 // GetByEnabled retrieves WorkflowDefinitions filtered by enabled status.
 // Backed by the `idx_workflow_definitions_enabled` index.
-func (r *WorkflowRepository) GetByEnabled(enabled bool) ([]*models.WorkflowDefinition, error) {
+func (r *WorkflowRepository) GetByEnabled(ctx context.Context, enabled bool) ([]*models.WorkflowDefinition, error) {
 	var wfs []*models.WorkflowDefinition
-	err := r.db.Where("enabled = ?", enabled).Find(&wfs).Error
+	err := r.db.WithContext(ctx).Where("enabled = ?", enabled).Find(&wfs).Error
 	return wfs, err
 }
 
 // GetAll retrieves all WorkflowDefinitions
-func (r *WorkflowRepository) GetAll() ([]*models.WorkflowDefinition, error) {
+func (r *WorkflowRepository) GetAll(ctx context.Context) ([]*models.WorkflowDefinition, error) {
 	var wfs []*models.WorkflowDefinition
-	err := r.db.Find(&wfs).Error
+	err := r.db.WithContext(ctx).Find(&wfs).Error
 	return wfs, err
 }
 
 // GetByName retrieves a WorkflowDefinition by name
-func (r *WorkflowRepository) GetByName(name string) (*models.WorkflowDefinition, error) {
+func (r *WorkflowRepository) GetByName(ctx context.Context, name string) (*models.WorkflowDefinition, error) {
 	var wf models.WorkflowDefinition
-	err := r.db.Where("name = ?", name).First(&wf).Error
+	err := r.db.WithContext(ctx).Where("name = ?", name).First(&wf).Error
 	return &wf, err
 }
 
@@ -127,7 +128,7 @@ func (r *WorkflowRepository) GetByName(name string) (*models.WorkflowDefinition,
 //
 // The steps are deleted explicitly rather than left to the foreign key's
 // cascade, which SQLite applies only on a connection that enabled it.
-func (r *WorkflowRepository) PruneSettledRuns(before time.Time, batchSize int) (int64, error) {
+func (r *WorkflowRepository) PruneSettledRuns(ctx context.Context, before time.Time, batchSize int) (int64, error) {
 	if batchSize < 1 {
 		return 0, fmt.Errorf("prune batch size must be at least 1, got %d", batchSize)
 	}
@@ -135,7 +136,7 @@ func (r *WorkflowRepository) PruneSettledRuns(before time.Time, batchSize int) (
 	var total int64
 	for {
 		var deleted int64
-		err := r.db.Transaction(func(tx *gorm.DB) error {
+		err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			ids := []uuid.UUID{}
 			if err := tx.Model(&models.WorkflowExecution{}).
 				Where("status IN ? AND COALESCE(completed_at, updated_at) < ?", settled, before.UTC()).

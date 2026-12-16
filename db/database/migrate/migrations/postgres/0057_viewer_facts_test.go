@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"fmt"
 	"sync"
 	"testing"
@@ -33,7 +34,7 @@ func TestViewerFactsApplyPerSessionOnPostgres(t *testing.T) {
 	repo := repository.NewViewerFactRepository(db)
 	delta := repository.FactDelta{FactID: "user:fact:streak", Revision: 1, Platform: "twitch", SubjectID: "v1", Op: "session_streak"}
 	for i, at := range []time.Time{start.Add(time.Minute), start.Add(24*time.Hour + time.Minute)} {
-		result, err := repo.Apply(repository.FactBatch{Source: "twitch", EventID: uuid.NewString(), OccurredAt: at, Deltas: []repository.FactDelta{delta}})
+		result, err := repo.Apply(context.Background(), repository.FactBatch{Source: "twitch", EventID: uuid.NewString(), OccurredAt: at, Deltas: []repository.FactDelta{delta}})
 		if err != nil {
 			t.Fatalf("Apply %d: %v", i, err)
 		}
@@ -41,7 +42,7 @@ func TestViewerFactsApplyPerSessionOnPostgres(t *testing.T) {
 			t.Fatalf("Apply %d = %+v, want streak %d", i, result, i+1)
 		}
 	}
-	if got, err := repo.PreviousSessionID("stamp", start.Add(25*time.Hour)); err != nil || got != first.String() {
+	if got, err := repo.PreviousSessionID(context.Background(), "stamp", start.Add(25*time.Hour)); err != nil || got != first.String() {
 		t.Fatalf("PreviousSessionID(stamp) = %q, %v; want %s", got, err, first)
 	}
 }
@@ -75,7 +76,7 @@ func TestViewerFactRevisionBumpRacingApplyLeavesNoStaleValue(t *testing.T) {
 		t.Fatalf("migrate: %v", err)
 	}
 	repo := repository.NewViewerFactRepository(db)
-	if _, _, err := repo.UpsertDefinition(factDefinition(""), noFactOutbox); err != nil {
+	if _, _, err := repo.UpsertDefinition(context.Background(), factDefinition(""), noFactOutbox); err != nil {
 		t.Fatalf("define: %v", err)
 	}
 
@@ -94,7 +95,7 @@ func TestViewerFactRevisionBumpRacingApplyLeavesNoStaleValue(t *testing.T) {
 					viewer := viewers[(i*(w+1)+b)%len(viewers)]
 					deltas[i] = repository.FactDelta{FactID: "user:fact:messages", Revision: 1, Platform: "twitch", SubjectID: viewer, Op: "count"}
 				}
-				_, err := repo.Apply(repository.FactBatch{
+				_, err := repo.Apply(context.Background(), repository.FactBatch{
 					Source: "twitch", EventID: fmt.Sprintf("w%d-b%d", w, b), OccurredAt: time.Now().UTC(), Deltas: deltas,
 				})
 				if err != nil {
@@ -107,7 +108,7 @@ func TestViewerFactRevisionBumpRacingApplyLeavesNoStaleValue(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		time.Sleep(20 * time.Millisecond)
-		_, write, err := repo.UpsertDefinition(factDefinition(`,"where":{"path":"message","op":"contains","value":"a"}`), noFactOutbox)
+		_, write, err := repo.UpsertDefinition(context.Background(), factDefinition(`,"where":{"path":"message","op":"contains","value":"a"}`), noFactOutbox)
 		if err != nil {
 			errs <- err
 			return
@@ -142,7 +143,7 @@ func TestViewerFactConcurrentFirstSavesOfOneIdBothSucceed(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, write, err := repo.UpsertDefinition(factDefinition(""), noFactOutbox)
+			_, write, err := repo.UpsertDefinition(context.Background(), factDefinition(""), noFactOutbox)
 			if err != nil {
 				errs <- err
 				return

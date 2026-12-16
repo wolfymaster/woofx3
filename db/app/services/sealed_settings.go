@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/wolfymaster/woofx3/db/app/secrets"
@@ -26,7 +27,7 @@ func SealedSettingKeys() []string {
 // sealed. Each row is swapped only while it still holds the value read, so a
 // write landing meanwhile is kept, and running it again changes nothing.
 func SealPlaintextSettings(repo *repository.SettingRepository, seal *secrets.SettingSeal) (int, error) {
-	rows, err := repo.GetSettingsByKeys(seal.Keys())
+	rows, err := repo.GetSettingsByKeys(context.Background(), seal.Keys())
 	if err != nil {
 		return 0, fmt.Errorf("reading sealed settings: %w", err)
 	}
@@ -39,7 +40,7 @@ func SealPlaintextSettings(repo *repository.SettingRepository, seal *secrets.Set
 		if err != nil {
 			return sealedCount, err
 		}
-		swapped, err := repo.CompareAndSetValue(row.Key, row.Value, sealed)
+		swapped, err := repo.CompareAndSetValue(context.Background(), row.Key, row.Value, sealed)
 		if err != nil {
 			return sealedCount, fmt.Errorf("sealing stored setting %q: %w", row.Key, err)
 		}

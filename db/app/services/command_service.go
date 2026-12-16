@@ -62,7 +62,7 @@ func NewCommandService(
 // A restricted command with no grant gets no rows either, so Casbin denies
 // everyone: restricted means "only those granted", and granting nobody is
 // how the dashboard presents a command no one can use yet.
-func (s *commandService) writeCommandPermissions(tx *gorm.DB, cmd *models.Command, groupIDStrs, usernames []string) error {
+func (s *commandService) writeCommandPermissions(ctx context.Context, tx *gorm.DB, cmd *models.Command, groupIDStrs, usernames []string) error {
 	groupIDs := make([]uuid.UUID, 0, len(groupIDStrs))
 	for _, idStr := range groupIDStrs {
 		id, err := uuid.Parse(idStr)
@@ -74,22 +74,22 @@ func (s *commandService) writeCommandPermissions(tx *gorm.DB, cmd *models.Comman
 
 	permRepo := s.permRepo.WithDB(tx)
 	casbinRepo := s.casbinRepo.WithDB(tx)
-	if err := permRepo.ReplaceGroups(cmd.ID, groupIDs); err != nil {
+	if err := permRepo.ReplaceGroups(ctx, cmd.ID, groupIDs); err != nil {
 		return err
 	}
-	if err := permRepo.ReplaceUsers(cmd.ID, usernames); err != nil {
+	if err := permRepo.ReplaceUsers(ctx, cmd.ID, usernames); err != nil {
 		return err
 	}
 
 	object := "command/" + cmd.Command
-	if err := casbinRepo.RemoveAllPTypeForObject(object); err != nil {
+	if err := casbinRepo.RemoveAllPTypeForObject(ctx, object); err != nil {
 		return err
 	}
 	if cmd.Visibility != models.CommandVisibilityRestricted {
 		return nil
 	}
 
-	everyoneIDs, err := s.everyoneGroupIDs(tx, groupIDs)
+	everyoneIDs, err := s.everyoneGroupIDs(ctx, tx, groupIDs)
 	if err != nil {
 		return err
 	}
@@ -101,12 +101,12 @@ func (s *commandService) writeCommandPermissions(tx *gorm.DB, cmd *models.Comman
 			// the wildcard the matcher understands.
 			subject = models.WildcardSubject
 		}
-		if err := casbinRepo.AddPType(subject, object, "read", "allow"); err != nil {
+		if err := casbinRepo.AddPType(ctx, subject, object, "read", "allow"); err != nil {
 			return err
 		}
 	}
 	for _, username := range usernames {
-		if err := casbinRepo.AddPType(username, object, "read", "allow"); err != nil {
+		if err := casbinRepo.AddPType(ctx, username, object, "read", "allow"); err != nil {
 			return err
 		}
 	}
@@ -125,12 +125,12 @@ func (s *commandService) reloadPolicy() error {
 // everyoneGroupIDs reports which of the given ids are the built-in "everyone"
 // group. Returns an empty set when no group repository is wired, so callers
 // degrade to plain group subjects rather than failing.
-func (s *commandService) everyoneGroupIDs(tx *gorm.DB, groupIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+func (s *commandService) everyoneGroupIDs(ctx context.Context, tx *gorm.DB, groupIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
 	out := make(map[uuid.UUID]bool)
 	if s.groupRepo == nil || len(groupIDs) == 0 {
 		return out, nil
 	}
-	groups, err := s.groupRepo.WithDB(tx).GetByIDs(groupIDs)
+	groups, err := s.groupRepo.WithDB(tx).GetByIDs(ctx, groupIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +151,7 @@ func defaultActionsJSON(actions string) string {
 	return actions
 }
 
-func (s *commandService) syncCommandEdges(cmd *models.Command, actionsJSON, createdByType, createdByRef string) {
+func (s *commandService) syncCommandEdges(ctx context.Context, cmd *models.Command, actionsJSON, createdByType, createdByRef string) {
 	if s.refRepo == nil {
 		return
 	}
@@ -162,14 +162,14 @@ func (s *commandService) syncCommandEdges(cmd *models.Command, actionsJSON, crea
 		SourceCreatedByRef:  createdByRef,
 	}
 	edges := refsvc.ExtractCommandEdges(src, actionsJSON)
-	if err := s.refRepo.ReplaceEdgesForSource("command", cmd.ID, edges); err != nil {
+	if err := s.refRepo.ReplaceEdgesForSource(ctx, "command", cmd.ID, edges); err != nil {
 		s.logger.Error("Replace the edges of a command", "id", cmd.ID, "error", err)
 	}
 }
 
 // commandProto is commandProtos for one command.
-func (s *commandService) commandProto(db *gorm.DB, cmd *models.Command) (*client.Command, error) {
-	protos, err := s.commandProtos(db, []*models.Command{cmd})
+func (s *commandService) commandProto(ctx context.Context, db *gorm.DB, cmd *models.Command) (*client.Command, error) {
+	protos, err := s.commandProtos(ctx, db, []*models.Command{cmd})
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +180,7 @@ func (s *commandService) commandProto(db *gorm.DB, cmd *models.Command) (*client
 // through db (a transaction, when the caller is in one). Their group/user
 // grants live in join tables and their steps in their workflows, so each of
 // those is loaded once for all of cmds rather than once per command.
-func (s *commandService) commandProtos(db *gorm.DB, cmds []*models.Command) ([]*client.Command, error) {
+func (s *commandService) commandProtos(ctx context.Context, db *gorm.DB, cmds []*models.Command) ([]*client.Command, error) {
 	ids := make([]uuid.UUID, len(cmds))
 	var workflowIDs []uuid.UUID
 	for i, cmd := range cmds {
@@ -190,11 +190,11 @@ func (s *commandService) commandProtos(db *gorm.DB, cmds []*models.Command) ([]*
 		}
 	}
 	permRepo := s.permRepo.WithDB(db)
-	groupIDs, err := permRepo.GroupIDsByCommand(ids)
+	groupIDs, err := permRepo.GroupIDsByCommand(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("list command groups: %w", err)
 	}
-	usernames, err := permRepo.UsernamesByCommand(ids)
+	usernames, err := permRepo.UsernamesByCommand(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("list command users: %w", err)
 	}
@@ -256,11 +256,11 @@ func (s *commandService) commandProtos(db *gorm.DB, cmds []*models.Command) ([]*
 // commands written by something other than the api's own command routes --
 // barkloader registering a module's commands, or db-proxy linking a command
 // to its workflow at start.
-func (s *commandService) publishCommandIn(tx *gorm.DB, cmd *client.Command, op string) error {
+func (s *commandService) publishCommandIn(ctx context.Context, tx *gorm.DB, cmd *client.Command, op string) error {
 	if s.publisher == nil {
 		return nil
 	}
-	return s.publisher.PublishIn(tx, workers.PublishOptions{
+	return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 		EntityType:      "command",
 		EntityID:        cmd.Id,
 		Operation:       op,
@@ -309,9 +309,9 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 	// that row alone, id included, or an upgrade silently discards their
 	// edits and orphans every reference to the old id.
 	if createdByType == "MODULE" {
-		existing, err := s.repo.GetByOrigin(createdByType, cmd.CreatedByRef, cmd.Command)
+		existing, err := s.repo.GetByOrigin(ctx, createdByType, cmd.CreatedByRef, cmd.Command)
 		if err == nil {
-			protoCmd, err := s.commandProto(s.repo.DB(), existing)
+			protoCmd, err := s.commandProto(ctx, s.repo.DB(ctx), existing)
 			if err != nil {
 				return nil, err
 			}
@@ -351,30 +351,30 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 
 	var change *commandWorkflowChange
 	var protoCmd *client.Command
-	err := s.repo.Transaction(func(tx *gorm.DB) error {
+	err := s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		// Inserted before its steps are written: the workflow is linked to the
 		// row with a conditional UPDATE.
 		if err := tx.Create(&m).Error; err != nil {
 			return err
 		}
 		var err error
-		change, err = s.setCommandSteps(tx, &m, steps)
+		change, err = s.setCommandSteps(ctx, tx, &m, steps)
 		if err != nil {
 			return err
 		}
 		if err := tx.Save(&m).Error; err != nil {
 			return err
 		}
-		if err := s.writeCommandPermissions(tx, &m, cmd.GroupIds, cmd.Usernames); err != nil {
+		if err := s.writeCommandPermissions(ctx, tx, &m, cmd.GroupIds, cmd.Usernames); err != nil {
 			return err
 		}
-		if protoCmd, err = s.commandProto(tx, &m); err != nil {
+		if protoCmd, err = s.commandProto(ctx, tx, &m); err != nil {
 			return err
 		}
-		if err := change.announceIn(tx, s.publisher); err != nil {
+		if err := change.announceIn(ctx, tx, s.publisher); err != nil {
 			return err
 		}
-		return s.publishCommandIn(tx, protoCmd, "created")
+		return s.publishCommandIn(ctx, tx, protoCmd, "created")
 	})
 	if err != nil {
 		return nil, twirpError(err)
@@ -383,8 +383,8 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 		return nil, err
 	}
 
-	change.syncEdges(s.refRepo, s.logger)
-	s.syncCommandEdges(&m, m.Actions, m.CreatedByType, m.CreatedByRef)
+	change.syncEdges(ctx, s.refRepo, s.logger)
+	s.syncCommandEdges(ctx, &m, m.Actions, m.CreatedByType, m.CreatedByRef)
 
 	return &client.CommandResponse{
 		Status: &client.ResponseStatus{
@@ -396,12 +396,12 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 }
 
 func (s *commandService) GetCommand(ctx context.Context, req *client.GetCommandRequest) (*client.CommandResponse, error) {
-	cmd, err := s.repo.GetByCommand(req.Command)
+	cmd, err := s.repo.GetByCommand(ctx, req.Command)
 	if err != nil {
 		return nil, err
 	}
 
-	protoCmd, err := s.commandProto(s.repo.DB(), cmd)
+	protoCmd, err := s.commandProto(ctx, s.repo.DB(ctx), cmd)
 	if err != nil {
 		return nil, err
 	}
@@ -416,12 +416,12 @@ func (s *commandService) GetCommand(ctx context.Context, req *client.GetCommandR
 }
 
 func (s *commandService) ListCommands(ctx context.Context, req *client.ListCommandsRequest) (*client.ListCommandsResponse, error) {
-	commands, err := s.repo.GetAll()
+	commands, err := s.repo.GetAll(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	protoCommands, err := s.commandProtos(s.repo.DB(), commands)
+	protoCommands, err := s.commandProtos(ctx, s.repo.DB(ctx), commands)
 	if err != nil {
 		return nil, err
 	}
@@ -459,9 +459,9 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 	var m *models.Command
 	var change *commandWorkflowChange
 	var protoCmd *client.Command
-	err = s.repo.Transaction(func(tx *gorm.DB) error {
+	err = s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		var err error
-		m, err = lockCommand(s.repo.WithDB(tx), commandID)
+		m, err = lockCommand(ctx, s.repo.WithDB(tx), commandID)
 		if err != nil {
 			return err
 		}
@@ -478,9 +478,9 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 
 		switch {
 		case steps != nil:
-			change, err = s.setCommandSteps(tx, m, *steps)
+			change, err = s.setCommandSteps(ctx, tx, m, *steps)
 		case oldCommandName != m.Command:
-			change, err = s.renameCommandWorkflow(tx, m)
+			change, err = s.renameCommandWorkflow(ctx, tx, m)
 		}
 		if err != nil {
 			return err
@@ -493,20 +493,20 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 		// the old object's rows too, since writeCommandPermissions only
 		// re-derives under the (possibly new) current name.
 		if oldCommandName != m.Command {
-			if err := s.casbinRepo.WithDB(tx).RemoveAllPTypeForObject("command/" + oldCommandName); err != nil {
+			if err := s.casbinRepo.WithDB(tx).RemoveAllPTypeForObject(ctx, "command/"+oldCommandName); err != nil {
 				return err
 			}
 		}
-		if err := s.writeCommandPermissions(tx, m, req.GroupIds, req.Usernames); err != nil {
+		if err := s.writeCommandPermissions(ctx, tx, m, req.GroupIds, req.Usernames); err != nil {
 			return err
 		}
-		if protoCmd, err = s.commandProto(tx, m); err != nil {
+		if protoCmd, err = s.commandProto(ctx, tx, m); err != nil {
 			return err
 		}
-		if err := change.announceIn(tx, s.publisher); err != nil {
+		if err := change.announceIn(ctx, tx, s.publisher); err != nil {
 			return err
 		}
-		return s.publishCommandIn(tx, protoCmd, "updated")
+		return s.publishCommandIn(ctx, tx, protoCmd, "updated")
 	})
 	if err != nil {
 		return nil, twirpError(err)
@@ -515,8 +515,8 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 		return nil, err
 	}
 
-	change.syncEdges(s.refRepo, s.logger)
-	s.syncCommandEdges(m, m.Actions, m.CreatedByType, m.CreatedByRef)
+	change.syncEdges(ctx, s.refRepo, s.logger)
+	s.syncCommandEdges(ctx, m, m.Actions, m.CreatedByType, m.CreatedByRef)
 
 	return &client.CommandResponse{
 		Status: &client.ResponseStatus{
@@ -535,32 +535,32 @@ func (s *commandService) DeleteCommand(ctx context.Context, req *client.DeleteCo
 
 	var m *models.Command
 	var change *commandWorkflowChange
-	err = s.repo.Transaction(func(tx *gorm.DB) error {
+	err = s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		var err error
-		m, err = lockCommand(s.repo.WithDB(tx), commandID)
+		m, err = lockCommand(ctx, s.repo.WithDB(tx), commandID)
 		if err != nil {
 			return err
 		}
-		change, err = s.setCommandSteps(tx, m, "[]")
+		change, err = s.setCommandSteps(ctx, tx, m, "[]")
 		if err != nil {
 			return err
 		}
-		if err := s.permRepo.WithDB(tx).DeleteBySourceCommand(m.ID); err != nil {
+		if err := s.permRepo.WithDB(tx).DeleteBySourceCommand(ctx, m.ID); err != nil {
 			return err
 		}
-		if err := s.casbinRepo.WithDB(tx).RemoveAllPTypeForObject("command/" + m.Command); err != nil {
+		if err := s.casbinRepo.WithDB(tx).RemoveAllPTypeForObject(ctx, "command/"+m.Command); err != nil {
 			return err
 		}
 		if err := tx.Delete(m).Error; err != nil {
 			return err
 		}
-		if err := change.announceIn(tx, s.publisher); err != nil {
+		if err := change.announceIn(ctx, tx, s.publisher); err != nil {
 			return err
 		}
 		if s.publisher == nil {
 			return nil
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "command",
 			EntityID:        m.ID.String(),
@@ -575,10 +575,10 @@ func (s *commandService) DeleteCommand(ctx context.Context, req *client.DeleteCo
 	if err := s.reloadPolicy(); err != nil {
 		return nil, err
 	}
-	change.syncEdges(s.refRepo, s.logger)
+	change.syncEdges(ctx, s.refRepo, s.logger)
 
 	if s.refRepo != nil {
-		if err := s.refRepo.DeleteEdgesBySource("command", m.ID); err != nil {
+		if err := s.refRepo.DeleteEdgesBySource(ctx, "command", m.ID); err != nil {
 			s.logger.Error("Delete the edges of a deleted command", "id", m.ID, "error", err)
 		}
 	}
@@ -591,8 +591,8 @@ func (s *commandService) DeleteCommand(ctx context.Context, req *client.DeleteCo
 
 // lockCommand reads the command with id through commands, which runs on a
 // transaction, locking its row until that transaction ends.
-func lockCommand(commands *repo.CommandRepository, id uuid.UUID) (*models.Command, error) {
-	cmd, err := commands.LockByID(id)
+func lockCommand(ctx context.Context, commands *repo.CommandRepository, id uuid.UUID) (*models.Command, error) {
+	cmd, err := commands.LockByID(ctx, id)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, twirp.NotFoundError("command not found")
 	}
@@ -631,19 +631,19 @@ func updatedCommandSteps(req *client.UpdateCommandRequest) (*string, error) {
 // left as it was, keeps running its actions without a workflow, and gets the
 // reason as its workflow_error, where the streamer can see it; the next start
 // tries it again.
-func (s *commandService) LinkCommandWorkflows() (linked int, failed int) {
-	commands, err := s.repo.GetUnlinked()
+func (s *commandService) LinkCommandWorkflows(ctx context.Context) (linked int, failed int) {
+	commands, err := s.repo.GetUnlinked(ctx)
 	if err != nil {
 		s.logger.Error("List commands to link to workflows", "error", err)
 		return 0, 0
 	}
 	for _, listed := range commands {
-		change, cmd, err := s.linkCommandWorkflow(listed.ID)
+		change, cmd, err := s.linkCommandWorkflow(ctx, listed.ID)
 		if err != nil {
 			failed++
 			s.logger.Warn("Command keeps running its actions without a workflow",
 				"command", listed.Command, "id", listed.ID, "error", err)
-			if err := s.recordWorkflowError(listed.ID, err.Error()); err != nil {
+			if err := s.recordWorkflowError(ctx, listed.ID, err.Error()); err != nil {
 				s.logger.Error("Record why a command has no workflow", "id", listed.ID, "error", err)
 			}
 			continue
@@ -652,8 +652,8 @@ func (s *commandService) LinkCommandWorkflows() (linked int, failed int) {
 			continue
 		}
 		linked++
-		change.syncEdges(s.refRepo, s.logger)
-		s.syncCommandEdges(cmd, cmd.Actions, cmd.CreatedByType, cmd.CreatedByRef)
+		change.syncEdges(ctx, s.refRepo, s.logger)
+		s.syncCommandEdges(ctx, cmd, cmd.Actions, cmd.CreatedByType, cmd.CreatedByRef)
 	}
 	return linked, failed
 }
@@ -662,12 +662,12 @@ func (s *commandService) LinkCommandWorkflows() (linked int, failed int) {
 // command is read again, locked, inside the transaction: another db-proxy may
 // have linked it since the listing. A nil change is a command with nothing to
 // convert.
-func (s *commandService) linkCommandWorkflow(id uuid.UUID) (*commandWorkflowChange, *models.Command, error) {
+func (s *commandService) linkCommandWorkflow(ctx context.Context, id uuid.UUID) (*commandWorkflowChange, *models.Command, error) {
 	var change *commandWorkflowChange
 	var cmd *models.Command
-	err := s.repo.Transaction(func(tx *gorm.DB) error {
+	err := s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		var err error
-		cmd, err = lockCommand(s.repo.WithDB(tx), id)
+		cmd, err = lockCommand(ctx, s.repo.WithDB(tx), id)
 		if err != nil {
 			return err
 		}
@@ -685,20 +685,20 @@ func (s *commandService) linkCommandWorkflow(id uuid.UUID) (*commandWorkflowChan
 		if count == 0 {
 			return nil
 		}
-		if change, err = s.setCommandSteps(tx, cmd, steps); err != nil {
+		if change, err = s.setCommandSteps(ctx, tx, cmd, steps); err != nil {
 			return err
 		}
 		if err := tx.Save(cmd).Error; err != nil {
 			return err
 		}
-		protoCmd, err := s.commandProto(tx, cmd)
+		protoCmd, err := s.commandProto(ctx, tx, cmd)
 		if err != nil {
 			return err
 		}
-		if err := change.announceIn(tx, s.publisher); err != nil {
+		if err := change.announceIn(ctx, tx, s.publisher); err != nil {
 			return err
 		}
-		return s.publishCommandIn(tx, protoCmd, "updated")
+		return s.publishCommandIn(ctx, tx, protoCmd, "updated")
 	})
 	if err != nil {
 		return nil, nil, err
@@ -709,25 +709,25 @@ func (s *commandService) linkCommandWorkflow(id uuid.UUID) (*commandWorkflowChan
 // recordWorkflowError stores reason as the command's workflow_error and
 // announces the change, unless it already says exactly that: the same failure
 // is retried on every start, and only a new reason is news.
-func (s *commandService) recordWorkflowError(id uuid.UUID, reason string) error {
-	return s.repo.Transaction(func(tx *gorm.DB) error {
+func (s *commandService) recordWorkflowError(ctx context.Context, id uuid.UUID, reason string) error {
+	return s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		commands := s.repo.WithDB(tx)
-		cmd, err := lockCommand(commands, id)
+		cmd, err := lockCommand(ctx, commands, id)
 		if err != nil {
 			return err
 		}
 		if cmd.WorkflowError == reason {
 			return nil
 		}
-		if err := commands.SetWorkflowError(id, reason); err != nil {
+		if err := commands.SetWorkflowError(ctx, id, reason); err != nil {
 			return err
 		}
 		cmd.WorkflowError = reason
-		protoCmd, err := s.commandProto(tx, cmd)
+		protoCmd, err := s.commandProto(ctx, tx, cmd)
 		if err != nil {
 			return err
 		}
-		return s.publishCommandIn(tx, protoCmd, "updated")
+		return s.publishCommandIn(ctx, tx, protoCmd, "updated")
 	})
 }
 
@@ -752,7 +752,7 @@ func (s *commandService) HasPermission(ctx context.Context, enforcer *casbin.Enf
 			return false, fmt.Errorf("username is required")
 		}
 
-		cmd, err := s.repo.GetByCommand(req.Command)
+		cmd, err := s.repo.GetByCommand(ctx, req.Command)
 		if err != nil {
 			return false, err
 		}

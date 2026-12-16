@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -35,9 +36,9 @@ type CompactionResult struct {
 
 // Compaction returns the record of the session's compaction, or nil when it
 // was never compacted.
-func (r *UserEventRepository) Compaction(sessionID uuid.UUID) (*models.StreamSessionCompaction, error) {
+func (r *UserEventRepository) Compaction(ctx context.Context, sessionID uuid.UUID) (*models.StreamSessionCompaction, error) {
 	var found []models.StreamSessionCompaction
-	if err := r.db.Where("session_id = ?", sessionID).Limit(1).Find(&found).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("session_id = ?", sessionID).Limit(1).Find(&found).Error; err != nil {
 		return nil, err
 	}
 	if len(found) == 0 {
@@ -59,9 +60,9 @@ func (r *UserEventRepository) Compaction(sessionID uuid.UUID) (*models.StreamSes
 // The rows are selected through the compaction record's window rather than
 // bound parameters, so they are exactly the rows the lifetime reads and the
 // pruner treat as covered.
-func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*CompactionResult, error) {
+func (r *UserEventRepository) Compact(ctx context.Context, sessionID uuid.UUID, now time.Time) (*CompactionResult, error) {
 	var result CompactionResult
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var session models.StreamSession
 		if err := tx.Where("id = ?", sessionID).First(&session).Error; err != nil {
 			return err
@@ -171,9 +172,9 @@ func (r *UserEventRepository) Compact(sessionID uuid.UUID, now time.Time) (*Comp
 // bounds the session no longer has, or holding a raw event recorded after the
 // compaction (a write retried across the session's end). A session whose raw
 // rows have begun to be pruned is never returned: its copy cannot be rebuilt.
-func (r *UserEventRepository) SessionsToCompact(limit int) ([]uuid.UUID, error) {
+func (r *UserEventRepository) SessionsToCompact(ctx context.Context, limit int) ([]uuid.UUID, error) {
 	ids := []uuid.UUID{}
-	err := r.db.Raw(`SELECT s.id FROM stream_sessions s
+	err := r.db.WithContext(ctx).Raw(`SELECT s.id FROM stream_sessions s
 		LEFT JOIN stream_session_compactions c ON c.session_id = s.id
 		WHERE s.status = @closed AND s.ended_at IS NOT NULL AND (
 			c.session_id IS NULL
@@ -205,7 +206,7 @@ func (r *UserEventRepository) SessionsToCompact(limit int) ([]uuid.UUID, error) 
 // Each batch first marks the compactions it may delete from as pruned, in the
 // same transaction, so a compaction is never rebuilt from a window that has
 // lost rows (see Compact).
-func (r *UserEventRepository) PruneCompactedEvents(before time.Time, batchSize int, now time.Time) (int64, error) {
+func (r *UserEventRepository) PruneCompactedEvents(ctx context.Context, before time.Time, batchSize int, now time.Time) (int64, error) {
 	if batchSize < 1 {
 		return 0, fmt.Errorf("prune batch size must be at least 1, got %d", batchSize)
 	}
@@ -213,7 +214,7 @@ func (r *UserEventRepository) PruneCompactedEvents(before time.Time, batchSize i
 	var total int64
 	for {
 		var deleted int64
-		err := r.db.Transaction(func(tx *gorm.DB) error {
+		err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 			marked := tx.Exec(`UPDATE stream_session_compactions SET pruned_at = @now
 				WHERE pruned_at IS NULL AND window_started_at < @before
 					AND EXISTS (SELECT 1 FROM user_events e
@@ -250,11 +251,11 @@ func (r *UserEventRepository) PruneCompactedEvents(before time.Time, batchSize i
 // CompactedTotals is Totals for a compacted session, from its timeline. The
 // timeline holds every event Totals counts and nothing else, anonymous ones
 // included, so the two agree.
-func (r *UserEventRepository) CompactedTotals(sessionID uuid.UUID) (*SessionEventTotals, error) {
+func (r *UserEventRepository) CompactedTotals(ctx context.Context, sessionID uuid.UUID) (*SessionEventTotals, error) {
 	args := eventTypeArgs()
 	args["session"] = sessionID
 	var totals SessionEventTotals
-	err := r.db.Raw(`SELECT
+	err := r.db.WithContext(ctx).Raw(`SELECT
 		CAST(COALESCE(SUM(CASE WHEN event_type IN @cheer THEN amount END), 0) AS BIGINT) AS bits,
 		COUNT(CASE WHEN event_type IN @cheer THEN 1 END) AS cheers,
 		COUNT(CASE WHEN event_type IN @resub OR event_type IN @subscribe THEN 1 END) AS subs,
@@ -272,8 +273,8 @@ func (r *UserEventRepository) CompactedTotals(sessionID uuid.UUID) (*SessionEven
 
 // CompactedSessionEvents is SessionEvents for a compacted session, in the same
 // order, with each event's payload left empty.
-func (r *UserEventRepository) CompactedSessionEvents(sessionID uuid.UUID, limit int) ([]*models.UserEvent, int64, error) {
-	span := r.db.Model(&models.SessionTimelineEvent{}).Where("session_id = ?", sessionID)
+func (r *UserEventRepository) CompactedSessionEvents(ctx context.Context, sessionID uuid.UUID, limit int) ([]*models.UserEvent, int64, error) {
+	span := r.db.WithContext(ctx).Model(&models.SessionTimelineEvent{}).Where("session_id = ?", sessionID)
 	var total int64
 	if err := span.Session(&gorm.Session{}).Count(&total).Error; err != nil {
 		return nil, 0, err
@@ -295,9 +296,9 @@ func (r *UserEventRepository) CompactedSessionEvents(sessionID uuid.UUID, limit 
 
 // CompactedViewerTotals is ViewerTotals for one compacted session. A viewer
 // with no row in it gave nothing in it.
-func (r *UserEventRepository) CompactedViewerTotals(sessionID uuid.UUID, platform, platformUserID string) (*ViewerEventTotals, error) {
+func (r *UserEventRepository) CompactedViewerTotals(ctx context.Context, sessionID uuid.UUID, platform, platformUserID string) (*ViewerEventTotals, error) {
 	var totals ViewerEventTotals
-	err := r.db.Raw(`SELECT
+	err := r.db.WithContext(ctx).Raw(`SELECT
 		CAST(COALESCE(SUM(bits), 0) AS BIGINT) AS bits,
 		CAST(COALESCE(SUM(cheers), 0) AS BIGINT) AS cheers,
 		CAST(COALESCE(SUM(gifted_subs), 0) AS BIGINT) AS gifted_subs,
@@ -309,20 +310,20 @@ func (r *UserEventRepository) CompactedViewerTotals(sessionID uuid.UUID, platfor
 	if err != nil {
 		return nil, err
 	}
-	if err := r.nameViewer(platform, platformUserID, &totals); err != nil {
+	if err := r.nameViewer(ctx, platform, platformUserID, &totals); err != nil {
 		return nil, err
 	}
 	return &totals, nil
 }
 
 // CompactedLeaderboard is Leaderboard for one compacted session.
-func (r *UserEventRepository) CompactedLeaderboard(sessionID uuid.UUID, eventType string, minTotal int64, limit int) ([]*LeaderboardEntry, error) {
+func (r *UserEventRepository) CompactedLeaderboard(ctx context.Context, sessionID uuid.UUID, eventType string, minTotal int64, limit int) ([]*LeaderboardEntry, error) {
 	columns, err := leaderboardColumnsFor(eventType)
 	if err != nil {
 		return nil, err
 	}
 	entries := []*LeaderboardEntry{}
-	err = r.db.Raw(fmt.Sprintf(`SELECT platform, platform_user_id, %[1]s AS total, %[2]s AS events
+	err = r.db.WithContext(ctx).Raw(fmt.Sprintf(`SELECT platform, platform_user_id, %[1]s AS total, %[2]s AS events
 		FROM viewer_session_totals
 		WHERE session_id = @session AND %[2]s > 0 AND %[1]s >= @min
 		ORDER BY total DESC, platform ASC, platform_user_id ASC
@@ -332,7 +333,7 @@ func (r *UserEventRepository) CompactedLeaderboard(sessionID uuid.UUID, eventTyp
 	if err != nil {
 		return nil, err
 	}
-	if err := r.nameEntries(entries); err != nil {
+	if err := r.nameEntries(ctx, entries); err != nil {
 		return nil, err
 	}
 	return entries, nil

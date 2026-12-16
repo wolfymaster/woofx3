@@ -711,7 +711,7 @@ func TestATriggerDroppedAndRestoredRefillsItsSegmentsSilently(t *testing.T) {
 				return
 			}
 			registerTrigger(t, db, "raids", "raid", "raid.received", raidEmits)
-			if err := modules.triggersChanged(); err != nil {
+			if err := modules.triggersChanged(context.Background()); err != nil {
 				t.Fatalf("reconcile: %v", err)
 			}
 		}
@@ -727,7 +727,7 @@ func TestATriggerDroppedAndRestoredRefillsItsSegmentsSilently(t *testing.T) {
 			if err := db.Exec(`UPDATE triggers SET archived_at = ? WHERE manifest_id = 'raid'`, factNow).Error; err != nil {
 				t.Fatalf("archive trigger: %v", err)
 			}
-			if err := modules.triggersChanged(); err != nil {
+			if err := modules.triggersChanged(context.Background()); err != nil {
 				t.Fatalf("reconcile: %v", err)
 			}
 		}

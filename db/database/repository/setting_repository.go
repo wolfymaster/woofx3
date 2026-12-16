@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,41 +20,41 @@ func NewSettingRepository(db *gorm.DB) *SettingRepository {
 
 // GetSettingByKey returns the setting stored under key, or nil when none is.
 // Callers poll for optional settings, so absence is a result, not an error.
-func (r *SettingRepository) GetSettingByKey(key string) (*models.Setting, error) {
+func (r *SettingRepository) GetSettingByKey(ctx context.Context, key string) (*models.Setting, error) {
 	var settings []models.Setting
-	err := r.db.Where("key = ?", key).Limit(1).Find(&settings).Error
+	err := r.db.WithContext(ctx).Where("key = ?", key).Limit(1).Find(&settings).Error
 	if err != nil || len(settings) == 0 {
 		return nil, err
 	}
 	return &settings[0], nil
 }
 
-func (r *SettingRepository) GetSettingByID(id int) (*models.Setting, error) {
+func (r *SettingRepository) GetSettingByID(ctx context.Context, id int) (*models.Setting, error) {
 	var setting models.Setting
-	err := r.db.First(&setting, id).Error
+	err := r.db.WithContext(ctx).First(&setting, id).Error
 	return &setting, err
 }
 
-func (r *SettingRepository) ListSettings() ([]models.Setting, error) {
+func (r *SettingRepository) ListSettings(ctx context.Context) ([]models.Setting, error) {
 	var settings []models.Setting
-	err := r.db.Find(&settings).Error
+	err := r.db.WithContext(ctx).Find(&settings).Error
 	return settings, err
 }
 
-func (r *SettingRepository) GetSettingsByKeys(keys []string) ([]models.Setting, error) {
+func (r *SettingRepository) GetSettingsByKeys(ctx context.Context, keys []string) ([]models.Setting, error) {
 	var settings []models.Setting
-	err := r.db.Where("key IN ?", keys).Find(&settings).Error
+	err := r.db.WithContext(ctx).Where("key IN ?", keys).Find(&settings).Error
 	return settings, err
 }
 
-func (r *SettingRepository) GetSettingsByKeyPrefix(prefix string) ([]models.Setting, error) {
+func (r *SettingRepository) GetSettingsByKeyPrefix(ctx context.Context, prefix string) ([]models.Setting, error) {
 	var settings []models.Setting
-	err := r.db.Where("key LIKE ?", prefix+"%").Find(&settings).Error
+	err := r.db.WithContext(ctx).Where("key LIKE ?", prefix+"%").Find(&settings).Error
 	return settings, err
 }
 
-func (r *SettingRepository) DeleteByKey(key string) error {
-	return r.db.Where("key = ?", key).Delete(&models.Setting{}).Error
+func (r *SettingRepository) DeleteByKey(ctx context.Context, key string) error {
+	return r.db.WithContext(ctx).Where("key = ?", key).Delete(&models.Setting{}).Error
 }
 
 // UpsertSetting writes (or updates) a setting row. `userID` is optional —
@@ -62,7 +63,7 @@ func (r *SettingRepository) DeleteByKey(key string) error {
 // broadcaster id stored alongside `twitch_token`). The user_id column is
 // updated on every write so the row's user scope can be re-bound by a
 // subsequent SetSetting call without a separate update path.
-func (r *SettingRepository) UpsertSetting(key, value string, userID *uuid.UUID) error {
+func (r *SettingRepository) UpsertSetting(ctx context.Context, key, value string, userID *uuid.UUID) error {
 	setting := models.Setting{
 		Key:    key,
 		Value:  value,
@@ -73,34 +74,34 @@ func (r *SettingRepository) UpsertSetting(key, value string, userID *uuid.UUID) 
 	// UPDATE, so clearing a setting back to an empty string on an existing row
 	// would otherwise leave the old value in place. A map forces every given
 	// key into the SET clause regardless of value.
-	return r.db.Where("key = ?", key).
+	return r.db.WithContext(ctx).Where("key = ?", key).
 		Assign(map[string]any{"value": value, "user_id": userID}).
 		FirstOrCreate(&setting).Error
 }
 
 // CreateIfAbsent writes `key` only when no row has it, relying on the unique
 // key index so concurrent writers cannot both create it.
-func (r *SettingRepository) CreateIfAbsent(key, value string, userID *uuid.UUID) error {
-	return r.db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "key"}}, DoNothing: true}).
+func (r *SettingRepository) CreateIfAbsent(ctx context.Context, key, value string, userID *uuid.UUID) error {
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "key"}}, DoNothing: true}).
 		Create(&models.Setting{Key: key, Value: value, UserID: userID}).Error
 }
 
-func (r *SettingRepository) Create(setting *models.Setting) error {
-	return r.db.Create(setting).Error
+func (r *SettingRepository) Create(ctx context.Context, setting *models.Setting) error {
+	return r.db.WithContext(ctx).Create(setting).Error
 }
 
-func (r *SettingRepository) Update(settings *models.Setting) error {
-	return r.db.Save(settings).Error
+func (r *SettingRepository) Update(ctx context.Context, settings *models.Setting) error {
+	return r.db.WithContext(ctx).Save(settings).Error
 }
 
-func (r *SettingRepository) Delete(settings *models.Setting) error {
-	return r.db.Delete(settings).Error
+func (r *SettingRepository) Delete(ctx context.Context, settings *models.Setting) error {
+	return r.db.WithContext(ctx).Delete(settings).Error
 }
 
 // CompareAndSetValue replaces the value of `key` only while it still holds
 // `expected`, and reports whether it did.
-func (r *SettingRepository) CompareAndSetValue(key, expected, value string) (bool, error) {
-	result := r.db.Model(&models.Setting{}).
+func (r *SettingRepository) CompareAndSetValue(ctx context.Context, key, expected, value string) (bool, error) {
+	result := r.db.WithContext(ctx).Model(&models.Setting{}).
 		Where("key = ? AND value = ?", key, expected).
 		Updates(map[string]any{"value": value, "updated_at": time.Now()})
 	return result.RowsAffected > 0, result.Error

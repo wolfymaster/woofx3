@@ -310,7 +310,7 @@ func TestMergeOwnWorkflows_ConvertsExistingAndIsRepeatable(t *testing.T) {
 		wf := &models.WorkflowDefinition{
 			Name: name, Steps: `[` + reply + `]`, Trigger: cheerTrigger(""), CreatedByType: "USER", Enabled: true, Taxonomy: "[]",
 		}
-		if err := workflows.Create(wf); err != nil {
+		if err := workflows.Create(context.Background(), wf); err != nil {
 			t.Fatalf("seed: %v", err)
 		}
 	}

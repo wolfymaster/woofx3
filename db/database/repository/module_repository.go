@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -42,91 +43,91 @@ func rowID(ids database.IDSource, id uuid.UUID) uuid.UUID {
 	return ids.NewUUID()
 }
 
-func (r *ModuleRepository) Transaction(fn func(tx *gorm.DB) error) error {
-	return r.db.Transaction(fn)
+func (r *ModuleRepository) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
+	return r.db.WithContext(ctx).Transaction(fn)
 }
 
-func (r *ModuleRepository) Create(m *models.Module) error {
-	return r.db.Create(m).Error
+func (r *ModuleRepository) Create(ctx context.Context, m *models.Module) error {
+	return r.db.WithContext(ctx).Create(m).Error
 }
 
-func (r *ModuleRepository) Update(m *models.Module) error {
-	return r.db.Save(m).Error
+func (r *ModuleRepository) Update(ctx context.Context, m *models.Module) error {
+	return r.db.WithContext(ctx).Save(m).Error
 }
 
-func (r *ModuleRepository) Delete(m *models.Module) error {
-	return r.db.Delete(m).Error
+func (r *ModuleRepository) Delete(ctx context.Context, m *models.Module) error {
+	return r.db.WithContext(ctx).Delete(m).Error
 }
 
-func (r *ModuleRepository) GetByID(id uuid.UUID) (*models.Module, error) {
+func (r *ModuleRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("id = ?", id).First(&mod).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("id = ?", id).First(&mod).Error
 	return &mod, err
 }
 
-func (r *ModuleRepository) GetByName(name string) (*models.Module, error) {
+func (r *ModuleRepository) GetByName(ctx context.Context, name string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ? OR name = ?", name, name).First(&mod).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ? OR name = ?", name, name).First(&mod).Error
 	return &mod, err
 }
 
 // GetByDisplayName matches the name column only, unlike GetByName, which
 // also matches module_id.
-func (r *ModuleRepository) GetByDisplayName(name string) (*models.Module, error) {
+func (r *ModuleRepository) GetByDisplayName(ctx context.Context, name string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("name = ?", name).First(&mod).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("name = ?", name).First(&mod).Error
 	return &mod, err
 }
 
-func (r *ModuleRepository) GetByModuleID(moduleID string) (*models.Module, error) {
+func (r *ModuleRepository) GetByModuleID(ctx context.Context, moduleID string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ?", moduleID).First(&mod).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ?", moduleID).First(&mod).Error
 	return &mod, err
 }
 
 // GetByEventNamespace returns the module that claims namespace, or
 // gorm.ErrRecordNotFound.
-func (r *ModuleRepository) GetByEventNamespace(namespace string) (*models.Module, error) {
+func (r *ModuleRepository) GetByEventNamespace(ctx context.Context, namespace string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.Where("event_namespace = ?", namespace).First(&mod).Error
+	err := r.db.WithContext(ctx).Where("event_namespace = ?", namespace).First(&mod).Error
 	return &mod, err
 }
 
-func (r *ModuleRepository) GetByModuleKey(moduleKey string) (*models.Module, error) {
+func (r *ModuleRepository) GetByModuleKey(ctx context.Context, moduleKey string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_key = ?", moduleKey).First(&mod).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_key = ?", moduleKey).First(&mod).Error
 	return &mod, err
 }
 
-func (r *ModuleRepository) GetAll() ([]*models.Module, error) {
+func (r *ModuleRepository) GetAll(ctx context.Context) ([]*models.Module, error) {
 	var modules []*models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Find(&modules).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Find(&modules).Error
 	return modules, err
 }
 
-func (r *ModuleRepository) GetByState(state string) ([]*models.Module, error) {
+func (r *ModuleRepository) GetByState(ctx context.Context, state string) ([]*models.Module, error) {
 	var modules []*models.Module
-	err := r.db.Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("state = ?", state).Find(&modules).Error
+	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("state = ?", state).Find(&modules).Error
 	return modules, err
 }
 
-func (r *ModuleRepository) DeleteFunctionsByModuleID(moduleID uuid.UUID) error {
-	return r.db.Where("module_id = ?", moduleID).Delete(&models.ModuleFunction{}).Error
+func (r *ModuleRepository) DeleteFunctionsByModuleID(ctx context.Context, moduleID uuid.UUID) error {
+	return r.db.WithContext(ctx).Where("module_id = ?", moduleID).Delete(&models.ModuleFunction{}).Error
 }
 
-func (r *ModuleRepository) CreateFunctions(functions []models.ModuleFunction) error {
+func (r *ModuleRepository) CreateFunctions(ctx context.Context, functions []models.ModuleFunction) error {
 	if len(functions) == 0 {
 		return nil
 	}
-	return r.db.Create(&functions).Error
+	return r.db.WithContext(ctx).Create(&functions).Error
 }
 
 // ListActiveFunctionsByModuleID returns a module's non-archived
 // functions — used to diff the previously installed set against a new
 // manifest's functions on upgrade (see CreateModule's layer-2 path).
-func (r *ModuleRepository) ListActiveFunctionsByModuleID(moduleID uuid.UUID) ([]models.ModuleFunction, error) {
+func (r *ModuleRepository) ListActiveFunctionsByModuleID(ctx context.Context, moduleID uuid.UUID) ([]models.ModuleFunction, error) {
 	var functions []models.ModuleFunction
-	err := r.db.Where("module_id = ? AND archived_at IS NULL", moduleID).Find(&functions).Error
+	err := r.db.WithContext(ctx).Where("module_id = ? AND archived_at IS NULL", moduleID).Find(&functions).Error
 	return functions, err
 }
 
@@ -136,11 +137,11 @@ func (r *ModuleRepository) ListActiveFunctionsByModuleID(moduleID uuid.UUID) ([]
 // UpsertTrigger/UpsertAction/UpsertWidget. A module upgrade that keeps a
 // function's id updates the row in place (new file_key, same identity)
 // instead of archiving-and-recreating it.
-func (r *ModuleRepository) UpsertFunction(f *models.ModuleFunction) error {
+func (r *ModuleRepository) UpsertFunction(ctx context.Context, f *models.ModuleFunction) error {
 	var result struct {
 		ID uuid.UUID `gorm:"column:id"`
 	}
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO functions (id, module_id, manifest_id, name, file_name, file_key, entry_point, runtime)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (module_id, manifest_id) WHERE archived_at IS NULL AND manifest_id <> '' DO UPDATE SET
@@ -164,14 +165,14 @@ func (r *ModuleRepository) UpsertFunction(f *models.ModuleFunction) error {
 // Keeps the row resolvable (a workflow step that invokes this function
 // by canonical id keeps working) while excluding it from future
 // resolution of *new* function references and from any catalog listing.
-func (r *ModuleRepository) ArchiveFunctionByManifestID(moduleID uuid.UUID, manifestID string) error {
-	return r.db.Model(&models.ModuleFunction{}).Where(
+func (r *ModuleRepository) ArchiveFunctionByManifestID(ctx context.Context, moduleID uuid.UUID, manifestID string) error {
+	return r.db.WithContext(ctx).Model(&models.ModuleFunction{}).Where(
 		"module_id = ? AND manifest_id = ? AND archived_at IS NULL",
 		moduleID, manifestID,
 	).Update("archived_at", r.now().UTC()).Error
 }
 
-func (r *ModuleRepository) UpsertTrigger(t *models.Trigger) error {
+func (r *ModuleRepository) UpsertTrigger(ctx context.Context, t *models.Trigger) error {
 	// GORM's .Scan(dest) treats a raw `*uuid.UUID` ([16]byte) as an array of
 	// uint8 columns and fails with `converting driver.Value type string ...
 	// to a uint8`. Scanning into a struct lets GORM bind by column name and
@@ -194,7 +195,7 @@ func (r *ModuleRepository) UpsertTrigger(t *models.Trigger) error {
 		emits = "{}"
 	}
 	now := r.now().UTC()
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO triggers (id, taxonomy, name, description, event, config_schema, emits, sentence, allow_variants, created_by_type, created_by_ref, manifest_id, transport, handler, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE archived_at IS NULL DO UPDATE SET
@@ -223,9 +224,9 @@ func (r *ModuleRepository) UpsertTrigger(t *models.Trigger) error {
 // trigger a module upgrade has dropped. Existing workflows still resolve
 // archived triggers directly via GetTriggerByModuleAndManifestID /
 // GetTriggerByCanonicalId.
-func (r *ModuleRepository) ListTriggers(createdByType, createdByRef string) ([]*models.Trigger, error) {
+func (r *ModuleRepository) ListTriggers(ctx context.Context, createdByType, createdByRef string) ([]*models.Trigger, error) {
 	var triggers []*models.Trigger
-	q := r.db.Where("archived_at IS NULL")
+	q := r.db.WithContext(ctx).Where("archived_at IS NULL")
 	if createdByType != "" {
 		q = q.Where("created_by_type = ?", createdByType)
 	}
@@ -255,8 +256,8 @@ func normalizeProvenance(createdByType string) string {
 	return strings.ToUpper(strings.TrimSpace(createdByType))
 }
 
-func (r *ModuleRepository) DeleteTriggersByModulePrefix(moduleID, createdByType string) (int64, error) {
-	result := r.db.Where(
+func (r *ModuleRepository) DeleteTriggersByModulePrefix(ctx context.Context, moduleID, createdByType string) (int64, error) {
+	result := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Delete(&models.Trigger{})
@@ -272,9 +273,9 @@ func (r *ModuleRepository) DeleteTriggersByModulePrefix(moduleID, createdByType 
 // again for an already-archived id.
 // It returns the row it archived, or nil when no active row matched, so the
 // caller can announce exactly what went away.
-func (r *ModuleRepository) ArchiveTriggerByManifestID(moduleID, manifestID string) (*models.Trigger, error) {
+func (r *ModuleRepository) ArchiveTriggerByManifestID(ctx context.Context, moduleID, manifestID string) (*models.Trigger, error) {
 	var archived *models.Trigger
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var trigger models.Trigger
 		err := tx.Where(
 			"created_by_type = ? AND created_by_ref = ? AND manifest_id = ? AND archived_at IS NULL",
@@ -302,9 +303,9 @@ func (r *ModuleRepository) ArchiveTriggerByManifestID(moduleID, manifestID strin
 // given stable manifest module id. Used to fetch the rows that
 // `DeleteTriggersByModulePrefix` will remove so the caller can publish a
 // deregistration event before the rows disappear.
-func (r *ModuleRepository) ListTriggersByModulePrefix(moduleID, createdByType string) ([]*models.Trigger, error) {
+func (r *ModuleRepository) ListTriggersByModulePrefix(ctx context.Context, moduleID, createdByType string) ([]*models.Trigger, error) {
 	var triggers []*models.Trigger
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Find(&triggers).Error
@@ -328,9 +329,9 @@ func (r *ModuleRepository) ListTriggersByModulePrefix(moduleID, createdByType st
 // later re-added.
 //
 // Returns gorm.ErrRecordNotFound if no match.
-func (r *ModuleRepository) GetTriggerByModuleAndManifestID(moduleID, manifestID string) (*models.Trigger, error) {
+func (r *ModuleRepository) GetTriggerByModuleAndManifestID(ctx context.Context, moduleID, manifestID string) (*models.Trigger, error) {
 	var trigger models.Trigger
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"manifest_id = ? AND created_by_ref = ?",
 		manifestID, moduleID,
 	).Order("(archived_at IS NULL) DESC").First(&trigger).Error
@@ -346,9 +347,9 @@ func (r *ModuleRepository) GetTriggerByModuleAndManifestID(moduleID, manifestID 
 // registered by any installed module, so nothing will fire it.
 //
 // Returns gorm.ErrRecordNotFound if no active row matches.
-func (r *ModuleRepository) GetActiveTriggerByModuleAndManifestID(moduleID, manifestID string) (*models.Trigger, error) {
+func (r *ModuleRepository) GetActiveTriggerByModuleAndManifestID(ctx context.Context, moduleID, manifestID string) (*models.Trigger, error) {
 	var trigger models.Trigger
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"manifest_id = ? AND created_by_ref = ? AND archived_at IS NULL",
 		manifestID, moduleID,
 	).First(&trigger).Error
@@ -358,7 +359,7 @@ func (r *ModuleRepository) GetActiveTriggerByModuleAndManifestID(moduleID, manif
 	return &trigger, nil
 }
 
-func (r *ModuleRepository) UpsertAction(a *models.Action) error {
+func (r *ModuleRepository) UpsertAction(ctx context.Context, a *models.Action) error {
 	// See UpsertTrigger: scan RETURNING id into a struct so GORM delegates
 	// to uuid.UUID's sql.Scanner instead of treating the array as columns.
 	var result struct {
@@ -378,7 +379,7 @@ func (r *ModuleRepository) UpsertAction(a *models.Action) error {
 		a.Returns = "{}"
 	}
 	now := r.now().UTC()
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO actions (id, name, description, call, params_schema, returns, sentence, created_by_type, created_by_ref, manifest_id, type, taxonomy, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE archived_at IS NULL DO UPDATE SET
@@ -401,9 +402,9 @@ func (r *ModuleRepository) UpsertAction(a *models.Action) error {
 }
 
 // ListActions returns active (non-archived) actions — see ListTriggers.
-func (r *ModuleRepository) ListActions(createdByType, createdByRef string) ([]*models.Action, error) {
+func (r *ModuleRepository) ListActions(ctx context.Context, createdByType, createdByRef string) ([]*models.Action, error) {
 	var actions []*models.Action
-	q := r.db.Where("archived_at IS NULL")
+	q := r.db.WithContext(ctx).Where("archived_at IS NULL")
 	if createdByType != "" {
 		q = q.Where("created_by_type = ?", createdByType)
 	}
@@ -419,8 +420,8 @@ func (r *ModuleRepository) ListActions(createdByType, createdByRef string) ([]*m
 // naming itself after one -- but that means a caller can ask to delete
 // something and correctly have nothing happen. Reporting the count is what
 // lets them tell that apart from success.
-func (r *ModuleRepository) DeleteActionsByModulePrefix(moduleID, createdByType string) (int64, error) {
-	result := r.db.Where(
+func (r *ModuleRepository) DeleteActionsByModulePrefix(ctx context.Context, moduleID, createdByType string) (int64, error) {
+	result := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Delete(&models.Action{})
@@ -428,8 +429,8 @@ func (r *ModuleRepository) DeleteActionsByModulePrefix(moduleID, createdByType s
 }
 
 // ArchiveActionByManifestID mirrors ArchiveTriggerByManifestID for actions.
-func (r *ModuleRepository) ArchiveActionByManifestID(moduleID, manifestID string) error {
-	return r.db.Model(&models.Action{}).Where(
+func (r *ModuleRepository) ArchiveActionByManifestID(ctx context.Context, moduleID, manifestID string) error {
+	return r.db.WithContext(ctx).Model(&models.Action{}).Where(
 		"created_by_type = ? AND created_by_ref = ? AND manifest_id = ? AND archived_at IS NULL",
 		"MODULE", moduleID, manifestID,
 	).Update("archived_at", r.now().UTC()).Error
@@ -438,9 +439,9 @@ func (r *ModuleRepository) ArchiveActionByManifestID(moduleID, manifestID string
 // ListActionsByModulePrefix mirrors ListTriggersByModulePrefix for the
 // actions table. Used to capture rows for the deregistration event before
 // they are removed.
-func (r *ModuleRepository) ListActionsByModulePrefix(moduleID, createdByType string) ([]*models.Action, error) {
+func (r *ModuleRepository) ListActionsByModulePrefix(ctx context.Context, moduleID, createdByType string) ([]*models.Action, error) {
 	var actions []*models.Action
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Find(&actions).Error
@@ -451,9 +452,9 @@ func (r *ModuleRepository) ListActionsByModulePrefix(moduleID, createdByType str
 // actions table. See GetTriggerByModuleAndManifestID for why a single
 // equality check on `created_by_ref` resolves both MODULE and non-MODULE
 // rows, and for the active-first/archived-fallback ordering.
-func (r *ModuleRepository) GetActionByModuleAndManifestID(moduleID, manifestID string) (*models.Action, error) {
+func (r *ModuleRepository) GetActionByModuleAndManifestID(ctx context.Context, moduleID, manifestID string) (*models.Action, error) {
 	var action models.Action
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"manifest_id = ? AND created_by_ref = ?",
 		manifestID, moduleID,
 	).Order("(archived_at IS NULL) DESC").First(&action).Error
@@ -469,12 +470,12 @@ func (r *ModuleRepository) GetActionByModuleAndManifestID(moduleID, manifestID s
 // module id in `created_by_ref` so it stays identical across versions
 // and upserts scope cleanly.
 
-func (r *ModuleRepository) UpsertAsset(a *models.Asset) error {
+func (r *ModuleRepository) UpsertAsset(ctx context.Context, a *models.Asset) error {
 	var result struct {
 		ID uuid.UUID `gorm:"column:id"`
 	}
 	now := r.now().UTC()
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO assets (id, name, description, manifest_path, repository_key, kind, content_type, created_by_type, created_by_ref, manifest_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) DO UPDATE SET
@@ -495,9 +496,9 @@ func (r *ModuleRepository) UpsertAsset(a *models.Asset) error {
 	return nil
 }
 
-func (r *ModuleRepository) ListAssets(createdByType, createdByRef string) ([]*models.Asset, error) {
+func (r *ModuleRepository) ListAssets(ctx context.Context, createdByType, createdByRef string) ([]*models.Asset, error) {
 	var assets []*models.Asset
-	q := r.db
+	q := r.db.WithContext(ctx)
 	if createdByType != "" {
 		q = q.Where("created_by_type = ?", createdByType)
 	}
@@ -510,9 +511,9 @@ func (r *ModuleRepository) ListAssets(createdByType, createdByRef string) ([]*mo
 
 // ListAssetsByModulePrefix mirrors ListActionsByModulePrefix — used
 // to capture rows for the deregistration event before they're deleted.
-func (r *ModuleRepository) ListAssetsByModulePrefix(moduleID, createdByType string) ([]*models.Asset, error) {
+func (r *ModuleRepository) ListAssetsByModulePrefix(ctx context.Context, moduleID, createdByType string) ([]*models.Asset, error) {
 	var assets []*models.Asset
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Find(&assets).Error
@@ -524,8 +525,8 @@ func (r *ModuleRepository) ListAssetsByModulePrefix(moduleID, createdByType stri
 // naming itself after one -- but that means a caller can ask to delete
 // something and correctly have nothing happen. Reporting the count is what
 // lets them tell that apart from success.
-func (r *ModuleRepository) DeleteAssetsByModulePrefix(moduleID, createdByType string) (int64, error) {
-	result := r.db.Where(
+func (r *ModuleRepository) DeleteAssetsByModulePrefix(ctx context.Context, moduleID, createdByType string) (int64, error) {
+	result := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Delete(&models.Asset{})
@@ -542,8 +543,8 @@ func (r *ModuleRepository) DeleteAssetsByModulePrefix(moduleID, createdByType st
 
 // Module Resources
 
-func (r *ModuleRepository) CreateModuleResource(res *models.ModuleResource) error {
-	return r.db.Create(res).Error
+func (r *ModuleRepository) CreateModuleResource(ctx context.Context, res *models.ModuleResource) error {
+	return r.db.WithContext(ctx).Create(res).Error
 }
 
 // UpsertModuleResource creates or updates the ledger row for a
@@ -552,12 +553,12 @@ func (r *ModuleRepository) CreateModuleResource(res *models.ModuleResource) erro
 // UPDATE SET: it's set once, on first install, and never touched again,
 // so the ledger always remembers which version first introduced a
 // resource even as `current_version` tracks the latest.
-func (r *ModuleRepository) UpsertModuleResource(res *models.ModuleResource) error {
+func (r *ModuleRepository) UpsertModuleResource(ctx context.Context, res *models.ModuleResource) error {
 	var result struct {
 		ID uuid.UUID `gorm:"column:id"`
 	}
 	now := r.now().UTC()
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO module_resources (id, module_id, resource_type, resource_id, manifest_id, resource_name, original_version, current_version, installed_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (module_id, resource_type, manifest_id) DO UPDATE SET
@@ -578,16 +579,16 @@ func (r *ModuleRepository) UpsertModuleResource(res *models.ModuleResource) erro
 // counterpart to the selective Delete*ByManifestID methods below, used
 // when a resource present in a previously installed manifest is absent
 // from the newly installed one.
-func (r *ModuleRepository) DeleteModuleResourceByManifestID(moduleID uuid.UUID, resourceType, manifestID string) error {
-	return r.db.Where(
+func (r *ModuleRepository) DeleteModuleResourceByManifestID(ctx context.Context, moduleID uuid.UUID, resourceType, manifestID string) error {
+	return r.db.WithContext(ctx).Where(
 		"module_id = ? AND resource_type = ? AND manifest_id = ?",
 		moduleID, resourceType, manifestID,
 	).Delete(&models.ModuleResource{}).Error
 }
 
-func (r *ModuleRepository) ListModuleResources(moduleID uuid.UUID, resourceType string) ([]*models.ModuleResource, error) {
+func (r *ModuleRepository) ListModuleResources(ctx context.Context, moduleID uuid.UUID, resourceType string) ([]*models.ModuleResource, error) {
 	var resources []*models.ModuleResource
-	q := r.db.Where("module_id = ?", moduleID)
+	q := r.db.WithContext(ctx).Where("module_id = ?", moduleID)
 	if resourceType != "" {
 		q = q.Where("resource_type = ?", resourceType)
 	}
@@ -595,20 +596,20 @@ func (r *ModuleRepository) ListModuleResources(moduleID uuid.UUID, resourceType 
 	return resources, err
 }
 
-func (r *ModuleRepository) DeleteModuleResources(moduleID uuid.UUID) error {
-	return r.db.Where("module_id = ?", moduleID).Delete(&models.ModuleResource{}).Error
+func (r *ModuleRepository) DeleteModuleResources(ctx context.Context, moduleID uuid.UUID) error {
+	return r.db.WithContext(ctx).Where("module_id = ?", moduleID).Delete(&models.ModuleResource{}).Error
 }
 
 // Widgets — mirror the Asset helpers above. Identity comes from
 // (created_by_type, created_by_ref, manifest_id), same as triggers,
 // actions, and assets.
 
-func (r *ModuleRepository) UpsertWidget(w *models.Widget) error {
+func (r *ModuleRepository) UpsertWidget(ctx context.Context, w *models.Widget) error {
 	var result struct {
 		ID uuid.UUID `gorm:"column:id"`
 	}
 	now := r.now().UTC()
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO widgets (id, name, description, directory, entry, alert_types, settings_schema, surfaces, hosts_surface, taxonomy, behavior_kinds, created_by_type, created_by_ref, manifest_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE archived_at IS NULL DO UPDATE SET
@@ -633,9 +634,9 @@ func (r *ModuleRepository) UpsertWidget(w *models.Widget) error {
 }
 
 // ListWidgets returns active (non-archived) widgets — see ListTriggers.
-func (r *ModuleRepository) ListWidgets(createdByType, createdByRef string) ([]*models.Widget, error) {
+func (r *ModuleRepository) ListWidgets(ctx context.Context, createdByType, createdByRef string) ([]*models.Widget, error) {
 	var widgets []*models.Widget
-	q := r.db.Where("archived_at IS NULL")
+	q := r.db.WithContext(ctx).Where("archived_at IS NULL")
 	if createdByType != "" {
 		q = q.Where("created_by_type = ?", createdByType)
 	}
@@ -648,9 +649,9 @@ func (r *ModuleRepository) ListWidgets(createdByType, createdByRef string) ([]*m
 
 // ListWidgetsByModulePrefix mirrors ListAssetsByModulePrefix — used
 // to capture rows for the deregistration event before they're deleted.
-func (r *ModuleRepository) ListWidgetsByModulePrefix(moduleID, createdByType string) ([]*models.Widget, error) {
+func (r *ModuleRepository) ListWidgetsByModulePrefix(ctx context.Context, moduleID, createdByType string) ([]*models.Widget, error) {
 	var widgets []*models.Widget
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Find(&widgets).Error
@@ -661,9 +662,9 @@ func (r *ModuleRepository) ListWidgetsByModulePrefix(moduleID, createdByType str
 // See GetTriggerByModuleAndManifestID for why a single equality check on
 // `created_by_ref` resolves both MODULE and non-MODULE rows, and for the
 // active-first/archived-fallback ordering.
-func (r *ModuleRepository) GetWidgetByModuleAndManifestID(moduleID, manifestID string) (*models.Widget, error) {
+func (r *ModuleRepository) GetWidgetByModuleAndManifestID(ctx context.Context, moduleID, manifestID string) (*models.Widget, error) {
 	var widget models.Widget
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"manifest_id = ? AND created_by_ref = ?",
 		manifestID, moduleID,
 	).Order("(archived_at IS NULL) DESC").First(&widget).Error
@@ -678,8 +679,8 @@ func (r *ModuleRepository) GetWidgetByModuleAndManifestID(moduleID, manifestID s
 // naming itself after one -- but that means a caller can ask to delete
 // something and correctly have nothing happen. Reporting the count is what
 // lets them tell that apart from success.
-func (r *ModuleRepository) DeleteWidgetsByModulePrefix(moduleID, createdByType string) (int64, error) {
-	result := r.db.Where(
+func (r *ModuleRepository) DeleteWidgetsByModulePrefix(ctx context.Context, moduleID, createdByType string) (int64, error) {
+	result := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Delete(&models.Widget{})
@@ -687,19 +688,19 @@ func (r *ModuleRepository) DeleteWidgetsByModulePrefix(moduleID, createdByType s
 }
 
 // ArchiveWidgetByManifestID mirrors ArchiveTriggerByManifestID for widgets.
-func (r *ModuleRepository) ArchiveWidgetByManifestID(moduleID, manifestID string) error {
-	return r.db.Model(&models.Widget{}).Where(
+func (r *ModuleRepository) ArchiveWidgetByManifestID(ctx context.Context, moduleID, manifestID string) error {
+	return r.db.WithContext(ctx).Model(&models.Widget{}).Where(
 		"created_by_type = ? AND created_by_ref = ? AND manifest_id = ? AND archived_at IS NULL",
 		"MODULE", moduleID, manifestID,
 	).Update("archived_at", r.now().UTC()).Error
 }
 
-func (r *ModuleRepository) UpsertBackgroundTask(t *models.BackgroundTask) error {
+func (r *ModuleRepository) UpsertBackgroundTask(ctx context.Context, t *models.BackgroundTask) error {
 	var result struct {
 		ID uuid.UUID `gorm:"column:id"`
 	}
 	now := r.now().UTC()
-	err := r.db.Raw(`
+	err := r.db.WithContext(ctx).Raw(`
 		INSERT INTO background_tasks (id, name, description, function, schedule, created_by_type, created_by_ref, manifest_id, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) DO UPDATE SET
@@ -717,9 +718,9 @@ func (r *ModuleRepository) UpsertBackgroundTask(t *models.BackgroundTask) error 
 	return nil
 }
 
-func (r *ModuleRepository) ListBackgroundTasks(createdByType, createdByRef string) ([]*models.BackgroundTask, error) {
+func (r *ModuleRepository) ListBackgroundTasks(ctx context.Context, createdByType, createdByRef string) ([]*models.BackgroundTask, error) {
 	var tasks []*models.BackgroundTask
-	q := r.db
+	q := r.db.WithContext(ctx)
 	if createdByType != "" {
 		q = q.Where("created_by_type = ?", createdByType)
 	}
@@ -730,9 +731,9 @@ func (r *ModuleRepository) ListBackgroundTasks(createdByType, createdByRef strin
 	return tasks, err
 }
 
-func (r *ModuleRepository) ListBackgroundTasksByModulePrefix(moduleID, createdByType string) ([]*models.BackgroundTask, error) {
+func (r *ModuleRepository) ListBackgroundTasksByModulePrefix(ctx context.Context, moduleID, createdByType string) ([]*models.BackgroundTask, error) {
 	var tasks []*models.BackgroundTask
-	err := r.db.Where(
+	err := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Find(&tasks).Error
@@ -744,8 +745,8 @@ func (r *ModuleRepository) ListBackgroundTasksByModulePrefix(moduleID, createdBy
 // naming itself after one -- but that means a caller can ask to delete
 // something and correctly have nothing happen. Reporting the count is what
 // lets them tell that apart from success.
-func (r *ModuleRepository) DeleteBackgroundTasksByModulePrefix(moduleID, createdByType string) (int64, error) {
-	result := r.db.Where(
+func (r *ModuleRepository) DeleteBackgroundTasksByModulePrefix(ctx context.Context, moduleID, createdByType string) (int64, error) {
+	result := r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ?",
 		normalizeProvenance(createdByType), moduleID,
 	).Delete(&models.BackgroundTask{})
@@ -754,20 +755,20 @@ func (r *ModuleRepository) DeleteBackgroundTasksByModulePrefix(moduleID, created
 
 // DeleteBackgroundTaskByManifestID mirrors DeleteTriggerByManifestID for
 // background tasks.
-func (r *ModuleRepository) DeleteBackgroundTaskByManifestID(moduleID, manifestID string) error {
-	return r.db.Where(
+func (r *ModuleRepository) DeleteBackgroundTaskByManifestID(ctx context.Context, moduleID, manifestID string) error {
+	return r.db.WithContext(ctx).Where(
 		"created_by_type = ? AND created_by_ref = ? AND manifest_id = ?",
 		"MODULE", moduleID, manifestID,
 	).Delete(&models.BackgroundTask{}).Error
 }
 
-func (r *ModuleRepository) UpdateModuleResourceVersion(id uuid.UUID, version string) (*models.ModuleResource, error) {
+func (r *ModuleRepository) UpdateModuleResourceVersion(ctx context.Context, id uuid.UUID, version string) (*models.ModuleResource, error) {
 	var res models.ModuleResource
-	if err := r.db.First(&res, "id = ?", id).Error; err != nil {
+	if err := r.db.WithContext(ctx).First(&res, "id = ?", id).Error; err != nil {
 		return nil, err
 	}
 	res.CurrentVersion = version
-	if err := r.db.Save(&res).Error; err != nil {
+	if err := r.db.WithContext(ctx).Save(&res).Error; err != nil {
 		return nil, err
 	}
 	return &res, nil

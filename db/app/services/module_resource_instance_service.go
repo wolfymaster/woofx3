@@ -53,9 +53,9 @@ func (s *moduleService) CreateResourceInstance(ctx context.Context, req *client.
 		if parseErr != nil {
 			return nil, twirp.InvalidArgumentError("module_id", "invalid UUID format")
 		}
-		module, resolveErr = s.repo.GetByID(moduleID)
+		module, resolveErr = s.repo.GetByID(ctx, moduleID)
 	case strings.TrimSpace(req.ModuleName) != "":
-		module, resolveErr = s.repo.GetByName(strings.TrimSpace(req.ModuleName))
+		module, resolveErr = s.repo.GetByName(ctx, strings.TrimSpace(req.ModuleName))
 	default:
 		return nil, twirp.RequiredArgumentError("module_id or module_name")
 	}
@@ -80,13 +80,13 @@ func (s *moduleService) CreateResourceInstance(ctx context.Context, req *client.
 		Settings:    settings,
 	}
 	_, err = s.writeInstanceSettings(ctx, module, inst, "", settings, func(instances *repo.ModuleResourceInstanceRepository) (bool, error) {
-		return true, instances.Create(inst)
+		return true, instances.Create(ctx, inst)
 	})
 	if err != nil {
 		return nil, settingsWriteError("settings_json", "create resource instance", err)
 	}
 
-	s.publishInstanceEvent(req.RequestContext, module, inst, "created")
+	s.publishInstanceEvent(ctx, req.RequestContext, module, inst, "created")
 
 	return &client.ResourceInstanceResponse{
 		Status: &client.ResponseStatus{
@@ -104,7 +104,7 @@ func (s *moduleService) UpdateResourceInstance(ctx context.Context, req *client.
 	if s.instanceRepo == nil {
 		return nil, twirp.NewError(twirp.Internal, "resource instance repository not configured")
 	}
-	module, inst, err := s.resolveInstanceFromCanonical(req.CanonicalId)
+	module, inst, err := s.resolveInstanceFromCanonical(ctx, req.CanonicalId)
 	if err != nil {
 		return nil, err
 	}
@@ -118,13 +118,13 @@ func (s *moduleService) UpdateResourceInstance(ctx context.Context, req *client.
 	inst.DisplayName = req.DisplayName
 	inst.Settings = settings
 	_, err = s.writeInstanceSettings(ctx, module, inst, previous, settings, func(instances *repo.ModuleResourceInstanceRepository) (bool, error) {
-		return true, instances.Update(inst)
+		return true, instances.Update(ctx, inst)
 	})
 	if err != nil {
 		return nil, settingsWriteError("settings_json", "update resource instance", err)
 	}
 
-	s.publishInstanceEvent(req.RequestContext, module, inst, "updated")
+	s.publishInstanceEvent(ctx, req.RequestContext, module, inst, "updated")
 
 	return &client.ResourceInstanceResponse{
 		Status: &client.ResponseStatus{
@@ -218,7 +218,7 @@ func (s *moduleService) CompareAndSetResourceInstanceSetting(ctx context.Context
 		return nil, twirp.InvalidArgumentError("value_json", fmt.Sprintf("must be JSON: %v", err))
 	}
 
-	module, inst, err := s.resolveInstanceFromCanonical(req.CanonicalId)
+	module, inst, err := s.resolveInstanceFromCanonical(ctx, req.CanonicalId)
 	if err != nil {
 		return nil, err
 	}
@@ -248,18 +248,18 @@ func (s *moduleService) CompareAndSetResourceInstanceSetting(ctx context.Context
 			return nil, twirp.InternalErrorWith(fmt.Errorf("encode settings of %q: %w", req.CanonicalId, err))
 		}
 		swapped, err := s.writeInstanceSettings(ctx, module, inst, read, written, func(instances *repo.ModuleResourceInstanceRepository) (bool, error) {
-			return instances.CompareAndSetSettings(inst.ID, inst.Settings, written)
+			return instances.CompareAndSetSettings(ctx, inst.ID, inst.Settings, written)
 		})
 		if err != nil {
 			return nil, settingsWriteError("value_json", fmt.Sprintf("write settings of %q", req.CanonicalId), err)
 		}
 		if swapped {
 			inst.Settings = written
-			s.publishInstanceEvent(req.RequestContext, module, inst, "updated")
+			s.publishInstanceEvent(ctx, req.RequestContext, module, inst, "updated")
 			return &client.CompareAndSetResourceInstanceSettingResponse{Swapped: true, CurrentJson: string(settings[req.Key])}, nil
 		}
 
-		inst, err = s.instanceRepo.GetByID(inst.ID)
+		inst, err = s.instanceRepo.GetByID(ctx, inst.ID)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return nil, twirp.NotFoundError(fmt.Sprintf("instance %q not found", req.CanonicalId))
@@ -277,15 +277,15 @@ func (s *moduleService) DeleteResourceInstance(ctx context.Context, req *client.
 	if s.instanceRepo == nil {
 		return nil, twirp.NewError(twirp.Internal, "resource instance repository not configured")
 	}
-	module, inst, err := s.resolveInstanceFromCanonical(req.CanonicalId)
+	module, inst, err := s.resolveInstanceFromCanonical(ctx, req.CanonicalId)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.instanceRepo.Delete(inst); err != nil {
+	if err := s.instanceRepo.Delete(ctx, inst); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("delete resource instance: %w", err))
 	}
 
-	s.publishInstanceEvent(req.RequestContext, module, inst, "deleted")
+	s.publishInstanceEvent(ctx, req.RequestContext, module, inst, "deleted")
 
 	return &client.ResponseStatus{
 		Code:    client.ResponseStatus_OK,
@@ -297,7 +297,7 @@ func (s *moduleService) GetResourceInstance(ctx context.Context, req *client.Get
 	if s.instanceRepo == nil {
 		return nil, twirp.NewError(twirp.Internal, "resource instance repository not configured")
 	}
-	module, inst, err := s.resolveInstanceFromCanonical(req.CanonicalId)
+	module, inst, err := s.resolveInstanceFromCanonical(ctx, req.CanonicalId)
 	if err != nil {
 		return nil, err
 	}
@@ -318,11 +318,11 @@ func (s *moduleService) ListResourceInstancesByKind(ctx context.Context, req *cl
 	if kind == "" {
 		return nil, twirp.RequiredArgumentError("kind")
 	}
-	instances, err := s.instanceRepo.ListByKind(kind)
+	instances, err := s.instanceRepo.ListByKind(ctx, kind)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list instances by kind: %w", err))
 	}
-	return s.respondWithInstances(instances)
+	return s.respondWithInstances(ctx, instances)
 }
 
 func (s *moduleService) ListResourceInstancesByModule(ctx context.Context, req *client.ListResourceInstancesByModuleRequest) (*client.ListResourceInstancesResponse, error) {
@@ -333,11 +333,11 @@ func (s *moduleService) ListResourceInstancesByModule(ctx context.Context, req *
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("module_id", "invalid UUID format")
 	}
-	instances, err := s.instanceRepo.ListByModuleID(moduleID)
+	instances, err := s.instanceRepo.ListByModuleID(ctx, moduleID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list instances by module: %w", err))
 	}
-	return s.respondWithInstances(instances)
+	return s.respondWithInstances(ctx, instances)
 }
 
 // ListAllResourceInstances backs the Convex UI's periodic full-snapshot
@@ -347,32 +347,32 @@ func (s *moduleService) ListAllResourceInstances(ctx context.Context, req *clien
 	if s.instanceRepo == nil {
 		return nil, twirp.NewError(twirp.Internal, "resource instance repository not configured")
 	}
-	instances, err := s.instanceRepo.ListAll()
+	instances, err := s.instanceRepo.ListAll(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list all instances: %w", err))
 	}
-	return s.respondWithInstances(instances)
+	return s.respondWithInstances(ctx, instances)
 }
 
-func (s *moduleService) resolveInstanceFromCanonical(canonicalID string) (*models.Module, *models.ModuleResourceInstance, error) {
-	return resolveInstance(s.repo, s.instanceRepo, canonicalID)
+func (s *moduleService) resolveInstanceFromCanonical(ctx context.Context, canonicalID string) (*models.Module, *models.ModuleResourceInstance, error) {
+	return resolveInstance(ctx, s.repo, s.instanceRepo, canonicalID)
 }
 
 // resolveInstance parses a canonical id and looks up the owning module and
 // the instance row, answering with Twirp errors callers return as they are.
-func resolveInstance(modules *repo.ModuleRepository, instances *repo.ModuleResourceInstanceRepository, canonicalID string) (*models.Module, *models.ModuleResourceInstance, error) {
+func resolveInstance(ctx context.Context, modules *repo.ModuleRepository, instances *repo.ModuleResourceInstanceRepository, canonicalID string) (*models.Module, *models.ModuleResourceInstance, error) {
 	moduleSeg, kind, instanceID, err := parseCanonicalID(canonicalID)
 	if err != nil {
 		return nil, nil, twirp.InvalidArgumentError("canonical_id", err.Error())
 	}
-	module, err := modules.GetByName(moduleSeg)
+	module, err := modules.GetByName(ctx, moduleSeg)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil, twirp.NotFoundError(fmt.Sprintf("module %q not found", moduleSeg))
 		}
 		return nil, nil, twirp.InternalErrorWith(fmt.Errorf("load module: %w", err))
 	}
-	inst, err := instances.GetByModuleKindInstance(module.ID, kind, instanceID)
+	inst, err := instances.GetByModuleKindInstance(ctx, module.ID, kind, instanceID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil, twirp.NotFoundError(fmt.Sprintf("instance %q not found", canonicalID))
@@ -382,13 +382,13 @@ func resolveInstance(modules *repo.ModuleRepository, instances *repo.ModuleResou
 	return module, inst, nil
 }
 
-func (s *moduleService) respondWithInstances(instances []*models.ModuleResourceInstance) (*client.ListResourceInstancesResponse, error) {
+func (s *moduleService) respondWithInstances(ctx context.Context, instances []*models.ModuleResourceInstance) (*client.ListResourceInstancesResponse, error) {
 	moduleByID := make(map[uuid.UUID]*models.Module, len(instances))
 	out := make([]*client.ModuleResourceInstance, 0, len(instances))
 	for _, inst := range instances {
 		m, ok := moduleByID[inst.ModuleID]
 		if !ok {
-			module, err := s.repo.GetByID(inst.ModuleID)
+			module, err := s.repo.GetByID(ctx, inst.ModuleID)
 			if err != nil {
 				// Skip orphaned rows. The FK cascade should keep this from
 				// happening in practice — log nothing here, the consumer
@@ -409,7 +409,7 @@ func (s *moduleService) respondWithInstances(instances []*models.ModuleResourceI
 	}, nil
 }
 
-func (s *moduleService) publishInstanceEvent(reqCtx *client.RequestContext, module *models.Module, inst *models.ModuleResourceInstance, op string) {
+func (s *moduleService) publishInstanceEvent(ctx context.Context, reqCtx *client.RequestContext, module *models.Module, inst *models.ModuleResourceInstance, op string) {
 	if s.publisher == nil {
 		return
 	}
@@ -417,7 +417,7 @@ func (s *moduleService) publishInstanceEvent(reqCtx *client.RequestContext, modu
 	if reqCtx != nil {
 		clientID = reqCtx.ClientId
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		ClientID:        clientID,
 		EntityType:      "module.resource.instance",
 		EntityID:        inst.ID.String(),

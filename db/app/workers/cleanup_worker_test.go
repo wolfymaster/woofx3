@@ -1,6 +1,7 @@
 package workers
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"testing"
@@ -50,10 +51,10 @@ func TestCleanupCompactsEndedSessionsBeforePruningThem(t *testing.T) {
 	events := repository.NewUserEventRepository(db)
 	started := time.Now().UTC().Add(-30 * 24 * time.Hour)
 	split := started.Add(4 * time.Hour)
-	if _, _, err := sessions.EnsureOpenSession(started); err != nil {
+	if _, _, err := sessions.EnsureOpenSession(context.Background(), started); err != nil {
 		t.Fatalf("EnsureOpenSession: %v", err)
 	}
-	ended, open, err := sessions.SplitSession(split)
+	ended, open, err := sessions.SplitSession(context.Background(), split)
 	if err != nil {
 		t.Fatalf("SplitSession: %v", err)
 	}
@@ -61,7 +62,7 @@ func TestCleanupCompactsEndedSessionsBeforePruningThem(t *testing.T) {
 		t.Helper()
 		user, platform := "1001", "twitch"
 		name := "Alice"
-		if _, _, err := events.Record(&models.UserEvent{
+		if _, _, err := events.Record(context.Background(), &models.UserEvent{
 			ID: uuid.New(), EventID: uuid.NewString(), Source: "twitch", EventType: models.UserEventTypeCheer,
 			Platform: &platform, PlatformUserID: &user, UserName: &name, Amount: &amount, EventValue: "{}",
 			OccurredAt: at, CreatedAt: time.Now().UTC(),
@@ -90,11 +91,11 @@ func TestCleanupCompactsEndedSessionsBeforePruningThem(t *testing.T) {
 		t.Fatalf("cleanup: %v", err)
 	}
 
-	compaction, err := events.Compaction(ended.ID)
+	compaction, err := events.Compaction(context.Background(), ended.ID)
 	if err != nil || compaction == nil || compaction.PrunedAt == nil {
 		t.Fatalf("ended session's compaction = %+v (%v), want one marked pruned", compaction, err)
 	}
-	if compaction, err := events.Compaction(open.ID); err != nil || compaction != nil {
+	if compaction, err := events.Compaction(context.Background(), open.ID); err != nil || compaction != nil {
 		t.Fatalf("open session's compaction = %+v (%v), want none", compaction, err)
 	}
 	var left []models.UserEvent
@@ -104,7 +105,7 @@ func TestCleanupCompactsEndedSessionsBeforePruningThem(t *testing.T) {
 	if len(left) != 1 || *left[0].Amount != 50 {
 		t.Fatalf("raw rows left = %d, want only the open session's cheer", len(left))
 	}
-	totals, err := events.CompactedViewerTotals(ended.ID, "twitch", "1001")
+	totals, err := events.CompactedViewerTotals(context.Background(), ended.ID, "twitch", "1001")
 	if err != nil || totals.Bits != 100 {
 		t.Fatalf("ended session's compacted bits = %+v (%v), want 100", totals, err)
 	}

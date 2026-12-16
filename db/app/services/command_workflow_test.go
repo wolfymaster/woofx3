@@ -248,7 +248,7 @@ func TestLinkCommandWorkflows_IsIdempotent(t *testing.T) {
 	helloID := insertLegacyCommand(t, f, "hello", helloActions)
 	lurkID := insertLegacyCommand(t, f, "lurk", "[]")
 
-	linked, failed := f.svc.LinkCommandWorkflows()
+	linked, failed := f.svc.LinkCommandWorkflows(context.Background())
 	if linked != 1 || failed != 0 {
 		t.Fatalf("first run linked %d, failed %d; want 1, 0", linked, failed)
 	}
@@ -265,7 +265,7 @@ func TestLinkCommandWorkflows_IsIdempotent(t *testing.T) {
 		t.Fatal("a command with no actions got a workflow")
 	}
 
-	linked, failed = f.svc.LinkCommandWorkflows()
+	linked, failed = f.svc.LinkCommandWorkflows(context.Background())
 	if linked != 0 || failed != 0 {
 		t.Fatalf("second run linked %d, failed %d; want 0, 0", linked, failed)
 	}
@@ -286,7 +286,7 @@ func TestLinkCommandWorkflows_LeavesAFailureOnTheOldPath(t *testing.T) {
 	badName := insertLegacyCommand(t, f, "two words", helloActions)
 	good := insertLegacyCommand(t, f, "hello", helloActions)
 
-	linked, failed := f.svc.LinkCommandWorkflows()
+	linked, failed := f.svc.LinkCommandWorkflows(context.Background())
 	if linked != 1 || failed != 2 {
 		t.Fatalf("linked %d, failed %d; want 1, 2", linked, failed)
 	}
@@ -419,8 +419,8 @@ func TestSetCommandSteps_RefusesALinkThatChangedSinceItWasRead(t *testing.T) {
 	stale.WorkflowID = nil
 
 	steps, _ := chainActions(helloActions)
-	err := f.svc.repo.Transaction(func(tx *gorm.DB) error {
-		_, err := f.svc.setCommandSteps(tx, &stale, steps)
+	err := f.svc.repo.Transaction(context.Background(), func(tx *gorm.DB) error {
+		_, err := f.svc.setCommandSteps(context.Background(), tx, &stale, steps)
 		return err
 	})
 	if !errors.Is(err, repo.ErrCommandLinkChanged) {
@@ -467,7 +467,7 @@ func TestLinkCommandWorkflows_RecordsWhyACommandWasNotLinked(t *testing.T) {
 	id := insertLegacyCommand(t, f, "two words", helloActions)
 
 	for range 2 {
-		if linked, failed := f.svc.LinkCommandWorkflows(); linked != 0 || failed != 1 {
+		if linked, failed := f.svc.LinkCommandWorkflows(context.Background()); linked != 0 || failed != 1 {
 			t.Fatalf("linked %d, failed %d; want 0, 1", linked, failed)
 		}
 	}
@@ -492,7 +492,7 @@ func TestLinkCommandWorkflows_AnnouncesTheLinkedCommand(t *testing.T) {
 	outbox := withOutbox(t, f)
 	insertLegacyCommand(t, f, "hello", helloActions)
 
-	if linked, _ := f.svc.LinkCommandWorkflows(); linked != 1 {
+	if linked, _ := f.svc.LinkCommandWorkflows(context.Background()); linked != 1 {
 		t.Fatalf("linked %d, want 1", linked)
 	}
 	events := outbox()

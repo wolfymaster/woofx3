@@ -124,7 +124,7 @@ func (s *viewerFactService) UpsertFactDefinition(ctx context.Context, req *clien
 	if err := validateFactShape(body, req.WindowKind); err != nil {
 		return nil, twirp.InvalidArgumentError("definition", err.Error())
 	}
-	resolved, err := resolveFact(s.triggers, body)
+	resolved, err := resolveFact(ctx, s.triggers, body)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
@@ -139,7 +139,7 @@ func (s *viewerFactService) UpsertFactDefinition(ctx context.Context, req *clien
 			"the value kind of a last fact comes from its value field, and none of its sources' triggers is registered")
 	}
 
-	stored, write, err := s.facts.UpsertDefinition(&models.FactDefinition{
+	stored, write, err := s.facts.UpsertDefinition(ctx, &models.FactDefinition{
 		ID:            id,
 		Name:          name,
 		Description:   req.Description,
@@ -149,7 +149,7 @@ func (s *viewerFactService) UpsertFactDefinition(ctx context.Context, req *clien
 		WindowKind:    req.WindowKind,
 		CreatedByType: createdByType,
 		CreatedByRef:  req.CreatedByRef,
-	}, s.recordDefinitionChange("upserted"))
+	}, s.recordDefinitionChange(ctx, "upserted"))
 	if errors.Is(err, repo.ErrFactDefinitionOwned) {
 		return nil, twirp.NewError(twirp.FailedPrecondition, err.Error())
 	}
@@ -157,7 +157,7 @@ func (s *viewerFactService) UpsertFactDefinition(ctx context.Context, req *clien
 		return nil, twirp.InternalErrorWith(fmt.Errorf("save fact definition %s: %w", id, err))
 	}
 
-	out, err := s.definitionToProto(stored)
+	out, err := s.definitionToProto(ctx, stored)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
@@ -177,7 +177,7 @@ func (s *viewerFactService) DeleteFactDefinition(ctx context.Context, req *clien
 	if req.Id == "" {
 		return nil, twirp.RequiredArgumentError("id")
 	}
-	err := s.facts.DeleteDefinition(req.Id, s.recordDefinitionChange("deleted"))
+	err := s.facts.DeleteDefinition(ctx, req.Id, s.recordDefinitionChange(ctx, "deleted"))
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, twirp.NotFoundError(fmt.Sprintf("no fact definition %q", req.Id))
 	}
@@ -192,13 +192,13 @@ func (s *viewerFactService) DeleteFactDefinition(ctx context.Context, req *clien
 }
 
 func (s *viewerFactService) ListFactDefinitions(ctx context.Context, req *client.ListFactDefinitionsRequest) (*client.ListFactDefinitionsResponse, error) {
-	definitions, err := s.facts.ListDefinitions()
+	definitions, err := s.facts.ListDefinitions(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list fact definitions: %w", err))
 	}
 	out := make([]*client.FactDefinition, len(definitions))
 	for i, definition := range definitions {
-		out[i], err = s.definitionToProto(definition)
+		out[i], err = s.definitionToProto(ctx, definition)
 		if err != nil {
 			return nil, twirp.InternalErrorWith(err)
 		}
@@ -260,8 +260,8 @@ func (s *viewerFactService) ApplyFactDeltas(ctx context.Context, req *client.App
 		SkipDedupe:   req.Silent,
 		Deltas:       deltas,
 	}
-	result, err := s.facts.ApplyThen(batch, func(tx *gorm.DB, result *repo.FactApplyResult, session func() (repo.SessionRef, error)) error {
-		return s.diffSegments(tx, batch, result.Changes, session, !req.Silent)
+	result, err := s.facts.ApplyThen(ctx, batch, func(tx *gorm.DB, result *repo.FactApplyResult, session func(ctx context.Context) (repo.SessionRef, error)) error {
+		return s.diffSegments(ctx, tx, batch, result.Changes, session, !req.Silent)
 	})
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("apply fact deltas: %w", err))
@@ -296,15 +296,15 @@ func (s *viewerFactService) GetViewerFacts(ctx context.Context, req *client.GetV
 	if req.SubjectId == "" {
 		return nil, twirp.RequiredArgumentError("subject_id")
 	}
-	sessionID, err := s.facts.SessionKeyAt(s.now(), "")
+	sessionID, err := s.facts.SessionKeyAt(ctx, s.now(), "")
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("resolve current session: %w", err))
 	}
-	values, err := s.facts.ViewerValues(req.Platform, req.SubjectId, sessionID)
+	values, err := s.facts.ViewerValues(ctx, req.Platform, req.SubjectId, sessionID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("read viewer facts: %w", err))
 	}
-	values, err = s.activeValues(values)
+	values, err = s.activeValues(ctx, values)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
@@ -336,12 +336,12 @@ func (s *viewerFactService) GetViewerFacts(ctx context.Context, req *client.GetV
 // activeValues leaves out the values of facts that are not active. Such a
 // fact has stopped counting, so its stored value is stale, and a workflow
 // reading ${viewer.*} reads it as missing.
-func (s *viewerFactService) activeValues(values []repo.ViewerFactValue) ([]repo.ViewerFactValue, error) {
+func (s *viewerFactService) activeValues(ctx context.Context, values []repo.ViewerFactValue) ([]repo.ViewerFactValue, error) {
 	ids := make([]string, 0, len(values))
 	for _, value := range values {
 		ids = append(ids, value.FactID)
 	}
-	facts, err := loadSegmentFacts(s.segments, s.triggers, ids)
+	facts, err := loadSegmentFacts(ctx, s.segments, s.triggers, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -358,17 +358,17 @@ func (s *viewerFactService) activeValues(values []repo.ViewerFactValue) ([]repo.
 // the write's transaction, after silently refilling the segments that read a
 // revised fact, whose values the revision just deleted. Without a publisher
 // it records no event.
-func (s *viewerFactService) recordDefinitionChange(op string) repo.RecordFactDefinitionChange {
+func (s *viewerFactService) recordDefinitionChange(ctx context.Context, op string) repo.RecordFactDefinitionChange {
 	return func(tx *gorm.DB, definition *models.FactDefinition, write repo.FactDefinitionWrite) error {
 		if write == repo.FactDefinitionRevised {
-			if err := s.refillSegmentsReading(tx, definition.ID); err != nil {
+			if err := s.refillSegmentsReading(ctx, tx, definition.ID); err != nil {
 				return err
 			}
 		}
 		if s.publisher == nil {
 			return nil
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType: "viewer.fact",
 			EntityID:   definition.ID,
 			Operation:  op,
@@ -381,7 +381,7 @@ func (s *viewerFactService) recordDefinitionChange(op string) repo.RecordFactDef
 	}
 }
 
-func (s *viewerFactService) definitionToProto(definition *models.FactDefinition) (*client.FactDefinition, error) {
+func (s *viewerFactService) definitionToProto(ctx context.Context, definition *models.FactDefinition) (*client.FactDefinition, error) {
 	out := &client.FactDefinition{
 		Id:            definition.ID,
 		Name:          definition.Name,
@@ -402,7 +402,7 @@ func (s *viewerFactService) definitionToProto(definition *models.FactDefinition)
 		out.BackfilledThrough = timestamppb.New(*definition.BackfilledThrough)
 	}
 
-	resolved, err := resolveStoredFact(s.triggers, definition.Definition, definition.WindowKind, definition.ValueKind)
+	resolved, err := resolveStoredFact(ctx, s.triggers, definition.Definition, definition.WindowKind, definition.ValueKind)
 	if err != nil {
 		return nil, err
 	}
@@ -415,7 +415,7 @@ func (s *viewerFactService) definitionToProto(definition *models.FactDefinition)
 // resolveStoredFact re-resolves a stored definition against the triggers
 // registered now. A body that no longer validates, or a `last` value field
 // whose kind changed from what the fact stores, makes it invalid.
-func resolveStoredFact(triggers activeTriggers, definition, windowKind, valueKind string) (resolvedFact, error) {
+func resolveStoredFact(ctx context.Context, triggers activeTriggers, definition, windowKind, valueKind string) (resolvedFact, error) {
 	body, _, err := parseFactBody(definition)
 	if err == nil {
 		err = validateFactShape(body, windowKind)
@@ -423,7 +423,7 @@ func resolveStoredFact(triggers activeTriggers, definition, windowKind, valueKin
 	if err != nil {
 		return resolvedFact{sources: []*client.ResolvedFactSource{}, status: factStatusInvalid, reason: err.Error()}, nil
 	}
-	resolved, err := resolveFact(triggers, body)
+	resolved, err := resolveFact(ctx, triggers, body)
 	if err != nil {
 		return resolved, err
 	}
@@ -769,7 +769,7 @@ func natsPatternMatches(pattern, subject string) bool {
 
 // activeTriggers is how a fact resolves the triggers its sources name.
 type activeTriggers interface {
-	GetActiveTriggerByModuleAndManifestID(moduleID, manifestID string) (*models.Trigger, error)
+	GetActiveTriggerByModuleAndManifestID(ctx context.Context, moduleID, manifestID string) (*models.Trigger, error)
 }
 
 // memoTriggers answers each trigger lookup once, for resolving many facts
@@ -788,12 +788,12 @@ func newMemoTriggers(triggers activeTriggers) *memoTriggers {
 	return &memoTriggers{triggers: triggers, found: map[string]memoTrigger{}}
 }
 
-func (m *memoTriggers) GetActiveTriggerByModuleAndManifestID(moduleID, manifestID string) (*models.Trigger, error) {
+func (m *memoTriggers) GetActiveTriggerByModuleAndManifestID(ctx context.Context, moduleID, manifestID string) (*models.Trigger, error) {
 	key := moduleID + ":" + manifestID
 	if hit, ok := m.found[key]; ok {
 		return hit.trigger, hit.err
 	}
-	trigger, err := m.triggers.GetActiveTriggerByModuleAndManifestID(moduleID, manifestID)
+	trigger, err := m.triggers.GetActiveTriggerByModuleAndManifestID(ctx, moduleID, manifestID)
 	m.found[key] = memoTrigger{trigger: trigger, err: err}
 	return trigger, err
 }
@@ -802,7 +802,7 @@ func (m *memoTriggers) GetActiveTriggerByModuleAndManifestID(moduleID, manifestI
 // that trigger emits. A source that does not fit makes the definition
 // invalid; a trigger that is not registered makes it unresolved, unless
 // another source is invalid. The error is a failure to read the triggers.
-func resolveFact(triggers activeTriggers, body *models.FactDefinitionBody) (resolvedFact, error) {
+func resolveFact(ctx context.Context, triggers activeTriggers, body *models.FactDefinitionBody) (resolvedFact, error) {
 	out := resolvedFact{sources: make([]*client.ResolvedFactSource, len(body.Sources)), status: factStatusActive}
 	fn := body.Aggregate.Fn
 	switch aggregateReads(fn) {
@@ -829,7 +829,7 @@ func resolveFact(triggers activeTriggers, body *models.FactDefinitionBody) (reso
 		if err != nil {
 			return invalidFact(out, fmt.Errorf("sources[%d].trigger: %w", i, err)), nil
 		}
-		trigger, err := triggers.GetActiveTriggerByModuleAndManifestID(id.moduleID, id.manifestID)
+		trigger, err := triggers.GetActiveTriggerByModuleAndManifestID(ctx, id.moduleID, id.manifestID)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			unresolved = append(unresolved, source.Trigger)
 			continue

@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -21,17 +22,17 @@ func NewResourceRepository(db *gorm.DB) *ResourceRepository {
 	return &ResourceRepository{db: db}
 }
 
-func (r *ResourceRepository) Create(resource *models.Resource) error {
-	return r.db.Create(resource).Error
+func (r *ResourceRepository) Create(ctx context.Context, resource *models.Resource) error {
+	return r.db.WithContext(ctx).Create(resource).Error
 }
 
-func (r *ResourceRepository) Save(resource *models.Resource) error {
-	return r.db.Save(resource).Error
+func (r *ResourceRepository) Save(ctx context.Context, resource *models.Resource) error {
+	return r.db.WithContext(ctx).Save(resource).Error
 }
 
-func (r *ResourceRepository) GetByID(id uuid.UUID) (*models.Resource, error) {
+func (r *ResourceRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Resource, error) {
 	var resource models.Resource
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("id = ?", id).
 		First(&resource).Error
 	if err != nil {
@@ -41,12 +42,12 @@ func (r *ResourceRepository) GetByID(id uuid.UUID) (*models.Resource, error) {
 }
 
 // Usage sums the size of every file row; folders hold no bytes.
-func (r *ResourceRepository) Usage() (bytes int64, files int64, err error) {
+func (r *ResourceRepository) Usage(ctx context.Context) (bytes int64, files int64, err error) {
 	var totals struct {
 		Bytes int64
 		Files int64
 	}
-	err = r.db.Model(&models.Resource{}).
+	err = r.db.WithContext(ctx).Model(&models.Resource{}).
 		Select("COALESCE(SUM(size), 0) AS bytes, COUNT(*) AS files").
 		Where("is_folder = ?", false).
 		Scan(&totals).Error
@@ -73,8 +74,8 @@ type ListFilter struct {
 
 // List returns one page of direct children plus the unpaginated total.
 // Folders sort ahead of files so the UI never has to re-sort a page.
-func (r *ResourceRepository) List(filter ListFilter) ([]*models.Resource, int64, error) {
-	query := r.db.Model(&models.Resource{})
+func (r *ResourceRepository) List(ctx context.Context, filter ListFilter) ([]*models.Resource, int64, error) {
+	query := r.db.WithContext(ctx).Model(&models.Resource{})
 
 	if filter.ParentSet {
 		if filter.ParentID == nil {
@@ -114,9 +115,9 @@ func (r *ResourceRepository) List(filter ListFilter) ([]*models.Resource, int64,
 
 // ListChildren returns every direct child of parent, unpaginated.
 // Used by the recursive delete walk.
-func (r *ResourceRepository) ListChildren(parentID uuid.UUID) ([]*models.Resource, error) {
+func (r *ResourceRepository) ListChildren(ctx context.Context, parentID uuid.UUID) ([]*models.Resource, error) {
 	var resources []*models.Resource
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("parent_id = ?", parentID).
 		Find(&resources).Error
 	if err != nil {
@@ -129,8 +130,8 @@ func (r *ResourceRepository) ListChildren(parentID uuid.UUID) ([]*models.Resourc
 // carries this name. Uniqueness within a folder is enforced here rather
 // than by a DB constraint because "same parent" includes the NULL-parent
 // root, and NULLs do not compare equal in a unique index.
-func (r *ResourceRepository) NameExists(parentID *uuid.UUID, name string, excludeID *uuid.UUID) (bool, error) {
-	query := r.db.Model(&models.Resource{}).
+func (r *ResourceRepository) NameExists(ctx context.Context, parentID *uuid.UUID, name string, excludeID *uuid.UUID) (bool, error) {
+	query := r.db.WithContext(ctx).Model(&models.Resource{}).
 		Where("LOWER(name) = ?", strings.ToLower(name))
 	if parentID == nil {
 		query = query.Where("parent_id IS NULL")
@@ -173,9 +174,9 @@ func (e *ResourceInstalledError) Error() string {
 // The walk is explicit rather than relying on ON DELETE CASCADE because
 // the keys have to be collected before the rows disappear, and because
 // sqlite only honors foreign keys when the pragma is enabled.
-func (r *ResourceRepository) DeleteSubtree(id uuid.UUID) ([]string, error) {
+func (r *ResourceRepository) DeleteSubtree(ctx context.Context, id uuid.UUID) ([]string, error) {
 	var keys []string
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var root models.Resource
 		if err := tx.Where("id = ?", id).First(&root).Error; err != nil {
 			return err

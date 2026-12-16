@@ -269,10 +269,10 @@ func TestPlaintextTwitchTokenIsSealedOnStart(t *testing.T) {
 	seal := newTestSettingSeal(t)
 	svc := NewSettingService(repo, seal)
 	ctx := context.Background()
-	if err := repo.UpsertSetting(TwitchTokenSettingKey, twitchTokenJSON, nil); err != nil {
+	if err := repo.UpsertSetting(context.Background(), TwitchTokenSettingKey, twitchTokenJSON, nil); err != nil {
 		t.Fatalf("UpsertSetting: %v", err)
 	}
-	if err := repo.UpsertSetting("storage.provider", "r2", nil); err != nil {
+	if err := repo.UpsertSetting(context.Background(), "storage.provider", "r2", nil); err != nil {
 		t.Fatalf("UpsertSetting: %v", err)
 	}
 
@@ -314,11 +314,11 @@ func TestSealPlaintextSettingsLeavesNothingToDoOnAFreshEngine(t *testing.T) {
 func TestCompareAndSetValueKeepsAValueWrittenMeanwhile(t *testing.T) {
 	db := newSettingsTestDB(t)
 	repo := repository.NewSettingRepository(db)
-	if err := repo.UpsertSetting(TwitchTokenSettingKey, "newer", nil); err != nil {
+	if err := repo.UpsertSetting(context.Background(), TwitchTokenSettingKey, "newer", nil); err != nil {
 		t.Fatalf("UpsertSetting: %v", err)
 	}
 
-	swapped, err := repo.CompareAndSetValue(TwitchTokenSettingKey, "older", "sealed-older")
+	swapped, err := repo.CompareAndSetValue(context.Background(), TwitchTokenSettingKey, "older", "sealed-older")
 	if err != nil || swapped {
 		t.Fatalf("CompareAndSetValue = %v, %v; want no swap", swapped, err)
 	}
@@ -326,7 +326,7 @@ func TestCompareAndSetValueKeepsAValueWrittenMeanwhile(t *testing.T) {
 		t.Fatalf("stored value = %q, want newer", raw)
 	}
 
-	swapped, err = repo.CompareAndSetValue(TwitchTokenSettingKey, "newer", "sealed-newer")
+	swapped, err = repo.CompareAndSetValue(context.Background(), TwitchTokenSettingKey, "newer", "sealed-newer")
 	if err != nil || !swapped {
 		t.Fatalf("CompareAndSetValue = %v, %v; want a swap", swapped, err)
 	}

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -178,13 +179,13 @@ func countSteps(stepsJSON string) (int, error) {
 // conditional UPDATE that fails with repo.ErrCommandLinkChanged when another
 // writer changed it since. cmd is changed to match but not saved; the caller
 // saves it in the same transaction.
-func (s *commandService) setCommandSteps(tx *gorm.DB, cmd *models.Command, stepsJSON string) (*commandWorkflowChange, error) {
+func (s *commandService) setCommandSteps(ctx context.Context, tx *gorm.DB, cmd *models.Command, stepsJSON string) (*commandWorkflowChange, error) {
 	count, err := countSteps(stepsJSON)
 	if err != nil {
 		return nil, err
 	}
 
-	existing, err := s.currentWorkflow(tx, cmd)
+	existing, err := s.currentWorkflow(ctx, tx, cmd)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +197,7 @@ func (s *commandService) setCommandSteps(tx *gorm.DB, cmd *models.Command, steps
 		if existing == nil {
 			return nil, nil
 		}
-		if err := commands.UnlinkWorkflow(cmd.ID, existing.ID); err != nil {
+		if err := commands.UnlinkWorkflow(ctx, cmd.ID, existing.ID); err != nil {
 			return nil, fmt.Errorf("unlink the workflow of command %q: %w", cmd.Command, err)
 		}
 		cmd.WorkflowID = nil
@@ -235,7 +236,7 @@ func (s *commandService) setCommandSteps(tx *gorm.DB, cmd *models.Command, steps
 	if err := tx.Create(wf).Error; err != nil {
 		return nil, fmt.Errorf("create the workflow of command %q: %w", cmd.Command, err)
 	}
-	if err := commands.LinkWorkflow(cmd.ID, wf.ID); err != nil {
+	if err := commands.LinkWorkflow(ctx, cmd.ID, wf.ID); err != nil {
 		return nil, fmt.Errorf("link command %q to its workflow: %w", cmd.Command, err)
 	}
 	cmd.WorkflowID = &wf.ID
@@ -244,8 +245,8 @@ func (s *commandService) setCommandSteps(tx *gorm.DB, cmd *models.Command, steps
 
 // renameCommandWorkflow points cmd's workflow at the command's current name,
 // inside tx. Returns nil when cmd has no workflow.
-func (s *commandService) renameCommandWorkflow(tx *gorm.DB, cmd *models.Command) (*commandWorkflowChange, error) {
-	existing, err := s.currentWorkflow(tx, cmd)
+func (s *commandService) renameCommandWorkflow(ctx context.Context, tx *gorm.DB, cmd *models.Command) (*commandWorkflowChange, error) {
+	existing, err := s.currentWorkflow(ctx, tx, cmd)
 	if err != nil || existing == nil {
 		return nil, err
 	}
@@ -265,14 +266,14 @@ func (s *commandService) renameCommandWorkflow(tx *gorm.DB, cmd *models.Command)
 // links to none. A link to a row that no longer exists is cleared, so that
 // writing the command's steps gives it a workflow again instead of failing on
 // the missing one forever.
-func (s *commandService) currentWorkflow(tx *gorm.DB, cmd *models.Command) (*models.WorkflowDefinition, error) {
+func (s *commandService) currentWorkflow(ctx context.Context, tx *gorm.DB, cmd *models.Command) (*models.WorkflowDefinition, error) {
 	wf, err := linkedWorkflow(tx, cmd)
 	if !errors.Is(err, errLinkedWorkflowMissing) {
 		return wf, err
 	}
 	s.logger.Warn("Command links to a workflow that no longer exists; clearing the link",
 		"command", cmd.Command, "id", cmd.ID, "workflow_id", *cmd.WorkflowID)
-	if err := s.repo.WithDB(tx).UnlinkWorkflow(cmd.ID, *cmd.WorkflowID); err != nil {
+	if err := s.repo.WithDB(tx).UnlinkWorkflow(ctx, cmd.ID, *cmd.WorkflowID); err != nil {
 		return nil, fmt.Errorf("unlink the missing workflow of command %q: %w", cmd.Command, err)
 	}
 	cmd.WorkflowID = nil
@@ -299,7 +300,7 @@ func linkedWorkflow(tx *gorm.DB, cmd *models.Command) (*models.WorkflowDefinitio
 // announceIn writes change's workflow lifecycle event to the outbox inside
 // tx, so the engine registers the workflow and the UI hears of it exactly
 // when the change commits.
-func (c *commandWorkflowChange) announceIn(tx *gorm.DB, publisher *workers.EventPublisher) error {
+func (c *commandWorkflowChange) announceIn(ctx context.Context, tx *gorm.DB, publisher *workers.EventPublisher) error {
 	if c == nil || publisher == nil {
 		return nil
 	}
@@ -308,7 +309,7 @@ func (c *commandWorkflowChange) announceIn(tx *gorm.DB, publisher *workers.Event
 	if c.operation == "deleted" {
 		data = map[string]any{"id": c.workflow.ID.String()}
 	}
-	return publisher.PublishIn(tx, workers.PublishOptions{
+	return publisher.PublishIn(ctx, tx, workers.PublishOptions{
 		EntityType:      "workflow",
 		EntityID:        c.workflow.ID.String(),
 		Operation:       c.operation,
@@ -320,12 +321,12 @@ func (c *commandWorkflowChange) announceIn(tx *gorm.DB, publisher *workers.Event
 // syncEdges recomputes the resource_references edges of change's workflow.
 // Best effort, like the workflow service's own: the edges are a secondary
 // index, and the workflow has already been written.
-func (c *commandWorkflowChange) syncEdges(refRepo *repo.ResourceReferenceRepository, logger *slog.Logger) {
+func (c *commandWorkflowChange) syncEdges(ctx context.Context, refRepo *repo.ResourceReferenceRepository, logger *slog.Logger) {
 	if c == nil || refRepo == nil {
 		return
 	}
 	if c.operation == "deleted" {
-		if err := refRepo.DeleteEdgesBySource("workflow", c.workflow.ID); err != nil {
+		if err := refRepo.DeleteEdgesBySource(ctx, "workflow", c.workflow.ID); err != nil {
 			logger.Error("Delete the edges of a command's workflow", "workflow_id", c.workflow.ID, "error", err)
 		}
 		return
@@ -337,7 +338,7 @@ func (c *commandWorkflowChange) syncEdges(refRepo *repo.ResourceReferenceReposit
 		SourceCreatedByRef:  c.workflow.CreatedByRef,
 	}
 	edges := refsvc.ExtractWorkflowEdges(src, c.workflow.Steps, c.workflow.Trigger)
-	if err := refRepo.ReplaceEdgesForSource("workflow", c.workflow.ID, edges); err != nil {
+	if err := refRepo.ReplaceEdgesForSource(ctx, "workflow", c.workflow.ID, edges); err != nil {
 		logger.Error("Replace the edges of a command's workflow", "workflow_id", c.workflow.ID, "error", err)
 	}
 }

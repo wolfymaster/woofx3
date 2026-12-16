@@ -51,7 +51,7 @@ func NewWorkflowService(
 // syncWorkflowEdges recomputes the resource_references edges for a workflow.
 // Failures are logged but do not fail the parent request — edge tracking is a
 // secondary index, and the source row has already been written successfully.
-func (s *workflowService) syncWorkflowEdges(
+func (s *workflowService) syncWorkflowEdges(ctx context.Context,
 	wf *models.WorkflowDefinition,
 	createdByType, createdByRef string,
 ) {
@@ -65,7 +65,7 @@ func (s *workflowService) syncWorkflowEdges(
 		SourceCreatedByRef:  createdByRef,
 	}
 	edges := refsvc.ExtractWorkflowEdges(src, wf.Steps, wf.Trigger)
-	if err := s.refRepo.ReplaceEdgesForSource("workflow", wf.ID, edges); err != nil {
+	if err := s.refRepo.ReplaceEdgesForSource(ctx, "workflow", wf.ID, edges); err != nil {
 		log.Printf("workflow_service: ReplaceEdgesForSource failed for workflow %s: %v", wf.ID, err)
 	}
 }
@@ -89,8 +89,8 @@ func refuseCommandTrigger(triggerJSON string) error {
 // workflow RPCs when it is a command's workflow: the command owns it, and
 // deleting it or changing its trigger would leave the command running
 // nothing, or running from its own announcement.
-func (s *workflowService) refuseCommandWorkflow(wf *models.WorkflowDefinition) error {
-	cmd, err := s.commandRepo.GetByWorkflowID(wf.ID)
+func (s *workflowService) refuseCommandWorkflow(ctx context.Context, wf *models.WorkflowDefinition) error {
+	cmd, err := s.commandRepo.GetByWorkflowID(ctx, wf.ID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
 	}
@@ -141,7 +141,7 @@ func (s *workflowService) CreateWorkflow(ctx context.Context, req *client.Create
 	// whatever the streamer has since switched it to.
 	moduleOwned := createdByType == "MODULE" && req.ManifestId != ""
 	if moduleOwned {
-		stored, err := s.workflowRepo.GetAll()
+		stored, err := s.workflowRepo.GetAll(ctx)
 		if err != nil {
 			return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list workflows: %w", err))
 		}
@@ -167,24 +167,24 @@ func (s *workflowService) CreateWorkflow(ctx context.Context, req *client.Create
 	// USER-authored workflows always insert — ManifestID is empty and
 	// isn't covered by that unique index.
 	if moduleOwned {
-		err = s.workflowRepo.Upsert(wf)
+		err = s.workflowRepo.Upsert(ctx, wf)
 	} else {
-		err = s.workflowRepo.Create(wf)
+		err = s.workflowRepo.Create(ctx, wf)
 	}
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to create workflow: %w", err))
 	}
 
-	s.syncWorkflowEdges(wf, wf.CreatedByType, wf.CreatedByRef)
+	s.syncWorkflowEdges(ctx, wf, wf.CreatedByType, wf.CreatedByRef)
 
 	// A module upgrade upserts a row that may already be in groups.
-	groupIDs, err := s.groupIDsOf(wf.ID)
+	groupIDs, err := s.groupIDsOf(ctx, wf.ID)
 	if err != nil {
 		return nil, err
 	}
 	if s.publisher != nil {
 		// stylegate:ignore WFX-API-002 reason="CreateWorkflow writes its row outside a transaction; moving it is a separate change"
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "workflow",
 			EntityID:        wf.ID.String(),
@@ -209,11 +209,11 @@ func (s *workflowService) GetWorkflow(ctx context.Context, req *client.GetWorkfl
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
 
-	wf, err := s.workflowRepo.GetByID(id)
+	wf, err := s.workflowRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, lookupError("workflow", err)
 	}
-	groupIDs, err := s.groupIDsOf(wf.ID)
+	groupIDs, err := s.groupIDsOf(ctx, wf.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -233,11 +233,11 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
 
-	wf, err := s.workflowRepo.GetByID(id)
+	wf, err := s.workflowRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("workflow not found")
 	}
-	if err := s.refuseCommandWorkflow(wf); err != nil {
+	if err := s.refuseCommandWorkflow(ctx, wf); err != nil {
 		return nil, err
 	}
 	if err := refuseCommandTrigger(req.TriggerJson); err != nil {
@@ -264,7 +264,7 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 		triggerJSON = wf.Trigger
 	}
 	if wf.CreatedByType == "USER" && wf.ManifestID == "" {
-		stored, err := s.workflowRepo.GetAll()
+		stored, err := s.workflowRepo.GetAll(ctx)
 		if err != nil {
 			return nil, twirp.InternalErrorWith(fmt.Errorf("list workflows to place %s: %w", wf.ID, err))
 		}
@@ -286,7 +286,7 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 		groups := repo.NewWorkflowGroupRepository(tx)
 		// The switch is read again under the row lock, so a group that switched
 		// this workflow since it was read above is neither lost nor undone.
-		locked, err := groups.LockWorkflows([]uuid.UUID{wf.ID})
+		locked, err := groups.LockWorkflows(ctx, []uuid.UUID{wf.ID})
 		if err != nil {
 			return fmt.Errorf("lock workflow: %w", err)
 		}
@@ -308,7 +308,7 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 				return fmt.Errorf("save the state to restore: %w", err)
 			}
 		}
-		byWorkflow, err := groups.GroupIDsByWorkflow([]uuid.UUID{wf.ID})
+		byWorkflow, err := groups.GroupIDsByWorkflow(ctx, []uuid.UUID{wf.ID})
 		if err != nil {
 			return fmt.Errorf("read groups: %w", err)
 		}
@@ -316,7 +316,7 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 		if s.publisher == nil {
 			return nil
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "workflow",
 			EntityID:        wf.ID.String(),
@@ -340,11 +340,11 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 	// origin is set at create time and is immutable. Re-sync the edge set
 	// using whatever the row already has, so module-owned workflows keep
 	// their MODULE attribution after an update.
-	s.syncWorkflowEdges(wf, wf.CreatedByType, wf.CreatedByRef)
+	s.syncWorkflowEdges(ctx, wf, wf.CreatedByType, wf.CreatedByRef)
 
 	// The save has already succeeded, so a merge that can't happen leaves the
 	// workflows apart and is tried again at the next save or start.
-	merged, err := s.mergeSameTrigger(wf.ID)
+	merged, err := s.mergeSameTrigger(ctx, wf.ID)
 	if err != nil {
 		log.Printf("workflow_service: leaving workflows sharing the trigger of %s unmerged: %v", wf.ID, err)
 	} else if merged != nil {
@@ -370,11 +370,11 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
 
-	wf, err := s.workflowRepo.GetByID(id)
+	wf, err := s.workflowRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("workflow not found")
 	}
-	if err := s.refuseCommandWorkflow(wf); err != nil {
+	if err := s.refuseCommandWorkflow(ctx, wf); err != nil {
 		return nil, err
 	}
 
@@ -383,7 +383,7 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 	err = s.executionRepo.Transaction(func(tx *gorm.DB) error {
 		// Its saved state goes with the row; the groups it was in simply have
 		// one member fewer, and say so.
-		leftGroups, err := leaveWorkflowGroups(tx, wf.ID)
+		leftGroups, err := leaveWorkflowGroups(ctx, tx, wf.ID)
 		if err != nil {
 			return err
 		}
@@ -400,7 +400,7 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 		if pk := projectionKeyFor(wf.CreatedByType, wf.CreatedByRef, "workflow", wf.ManifestID); pk != "" {
 			deletePayload["projection_key"] = pk
 		}
-		if err := s.publisher.PublishIn(tx, workers.PublishOptions{
+		if err := s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "workflow",
 			EntityID:        workflowID,
@@ -410,14 +410,14 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 		}); err != nil {
 			return err
 		}
-		return announceWorkflowGroupsIn(tx, s.publisher, leftGroups)
+		return announceWorkflowGroupsIn(ctx, tx, s.publisher, leftGroups)
 	})
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to delete workflow: %w", err))
 	}
 
 	if s.refRepo != nil {
-		if err := s.refRepo.DeleteEdgesBySource("workflow", wf.ID); err != nil {
+		if err := s.refRepo.DeleteEdgesBySource(ctx, "workflow", wf.ID); err != nil {
 			// stylegate:ignore GO-LAY-002 reason="workflowService has no injected logger; the edge cleanup log is unchanged"
 			log.Printf("workflow_service: DeleteEdgesBySource failed for workflow %s: %v", workflowID, err)
 		}
@@ -434,16 +434,16 @@ func (s *workflowService) ListWorkflows(ctx context.Context, req *client.ListWor
 	var err error
 
 	if req.IncludeDisabled {
-		workflows, err = s.workflowRepo.GetAll()
+		workflows, err = s.workflowRepo.GetAll(ctx)
 	} else {
-		workflows, err = s.workflowRepo.GetByEnabled(true)
+		workflows, err = s.workflowRepo.GetByEnabled(ctx, true)
 	}
 
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list workflows: %w", err))
 	}
 
-	groupIDs, err := repo.NewWorkflowGroupRepository(s.executionRepo).GroupIDsByWorkflow(nil)
+	groupIDs, err := repo.NewWorkflowGroupRepository(s.executionRepo).GroupIDsByWorkflow(ctx, nil)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list workflow groups: %w", err))
 	}
@@ -471,7 +471,7 @@ func (s *workflowService) ExecuteWorkflow(ctx context.Context, req *client.Execu
 	}
 
 	// Get workflow to verify it exists
-	_, err = s.workflowRepo.GetByID(workflowID)
+	_, err = s.workflowRepo.GetByID(ctx, workflowID)
 	if err != nil {
 		return nil, twirp.NotFoundError("workflow not found")
 	}
@@ -510,7 +510,7 @@ func (s *workflowService) ExecuteWorkflow(ctx context.Context, req *client.Execu
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "workflow_execution",
 			EntityID:        exec.ID.String(),
@@ -609,7 +609,7 @@ func (s *workflowService) CancelWorkflowExecution(ctx context.Context, req *clie
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "workflow_execution",
 			EntityID:        exec.ID.String(),
@@ -664,7 +664,7 @@ func (s *workflowService) RecordWorkflowRun(ctx context.Context, req *client.Rec
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to record workflow run: %w", err))
 	}
 
-	s.publishExecution(exec, "created")
+	s.publishExecution(ctx, exec, "created")
 
 	execProto, err := s.executionToProto(exec)
 	if err != nil {
@@ -749,7 +749,7 @@ func (s *workflowService) UpdateWorkflowRunStatus(ctx context.Context, req *clie
 		}, nil
 	}
 
-	s.publishExecution(exec, "updated")
+	s.publishExecution(ctx, exec, "updated")
 
 	return &client.WorkflowExecutionResponse{
 		Status: &client.ResponseStatus{
@@ -807,7 +807,7 @@ func (s *workflowService) RecordWorkflowRunStep(ctx context.Context, req *client
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "workflow_execution_step",
 			EntityID:        step.ID.String(),
@@ -824,11 +824,11 @@ func (s *workflowService) RecordWorkflowRunStep(ctx context.Context, req *client
 }
 
 // publishExecution announces a run row change on the outbox.
-func (s *workflowService) publishExecution(exec *models.WorkflowExecution, operation string) {
+func (s *workflowService) publishExecution(ctx context.Context, exec *models.WorkflowExecution, operation string) {
 	if s.publisher == nil {
 		return
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType:      "workflow_execution",
 		EntityID:        exec.ID.String(),
 		Operation:       operation,
@@ -849,8 +849,8 @@ func jsonOrEmptyObject(raw string) string {
 // Helper functions to convert between database models and protobuf messages
 
 // groupIDsOf returns the workflow groups workflowID belongs to.
-func (s *workflowService) groupIDsOf(workflowID uuid.UUID) ([]uuid.UUID, error) {
-	byWorkflow, err := repo.NewWorkflowGroupRepository(s.executionRepo).GroupIDsByWorkflow([]uuid.UUID{workflowID})
+func (s *workflowService) groupIDsOf(ctx context.Context, workflowID uuid.UUID) ([]uuid.UUID, error) {
+	byWorkflow, err := repo.NewWorkflowGroupRepository(s.executionRepo).GroupIDsByWorkflow(ctx, []uuid.UUID{workflowID})
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("read groups of workflow %s: %w", workflowID, err))
 	}

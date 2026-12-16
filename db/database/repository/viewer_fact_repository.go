@@ -2,6 +2,7 @@ package repository
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -109,8 +110,8 @@ type FactApplyResult struct {
 // never between the revision check and the fold. Deltas are applied in
 // (fact, platform, subject) order, so two batches lock shared values in one
 // order and cannot deadlock.
-func (r *ViewerFactRepository) Apply(batch FactBatch) (*FactApplyResult, error) {
-	return r.ApplyThen(batch, nil)
+func (r *ViewerFactRepository) Apply(ctx context.Context, batch FactBatch) (*FactApplyResult, error) {
+	return r.ApplyThen(ctx, batch, nil)
 }
 
 // FactApplyHook runs inside an apply's transaction once every delta is
@@ -119,11 +120,11 @@ func (r *ViewerFactRepository) Apply(batch FactBatch) (*FactApplyResult, error) 
 // The segment service uses it to diff membership against the changed values,
 // so the values, the membership and its announcements commit or roll back
 // together. Returning an error rolls the apply back.
-type FactApplyHook func(tx *gorm.DB, result *FactApplyResult, session func() (SessionRef, error)) error
+type FactApplyHook func(tx *gorm.DB, result *FactApplyResult, session func(ctx context.Context) (SessionRef, error)) error
 
 // ApplyThen is Apply, running `after` (when non-nil) in the transaction once
 // the batch is folded, if it was applied and changed any value.
-func (r *ViewerFactRepository) ApplyThen(batch FactBatch, after FactApplyHook) (*FactApplyResult, error) {
+func (r *ViewerFactRepository) ApplyThen(ctx context.Context, batch FactBatch, after FactApplyHook) (*FactApplyResult, error) {
 	if batch.OccurredAt.IsZero() {
 		return nil, errors.New("fact batch: occurred_at is required")
 	}
@@ -141,10 +142,10 @@ func (r *ViewerFactRepository) ApplyThen(batch FactBatch, after FactApplyHook) (
 	})
 
 	result := &FactApplyResult{Changes: []FactChange{}}
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		txRepo := &ViewerFactRepository{db: tx}
 		if !batch.SkipDedupe {
-			first, err := txRepo.markEventApplied(batch.Source, batch.EventID)
+			first, err := txRepo.markEventApplied(ctx, batch.Source, batch.EventID)
 			if err != nil {
 				return err
 			}
@@ -154,7 +155,7 @@ func (r *ViewerFactRepository) ApplyThen(batch FactBatch, after FactApplyHook) (
 		}
 		result.Applied = true
 
-		definitions, err := txRepo.definitionsFor(deltas)
+		definitions, err := txRepo.definitionsFor(ctx, deltas)
 		if err != nil {
 			return err
 		}
@@ -176,7 +177,7 @@ func (r *ViewerFactRepository) ApplyThen(batch FactBatch, after FactApplyHook) (
 				result.Invalid++
 				continue
 			}
-			outcome, change, err := txRepo.applyDelta(delta, definition, batch.OccurredAt, sessions)
+			outcome, change, err := txRepo.applyDelta(ctx, delta, definition, batch.OccurredAt, sessions)
 			if err != nil {
 				return err
 			}
@@ -209,8 +210,8 @@ func sameViewerFact(a, b FactDelta) bool {
 // markEventApplied records (source, event_id) and reports whether this call
 // was the first to. The unique key resolves the race, so two deliveries of
 // one event in flight together still apply it once.
-func (r *ViewerFactRepository) markEventApplied(source, eventID string) (bool, error) {
-	result := r.db.Clauses(clause.OnConflict{
+func (r *ViewerFactRepository) markEventApplied(ctx context.Context, source, eventID string) (bool, error) {
+	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "source"}, {Name: "event_id"}},
 		DoNothing: true,
 	}).Create(&models.FactAppliedEvent{
@@ -261,7 +262,7 @@ func (d deltaDefinition) check(delta FactDelta) error {
 // definitionsFor reads the definitions the deltas name under a share lock,
 // in id order. SQLite takes no row locks; its single writer serializes the
 // transactions instead.
-func (r *ViewerFactRepository) definitionsFor(deltas []FactDelta) (map[string]deltaDefinition, error) {
+func (r *ViewerFactRepository) definitionsFor(ctx context.Context, deltas []FactDelta) (map[string]deltaDefinition, error) {
 	ids := make([]string, 0, len(deltas))
 	seen := make(map[string]bool, len(deltas))
 	for _, delta := range deltas {
@@ -275,7 +276,7 @@ func (r *ViewerFactRepository) definitionsFor(deltas []FactDelta) (map[string]de
 		return found, nil
 	}
 	var rows []*models.FactDefinition
-	if err := r.db.Clauses(clause.Locking{Strength: "SHARE"}).
+	if err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "SHARE"}).
 		Select("id", "revision", "window_kind", "value_kind", "aggregate_fn").
 		Where("id IN ?", ids).
 		Order("id ASC").
@@ -310,9 +311,9 @@ type sessionResolver struct {
 	previous *string
 }
 
-func (s *sessionResolver) currentSession() (SessionRef, error) {
+func (s *sessionResolver) currentSession(ctx context.Context) (SessionRef, error) {
 	if s.current == nil {
-		session, err := s.repo.SessionAt(s.occurredAt, s.stamp)
+		session, err := s.repo.SessionAt(ctx, s.occurredAt, s.stamp)
 		if err != nil {
 			return SessionRef{}, err
 		}
@@ -321,13 +322,13 @@ func (s *sessionResolver) currentSession() (SessionRef, error) {
 	return *s.current, nil
 }
 
-func (s *sessionResolver) previousID() (string, error) {
+func (s *sessionResolver) previousID(ctx context.Context) (string, error) {
 	if s.previous == nil {
-		current, err := s.currentSession()
+		current, err := s.currentSession(ctx)
 		if err != nil {
 			return "", err
 		}
-		id, err := s.repo.PreviousSessionID(current.ID, s.occurredAt)
+		id, err := s.repo.PreviousSessionID(ctx, current.ID, s.occurredAt)
 		if err != nil {
 			return "", err
 		}
@@ -341,9 +342,9 @@ func (s *sessionResolver) previousID() (string, error) {
 // next session's start, which is what a split preserves. Falls back to stamp,
 // taken to start at `at`, when no session started by then; the ID is "" when
 // the stamp is empty too.
-func (r *ViewerFactRepository) SessionAt(at time.Time, stamp string) (SessionRef, error) {
+func (r *ViewerFactRepository) SessionAt(ctx context.Context, at time.Time, stamp string) (SessionRef, error) {
 	var sessions []models.StreamSession
-	if err := r.db.Select("id", "started_at").
+	if err := r.db.WithContext(ctx).Select("id", "started_at").
 		Where("started_at <= ?", at.UTC()).
 		Order("started_at DESC").
 		Limit(1).
@@ -358,8 +359,8 @@ func (r *ViewerFactRepository) SessionAt(at time.Time, stamp string) (SessionRef
 
 // SessionKeyAt returns the id of the stream session owning `at`; see
 // SessionAt.
-func (r *ViewerFactRepository) SessionKeyAt(at time.Time, stamp string) (string, error) {
-	session, err := r.SessionAt(at, stamp)
+func (r *ViewerFactRepository) SessionKeyAt(ctx context.Context, at time.Time, stamp string) (string, error) {
+	session, err := r.SessionAt(ctx, at, stamp)
 	return session.ID, err
 }
 
@@ -368,13 +369,13 @@ func (r *ViewerFactRepository) SessionKeyAt(at time.Time, stamp string) (string,
 // went live is passed over, so an offline chat session does not break a
 // viewer's streak. When `current` is not a stream_sessions row (a stamp
 // fallback), `at` bounds the search instead of its start.
-func (r *ViewerFactRepository) PreviousSessionID(current string, at time.Time) (string, error) {
+func (r *ViewerFactRepository) PreviousSessionID(ctx context.Context, current string, at time.Time) (string, error) {
 	bound := at.UTC()
 	currentID, parseErr := uuid.Parse(current)
 	isRow := parseErr == nil
 	if isRow {
 		var starts []time.Time
-		if err := r.db.Model(&models.StreamSession{}).
+		if err := r.db.WithContext(ctx).Model(&models.StreamSession{}).
 			Where("id = ?", currentID).
 			Pluck("started_at", &starts).Error; err != nil {
 			return "", err
@@ -385,13 +386,13 @@ func (r *ViewerFactRepository) PreviousSessionID(current string, at time.Time) (
 		}
 	}
 
-	query := r.db.Model(&models.StreamSession{}).Where("started_at < ?", bound)
+	query := r.db.WithContext(ctx).Model(&models.StreamSession{}).Where("started_at < ?", bound)
 	if isRow {
 		query = query.Where("id <> ?", currentID)
 	}
 	var ids []string
 	if err := query.
-		Where("EXISTS (?)", r.db.Model(&models.StreamSessionSegment{}).
+		Where("EXISTS (?)", r.db.WithContext(ctx).Model(&models.StreamSessionSegment{}).
 			Select("1").
 			Where("stream_session_segments.stream_session_id = stream_sessions.id")).
 		Order("started_at DESC").
@@ -413,13 +414,13 @@ const (
 	deltaInvalid
 )
 
-func (r *ViewerFactRepository) applyDelta(delta FactDelta, definition deltaDefinition, occurredAt time.Time, sessions *sessionResolver) (deltaOutcome, *FactChange, error) {
+func (r *ViewerFactRepository) applyDelta(ctx context.Context, delta FactDelta, definition deltaDefinition, occurredAt time.Time, sessions *sessionResolver) (deltaOutcome, *FactChange, error) {
 	needsSession := definition.windowKind == models.FactWindowSession ||
 		delta.Op == models.FactAggregateSessions ||
 		delta.Op == models.FactAggregateSessionStreak
 	var session SessionRef
 	if needsSession {
-		resolved, err := sessions.currentSession()
+		resolved, err := sessions.currentSession(ctx)
 		if err != nil {
 			return deltaFolded, nil, err
 		}
@@ -450,12 +451,12 @@ func (r *ViewerFactRepository) applyDelta(delta FactDelta, definition deltaDefin
 	// that race to a concurrent first fold re-reads the winner's row, now
 	// locked, and folds onto it.
 	for attempt := 0; attempt < 2; attempt++ {
-		before, storedName, found, err := r.lockValue(key)
+		before, storedName, found, err := r.lockValue(ctx, key)
 		if err != nil {
 			return deltaFolded, nil, err
 		}
 		if fold.Op == models.FactAggregateSessionStreak && fold.countsNewSession(before) && before != nil {
-			previous, err := sessions.previousID()
+			previous, err := sessions.previousID(ctx)
 			if err != nil {
 				return deltaFolded, nil, err
 			}
@@ -475,7 +476,7 @@ func (r *ViewerFactRepository) applyDelta(delta FactDelta, definition deltaDefin
 			if !valueChanged && equalInt(before.At, after.At) && equalStr(name, storedName) {
 				return deltaFolded, nil, nil
 			}
-			if err := r.db.Model(&models.FactValue{}).
+			if err := r.db.WithContext(ctx).Model(&models.FactValue{}).
 				Where("fact_id = ? AND platform = ? AND subject_id = ? AND window_key = ?",
 					key.FactID, key.Platform, key.SubjectID, key.WindowKey).
 				Updates(map[string]interface{}{
@@ -488,7 +489,7 @@ func (r *ViewerFactRepository) applyDelta(delta FactDelta, definition deltaDefin
 				return deltaFolded, nil, err
 			}
 		} else {
-			inserted := r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&models.FactValue{
+			inserted := r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&models.FactValue{
 				FactID:      key.FactID,
 				Platform:    key.Platform,
 				SubjectID:   key.SubjectID,
@@ -526,9 +527,9 @@ func (r *ViewerFactRepository) applyDelta(delta FactDelta, definition deltaDefin
 // lockValue reads the stored value under a row lock. found is false when
 // there is no row yet. SQLite takes no row locks; its single writer
 // serializes the transactions instead.
-func (r *ViewerFactRepository) lockValue(key models.FactValue) (*FactValueState, *string, bool, error) {
+func (r *ViewerFactRepository) lockValue(ctx context.Context, key models.FactValue) (*FactValueState, *string, bool, error) {
 	var stored []models.FactValue
-	if err := r.db.Clauses(clause.Locking{Strength: "UPDATE"}).
+	if err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("fact_id = ? AND platform = ? AND subject_id = ? AND window_key = ?",
 			key.FactID, key.Platform, key.SubjectID, key.WindowKey).
 		Limit(1).
@@ -766,18 +767,18 @@ func (e *FactDefinitionReferencedError) Error() string {
 		e.FactID, strings.Join(e.Segments, ", "))
 }
 
-func (r *ViewerFactRepository) GetDefinition(id string) (*models.FactDefinition, error) {
+func (r *ViewerFactRepository) GetDefinition(ctx context.Context, id string) (*models.FactDefinition, error) {
 	var definition models.FactDefinition
-	if err := r.db.Where("id = ?", id).First(&definition).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&definition).Error; err != nil {
 		return nil, err
 	}
 	return &definition, nil
 }
 
 // ListDefinitions returns every definition ordered by id.
-func (r *ViewerFactRepository) ListDefinitions() ([]*models.FactDefinition, error) {
+func (r *ViewerFactRepository) ListDefinitions(ctx context.Context) ([]*models.FactDefinition, error) {
 	definitions := []*models.FactDefinition{}
-	err := r.db.Order("id ASC").Find(&definitions).Error
+	err := r.db.WithContext(ctx).Order("id ASC").Find(&definitions).Error
 	return definitions, err
 }
 
@@ -794,23 +795,23 @@ func (r *ViewerFactRepository) ListDefinitions() ([]*models.FactDefinition, erro
 // Fails with ErrFactDefinitionOwned when the id is held by a different
 // (created_by_type, created_by_ref). record runs for every write and never
 // for FactDefinitionUnchanged.
-func (r *ViewerFactRepository) UpsertDefinition(in *models.FactDefinition, record RecordFactDefinitionChange) (*models.FactDefinition, FactDefinitionWrite, error) {
-	stored, write, err := r.upsertDefinitionOnce(in, record)
+func (r *ViewerFactRepository) UpsertDefinition(ctx context.Context, in *models.FactDefinition, record RecordFactDefinitionChange) (*models.FactDefinition, FactDefinitionWrite, error) {
+	stored, write, err := r.upsertDefinitionOnce(ctx, in, record)
 	// Two first saves of one id both find no row; the loser's insert does
 	// nothing. Its second attempt finds the winner's row and compares against
 	// it like any later save.
 	if errors.Is(err, errFactDefinitionCreatedConcurrently) {
-		stored, write, err = r.upsertDefinitionOnce(in, record)
+		stored, write, err = r.upsertDefinitionOnce(ctx, in, record)
 	}
 	return stored, write, err
 }
 
 var errFactDefinitionCreatedConcurrently = errors.New("fact definition was created concurrently")
 
-func (r *ViewerFactRepository) upsertDefinitionOnce(in *models.FactDefinition, record RecordFactDefinitionChange) (*models.FactDefinition, FactDefinitionWrite, error) {
+func (r *ViewerFactRepository) upsertDefinitionOnce(ctx context.Context, in *models.FactDefinition, record RecordFactDefinitionChange) (*models.FactDefinition, FactDefinitionWrite, error) {
 	var stored models.FactDefinition
 	write := FactDefinitionUnchanged
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		now := time.Now().UTC()
 		var existing []models.FactDefinition
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -895,14 +896,14 @@ func (r *ViewerFactRepository) upsertDefinitionOnce(in *models.FactDefinition, r
 // DeleteDefinition deletes a definition; its values go with it by cascade.
 // Returns gorm.ErrRecordNotFound when there is no such definition, and a
 // *FactDefinitionReferencedError when a segment reads it.
-func (r *ViewerFactRepository) DeleteDefinition(id string, record RecordFactDefinitionChange) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *ViewerFactRepository) DeleteDefinition(ctx context.Context, id string, record RecordFactDefinitionChange) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var existing models.FactDefinition
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("id = ?", id).First(&existing).Error; err != nil {
 			return err
 		}
-		segments, err := NewViewerSegmentRepository(tx).SegmentIDsReading(id)
+		segments, err := NewViewerSegmentRepository(tx).SegmentIDsReading(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -930,13 +931,13 @@ type ViewerFactValue struct {
 // ViewerValues returns a viewer's lifetime values and their values in
 // sessionKey, ordered by fact id. An empty sessionKey returns lifetime
 // values only.
-func (r *ViewerFactRepository) ViewerValues(platform, subjectID, sessionKey string) ([]ViewerFactValue, error) {
-	windows := r.db.Where("fact_definitions.window_kind = ? AND fact_values.window_key = ''", models.FactWindowLifetime)
+func (r *ViewerFactRepository) ViewerValues(ctx context.Context, platform, subjectID, sessionKey string) ([]ViewerFactValue, error) {
+	windows := r.db.WithContext(ctx).Where("fact_definitions.window_kind = ? AND fact_values.window_key = ''", models.FactWindowLifetime)
 	if sessionKey != "" {
 		windows = windows.Or("fact_definitions.window_kind = ? AND fact_values.window_key = ?", models.FactWindowSession, sessionKey)
 	}
 	values := []ViewerFactValue{}
-	err := r.db.Table("fact_values").
+	err := r.db.WithContext(ctx).Table("fact_values").
 		Select(`fact_values.fact_id, fact_definitions.window_kind, fact_definitions.value_kind,
 			fact_values.num_value, fact_values.str_value, fact_values.subject_name, fact_values.updated_at`).
 		Joins("JOIN fact_definitions ON fact_definitions.id = fact_values.fact_id").
@@ -963,13 +964,13 @@ func sameJSON(a, b string) (bool, error) {
 // Batches keep each statement's locks short on a table every apply writes
 // to. An event redelivered after its row is pruned would be applied again, so
 // `before` must be older than any redelivery.
-func (r *ViewerFactRepository) PruneAppliedEvents(before time.Time, batchSize int) (int64, error) {
+func (r *ViewerFactRepository) PruneAppliedEvents(ctx context.Context, before time.Time, batchSize int) (int64, error) {
 	if batchSize < 1 {
 		return 0, fmt.Errorf("prune batch size must be at least 1, got %d", batchSize)
 	}
 	var total int64
 	for {
-		result := r.db.Exec(`DELETE FROM fact_applied_events WHERE (source, event_id) IN (
+		result := r.db.WithContext(ctx).Exec(`DELETE FROM fact_applied_events WHERE (source, event_id) IN (
 			SELECT source, event_id FROM fact_applied_events WHERE applied_at < ? LIMIT ?)`,
 			before.UTC(), batchSize)
 		if result.Error != nil {

@@ -196,8 +196,8 @@ func refuseTakenGroupName(tx *gorm.DB, name string, self uuid.UUID) error {
 	return nil
 }
 
-func lockGroup(groups *repo.WorkflowGroupRepository, id uuid.UUID) (*models.WorkflowGroup, error) {
-	group, err := groups.LockByID(id)
+func lockGroup(ctx context.Context, groups *repo.WorkflowGroupRepository, id uuid.UUID) (*models.WorkflowGroup, error) {
+	group, err := groups.LockByID(ctx, id)
 	if err != nil {
 		return nil, lookupError("workflow group", err)
 	}
@@ -217,21 +217,21 @@ func isCommandWorkflow(wf *models.WorkflowDefinition) bool {
 // groupID, and returns the ids of those whose enabled switch moved. The rows
 // are locked before the held state is read, so two changes sharing a member
 // run one after the other and the later one sees what the earlier committed.
-func (s *workflowGroupService) applyGroupChange(
+func (s *workflowGroupService) applyGroupChange(ctx context.Context,
 	groups *repo.WorkflowGroupRepository,
 	groupID uuid.UUID,
 	workflowIDs []uuid.UUID,
 	change groupChange,
 ) (map[uuid.UUID]bool, error) {
 	moved := make(map[uuid.UUID]bool)
-	rows, err := groups.LockWorkflows(workflowIDs)
+	rows, err := groups.LockWorkflows(ctx, workflowIDs)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("lock group members: %w", err))
 	}
 	if len(rows) != len(workflowIDs) {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("group %s: %d of %d members found", groupID, len(rows), len(workflowIDs)))
 	}
-	heldElsewhere, err := groups.HeldElsewhere(workflowIDs, groupID)
+	heldElsewhere, err := groups.HeldElsewhere(ctx, workflowIDs, groupID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("read held members: %w", err))
 	}
@@ -247,7 +247,7 @@ func (s *workflowGroupService) applyGroupChange(
 			moved[row.ID] = true
 		}
 		row.Enabled, row.PreGroupEnabled = enabled, saved
-		if err := groups.SaveHeldState(row); err != nil {
+		if err := groups.SaveHeldState(ctx, row); err != nil {
 			return nil, twirp.InternalErrorWith(err)
 		}
 	}
@@ -263,7 +263,7 @@ func sameSavedState(a, b *bool) bool {
 
 // publishMemberChanges announces `db.workflow.updated` for each workflow in
 // ids, with the groups it now belongs to.
-func (s *workflowGroupService) publishMemberChanges(tx *gorm.DB, groups *repo.WorkflowGroupRepository, ids []uuid.UUID) error {
+func (s *workflowGroupService) publishMemberChanges(ctx context.Context, tx *gorm.DB, groups *repo.WorkflowGroupRepository, ids []uuid.UUID) error {
 	if len(ids) == 0 {
 		return nil
 	}
@@ -271,13 +271,13 @@ func (s *workflowGroupService) publishMemberChanges(tx *gorm.DB, groups *repo.Wo
 	if err := tx.Where("id IN ?", ids).Order("id ASC").Find(&rows).Error; err != nil {
 		return twirp.InternalErrorWith(fmt.Errorf("read changed members: %w", err))
 	}
-	groupIDs, err := groups.GroupIDsByWorkflow(ids)
+	groupIDs, err := groups.GroupIDsByWorkflow(ctx, ids)
 	if err != nil {
 		return twirp.InternalErrorWith(fmt.Errorf("read groups of changed members: %w", err))
 	}
 	for _, row := range rows {
 		data := buildWorkflowChangeData(row, groupIDs[row.ID])
-		if err := s.publisher.PublishIn(tx, workers.PublishOptions{
+		if err := s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType:      "workflow",
 			EntityID:        row.ID.String(),
 			Operation:       "updated",
@@ -290,12 +290,12 @@ func (s *workflowGroupService) publishMemberChanges(tx *gorm.DB, groups *repo.Wo
 	return nil
 }
 
-func (s *workflowGroupService) publishGroup(tx *gorm.DB, operation string, group *models.WorkflowGroup, memberIDs []uuid.UUID) error {
-	return publishWorkflowGroupIn(tx, s.publisher, operation, group, memberIDs)
+func (s *workflowGroupService) publishGroup(ctx context.Context, tx *gorm.DB, operation string, group *models.WorkflowGroup, memberIDs []uuid.UUID) error {
+	return publishWorkflowGroupIn(ctx, tx, s.publisher, operation, group, memberIDs)
 }
 
-func publishWorkflowGroupIn(tx *gorm.DB, publisher *workers.EventPublisher, operation string, group *models.WorkflowGroup, memberIDs []uuid.UUID) error {
-	if err := publisher.PublishIn(tx, workers.PublishOptions{
+func publishWorkflowGroupIn(ctx context.Context, tx *gorm.DB, publisher *workers.EventPublisher, operation string, group *models.WorkflowGroup, memberIDs []uuid.UUID) error {
+	if err := publisher.PublishIn(ctx, tx, workers.PublishOptions{
 		EntityType:      "workflow_group",
 		EntityID:        group.ID.String(),
 		Operation:       operation,
@@ -318,11 +318,11 @@ func sortedIDs(set map[uuid.UUID]bool) []uuid.UUID {
 
 func (s *workflowGroupService) ListWorkflowGroups(ctx context.Context, req *client.ListWorkflowGroupsRequest) (*client.ListWorkflowGroupsResponse, error) {
 	groups := repo.NewWorkflowGroupRepository(s.db)
-	rows, err := groups.List()
+	rows, err := groups.List(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list workflow groups: %w", err))
 	}
-	members, err := groups.MemberIDsByGroup()
+	members, err := groups.MemberIDsByGroup(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list workflow group members: %w", err))
 	}
@@ -343,10 +343,10 @@ func (s *workflowGroupService) CreateWorkflowGroup(ctx context.Context, req *cli
 		if err := refuseTakenGroupName(tx, name, uuid.Nil); err != nil {
 			return err
 		}
-		if err := repo.NewWorkflowGroupRepository(tx).Create(group); err != nil {
+		if err := repo.NewWorkflowGroupRepository(tx).Create(ctx, group); err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("create workflow group: %w", err))
 		}
-		return s.publishGroup(tx, "created", group, nil)
+		return s.publishGroup(ctx, tx, "created", group, nil)
 	})
 	if err != nil {
 		return nil, err
@@ -366,7 +366,7 @@ func (s *workflowGroupService) UpdateWorkflowGroup(ctx context.Context, req *cli
 	var out *client.WorkflowGroup
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		groups := repo.NewWorkflowGroupRepository(tx)
-		group, err := lockGroup(groups, id)
+		group, err := lockGroup(ctx, groups, id)
 		if err != nil {
 			return err
 		}
@@ -374,15 +374,15 @@ func (s *workflowGroupService) UpdateWorkflowGroup(ctx context.Context, req *cli
 			return err
 		}
 		group.Name, group.Description = name, req.Description
-		if err := groups.Update(group); err != nil {
+		if err := groups.Update(ctx, group); err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("update workflow group %s: %w", id, err))
 		}
-		members, err := groups.MemberIDs(id)
+		members, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
 		out = workflowGroupToProto(group, members)
-		return s.publishGroup(tx, "updated", group, members)
+		return s.publishGroup(ctx, tx, "updated", group, members)
 	})
 	if err != nil {
 		return nil, err
@@ -397,29 +397,29 @@ func (s *workflowGroupService) DeleteWorkflowGroup(ctx context.Context, req *cli
 	}
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		groups := repo.NewWorkflowGroupRepository(tx)
-		group, err := lockGroup(groups, id)
+		group, err := lockGroup(ctx, groups, id)
 		if err != nil {
 			return err
 		}
-		members, err := groups.MemberIDs(id)
+		members, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
 		// A group that is on lets go of its members exactly as switching it
 		// off would, before its memberships go.
 		if group.Enabled {
-			if _, err := s.applyGroupChange(groups, id, members, groupReleases); err != nil {
+			if _, err := s.applyGroupChange(ctx, groups, id, members, groupReleases); err != nil {
 				return err
 			}
 		}
-		if err := groups.Delete(id); err != nil {
+		if err := groups.Delete(ctx, id); err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("delete workflow group %s: %w", id, err))
 		}
 		// Every member's group list changed, whether or not its switch moved.
-		if err := s.publishMemberChanges(tx, groups, members); err != nil {
+		if err := s.publishMemberChanges(ctx, tx, groups, members); err != nil {
 			return err
 		}
-		return s.publishGroup(tx, "deleted", group, members)
+		return s.publishGroup(ctx, tx, "deleted", group, members)
 	})
 	if err != nil {
 		return nil, err
@@ -435,11 +435,11 @@ func (s *workflowGroupService) SetWorkflowGroupEnabled(ctx context.Context, req 
 	var out *client.WorkflowGroup
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		groups := repo.NewWorkflowGroupRepository(tx)
-		group, err := lockGroup(groups, id)
+		group, err := lockGroup(ctx, groups, id)
 		if err != nil {
 			return err
 		}
-		members, err := groups.MemberIDs(id)
+		members, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
@@ -451,19 +451,19 @@ func (s *workflowGroupService) SetWorkflowGroupEnabled(ctx context.Context, req 
 		if req.Enabled {
 			change = groupHolds
 		}
-		moved, err := s.applyGroupChange(groups, id, members, change)
+		moved, err := s.applyGroupChange(ctx, groups, id, members, change)
 		if err != nil {
 			return err
 		}
 		group.Enabled = req.Enabled
-		if err := groups.Update(group); err != nil {
+		if err := groups.Update(ctx, group); err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("switch workflow group %s: %w", id, err))
 		}
 		out.Enabled = group.Enabled
-		if err := s.publishMemberChanges(tx, groups, sortedIDs(moved)); err != nil {
+		if err := s.publishMemberChanges(ctx, tx, groups, sortedIDs(moved)); err != nil {
 			return err
 		}
-		return s.publishGroup(tx, "updated", group, members)
+		return s.publishGroup(ctx, tx, "updated", group, members)
 	})
 	if err != nil {
 		return nil, err
@@ -483,7 +483,7 @@ func (s *workflowGroupService) AddWorkflowGroupMembers(ctx context.Context, req 
 	var out *client.WorkflowGroup
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		groups := repo.NewWorkflowGroupRepository(tx)
-		group, err := lockGroup(groups, id)
+		group, err := lockGroup(ctx, groups, id)
 		if err != nil {
 			return err
 		}
@@ -500,7 +500,7 @@ func (s *workflowGroupService) AddWorkflowGroupMembers(ctx context.Context, req 
 					fmt.Sprintf("workflow %s runs a chat command and cannot join a group", wf.ID))
 			}
 		}
-		before, err := groups.MemberIDs(id)
+		before, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
@@ -514,15 +514,15 @@ func (s *workflowGroupService) AddWorkflowGroupMembers(ctx context.Context, req 
 			// Held before joining, so the new member is held by this group
 			// only once the hold has been worked out.
 			if group.Enabled {
-				if _, err := s.applyGroupChange(groups, id, added, groupHolds); err != nil {
+				if _, err := s.applyGroupChange(ctx, groups, id, added, groupHolds); err != nil {
 					return err
 				}
 			}
-			if err := groups.AddMembers(id, added); err != nil {
+			if err := groups.AddMembers(ctx, id, added); err != nil {
 				return twirp.InternalErrorWith(fmt.Errorf("add members to group %s: %w", id, err))
 			}
 		}
-		members, err := groups.MemberIDs(id)
+		members, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
@@ -530,10 +530,10 @@ func (s *workflowGroupService) AddWorkflowGroupMembers(ctx context.Context, req 
 		if len(added) == 0 {
 			return nil
 		}
-		if err := s.publishMemberChanges(tx, groups, added); err != nil {
+		if err := s.publishMemberChanges(ctx, tx, groups, added); err != nil {
 			return err
 		}
-		return s.publishGroup(tx, "updated", group, members)
+		return s.publishGroup(ctx, tx, "updated", group, members)
 	})
 	if err != nil {
 		return nil, err
@@ -553,11 +553,11 @@ func (s *workflowGroupService) RemoveWorkflowGroupMembers(ctx context.Context, r
 	var out *client.WorkflowGroup
 	err = s.db.Transaction(func(tx *gorm.DB) error {
 		groups := repo.NewWorkflowGroupRepository(tx)
-		group, err := lockGroup(groups, id)
+		group, err := lockGroup(ctx, groups, id)
 		if err != nil {
 			return err
 		}
-		before, err := groups.MemberIDs(id)
+		before, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
@@ -569,15 +569,15 @@ func (s *workflowGroupService) RemoveWorkflowGroupMembers(ctx context.Context, r
 		}
 		if len(removed) > 0 {
 			if group.Enabled {
-				if _, err := s.applyGroupChange(groups, id, removed, groupReleases); err != nil {
+				if _, err := s.applyGroupChange(ctx, groups, id, removed, groupReleases); err != nil {
 					return err
 				}
 			}
-			if err := groups.RemoveMembers(id, removed); err != nil {
+			if err := groups.RemoveMembers(ctx, id, removed); err != nil {
 				return twirp.InternalErrorWith(fmt.Errorf("remove members from group %s: %w", id, err))
 			}
 		}
-		members, err := groups.MemberIDs(id)
+		members, err := groups.MemberIDs(ctx, id)
 		if err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("list members of group %s: %w", id, err))
 		}
@@ -585,10 +585,10 @@ func (s *workflowGroupService) RemoveWorkflowGroupMembers(ctx context.Context, r
 		if len(removed) == 0 {
 			return nil
 		}
-		if err := s.publishMemberChanges(tx, groups, removed); err != nil {
+		if err := s.publishMemberChanges(ctx, tx, groups, removed); err != nil {
 			return err
 		}
-		return s.publishGroup(tx, "updated", group, members)
+		return s.publishGroup(ctx, tx, "updated", group, members)
 	})
 	if err != nil {
 		return nil, err
@@ -601,14 +601,14 @@ func (s *workflowGroupService) RemoveWorkflowGroupMembers(ctx context.Context, r
 // with the row, so the groups need no release; the memberships go explicitly
 // rather than by the foreign key's cascade, which SQLite applies only on a
 // connection that enabled it.
-func leaveWorkflowGroups(tx *gorm.DB, workflowID uuid.UUID) ([]uuid.UUID, error) {
+func leaveWorkflowGroups(ctx context.Context, tx *gorm.DB, workflowID uuid.UUID) ([]uuid.UUID, error) {
 	groups := repo.NewWorkflowGroupRepository(tx)
-	byWorkflow, err := groups.GroupIDsByWorkflow([]uuid.UUID{workflowID})
+	byWorkflow, err := groups.GroupIDsByWorkflow(ctx, []uuid.UUID{workflowID})
 	if err != nil {
 		return nil, fmt.Errorf("read groups of workflow %s: %w", workflowID, err)
 	}
 	for _, groupID := range byWorkflow[workflowID] {
-		if err := groups.RemoveMembers(groupID, []uuid.UUID{workflowID}); err != nil {
+		if err := groups.RemoveMembers(ctx, groupID, []uuid.UUID{workflowID}); err != nil {
 			return nil, fmt.Errorf("remove workflow %s from group %s: %w", workflowID, groupID, err)
 		}
 	}
@@ -617,18 +617,18 @@ func leaveWorkflowGroups(tx *gorm.DB, workflowID uuid.UUID) ([]uuid.UUID, error)
 
 // announceWorkflowGroupsIn announces db.workflow_group.updated, inside tx,
 // for each group in groupIDs as it now stands.
-func announceWorkflowGroupsIn(tx *gorm.DB, publisher *workers.EventPublisher, groupIDs []uuid.UUID) error {
+func announceWorkflowGroupsIn(ctx context.Context, tx *gorm.DB, publisher *workers.EventPublisher, groupIDs []uuid.UUID) error {
 	groups := repo.NewWorkflowGroupRepository(tx)
 	for _, groupID := range groupIDs {
-		group, err := groups.GetByID(groupID)
+		group, err := groups.GetByID(ctx, groupID)
 		if err != nil {
 			return fmt.Errorf("read group %s: %w", groupID, err)
 		}
-		members, err := groups.MemberIDs(groupID)
+		members, err := groups.MemberIDs(ctx, groupID)
 		if err != nil {
 			return fmt.Errorf("list members of group %s: %w", groupID, err)
 		}
-		if err := publishWorkflowGroupIn(tx, publisher, "updated", group, members); err != nil {
+		if err := publishWorkflowGroupIn(ctx, tx, publisher, "updated", group, members); err != nil {
 			return err
 		}
 	}
@@ -647,7 +647,7 @@ func RepairHeldWorkflows(db *gorm.DB, publisher *workers.EventPublisher, logger 
 	repaired := 0
 	err := db.Transaction(func(tx *gorm.DB) error {
 		groups := repo.NewWorkflowGroupRepository(tx)
-		held, err := groups.HeldWorkflowIDs()
+		held, err := groups.HeldWorkflowIDs(context.Background())
 		if err != nil {
 			return fmt.Errorf("read held workflows: %w", err)
 		}
@@ -655,7 +655,7 @@ func RepairHeldWorkflows(db *gorm.DB, publisher *workers.EventPublisher, logger 
 		if err := tx.Where("pre_group_enabled IS NOT NULL").Order("id ASC").Find(&saved).Error; err != nil {
 			return fmt.Errorf("read saved states: %w", err)
 		}
-		heldRows, err := groups.LockWorkflows(sortedIDs(held))
+		heldRows, err := groups.LockWorkflows(context.Background(), sortedIDs(held))
 		if err != nil {
 			return fmt.Errorf("read held workflows: %w", err)
 		}
@@ -669,7 +669,7 @@ func RepairHeldWorkflows(db *gorm.DB, publisher *workers.EventPublisher, logger 
 				moved = append(moved, row.ID)
 			}
 			row.Enabled, row.PreGroupEnabled = *row.PreGroupEnabled, nil
-			if err := groups.SaveHeldState(row); err != nil {
+			if err := groups.SaveHeldState(context.Background(), row); err != nil {
 				return err
 			}
 			repaired++
@@ -681,7 +681,7 @@ func RepairHeldWorkflows(db *gorm.DB, publisher *workers.EventPublisher, logger 
 			logger.Warn("Saving the state of a held workflow that had none", "workflow_id", row.ID, "saved_enabled", row.Enabled)
 			own := row.Enabled
 			row.PreGroupEnabled = &own
-			if err := groups.SaveHeldState(row); err != nil {
+			if err := groups.SaveHeldState(context.Background(), row); err != nil {
 				return err
 			}
 			repaired++
@@ -690,7 +690,7 @@ func RepairHeldWorkflows(db *gorm.DB, publisher *workers.EventPublisher, logger 
 			return nil
 		}
 		s := &workflowGroupService{db: tx, publisher: publisher}
-		return s.publishMemberChanges(tx, groups, moved)
+		return s.publishMemberChanges(context.Background(), tx, groups, moved)
 	})
 	if err != nil {
 		return 0, err

@@ -31,7 +31,7 @@ func newCompactionFixture(t *testing.T, db *gorm.DB) *compactionFixture {
 	t.Helper()
 	f := newAggregateFixture(t, db)
 	split2 := f.split.Add(3*time.Hour + 250*time.Millisecond)
-	_, third, err := repo.NewStreamSessionRepository(db).SplitSession(split2)
+	_, third, err := repo.NewStreamSessionRepository(db).SplitSession(context.Background(), split2)
 	if err != nil {
 		t.Fatalf("SplitSession: %v", err)
 	}
@@ -202,7 +202,7 @@ func TestCompactingAndPruningLeaveEveryReadUnchanged(t *testing.T) {
 		assertSameReads(t, "compacting again", f.readEverything(t), fromRaw)
 
 		before := f.rawEvents(t)
-		pruned, err := f.repo.PruneCompactedEvents(time.Now().Add(24*time.Hour), 3, time.Now())
+		pruned, err := f.repo.PruneCompactedEvents(context.Background(), time.Now().Add(24*time.Hour), 3, time.Now())
 		if err != nil {
 			t.Fatalf("PruneCompactedEvents: %v", err)
 		}
@@ -234,7 +234,7 @@ func TestSessionsToCompactFindsMissingAndLateCompactions(t *testing.T) {
 		f := newCompactionFixture(t, db)
 		f.seed(t)
 
-		due, err := f.repo.SessionsToCompact(10)
+		due, err := f.repo.SessionsToCompact(context.Background(), 10)
 		if err != nil {
 			t.Fatalf("SessionsToCompact: %v", err)
 		}
@@ -244,7 +244,7 @@ func TestSessionsToCompactFindsMissingAndLateCompactions(t *testing.T) {
 
 		f.compact(t, f.first)
 		f.compact(t, f.second)
-		due, err = f.repo.SessionsToCompact(10)
+		due, err = f.repo.SessionsToCompact(context.Background(), 10)
 		if err != nil {
 			t.Fatalf("SessionsToCompact: %v", err)
 		}
@@ -257,14 +257,14 @@ func TestSessionsToCompactFindsMissingAndLateCompactions(t *testing.T) {
 		// is not pruned until it is.
 		late := f.started.Add(90 * time.Minute)
 		f.record(t, fact{eventType: models.UserEventTypeCheer, user: "5001", name: "Late", amount: 9, at: late})
-		due, err = f.repo.SessionsToCompact(10)
+		due, err = f.repo.SessionsToCompact(context.Background(), 10)
 		if err != nil {
 			t.Fatalf("SessionsToCompact: %v", err)
 		}
 		if fmt.Sprint(due) != fmt.Sprintf("[%s]", f.first) {
 			t.Fatalf("due = %v, want the first session", due)
 		}
-		if _, err := f.repo.PruneCompactedEvents(time.Now().Add(24*time.Hour), 100, time.Now()); err != nil {
+		if _, err := f.repo.PruneCompactedEvents(context.Background(), time.Now().Add(24*time.Hour), 100, time.Now()); err != nil {
 			t.Fatalf("PruneCompactedEvents: %v", err)
 		}
 		var kept int64
@@ -282,14 +282,14 @@ func TestACompactionIsNotRebuiltOncePruned(t *testing.T) {
 		f := newCompactionFixture(t, db)
 		f.seed(t)
 		f.compact(t, f.first)
-		if _, err := f.repo.PruneCompactedEvents(time.Now().Add(24*time.Hour), 100, time.Now()); err != nil {
+		if _, err := f.repo.PruneCompactedEvents(context.Background(), time.Now().Add(24*time.Hour), 100, time.Now()); err != nil {
 			t.Fatalf("PruneCompactedEvents: %v", err)
 		}
 		compacted := f.readEverything(t)
 
 		_, err := f.svc.CompactStreamSession(context.Background(), &client.CompactStreamSessionRequest{StreamSessionId: f.first})
 		wantTwirpCode(t, err, twirp.FailedPrecondition)
-		due, err := f.repo.SessionsToCompact(10)
+		due, err := f.repo.SessionsToCompact(context.Background(), 10)
 		if err != nil {
 			t.Fatalf("SessionsToCompact: %v", err)
 		}
@@ -310,7 +310,7 @@ func TestPruningKeepsWhatNoCompactionCovers(t *testing.T) {
 
 		// A cutoff inside the first session keeps its later rows too.
 		cutoff := f.started.Add(90 * time.Minute)
-		if _, err := f.repo.PruneCompactedEvents(cutoff, 100, time.Now()); err != nil {
+		if _, err := f.repo.PruneCompactedEvents(context.Background(), cutoff, 100, time.Now()); err != nil {
 			t.Fatalf("PruneCompactedEvents: %v", err)
 		}
 		var rows []models.UserEvent
@@ -346,7 +346,7 @@ func TestPruningKeepsWhatNoCompactionCovers(t *testing.T) {
 		// keep theirs. Among them is the cheer at the split stamped with the
 		// first session: a row belongs to the session owning its time, not
 		// to its stamp.
-		if _, err := f.repo.PruneCompactedEvents(time.Now().Add(24*time.Hour), 100, time.Now()); err != nil {
+		if _, err := f.repo.PruneCompactedEvents(context.Background(), time.Now().Add(24*time.Hour), 100, time.Now()); err != nil {
 			t.Fatalf("PruneCompactedEvents: %v", err)
 		}
 		var left int64

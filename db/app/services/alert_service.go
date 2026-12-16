@@ -85,12 +85,12 @@ func (s *alertService) CreateAlert(ctx context.Context, req *client.CreateAlertR
 		workflowID = &parsed
 	}
 
-	alert, err := s.repo.Create(repo.NewAlert{
+	alert, err := s.repo.Create(ctx, repo.NewAlert{
 		Payload:       req.Payload,
 		WorkflowID:    workflowID,
 		SourceEventID: req.SourceEventId,
 		EnvelopeID:    req.EnvelopeId,
-	}, s.recordChange("created"))
+	}, s.recordChange(ctx, "created"))
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to create alert: %w", err))
 	}
@@ -109,7 +109,7 @@ func (s *alertService) GetAlert(ctx context.Context, req *client.GetAlertRequest
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	alert, err := s.repo.GetByID(id)
+	alert, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("alert not found")
 	}
@@ -141,11 +141,11 @@ func (s *alertService) ListAlerts(ctx context.Context, req *client.ListAlertsReq
 		filter.WorkflowID = &parsed
 	}
 
-	alerts, err := s.repo.List(filter, limit, offset)
+	alerts, err := s.repo.List(ctx, filter, limit, offset)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list alerts: %w", err))
 	}
-	total, err := s.repo.Count(filter)
+	total, err := s.repo.Count(ctx, filter)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to count alerts: %w", err))
 	}
@@ -217,7 +217,7 @@ func (s *alertService) GetAlertByEnvelopeId(ctx context.Context, req *client.Get
 	if req.EnvelopeId == "" {
 		return nil, twirp.RequiredArgumentError("envelope_id")
 	}
-	alert, err := s.repo.GetByEnvelopeID(req.EnvelopeId)
+	alert, err := s.repo.GetByEnvelopeID(ctx, req.EnvelopeId)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("alert not found for envelope")
@@ -245,18 +245,18 @@ func (s *alertService) UpdateAlertLifecycle(ctx context.Context, req *client.Upd
 		return nil, twirp.InvalidArgumentError("status",
 			"must be one of: "+strings.Join(repo.EnvelopeLifecycleStatuses(), ", "))
 	}
-	record := s.recordChange("updated")
+	record := s.recordChange(ctx, "updated")
 	var alert *models.Alert
 	var applied bool
 	var err error
 	if req.Id == "" {
-		alert, applied, err = s.repo.UpdateNewestLifecycle(req.EnvelopeId, req.Status, req.Error, record)
+		alert, applied, err = s.repo.UpdateNewestLifecycle(ctx, req.EnvelopeId, req.Status, req.Error, record)
 	} else {
 		id, parseErr := uuid.Parse(req.Id)
 		if parseErr != nil {
 			return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 		}
-		alert, applied, err = s.repo.UpdateLifecycle(id, req.EnvelopeId, req.Status, req.Error, record)
+		alert, applied, err = s.repo.UpdateLifecycle(ctx, id, req.EnvelopeId, req.Status, req.Error, record)
 	}
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -284,7 +284,7 @@ func (s *alertService) UpdateAlertStatus(ctx context.Context, req *client.Update
 	default:
 		return nil, twirp.InvalidArgumentError("status", "must be "+repo.AlertStatusReplayed)
 	}
-	alert, applied, err := s.repo.MarkReplayed(id, s.recordChange("updated"))
+	alert, applied, err := s.repo.MarkReplayed(ctx, id, s.recordChange(ctx, "updated"))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("alert not found")
@@ -320,7 +320,7 @@ func (s *alertService) DeleteAlert(ctx context.Context, req *client.DeleteAlertR
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	if err := s.repo.Delete(id, s.recordChange("deleted")); err != nil {
+	if err := s.repo.Delete(ctx, id, s.recordChange(ctx, "deleted")); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("alert not found")
 		}
@@ -364,12 +364,12 @@ func (s *alertService) alertToProto(m *models.Alert) *client.Alert {
 // recordChange writes the `op` outbox event for a row inside the write's
 // transaction (see repo.RecordAlertChange). Without a publisher it records
 // nothing.
-func (s *alertService) recordChange(op string) repo.RecordAlertChange {
+func (s *alertService) recordChange(ctx context.Context, op string) repo.RecordAlertChange {
 	return func(tx *gorm.DB, alert *models.Alert) error {
 		if s.publisher == nil {
 			return nil
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType:      "alert",
 			EntityID:        alert.ID.String(),
 			Operation:       op,

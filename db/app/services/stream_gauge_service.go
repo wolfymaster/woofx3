@@ -52,7 +52,7 @@ func (s *streamGaugeService) RecordStreamGaugeSample(ctx context.Context, req *c
 	}
 	sampledAt := req.SampledAt.AsTime().UTC()
 
-	segment, err := s.sessions.GetOpenSegment()
+	segment, err := s.sessions.GetOpenSegment(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to load the open segment: %w", err))
 	}
@@ -73,7 +73,7 @@ func (s *streamGaugeService) RecordStreamGaugeSample(ctx context.Context, req *c
 		SubscriberPoints: req.SubscriberPoints,
 		CreatedAt:        s.now(),
 	}
-	stored, created, err := s.gauges.Record(sample)
+	stored, created, err := s.gauges.Record(ctx, sample)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to record gauge sample: %w", err))
 	}
@@ -102,14 +102,14 @@ func (s *streamGaugeService) ListStreamGaugeSamples(ctx context.Context, req *cl
 	}
 	// A session a merge removed has no samples either, but "gone" and "never
 	// sampled" are different answers to the reader.
-	if _, err := s.sessions.GetSessionByID(sessionID); err != nil {
+	if _, err := s.sessions.GetSessionByID(ctx, sessionID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("stream session not found")
 		}
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to load stream session: %w", err))
 	}
 
-	samples, err := s.gauges.ListForSession(sessionID)
+	samples, err := s.gauges.ListForSession(ctx, sessionID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list gauge samples: %w", err))
 	}

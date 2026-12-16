@@ -32,11 +32,11 @@ func newAggregateFixture(t *testing.T, db *gorm.DB) *aggregateFixture {
 	sessions := repo.NewStreamSessionRepository(db)
 	started := time.Date(2026, 9, 27, 18, 0, 0, 0, time.UTC)
 	split := time.Date(2026, 9, 27, 22, 0, 0, 500_000_000, time.UTC)
-	first, _, err := sessions.EnsureOpenSession(started)
+	first, _, err := sessions.EnsureOpenSession(context.Background(), started)
 	if err != nil {
 		t.Fatalf("EnsureOpenSession: %v", err)
 	}
-	_, second, err := sessions.SplitSession(split)
+	_, second, err := sessions.SplitSession(context.Background(), split)
 	if err != nil {
 		t.Fatalf("SplitSession: %v", err)
 	}

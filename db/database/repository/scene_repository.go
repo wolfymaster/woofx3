@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
@@ -17,50 +19,50 @@ func NewSceneRepository(db *gorm.DB) *SceneRepository {
 	return &SceneRepository{db: db}
 }
 
-func (r *SceneRepository) Create(s *models.Scene) error {
-	return r.db.Create(s).Error
+func (r *SceneRepository) Create(ctx context.Context, s *models.Scene) error {
+	return r.db.WithContext(ctx).Create(s).Error
 }
 
-func (r *SceneRepository) Update(s *models.Scene) error {
-	return r.db.Save(s).Error
+func (r *SceneRepository) Update(ctx context.Context, s *models.Scene) error {
+	return r.db.WithContext(ctx).Save(s).Error
 }
 
 // UpdateColumns writes only the given columns of one scene in a single
 // statement. A nil value stores NULL.
-func (r *SceneRepository) UpdateColumns(id uuid.UUID, columns map[string]any) error {
-	return r.db.Model(&models.Scene{}).Where("id = ?", id).Updates(columns).Error
+func (r *SceneRepository) UpdateColumns(ctx context.Context, id uuid.UUID, columns map[string]any) error {
+	return r.db.WithContext(ctx).Model(&models.Scene{}).Where("id = ?", id).Updates(columns).Error
 }
 
-func (r *SceneRepository) Delete(s *models.Scene) error {
-	return r.db.Delete(s).Error
+func (r *SceneRepository) Delete(ctx context.Context, s *models.Scene) error {
+	return r.db.WithContext(ctx).Delete(s).Error
 }
 
-func (r *SceneRepository) GetByID(id uuid.UUID) (*models.Scene, error) {
+func (r *SceneRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Scene, error) {
 	var s models.Scene
-	err := r.db.Where("id = ?", id).First(&s).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&s).Error
 	return &s, err
 }
 
 // ListByKind returns every row of one kind (`models.SceneKind*`).
-func (r *SceneRepository) ListByKind(kind string) ([]*models.Scene, error) {
+func (r *SceneRepository) ListByKind(ctx context.Context, kind string) ([]*models.Scene, error) {
 	var scenes []*models.Scene
-	err := r.db.Where("kind = ?", kind).Find(&scenes).Error
+	err := r.db.WithContext(ctx).Where("kind = ?", kind).Find(&scenes).Error
 	return scenes, err
 }
 
 // GetByKindAndName resolves a row by its name within its kind, backed by the
 // unique index `idx_scenes_kind_name`.
-func (r *SceneRepository) GetByKindAndName(kind, name string) (*models.Scene, error) {
+func (r *SceneRepository) GetByKindAndName(ctx context.Context, kind, name string) (*models.Scene, error) {
 	var s models.Scene
-	err := r.db.Where("kind = ? AND name = ?", kind, name).First(&s).Error
+	err := r.db.WithContext(ctx).Where("kind = ? AND name = ?", kind, name).First(&s).Error
 	return &s, err
 }
 
 // NameTaken reports whether a row of `kind` other than `excludeID` already
 // has `name`, which the unique index `idx_scenes_kind_name` would refuse.
 // A nil `excludeID` checks every row of the kind.
-func (r *SceneRepository) NameTaken(kind, name string, excludeID *uuid.UUID) (bool, error) {
-	query := r.db.Model(&models.Scene{}).Where("kind = ? AND name = ?", kind, name)
+func (r *SceneRepository) NameTaken(ctx context.Context, kind, name string, excludeID *uuid.UUID) (bool, error) {
+	query := r.db.WithContext(ctx).Model(&models.Scene{}).Where("kind = ? AND name = ?", kind, name)
 	if excludeID != nil {
 		query = query.Where("id <> ?", *excludeID)
 	}
@@ -70,8 +72,8 @@ func (r *SceneRepository) NameTaken(kind, name string, excludeID *uuid.UUID) (bo
 }
 
 // CreateBackups writes every backup in one transaction: all of them or none.
-func (r *SceneRepository) CreateBackups(backups []*models.SceneBackup) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *SceneRepository) CreateBackups(ctx context.Context, backups []*models.SceneBackup) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		for _, backup := range backups {
 			if err := tx.Create(backup).Error; err != nil {
 				return err

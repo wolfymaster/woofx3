@@ -187,7 +187,7 @@ func TestDeletingAGroupedWorkflowAnnouncesItsGroups(t *testing.T) {
 			t.Fatalf("delete: %v", err)
 		}
 
-		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(uuid.MustParse(a))
+		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(context.Background(), uuid.MustParse(a))
 		if err != nil {
 			t.Fatalf("members: %v", err)
 		}
@@ -295,7 +295,7 @@ func TestHeldDuplicatesMergeOnlyOnceReleased(t *testing.T) {
 		if merged := f.mergeAll(); merged != 1 {
 			t.Fatalf("merged %d once released, want 1", merged)
 		}
-		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(uuid.MustParse(a))
+		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(context.Background(), uuid.MustParse(a))
 		if err != nil {
 			t.Fatalf("members: %v", err)
 		}

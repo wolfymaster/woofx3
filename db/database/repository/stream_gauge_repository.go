@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
@@ -22,8 +24,8 @@ func NewStreamGaugeRepository(db *gorm.DB) *StreamGaugeRepository {
 //
 // The conflict is resolved by the unique constraint rather than a lookup
 // first, so two writers racing for one minute still produce a single row.
-func (r *StreamGaugeRepository) Record(sample *models.StreamGaugeSample) (*models.StreamGaugeSample, bool, error) {
-	result := r.db.Clauses(clause.OnConflict{
+func (r *StreamGaugeRepository) Record(ctx context.Context, sample *models.StreamGaugeSample) (*models.StreamGaugeSample, bool, error) {
+	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "segment_id"}, {Name: "sampled_at"}},
 		DoNothing: true,
 	}).Create(sample)
@@ -35,7 +37,7 @@ func (r *StreamGaugeRepository) Record(sample *models.StreamGaugeSample) (*model
 	}
 
 	var stored models.StreamGaugeSample
-	if err := r.db.Where("segment_id = ? AND sampled_at = ?", sample.SegmentID, sample.SampledAt).
+	if err := r.db.WithContext(ctx).Where("segment_id = ? AND sampled_at = ?", sample.SegmentID, sample.SampledAt).
 		First(&stored).Error; err != nil {
 		return nil, false, err
 	}
@@ -45,10 +47,10 @@ func (r *StreamGaugeRepository) Record(sample *models.StreamGaugeSample) (*model
 // ListForSession returns the samples taken in the segments the session owns
 // now, oldest first. Resolving through stream_session_segments rather than the
 // stamped session_id is what keeps the answer right after a split.
-func (r *StreamGaugeRepository) ListForSession(streamSessionID uuid.UUID) ([]*models.StreamGaugeSample, error) {
+func (r *StreamGaugeRepository) ListForSession(ctx context.Context, streamSessionID uuid.UUID) ([]*models.StreamGaugeSample, error) {
 	var samples []*models.StreamGaugeSample
-	err := r.db.
-		Where("segment_id IN (?)", r.db.Model(&models.StreamSessionSegment{}).
+	err := r.db.WithContext(ctx).
+		Where("segment_id IN (?)", r.db.WithContext(ctx).Model(&models.StreamSessionSegment{}).
 			Select("id").
 			Where("stream_session_id = ?", streamSessionID)).
 		Order("sampled_at ASC").

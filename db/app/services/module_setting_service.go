@@ -21,7 +21,7 @@ const SecretSettingType = "secret"
 
 // SettingChangePublisher announces a written setting on the outbox.
 type SettingChangePublisher interface {
-	Publish(opts workers.PublishOptions) error
+	Publish(ctx context.Context, opts workers.PublishOptions) error
 }
 
 type ModuleSettingService struct {
@@ -40,7 +40,7 @@ func NewModuleSettingService(r repo.ModuleSettingRepository, box *secrets.Box, p
 }
 
 func (s *ModuleSettingService) ListModuleSettings(ctx context.Context, req *client.ListModuleSettingsRequest) (*client.ListModuleSettingsResponse, error) {
-	rows, err := s.repo.ListByModule(req.ModuleId)
+	rows, err := s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +54,7 @@ func (s *ModuleSettingService) ListModuleSettings(ctx context.Context, req *clie
 // SetModuleSetting writes a value. The stored type wins over the request's:
 // a caller can change a value but never turn a secret into plain text.
 func (s *ModuleSettingService) SetModuleSetting(ctx context.Context, req *client.SetModuleSettingRequest) (*client.ModuleSettingRecord, error) {
-	rows, err := s.repo.ListByModule(req.ModuleId)
+	rows, err := s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -72,10 +72,10 @@ func (s *ModuleSettingService) SetModuleSetting(ctx context.Context, req *client
 		Value:     value,
 		ValueType: valueType,
 	}
-	if err := s.repo.Upsert(row); err != nil {
+	if err := s.repo.Upsert(ctx, row); err != nil {
 		return nil, err
 	}
-	rows, err = s.repo.ListByModule(req.ModuleId)
+	rows, err = s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +83,7 @@ func (s *ModuleSettingService) SetModuleSetting(ctx context.Context, req *client
 	if !ok {
 		return nil, fmt.Errorf("setting key %q not found after upsert", req.Key)
 	}
-	s.publishChange(saved)
+	s.publishChange(ctx, saved)
 	return toProtoSetting(saved), nil
 }
 
@@ -94,7 +94,7 @@ func (s *ModuleSettingService) SetModuleSetting(ctx context.Context, req *client
 // to compare the caller's against. A refusal answers with the value stored
 // now, for the caller to retry from.
 func (s *ModuleSettingService) CompareAndSetModuleSetting(ctx context.Context, req *client.CompareAndSetModuleSettingRequest) (*client.CompareAndSetModuleSettingResponse, error) {
-	rows, err := s.repo.ListByModule(req.ModuleId)
+	rows, err := s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -105,11 +105,11 @@ func (s *ModuleSettingService) CompareAndSetModuleSetting(ctx context.Context, r
 	if existing.ValueType == SecretSettingType {
 		return nil, twirp.InvalidArgumentError("key", "a secret setting cannot be compared and set")
 	}
-	swapped, err := s.repo.CompareAndSet(req.ModuleId, req.Key, req.ExpectedValue, req.Value)
+	swapped, err := s.repo.CompareAndSet(ctx, req.ModuleId, req.Key, req.ExpectedValue, req.Value)
 	if err != nil {
 		return nil, err
 	}
-	rows, err = s.repo.ListByModule(req.ModuleId)
+	rows, err = s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +118,7 @@ func (s *ModuleSettingService) CompareAndSetModuleSetting(ctx context.Context, r
 		return &client.CompareAndSetModuleSettingResponse{Swapped: false}, nil
 	}
 	if swapped {
-		s.publishChange(current)
+		s.publishChange(ctx, current)
 	}
 	return &client.CompareAndSetModuleSettingResponse{Swapped: swapped, Current: toProtoSetting(current)}, nil
 }
@@ -127,11 +127,11 @@ func (s *ModuleSettingService) CompareAndSetModuleSetting(ctx context.Context, r
 // so a service that acts on a module's settings, such as the scene manager's
 // OBS connection, applies a change without a restart. The payload names the
 // setting and never carries its value: a secret must not reach the bus.
-func (s *ModuleSettingService) publishChange(setting models.ModuleSetting) {
+func (s *ModuleSettingService) publishChange(ctx context.Context, setting models.ModuleSetting) {
 	if s.publisher == nil {
 		return
 	}
-	err := s.publisher.Publish(workers.PublishOptions{
+	err := s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType:      "module.setting",
 		EntityID:        setting.ModuleID + "/" + setting.Key,
 		Operation:       "updated",
@@ -151,7 +151,7 @@ func (s *ModuleSettingService) publishChange(setting models.ModuleSetting) {
 // password to open the connection the module's functions reach through
 // `ctx.obs`.
 func (s *ModuleSettingService) GetModuleSecretValues(ctx context.Context, req *client.GetModuleSecretValuesRequest) (*client.GetModuleSecretValuesResponse, error) {
-	rows, err := s.repo.ListByModule(req.ModuleId)
+	rows, err := s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,7 @@ func (s *ModuleSettingService) GetModuleSecretValues(ctx context.Context, req *c
 // user already configured. A setting whose declared type changed is
 // re-typed, and its value carried across (see retypedValue).
 func (s *ModuleSettingService) RegisterModuleSettings(ctx context.Context, req *client.RegisterModuleSettingsRequest) (*client.RegisterModuleSettingsResponse, error) {
-	existing, err := s.repo.ListByModule(req.ModuleId)
+	existing, err := s.repo.ListByModule(ctx, req.ModuleId)
 	if err != nil {
 		return nil, err
 	}
@@ -189,7 +189,7 @@ func (s *ModuleSettingService) RegisterModuleSettings(ctx context.Context, req *
 			if err != nil {
 				return nil, err
 			}
-			if err := s.repo.UpsertDefault(req.ModuleId, input.Key, value, input.ValueType); err != nil {
+			if err := s.repo.UpsertDefault(ctx, req.ModuleId, input.Key, value, input.ValueType); err != nil {
 				return nil, err
 			}
 		case current.ValueType != input.ValueType:
@@ -203,7 +203,7 @@ func (s *ModuleSettingService) RegisterModuleSettings(ctx context.Context, req *
 				Value:     value,
 				ValueType: input.ValueType,
 			}
-			if err := s.repo.Upsert(row); err != nil {
+			if err := s.repo.Upsert(ctx, row); err != nil {
 				return nil, err
 			}
 		}

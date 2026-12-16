@@ -55,11 +55,11 @@ type databaseTarget struct {
 	columns     []DatabaseColumn
 }
 
-func (s *DatabaseRecordService) resolveDatabase(canonicalID string) (*databaseTarget, error) {
+func (s *DatabaseRecordService) resolveDatabase(ctx context.Context, canonicalID string) (*databaseTarget, error) {
 	if strings.TrimSpace(canonicalID) == "" {
 		return nil, twirp.RequiredArgumentError("database_id")
 	}
-	module, instance, err := resolveInstance(s.modules, s.instances, canonicalID)
+	module, instance, err := resolveInstance(ctx, s.modules, s.instances, canonicalID)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func requestValues(target *databaseTarget, typedJSON *string, text *client.Datab
 }
 
 func (s *DatabaseRecordService) CreateDatabaseRecord(ctx context.Context, req *client.CreateDatabaseRecordRequest) (*client.CreateDatabaseRecordResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +235,7 @@ func checkInsertKey(key string) error {
 }
 
 func (s *DatabaseRecordService) UpdateDatabaseRecord(ctx context.Context, req *client.UpdateDatabaseRecordRequest) (*client.UpdateDatabaseRecordResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -287,7 +287,7 @@ func (s *DatabaseRecordService) updateRecord(ctx context.Context, target *databa
 }
 
 func (s *DatabaseRecordService) DeleteDatabaseRecord(ctx context.Context, req *client.DeleteDatabaseRecordRequest) (*client.DeleteDatabaseRecordResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -315,7 +315,7 @@ func (s *DatabaseRecordService) DeleteDatabaseRecord(ctx context.Context, req *c
 }
 
 func (s *DatabaseRecordService) GetDatabaseRecord(ctx context.Context, req *client.GetDatabaseRecordRequest) (*client.GetDatabaseRecordResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -338,7 +338,7 @@ func (s *DatabaseRecordService) GetDatabaseRecord(ctx context.Context, req *clie
 }
 
 func (s *DatabaseRecordService) ListDatabaseRecords(ctx context.Context, req *client.ListDatabaseRecordsRequest) (*client.ListDatabaseRecordsResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +361,7 @@ func (s *DatabaseRecordService) ListDatabaseRecords(ctx context.Context, req *cl
 }
 
 func (s *DatabaseRecordService) FindDatabaseRecord(ctx context.Context, req *client.FindDatabaseRecordRequest) (*client.FindDatabaseRecordResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}
@@ -400,7 +400,7 @@ func (s *DatabaseRecordService) FindDatabaseRecord(ctx context.Context, req *cli
 }
 
 func (s *DatabaseRecordService) ListPublicDatabaseRecords(ctx context.Context, req *client.ListPublicDatabaseRecordsRequest) (*client.ListPublicDatabaseRecordsResponse, error) {
-	target, err := s.resolveDatabase(req.DatabaseId)
+	target, err := s.resolveDatabase(ctx, req.DatabaseId)
 	if err != nil {
 		return nil, err
 	}

@@ -23,7 +23,7 @@ func (r *DbEventRepository) WithDB(db *gorm.DB) *DbEventRepository {
 	return &DbEventRepository{db: db}
 }
 
-func (r *DbEventRepository) Create(event *models.WorkerEvent) error {
+func (r *DbEventRepository) Create(ctx context.Context, event *models.WorkerEvent) error {
 	if event.MaxAttempts == 0 {
 		event.MaxAttempts = 3
 	}
@@ -31,7 +31,7 @@ func (r *DbEventRepository) Create(event *models.WorkerEvent) error {
 		event.Status = models.WorkerEventStatusPending
 	}
 
-	return r.db.Create(event).Error
+	return r.db.WithContext(ctx).Create(event).Error
 }
 
 func (r *DbEventRepository) FetchPending(ctx context.Context, limit int) ([]*models.WorkerEvent, error) {
@@ -47,9 +47,9 @@ func (r *DbEventRepository) FetchPending(ctx context.Context, limit int) ([]*mod
 	return events, err
 }
 
-func (r *DbEventRepository) MarkPublished(eventID string) error {
+func (r *DbEventRepository) MarkPublished(ctx context.Context, eventID string) error {
 	now := time.Now()
-	return r.db.Model(&models.WorkerEvent{}).
+	return r.db.WithContext(ctx).Model(&models.WorkerEvent{}).
 		Where("id = ?", eventID).
 		Updates(map[string]interface{}{
 			"status":       models.WorkerEventStatusPublished,
@@ -58,9 +58,9 @@ func (r *DbEventRepository) MarkPublished(eventID string) error {
 		}).Error
 }
 
-func (r *DbEventRepository) MarkPublishing(eventID string) error {
+func (r *DbEventRepository) MarkPublishing(ctx context.Context, eventID string) error {
 	now := time.Now()
-	return r.db.Model(&models.WorkerEvent{}).
+	return r.db.WithContext(ctx).Model(&models.WorkerEvent{}).
 		Where("id = ?", eventID).
 		Updates(map[string]interface{}{
 			"status":     models.WorkerEventStatusPublishing,
@@ -69,9 +69,9 @@ func (r *DbEventRepository) MarkPublishing(eventID string) error {
 		}).Error
 }
 
-func (r *DbEventRepository) MarkAcknowledged(eventID string) error {
+func (r *DbEventRepository) MarkAcknowledged(ctx context.Context, eventID string) error {
 	now := time.Now()
-	return r.db.Model(&models.WorkerEvent{}).
+	return r.db.WithContext(ctx).Model(&models.WorkerEvent{}).
 		Where("id = ?", eventID).
 		Updates(map[string]interface{}{
 			"status":          models.WorkerEventStatusAcknowledged,
@@ -80,9 +80,9 @@ func (r *DbEventRepository) MarkAcknowledged(eventID string) error {
 		}).Error
 }
 
-func (r *DbEventRepository) MarkFailed(eventID string, errorMsg string) error {
+func (r *DbEventRepository) MarkFailed(ctx context.Context, eventID string, errorMsg string) error {
 	now := time.Now()
-	return r.db.Model(&models.WorkerEvent{}).
+	return r.db.WithContext(ctx).Model(&models.WorkerEvent{}).
 		Where("id = ?", eventID).
 		Updates(map[string]interface{}{
 			"status":     models.WorkerEventStatusFailed,
@@ -91,22 +91,22 @@ func (r *DbEventRepository) MarkFailed(eventID string, errorMsg string) error {
 		}).Error
 }
 
-func (r *DbEventRepository) IncrementAttempts(eventID string) error {
-	return r.db.Model(&models.WorkerEvent{}).
+func (r *DbEventRepository) IncrementAttempts(ctx context.Context, eventID string) error {
+	return r.db.WithContext(ctx).Model(&models.WorkerEvent{}).
 		Where("id = ?", eventID).
 		UpdateColumn("attempts", gorm.Expr("attempts + 1")).
 		Error
 }
 
-func (r *DbEventRepository) GetByID(eventID string) (*models.WorkerEvent, error) {
+func (r *DbEventRepository) GetByID(ctx context.Context, eventID string) (*models.WorkerEvent, error) {
 	var event models.WorkerEvent
-	err := r.db.Where("id = ?", eventID).First(&event).Error
+	err := r.db.WithContext(ctx).Where("id = ?", eventID).First(&event).Error
 	return &event, err
 }
 
-func (r *DbEventRepository) CleanupOldEvents(olderThan time.Duration) error {
+func (r *DbEventRepository) CleanupOldEvents(ctx context.Context, olderThan time.Duration) error {
 	cutoff := time.Now().Add(-olderThan)
-	return r.db.
+	return r.db.WithContext(ctx).
 		Where("status IN (?, ?, ?) AND updated_at < ?",
 			models.WorkerEventStatusPublished,
 			models.WorkerEventStatusAcknowledged,

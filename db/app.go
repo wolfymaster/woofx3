@@ -207,7 +207,7 @@ func (a *DatabaseApp) Init(ctx context.Context) error {
 			a.eventPublisher,
 			a.logger,
 		)
-		linked, failed := commands.LinkCommandWorkflows()
+		linked, failed := commands.LinkCommandWorkflows(ctx)
 		if linked > 0 || failed > 0 {
 			a.logger.Info("Linked commands to workflows", "linked", linked, "failed", failed)
 		}

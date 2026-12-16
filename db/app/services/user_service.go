@@ -33,13 +33,13 @@ func (s *UserService) CreateUser(ctx context.Context, req *client.CreateUserRequ
 		Platform: req.Platform,
 	}
 
-	err := s.repo.Create(user)
+	err := s.repo.Create(ctx, user)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "user",
 			EntityID:        user.ID,
@@ -60,7 +60,7 @@ func (s *UserService) CreateUser(ctx context.Context, req *client.CreateUserRequ
 
 // GetUser retrieves a user by ID
 func (s *UserService) GetUser(ctx context.Context, req *client.GetUserRequest) (*client.UserResponse, error) {
-	user, err := s.repo.GetByID(req.Id)
+	user, err := s.repo.GetByID(ctx, req.Id)
 	if err != nil {
 		return nil, twirp.NotFoundError("user not found")
 	}
@@ -76,7 +76,7 @@ func (s *UserService) GetUser(ctx context.Context, req *client.GetUserRequest) (
 
 // UpdateUser updates an existing user
 func (s *UserService) UpdateUser(ctx context.Context, req *client.UpdateUserRequest) (*client.UserResponse, error) {
-	user, err := s.repo.GetByID(req.Id)
+	user, err := s.repo.GetByID(ctx, req.Id)
 	if err != nil {
 		return nil, twirp.NotFoundError("user not found")
 	}
@@ -85,7 +85,7 @@ func (s *UserService) UpdateUser(ctx context.Context, req *client.UpdateUserRequ
 	user.Username = req.Username
 	user.Platform = req.Platform
 
-	err = s.repo.Update(user)
+	err = s.repo.Update(ctx, user)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
@@ -101,12 +101,12 @@ func (s *UserService) UpdateUser(ctx context.Context, req *client.UpdateUserRequ
 
 // DeleteUser deletes a user from the database
 func (s *UserService) DeleteUser(ctx context.Context, req *client.DeleteUserRequest) (*client.ResponseStatus, error) {
-	user, err := s.repo.GetByID(req.Id)
+	user, err := s.repo.GetByID(ctx, req.Id)
 	if err != nil {
 		return nil, twirp.NotFoundError("user not found")
 	}
 
-	err = s.repo.Delete(user)
+	err = s.repo.Delete(ctx, user)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
@@ -140,14 +140,14 @@ func userToProto(user *models.User) *client.User {
 
 // GetUserByUserID retrieves a user by their platform user ID
 func (s *UserService) GetUserByUserID(ctx context.Context, userID string, platformID string) (*models.User, error) {
-	return s.repo.GetByUserID(userID, platformID)
+	return s.repo.GetByUserID(ctx, userID, platformID)
 }
 
 func (s *UserService) FindOrCreateByWoofx3UIUserId(ctx context.Context, req *client.FindOrCreateByWoofx3UIUserIdRequest) (*client.UserResponse, error) {
 	if req.Woofx3UiUserId == "" {
 		return nil, twirp.InvalidArgumentError("woofx3_ui_user_id", "must be non-empty")
 	}
-	user, err := models.FindOrCreateUserByWoofx3UIUserID(s.repo.DB(), req.Woofx3UiUserId)
+	user, err := models.FindOrCreateUserByWoofx3UIUserID(s.repo.DB(ctx), req.Woofx3UiUserId)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}

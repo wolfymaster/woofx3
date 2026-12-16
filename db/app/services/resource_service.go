@@ -76,11 +76,11 @@ func (s *resourceService) CreateResource(ctx context.Context, req *client.Create
 		id = parsed
 	}
 
-	parentID, err := s.resolveParent(req.ParentId)
+	parentID, err := s.resolveParent(ctx, req.ParentId)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireUniqueName(parentID, name, nil); err != nil {
+	if err := s.requireUniqueName(ctx, parentID, name, nil); err != nil {
 		return nil, err
 	}
 
@@ -98,7 +98,7 @@ func (s *resourceService) CreateResource(ctx context.Context, req *client.Create
 		CreatedAt:     now,
 		UpdatedAt:     now,
 	}
-	if err := s.repo.Create(row); err != nil {
+	if err := s.repo.Create(ctx, row); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to create resource: %w", err))
 	}
 	return okResourceResponse(row), nil
@@ -109,15 +109,15 @@ func (s *resourceService) CreateFolder(ctx context.Context, req *client.CreateFo
 	if name == "" {
 		return nil, twirp.RequiredArgumentError("name")
 	}
-	parentID, err := s.resolveParent(req.ParentId)
+	parentID, err := s.resolveParent(ctx, req.ParentId)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireUniqueName(parentID, name, nil); err != nil {
+	if err := s.requireUniqueName(ctx, parentID, name, nil); err != nil {
 		return nil, err
 	}
 	if parentID != nil {
-		depth, depthErr := s.depthOf(*parentID)
+		depth, depthErr := s.depthOf(ctx, *parentID)
 		if depthErr != nil {
 			return nil, depthErr
 		}
@@ -136,7 +136,7 @@ func (s *resourceService) CreateFolder(ctx context.Context, req *client.CreateFo
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	if err := s.repo.Create(row); err != nil {
+	if err := s.repo.Create(ctx, row); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to create folder: %w", err))
 	}
 	return okResourceResponse(row), nil
@@ -147,7 +147,7 @@ func (s *resourceService) GetResource(ctx context.Context, req *client.GetResour
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	row, err := s.repo.GetByID(id)
+	row, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("resource not found")
@@ -186,7 +186,7 @@ func (s *resourceService) ListResources(ctx context.Context, req *client.ListRes
 		pageSize = resourceMaxPageSize
 	}
 
-	rows, total, err := s.repo.List(repo.ListFilter{
+	rows, total, err := s.repo.List(ctx, repo.ListFilter{
 		ParentID:  parentID,
 		ParentSet: true,
 		Kind:      req.Kind,
@@ -216,7 +216,7 @@ func (s *resourceService) UpdateResource(ctx context.Context, req *client.Update
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	row, err := s.repo.GetByID(id)
+	row, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("resource not found")
@@ -229,11 +229,11 @@ func (s *resourceService) UpdateResource(ctx context.Context, req *client.Update
 	// whether the caller renamed, moved, or did both at once.
 	nextParent := row.ParentID
 	if req.ParentId != nil {
-		nextParent, err = s.resolveParent(req.ParentId)
+		nextParent, err = s.resolveParent(ctx, req.ParentId)
 		if err != nil {
 			return nil, err
 		}
-		if err := s.requireNotDescendant(row, nextParent); err != nil {
+		if err := s.requireNotDescendant(ctx, row, nextParent); err != nil {
 			return nil, err
 		}
 	}
@@ -245,7 +245,7 @@ func (s *resourceService) UpdateResource(ctx context.Context, req *client.Update
 		}
 	}
 	if req.Name != nil || req.ParentId != nil {
-		if err := s.requireUniqueName(nextParent, nextName, &row.ID); err != nil {
+		if err := s.requireUniqueName(ctx, nextParent, nextName, &row.ID); err != nil {
 			return nil, err
 		}
 	}
@@ -275,7 +275,7 @@ func (s *resourceService) UpdateResource(ctx context.Context, req *client.Update
 	}
 	row.UpdatedAt = time.Now().UTC()
 
-	if err := s.repo.Save(row); err != nil {
+	if err := s.repo.Save(ctx, row); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to update resource: %w", err))
 	}
 	return okResourceResponse(row), nil
@@ -286,7 +286,7 @@ func (s *resourceService) DeleteResource(ctx context.Context, req *client.Delete
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	keys, err := s.repo.DeleteSubtree(id)
+	keys, err := s.repo.DeleteSubtree(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("resource not found")
@@ -304,7 +304,7 @@ func (s *resourceService) DeleteResource(ctx context.Context, req *client.Delete
 }
 
 func (s *resourceService) GetResourceUsage(ctx context.Context, req *client.GetResourceUsageRequest) (*client.GetResourceUsageResponse, error) {
-	bytes, files, err := s.repo.Usage()
+	bytes, files, err := s.repo.Usage(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to total resources: %w", err))
 	}
@@ -319,7 +319,7 @@ func (s *resourceService) GetResourceUsage(ctx context.Context, req *client.GetR
 // pointer. Absent or empty means the root. A present id must name an
 // existing folder — pointing a resource at a
 // non-folder would produce a tree the UI cannot render.
-func (s *resourceService) resolveParent(raw *string) (*uuid.UUID, error) {
+func (s *resourceService) resolveParent(ctx context.Context, raw *string) (*uuid.UUID, error) {
 	if raw == nil || *raw == "" {
 		return nil, nil
 	}
@@ -327,7 +327,7 @@ func (s *resourceService) resolveParent(raw *string) (*uuid.UUID, error) {
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("parent_id", "invalid UUID format")
 	}
-	parent, err := s.repo.GetByID(parsed)
+	parent, err := s.repo.GetByID(ctx, parsed)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.InvalidArgumentError("parent_id", "parent folder not found")
@@ -340,8 +340,8 @@ func (s *resourceService) resolveParent(raw *string) (*uuid.UUID, error) {
 	return &parent.ID, nil
 }
 
-func (s *resourceService) requireUniqueName(parentID *uuid.UUID, name string, excludeID *uuid.UUID) error {
-	exists, err := s.repo.NameExists(parentID, name, excludeID)
+func (s *resourceService) requireUniqueName(ctx context.Context, parentID *uuid.UUID, name string, excludeID *uuid.UUID) error {
+	exists, err := s.repo.NameExists(ctx, parentID, name, excludeID)
 	if err != nil {
 		return twirp.InternalErrorWith(fmt.Errorf("failed to check name uniqueness: %w", err))
 	}
@@ -355,7 +355,7 @@ func (s *resourceService) requireUniqueName(parentID *uuid.UUID, name string, ex
 // of its own descendants. Walking up from the proposed parent is the
 // cheap direction: the chain to the root is at most resourceMaxTreeDepth
 // long, whereas the subtree below could be arbitrarily wide.
-func (s *resourceService) requireNotDescendant(moving *models.Resource, nextParent *uuid.UUID) error {
+func (s *resourceService) requireNotDescendant(ctx context.Context, moving *models.Resource, nextParent *uuid.UUID) error {
 	if nextParent == nil || !moving.IsFolder {
 		return nil
 	}
@@ -364,7 +364,7 @@ func (s *resourceService) requireNotDescendant(moving *models.Resource, nextPare
 	}
 	cursor := nextParent
 	for depth := 0; depth < resourceMaxTreeDepth; depth++ {
-		parent, err := s.repo.GetByID(*cursor)
+		parent, err := s.repo.GetByID(ctx, *cursor)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return twirp.InvalidArgumentError("parent_id", "parent folder not found")
@@ -385,10 +385,10 @@ func (s *resourceService) requireNotDescendant(moving *models.Resource, nextPare
 // depthOf counts how many ancestors a folder has. Used to keep
 // CreateFolder from building a tree deeper than the delete walk and the
 // descendant check are bounded to handle.
-func (s *resourceService) depthOf(id uuid.UUID) (int, error) {
+func (s *resourceService) depthOf(ctx context.Context, id uuid.UUID) (int, error) {
 	cursor := &id
 	for depth := 0; depth < resourceMaxTreeDepth; depth++ {
-		node, err := s.repo.GetByID(*cursor)
+		node, err := s.repo.GetByID(ctx, *cursor)
 		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return 0, twirp.InvalidArgumentError("parent_id", "parent folder not found")

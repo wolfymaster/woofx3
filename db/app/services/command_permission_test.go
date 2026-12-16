@@ -102,7 +102,7 @@ func TestCommandPermissions_NoGrantsDeniesEveryone(t *testing.T) {
 func TestCommandPermissions_GroupGrantDeniesNonMembers(t *testing.T) {
 	f := newCommandPermFixture(t)
 
-	mods, err := f.groupRepo.GetByName(models.GroupModerator)
+	mods, err := f.groupRepo.GetByName(context.Background(), models.GroupModerator)
 	if err != nil {
 		t.Fatalf("get moderator group: %v", err)
 	}
@@ -143,7 +143,7 @@ func TestCommandPermissions_UserGrantDeniesOthers(t *testing.T) {
 func TestCommandPermissions_EveryoneGroupAllowsAnyUser(t *testing.T) {
 	f := newCommandPermFixture(t)
 
-	everyone, err := f.groupRepo.GetByName(models.GroupEveryone)
+	everyone, err := f.groupRepo.GetByName(context.Background(), models.GroupEveryone)
 	if err != nil {
 		t.Fatalf("get everyone group: %v", err)
 	}
@@ -194,7 +194,7 @@ func TestCommandPermissions_PublicVisibilitySkipsPolicy(t *testing.T) {
 func TestCommandPermissions_ClearingGrantsDeniesEveryone(t *testing.T) {
 	f := newCommandPermFixture(t)
 
-	mods, err := f.groupRepo.GetByName(models.GroupModerator)
+	mods, err := f.groupRepo.GetByName(context.Background(), models.GroupModerator)
 	if err != nil {
 		t.Fatalf("get moderator group: %v", err)
 	}
@@ -203,7 +203,7 @@ func TestCommandPermissions_ClearingGrantsDeniesEveryone(t *testing.T) {
 		t.Fatal("precondition: non-member should be denied")
 	}
 
-	cmd, err := repository.NewCommandRepository(f.db).GetByCommand("vanish")
+	cmd, err := repository.NewCommandRepository(f.db).GetByCommand(context.Background(), "vanish")
 	if err != nil {
 		t.Fatalf("get command: %v", err)
 	}
@@ -226,13 +226,13 @@ func TestCommandPermissions_ClearingGrantsDeniesEveryone(t *testing.T) {
 func TestCommandPermissions_RenameMovesPolicy(t *testing.T) {
 	f := newCommandPermFixture(t)
 
-	mods, err := f.groupRepo.GetByName(models.GroupModerator)
+	mods, err := f.groupRepo.GetByName(context.Background(), models.GroupModerator)
 	if err != nil {
 		t.Fatalf("get moderator group: %v", err)
 	}
 	f.createCommand(t, "vanish", []string{mods.ID.String()}, nil)
 
-	cmd, err := repository.NewCommandRepository(f.db).GetByCommand("vanish")
+	cmd, err := repository.NewCommandRepository(f.db).GetByCommand(context.Background(), "vanish")
 	if err != nil {
 		t.Fatalf("get command: %v", err)
 	}
@@ -261,7 +261,7 @@ func TestPermissionService_ListPermissions(t *testing.T) {
 	f := newCommandPermFixture(t)
 	ctx := context.Background()
 
-	mods, err := f.groupRepo.GetByName(models.GroupModerator)
+	mods, err := f.groupRepo.GetByName(context.Background(), models.GroupModerator)
 	if err != nil {
 		t.Fatalf("get moderator group: %v", err)
 	}

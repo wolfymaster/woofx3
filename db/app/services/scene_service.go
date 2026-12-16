@@ -57,7 +57,7 @@ func NewSceneService(
 // syncSceneEdges recomputes the resource_references edges for a scene.
 // Failures are logged but do not fail the parent request: the edges are a
 // secondary index and the scene row is already written.
-func (s *sceneService) syncSceneEdges(scene *models.Scene) {
+func (s *sceneService) syncSceneEdges(ctx context.Context, scene *models.Scene) {
 	if s.refRepo == nil {
 		return
 	}
@@ -68,7 +68,7 @@ func (s *sceneService) syncSceneEdges(scene *models.Scene) {
 		SourceCreatedByRef:  scene.CreatedByRef,
 	}
 	edges := refsvc.ExtractSceneEdges(src, scene.WidgetsJSON)
-	if err := s.refRepo.ReplaceEdgesForSource("scene", scene.ID, edges); err != nil {
+	if err := s.refRepo.ReplaceEdgesForSource(ctx, "scene", scene.ID, edges); err != nil {
 		log.Printf("scene_service: ReplaceEdgesForSource failed for scene %s: %v", scene.ID, err)
 	}
 }
@@ -112,7 +112,7 @@ func (s *sceneService) CreateScene(ctx context.Context, req *client.CreateSceneR
 		return nil, twirp.InvalidArgumentError("inputs_json", problem)
 	}
 
-	if err := s.requireUniqueName(kind, req.Name, nil); err != nil {
+	if err := s.requireUniqueName(ctx, kind, req.Name, nil); err != nil {
 		return nil, err
 	}
 
@@ -128,12 +128,12 @@ func (s *sceneService) CreateScene(ctx context.Context, req *client.CreateSceneR
 		CreatedByRef:  req.CreatedByRef,
 	}
 
-	if err := s.repo.Create(scene); err != nil {
+	if err := s.repo.Create(ctx, scene); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to create scene: %w", err))
 	}
-	s.syncSceneEdges(scene)
+	s.syncSceneEdges(ctx, scene)
 
-	s.publishChange(scene, "created")
+	s.publishChange(ctx, scene, "created")
 
 	return &client.SceneResponse{
 		Status: &client.ResponseStatus{
@@ -148,8 +148,8 @@ func (s *sceneService) CreateScene(ctx context.Context, req *client.CreateSceneR
 // AlreadyExists with a message a person can act on. The unique index still
 // guards a concurrent writer that passes this check first; that writer gets
 // the index's error.
-func (s *sceneService) requireUniqueName(kind, name string, excludeID *uuid.UUID) error {
-	taken, err := s.repo.NameTaken(kind, name, excludeID)
+func (s *sceneService) requireUniqueName(ctx context.Context, kind, name string, excludeID *uuid.UUID) error {
+	taken, err := s.repo.NameTaken(ctx, kind, name, excludeID)
 	if err != nil {
 		return twirp.InternalErrorWith(fmt.Errorf("failed to check scene name: %w", err))
 	}
@@ -169,7 +169,7 @@ func (s *sceneService) GetScene(ctx context.Context, req *client.GetSceneRequest
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
 
-	scene, err := s.repo.GetByID(id)
+	scene, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("scene not found")
 	}
@@ -255,7 +255,7 @@ func (s *sceneService) UpdateScene(ctx context.Context, req *client.UpdateSceneR
 			return nil, twirp.InvalidArgumentError("inputs_json", problem)
 		}
 	}
-	scene, err := s.repo.GetByID(id)
+	scene, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("scene not found")
 	}
@@ -265,7 +265,7 @@ func (s *sceneService) UpdateScene(ctx context.Context, req *client.UpdateSceneR
 	// rest of the request migrates to `optional` scalars.
 	columns := map[string]any{}
 	if req.Name != "" {
-		if err := s.requireUniqueName(scene.Kind, req.Name, &scene.ID); err != nil {
+		if err := s.requireUniqueName(ctx, scene.Kind, req.Name, &scene.ID); err != nil {
 			return nil, err
 		}
 		columns["name"] = req.Name
@@ -314,17 +314,17 @@ func (s *sceneService) UpdateScene(ctx context.Context, req *client.UpdateSceneR
 	// writer's columns survive, and documents, draft and editor state are
 	// stored together or not at all.
 	if len(columns) > 0 {
-		if err := s.repo.UpdateColumns(id, columns); err != nil {
+		if err := s.repo.UpdateColumns(ctx, id, columns); err != nil {
 			return nil, twirp.InternalErrorWith(fmt.Errorf("failed to update scene: %w", err))
 		}
 	}
-	scene, err = s.repo.GetByID(id)
+	scene, err = s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to reload scene: %w", err))
 	}
-	s.syncSceneEdges(scene)
+	s.syncSceneEdges(ctx, scene)
 
-	s.publishChange(scene, "updated")
+	s.publishChange(ctx, scene, "updated")
 
 	return &client.SceneResponse{
 		Status: &client.ResponseStatus{
@@ -340,7 +340,7 @@ func (s *sceneService) DeleteScene(ctx context.Context, req *client.DeleteSceneR
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	scene, err := s.repo.GetByID(id)
+	scene, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("scene not found")
 	}
@@ -355,21 +355,21 @@ func (s *sceneService) DeleteScene(ctx context.Context, req *client.DeleteSceneR
 	//
 	// Done before the delete so a failure here leaves the scene intact and the
 	// operation retryable, rather than a deleted scene with live tokens.
-	revoked, err := s.revokeTokensForScene(scene)
+	revoked, err := s.revokeTokensForScene(ctx, scene)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to revoke overlay tokens for scene: %w", err))
 	}
 
-	if err := s.repo.Delete(scene); err != nil {
+	if err := s.repo.Delete(ctx, scene); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to delete scene: %w", err))
 	}
 	if s.refRepo != nil {
-		if err := s.refRepo.DeleteEdgesBySource("scene", scene.ID); err != nil {
+		if err := s.refRepo.DeleteEdgesBySource(ctx, "scene", scene.ID); err != nil {
 			log.Printf("scene_service: DeleteEdgesBySource failed for scene %s: %v", scene.ID, err)
 		}
 	}
 
-	s.publishChange(scene, "deleted")
+	s.publishChange(ctx, scene, "deleted")
 
 	return &client.ResponseStatus{
 		Code:    client.ResponseStatus_OK,
@@ -383,12 +383,12 @@ func (s *sceneService) DeleteScene(ctx context.Context, req *client.DeleteSceneR
 // Already-revoked tokens are left alone so their `revoked_at` keeps saying
 // when they were actually retired, and no duplicate outbox event is emitted
 // for them.
-func (s *sceneService) revokeTokensForScene(scene *models.Scene) (int, error) {
+func (s *sceneService) revokeTokensForScene(ctx context.Context, scene *models.Scene) (int, error) {
 	if s.overlayTokenRepo == nil {
 		return 0, nil
 	}
 	sceneID := scene.ID
-	tokens, err := s.overlayTokenRepo.List(&sceneID, false)
+	tokens, err := s.overlayTokenRepo.List(ctx, &sceneID, false)
 	if err != nil {
 		return 0, err
 	}
@@ -397,10 +397,10 @@ func (s *sceneService) revokeTokensForScene(scene *models.Scene) (int, error) {
 		if token.Status == models.OverlayTokenStatusRevoked {
 			continue
 		}
-		if err := tombstone(s.overlayTokenRepo, token); err != nil {
+		if err := tombstone(ctx, s.overlayTokenRepo, token); err != nil {
 			return revoked, err
 		}
-		s.publishOverlayTokenChange(token, "updated")
+		s.publishOverlayTokenChange(ctx, token, "updated")
 		revoked++
 	}
 	return revoked, nil
@@ -409,11 +409,11 @@ func (s *sceneService) revokeTokensForScene(scene *models.Scene) (int, error) {
 // publishOverlayTokenChange mirrors overlayTokenService.publishChange so a
 // cascade emits the same event shape a direct revoke does -- subscribers
 // poisoning their caches cannot tell, and should not have to.
-func (s *sceneService) publishOverlayTokenChange(token *models.OverlayToken, op string) {
+func (s *sceneService) publishOverlayTokenChange(ctx context.Context, token *models.OverlayToken, op string) {
 	if s.publisher == nil {
 		return
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType:      "overlay_token",
 		EntityID:        token.ID.String(),
 		Operation:       op,
@@ -430,7 +430,7 @@ func (s *sceneService) ListScenes(ctx context.Context, req *client.ListScenesReq
 	if !isSceneKind(kind) {
 		return nil, twirp.InvalidArgumentError("kind", `must be "scene" or "alert"`)
 	}
-	scenes, err := s.repo.ListByKind(kind)
+	scenes, err := s.repo.ListByKind(ctx, kind)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list scenes: %w", err))
 	}
@@ -482,11 +482,11 @@ func (s *sceneService) sceneToProto(m *models.Scene) *client.Scene {
 	return scene
 }
 
-func (s *sceneService) publishChange(scene *models.Scene, op string) {
+func (s *sceneService) publishChange(ctx context.Context, scene *models.Scene, op string) {
 	if s.publisher == nil {
 		return
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType:      "scene",
 		EntityID:        scene.ID.String(),
 		Operation:       op,
@@ -550,7 +550,7 @@ func (s *sceneService) CreateSceneBackups(ctx context.Context, req *client.Creat
 			Content:      backup.Content,
 		})
 	}
-	if err := s.repo.CreateBackups(rows); err != nil {
+	if err := s.repo.CreateBackups(ctx, rows); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to store scene backups: %w", err))
 	}
 	return &client.ResponseStatus{

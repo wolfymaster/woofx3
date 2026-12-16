@@ -193,7 +193,7 @@ func TestReplacePlaintextSecretKeepsAWriteThatLandedSinceTheRead(t *testing.T) {
 	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
 		clients := repo.NewClientRepository(db)
 		legacy := insertLegacyClient(t, db, "read-earlier")
-		ids, err := clients.ListPlaintextSecretIDs()
+		ids, err := clients.ListPlaintextSecretIDs(context.Background())
 		if err != nil || len(ids) != 1 {
 			t.Fatalf("ListPlaintextSecretIDs = %v, %v", ids, err)
 		}
@@ -201,7 +201,7 @@ func TestReplacePlaintextSecretKeepsAWriteThatLandedSinceTheRead(t *testing.T) {
 			t.Fatalf("concurrent write: %v", err)
 		}
 
-		swapped, err := clients.ReplacePlaintextSecret(ids[0], "read-earlier", nil, hashClientSecret("read-earlier"))
+		swapped, err := clients.ReplacePlaintextSecret(context.Background(), ids[0], "read-earlier", nil, hashClientSecret("read-earlier"))
 		if err != nil {
 			t.Fatalf("ReplacePlaintextSecret: %v", err)
 		}
@@ -219,14 +219,14 @@ type racingStore struct {
 	races int
 }
 
-func (s *racingStore) ReplacePlaintextSecret(id int, plaintext string, expectedHash *string, hash string) (bool, error) {
+func (s *racingStore) ReplacePlaintextSecret(ctx context.Context, id int, plaintext string, expectedHash *string, hash string) (bool, error) {
 	if s.races > 0 {
 		s.races--
 		if err := s.db.Exec(`UPDATE clients SET client_secret = ? WHERE id = ?`, plaintext+"-changed", id).Error; err != nil {
 			return false, err
 		}
 	}
-	return s.ClientRepository.ReplacePlaintextSecret(id, plaintext, expectedHash, hash)
+	return s.ClientRepository.ReplacePlaintextSecret(ctx, id, plaintext, expectedHash, hash)
 }
 
 func TestHashStoredClientSecretsRereadsARowThatChangedMeanwhile(t *testing.T) {
@@ -344,7 +344,7 @@ func TestHashStoredClientSecretsLeavesNoPlainTextInTheSQLiteFile(t *testing.T) {
 	if fileContains(t, path, secret) {
 		t.Error("the cleared plain-text secret is still in the database file")
 	}
-	if pending, err := clients.ErasePending(); err != nil || pending {
+	if pending, err := clients.ErasePending(context.Background()); err != nil || pending {
 		t.Errorf("erase still pending after a successful VACUUM: %v, %v", pending, err)
 	}
 }
@@ -355,7 +355,7 @@ type failingErase struct {
 	*repo.ClientRepository
 }
 
-func (failingErase) EraseFreedSpace() error {
+func (failingErase) EraseFreedSpace(context.Context) error {
 	return errors.New("database or disk is full")
 }
 
@@ -367,7 +367,7 @@ func TestAFailedEraseIsRetriedOnTheNextStart(t *testing.T) {
 	if _, err := HashStoredClientSecrets(failingErase{clients}, discardLogger()); err == nil {
 		t.Fatal("a failed erase did not stop startup")
 	}
-	if pending, err := clients.ErasePending(); err != nil || !pending {
+	if pending, err := clients.ErasePending(context.Background()); err != nil || !pending {
 		t.Fatalf("the failed erase is not recorded as owed: %v, %v", pending, err)
 	}
 
@@ -383,7 +383,7 @@ func TestAFailedEraseIsRetriedOnTheNextStart(t *testing.T) {
 	if fileContains(t, path, secret) {
 		t.Error("the cleared plain-text secret is still in the database file")
 	}
-	if pending, err := clients.ErasePending(); err != nil || pending {
+	if pending, err := clients.ErasePending(context.Background()); err != nil || pending {
 		t.Errorf("erase still pending after the retry: %v, %v", pending, err)
 	}
 }

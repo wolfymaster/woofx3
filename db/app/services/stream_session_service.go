@@ -40,19 +40,19 @@ func NewStreamSessionService(
 }
 
 func (s *streamSessionService) EnsureCurrentStreamSession(ctx context.Context, req *client.EnsureCurrentStreamSessionRequest) (*client.StreamSessionStateResponse, error) {
-	session, created, err := s.repo.EnsureOpenSession(time.Now().UTC())
+	session, created, err := s.repo.EnsureOpenSession(ctx, time.Now().UTC())
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to ensure stream session: %w", err))
 	}
 	if created {
-		s.publishSessionChange(session, "created")
+		s.publishSessionChange(ctx, session, "created")
 	}
 
-	isSegmentOpen, err := s.isSegmentOpen()
+	isSegmentOpen, err := s.isSegmentOpen(ctx)
 	if err != nil {
 		return nil, err
 	}
-	lastSegmentEndedAt, err := s.lastSegmentEndedAt(session.ID)
+	lastSegmentEndedAt, err := s.lastSegmentEndedAt(ctx, session.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +69,7 @@ func (s *streamSessionService) EnsureCurrentStreamSession(ctx context.Context, r
 }
 
 func (s *streamSessionService) SplitStreamSession(ctx context.Context, req *client.SplitStreamSessionRequest) (*client.SplitStreamSessionResponse, error) {
-	ended, started, err := s.repo.SplitSession(sessionTimeOrNow(req.At))
+	ended, started, err := s.repo.SplitSession(ctx, sessionTimeOrNow(req.At))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("no open stream session to split")
@@ -80,8 +80,8 @@ func (s *streamSessionService) SplitStreamSession(ctx context.Context, req *clie
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to split stream session: %w", err))
 	}
 
-	s.publishSessionChange(ended, "updated")
-	s.publishSessionChange(started, "created")
+	s.publishSessionChange(ctx, ended, "updated")
+	s.publishSessionChange(ctx, started, "created")
 
 	return &client.SplitStreamSessionResponse{
 		Status: &client.ResponseStatus{
@@ -102,7 +102,7 @@ func (s *streamSessionService) OpenStreamSessionSegment(ctx context.Context, req
 		return nil, twirp.InvalidArgumentError("stream_session_id", "invalid UUID format")
 	}
 
-	segment, err := s.repo.OpenSegment(streamSessionID, sessionTimeOrNow(req.StartedAt))
+	segment, err := s.repo.OpenSegment(ctx, streamSessionID, sessionTimeOrNow(req.StartedAt))
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to open stream session segment: %w", err))
 	}
@@ -117,7 +117,7 @@ func (s *streamSessionService) OpenStreamSessionSegment(ctx context.Context, req
 }
 
 func (s *streamSessionService) CloseStreamSessionSegment(ctx context.Context, req *client.CloseStreamSessionSegmentRequest) (*client.StreamSessionSegmentResponse, error) {
-	segment, err := s.repo.CloseOpenSegment(sessionTimeOrNow(req.EndedAt))
+	segment, err := s.repo.CloseOpenSegment(ctx, sessionTimeOrNow(req.EndedAt))
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("no open stream session segment")
@@ -139,14 +139,14 @@ func (s *streamSessionService) GetStreamSession(ctx context.Context, req *client
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	session, err := s.repo.GetSessionByID(id)
+	session, err := s.repo.GetSessionByID(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("stream session not found")
 		}
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to load stream session: %w", err))
 	}
-	segments, err := s.segmentsOf([]*models.StreamSession{session})
+	segments, err := s.segmentsOf(ctx, []*models.StreamSession{session})
 	if err != nil {
 		return nil, err
 	}
@@ -170,11 +170,11 @@ func (s *streamSessionService) ListStreamSessions(ctx context.Context, req *clie
 		offset = 0
 	}
 
-	sessions, err := s.repo.ListLiveSessions(limit, offset)
+	sessions, err := s.repo.ListLiveSessions(ctx, limit, offset)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list stream sessions: %w", err))
 	}
-	total, err := s.repo.CountLiveSessions()
+	total, err := s.repo.CountLiveSessions(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to count stream sessions: %w", err))
 	}
@@ -183,7 +183,7 @@ func (s *streamSessionService) ListStreamSessions(ctx context.Context, req *clie
 	for i, session := range sessions {
 		out[i] = sessionToProto(session)
 	}
-	segments, err := s.segmentsOf(sessions)
+	segments, err := s.segmentsOf(ctx, sessions)
 	if err != nil {
 		return nil, err
 	}
@@ -204,12 +204,12 @@ func (s *streamSessionService) ListStreamSessions(ctx context.Context, req *clie
 // segmentsOf returns the segments of sessions, oldest first. They are read
 // with the sessions rather than left to a second call, so that "no segments"
 // always means "never been live" and never "not loaded".
-func (s *streamSessionService) segmentsOf(sessions []*models.StreamSession) ([]*client.StreamSessionSegment, error) {
+func (s *streamSessionService) segmentsOf(ctx context.Context, sessions []*models.StreamSession) ([]*client.StreamSessionSegment, error) {
 	ids := make([]uuid.UUID, len(sessions))
 	for i, session := range sessions {
 		ids[i] = session.ID
 	}
-	segments, err := s.repo.ListSegmentsForSessions(ids)
+	segments, err := s.repo.ListSegmentsForSessions(ctx, ids)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list stream session segments: %w", err))
 	}
@@ -220,8 +220,8 @@ func (s *streamSessionService) segmentsOf(sessions []*models.StreamSession) ([]*
 	return out, nil
 }
 
-func (s *streamSessionService) isSegmentOpen() (bool, error) {
-	segment, err := s.repo.GetOpenSegment()
+func (s *streamSessionService) isSegmentOpen(ctx context.Context) (bool, error) {
+	segment, err := s.repo.GetOpenSegment(ctx)
 	if err != nil {
 		return false, twirp.InternalErrorWith(fmt.Errorf("failed to read open segment: %w", err))
 	}
@@ -232,8 +232,8 @@ func (s *streamSessionService) isSegmentOpen() (bool, error) {
 // different state from "went offline long ago", and the two must not be
 // conflated: a zero timestamp would read as 1970 and split every session on the
 // first `stream.started`.
-func (s *streamSessionService) lastSegmentEndedAt(streamSessionID uuid.UUID) (*timestamppb.Timestamp, error) {
-	segment, err := s.repo.LastEndedSegment(streamSessionID)
+func (s *streamSessionService) lastSegmentEndedAt(ctx context.Context, streamSessionID uuid.UUID) (*timestamppb.Timestamp, error) {
+	segment, err := s.repo.LastEndedSegment(ctx, streamSessionID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to read last stream session segment: %w", err))
 	}
@@ -280,11 +280,11 @@ func segmentToProto(m *models.StreamSessionSegment) *client.StreamSessionSegment
 	return out
 }
 
-func (s *streamSessionService) publishSessionChange(session *models.StreamSession, op string) {
+func (s *streamSessionService) publishSessionChange(ctx context.Context, session *models.StreamSession, op string) {
 	if s.publisher == nil {
 		return
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType:      "stream_session",
 		EntityID:        session.ID.String(),
 		Operation:       op,

@@ -71,7 +71,7 @@ func (s *viewerFactService) UpsertSegmentDefinition(ctx context.Context, req *cl
 	var facts map[string]segmentFact
 	var conditionErr error
 	prepare := func(tx *gorm.DB, in *models.SegmentDefinition) error {
-		loaded, err := loadSegmentFacts(s.segments.WithDB(tx), s.triggers.WithDB(tx), factIDs)
+		loaded, err := loadSegmentFacts(ctx, s.segments.WithDB(tx), s.triggers.WithDB(tx), factIDs)
 		if err != nil {
 			return err
 		}
@@ -85,14 +85,14 @@ func (s *viewerFactService) UpsertSegmentDefinition(ctx context.Context, req *cl
 		return nil
 	}
 	fill := segmentFill{}
-	stored, write, err := s.segments.UpsertDefinition(&models.SegmentDefinition{
+	stored, write, err := s.segments.UpsertDefinition(ctx, &models.SegmentDefinition{
 		ID:            id,
 		Name:          name,
 		Description:   req.Description,
 		Condition:     canonical,
 		CreatedByType: createdByType,
 		CreatedByRef:  req.CreatedByRef,
-	}, factIDs, prepare, s.recordSegmentChange("upserted", &fill))
+	}, factIDs, prepare, s.recordSegmentChange(ctx, "upserted", &fill))
 	var missing *repo.SegmentFactsMissingError
 	switch {
 	case errors.As(err, &missing):
@@ -132,7 +132,7 @@ func (s *viewerFactService) DeleteSegmentDefinition(ctx context.Context, req *cl
 	if req.Id == "" {
 		return nil, twirp.RequiredArgumentError("id")
 	}
-	err := s.segments.DeleteDefinition(req.Id, s.recordSegmentChange("deleted", nil))
+	err := s.segments.DeleteDefinition(ctx, req.Id, s.recordSegmentChange(ctx, "deleted", nil))
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, twirp.NotFoundError(fmt.Sprintf("no segment definition %q", req.Id))
 	}
@@ -143,7 +143,7 @@ func (s *viewerFactService) DeleteSegmentDefinition(ctx context.Context, req *cl
 }
 
 func (s *viewerFactService) ListSegmentDefinitions(ctx context.Context, req *client.ListSegmentDefinitionsRequest) (*client.ListSegmentDefinitionsResponse, error) {
-	definitions, err := s.segments.ListDefinitions()
+	definitions, err := s.segments.ListDefinitions(ctx)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list segment definitions: %w", err))
 	}
@@ -151,7 +151,7 @@ func (s *viewerFactService) ListSegmentDefinitions(ctx context.Context, req *cli
 	for i, definition := range definitions {
 		ids[i] = definition.ID
 	}
-	read, err := s.segments.FactsRead(ids)
+	read, err := s.segments.FactsRead(ctx, ids)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("list segment facts: %w", err))
 	}
@@ -160,7 +160,7 @@ func (s *viewerFactService) ListSegmentDefinitions(ctx context.Context, req *cli
 		factIDs = append(factIDs, ids...)
 	}
 	slices.Sort(factIDs)
-	facts, err := loadSegmentFacts(s.segments, s.triggers, slices.Compact(factIDs))
+	facts, err := loadSegmentFacts(ctx, s.segments, s.triggers, slices.Compact(factIDs))
 	if err != nil {
 		return nil, twirp.InternalErrorWith(err)
 	}
@@ -181,11 +181,11 @@ func (s *viewerFactService) GetViewerSegments(ctx context.Context, req *client.G
 	if req.SubjectId == "" {
 		return nil, twirp.RequiredArgumentError("subject_id")
 	}
-	sessionID, err := s.facts.SessionKeyAt(s.now(), "")
+	sessionID, err := s.facts.SessionKeyAt(ctx, s.now(), "")
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("resolve current session: %w", err))
 	}
-	rows, err := s.segments.ViewerMemberships(repo.ViewerKey{Platform: req.Platform, SubjectID: req.SubjectId})
+	rows, err := s.segments.ViewerMemberships(ctx, repo.ViewerKey{Platform: req.Platform, SubjectID: req.SubjectId})
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("read viewer segments: %w", err))
 	}
@@ -216,10 +216,10 @@ func (s *viewerFactService) GetViewerSegments(ctx context.Context, req *client.G
 // or revised segment's membership is filled silently from the stored values,
 // reporting into `fill` (when non-nil), then the `op` outbox event is
 // written. Without a publisher it records no event.
-func (s *viewerFactService) recordSegmentChange(op string, fill *segmentFill) repo.RecordSegmentDefinitionChange {
+func (s *viewerFactService) recordSegmentChange(ctx context.Context, op string, fill *segmentFill) repo.RecordSegmentDefinitionChange {
 	return func(tx *gorm.DB, definition *models.SegmentDefinition, write repo.SegmentDefinitionWrite) error {
 		if write == repo.SegmentDefinitionCreated || write == repo.SegmentDefinitionRevised {
-			filled, err := s.fillSegment(tx, definition, s.now())
+			filled, err := s.fillSegment(ctx, tx, definition, s.now())
 			if err != nil {
 				return fmt.Errorf("fill segment %s: %w", definition.ID, err)
 			}
@@ -230,7 +230,7 @@ func (s *viewerFactService) recordSegmentChange(op string, fill *segmentFill) re
 		if s.publisher == nil {
 			return nil
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType: "viewer.segment",
 			EntityID:   definition.ID,
 			Operation:  op,
@@ -247,13 +247,13 @@ func (s *viewerFactService) recordSegmentChange(op string, fill *segmentFill) re
 // reading factID, inside the transaction that revised the fact and deleted its
 // values. The segments are locked for update, so no apply diffs their
 // membership against the values while they are refilled.
-func (s *viewerFactService) refillSegmentsReading(tx *gorm.DB, factID string) error {
-	dependents, err := s.segments.WithDB(tx).DependentSegmentsForUpdate([]string{factID})
+func (s *viewerFactService) refillSegmentsReading(ctx context.Context, tx *gorm.DB, factID string) error {
+	dependents, err := s.segments.WithDB(tx).DependentSegmentsForUpdate(ctx, []string{factID})
 	if err != nil {
 		return err
 	}
 	for _, segment := range dependents {
-		if _, err := s.fillSegment(tx, segment, s.now()); err != nil {
+		if _, err := s.fillSegment(ctx, tx, segment, s.now()); err != nil {
 			return fmt.Errorf("refill segment %s: %w", segment.ID, err)
 		}
 	}
@@ -267,7 +267,7 @@ func NewSegmentReconciler(
 	facts *repo.ViewerFactRepository,
 	segments *repo.ViewerSegmentRepository,
 	triggers *repo.ModuleRepository,
-) func() error {
+) func(ctx context.Context) error {
 	service := NewViewerFactService(facts, segments, triggers, nil).(*viewerFactService)
 	return service.reconcileSegments
 }
@@ -278,8 +278,8 @@ func NewSegmentReconciler(
 // segment that is no longer frozen is refilled silently and unmarked. Each
 // segment is handled in its own transaction, locked as a save locks it. It
 // never runs inside an apply.
-func (s *viewerFactService) reconcileSegments() error {
-	definitions, err := s.segments.ListDefinitions()
+func (s *viewerFactService) reconcileSegments(ctx context.Context) error {
+	definitions, err := s.segments.ListDefinitions(ctx)
 	if err != nil {
 		return fmt.Errorf("list segments: %w", err)
 	}
@@ -287,7 +287,7 @@ func (s *viewerFactService) reconcileSegments() error {
 	for i, definition := range definitions {
 		ids[i] = definition.ID
 	}
-	read, err := s.segments.FactsRead(ids)
+	read, err := s.segments.FactsRead(ctx, ids)
 	if err != nil {
 		return fmt.Errorf("list segment facts: %w", err)
 	}
@@ -296,7 +296,7 @@ func (s *viewerFactService) reconcileSegments() error {
 		factIDs = append(factIDs, ids...)
 	}
 	slices.Sort(factIDs)
-	facts, err := loadSegmentFacts(s.segments, s.triggers, slices.Compact(factIDs))
+	facts, err := loadSegmentFacts(ctx, s.segments, s.triggers, slices.Compact(factIDs))
 	if err != nil {
 		return err
 	}
@@ -309,12 +309,12 @@ func (s *viewerFactService) reconcileSegments() error {
 		if frozen == definition.Stale {
 			continue
 		}
-		err = s.segments.Transaction(func(tx *gorm.DB) error {
-			locked, err := s.segments.WithDB(tx).LockForRefill(definition.ID)
+		err = s.segments.Transaction(ctx, func(tx *gorm.DB) error {
+			locked, err := s.segments.WithDB(tx).LockForRefill(ctx, definition.ID)
 			if err != nil || locked == nil {
 				return err
 			}
-			_, err = s.fillSegment(tx, locked, s.now())
+			_, err = s.fillSegment(ctx, tx, locked, s.now())
 			return err
 		})
 		if err != nil {
@@ -335,14 +335,14 @@ func (s *viewerFactService) reconcileSegments() error {
 // change, so it is rewritten here when it moved. A frozen segment (see
 // segmentFrozen) is left as it is, window included, and marked stale for
 // reconcileSegments to refill; filled reports which happened.
-func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefinition, now time.Time) (filled bool, err error) {
+func (s *viewerFactService) fillSegment(ctx context.Context, tx *gorm.DB, segment *models.SegmentDefinition, now time.Time) (filled bool, err error) {
 	segments := s.segments.WithDB(tx)
-	read, err := segments.FactsRead([]string{segment.ID})
+	read, err := segments.FactsRead(ctx, []string{segment.ID})
 	if err != nil {
 		return false, err
 	}
 	factIDs := read[segment.ID]
-	facts, err := loadSegmentFacts(segments, s.triggers.WithDB(tx), factIDs)
+	facts, err := loadSegmentFacts(ctx, segments, s.triggers.WithDB(tx), factIDs)
 	if err != nil {
 		return false, err
 	}
@@ -352,7 +352,7 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 	}
 	if segmentFrozen(condition, factIDs, facts) {
 		if !segment.Stale {
-			if err := segments.SetStale(segment.ID, true); err != nil {
+			if err := segments.SetStale(ctx, segment.ID, true); err != nil {
 				return false, err
 			}
 			segment.Stale = true
@@ -361,7 +361,7 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 	}
 	window := segmentWindow(factIDs, facts)
 	if window != segment.WindowKind {
-		if err := segments.SetWindowKind(segment.ID, window); err != nil {
+		if err := segments.SetWindowKind(ctx, segment.ID, window); err != nil {
 			return false, err
 		}
 		segment.WindowKind = window
@@ -369,7 +369,7 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 
 	sessionID := ""
 	if window == models.FactWindowSession {
-		session, err := repo.NewViewerFactRepository(tx).SessionAt(now, "")
+		session, err := repo.NewViewerFactRepository(tx).SessionAt(ctx, now, "")
 		if err != nil {
 			return false, err
 		}
@@ -379,7 +379,7 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 	// A session segment has no window before the first session starts, so
 	// nobody is in it.
 	if window == models.FactWindowLifetime || sessionID != "" {
-		values, err := segments.FactValues(factIDs, sessionID, nil)
+		values, err := segments.FactValues(ctx, factIDs, sessionID, nil)
 		if err != nil {
 			return false, err
 		}
@@ -390,7 +390,7 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 		}
 	}
 
-	existing, err := segments.Members(segment.ID)
+	existing, err := segments.Members(ctx, segment.ID)
 	if err != nil {
 		return false, err
 	}
@@ -420,14 +420,14 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 	slices.SortFunc(enter, func(a, b models.SegmentMember) int {
 		return strings.Compare(a.Platform+"\x00"+a.SubjectID, b.Platform+"\x00"+b.SubjectID)
 	})
-	if err := segments.EnterAll(enter); err != nil {
+	if err := segments.EnterAll(ctx, enter); err != nil {
 		return false, err
 	}
-	if err := segments.LeaveAll(segment.ID, leave); err != nil {
+	if err := segments.LeaveAll(ctx, segment.ID, leave); err != nil {
 		return false, err
 	}
 	if segment.Stale {
-		if err := segments.SetStale(segment.ID, false); err != nil {
+		if err := segments.SetStale(ctx, segment.ID, false); err != nil {
 			return false, err
 		}
 		segment.Stale = false
@@ -450,7 +450,7 @@ func (s *viewerFactService) fillSegment(tx *gorm.DB, segment *models.SegmentDefi
 //
 // A frozen segment is skipped, and a session segment is skipped for an event
 // of any session but the current one (see segmentApply.sessionCurrent).
-func (s *viewerFactService) diffSegments(tx *gorm.DB, batch repo.FactBatch, changes []repo.FactChange, session func() (repo.SessionRef, error), announce bool) error {
+func (s *viewerFactService) diffSegments(ctx context.Context, tx *gorm.DB, batch repo.FactBatch, changes []repo.FactChange, session func(ctx context.Context) (repo.SessionRef, error), announce bool) error {
 	segments := s.segments.WithDB(tx)
 	changedFacts := make([]string, 0, len(changes))
 	byViewer := map[repo.ViewerKey][]repo.FactChange{}
@@ -462,7 +462,7 @@ func (s *viewerFactService) diffSegments(tx *gorm.DB, batch repo.FactBatch, chan
 	slices.Sort(changedFacts)
 	changedFacts = slices.Compact(changedFacts)
 
-	dependents, err := segments.DependentSegments(changedFacts)
+	dependents, err := segments.DependentSegments(ctx, changedFacts)
 	if err != nil || len(dependents) == 0 {
 		return err
 	}
@@ -470,7 +470,7 @@ func (s *viewerFactService) diffSegments(tx *gorm.DB, batch repo.FactBatch, chan
 	for i, segment := range dependents {
 		segmentIDs[i] = segment.ID
 	}
-	read, err := segments.FactsRead(segmentIDs)
+	read, err := segments.FactsRead(ctx, segmentIDs)
 	if err != nil {
 		return err
 	}
@@ -482,7 +482,7 @@ func (s *viewerFactService) diffSegments(tx *gorm.DB, batch repo.FactBatch, chan
 	factIDs = slices.Compact(factIDs)
 	// One status resolution for every fact any reached segment reads, with
 	// each trigger looked up once.
-	facts, err := loadSegmentFacts(segments, s.triggers.WithDB(tx), factIDs)
+	facts, err := loadSegmentFacts(ctx, segments, s.triggers.WithDB(tx), factIDs)
 	if err != nil {
 		return err
 	}
@@ -527,7 +527,7 @@ func (s *viewerFactService) diffSegments(tx *gorm.DB, batch repo.FactBatch, chan
 		)
 	})
 	for _, viewer := range viewers {
-		if err := apply.viewer(viewer, byViewer[viewer], live, conditions); err != nil {
+		if err := apply.viewer(ctx, viewer, byViewer[viewer], live, conditions); err != nil {
 			return err
 		}
 	}
@@ -558,7 +558,7 @@ type segmentApply struct {
 	batch    repo.FactBatch
 	facts    map[string]segmentFact
 	read     map[string][]string
-	session  func() (repo.SessionRef, error)
+	session  func(ctx context.Context) (repo.SessionRef, error)
 	announce bool
 
 	current *string
@@ -566,8 +566,8 @@ type segmentApply struct {
 
 // eventSession is the stream session the event belongs to, as the fold
 // resolved it, or "" when none had started and the event carried no stamp.
-func (a *segmentApply) eventSession() (string, error) {
-	session, err := a.session()
+func (a *segmentApply) eventSession(ctx context.Context) (string, error) {
+	session, err := a.session(ctx)
 	return session.ID, err
 }
 
@@ -584,8 +584,8 @@ func (a *segmentApply) eventSession() (string, error) {
 // The protection needs stream_sessions rows. Without any, a session is only
 // an event's stamp, and the current session is the event's own, so every
 // event counts as current and a late one moves membership like any other.
-func (a *segmentApply) sessionCurrent() (bool, error) {
-	event, err := a.eventSession()
+func (a *segmentApply) sessionCurrent(ctx context.Context) (bool, error) {
+	event, err := a.eventSession(ctx)
 	if err != nil || event == "" {
 		return false, err
 	}
@@ -594,7 +594,7 @@ func (a *segmentApply) sessionCurrent() (bool, error) {
 		if a.batch.OccurredAt.After(at) {
 			at = a.batch.OccurredAt
 		}
-		current, err := repo.NewViewerFactRepository(a.tx).SessionAt(at, a.batch.SessionStamp)
+		current, err := repo.NewViewerFactRepository(a.tx).SessionAt(ctx, at, a.batch.SessionStamp)
 		if err != nil {
 			return false, err
 		}
@@ -603,7 +603,7 @@ func (a *segmentApply) sessionCurrent() (bool, error) {
 	return event == *a.current, nil
 }
 
-func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, live []*models.SegmentDefinition, conditions map[string]*segmentCondition) error {
+func (a *segmentApply) viewer(ctx context.Context, viewer repo.ViewerKey, changes []repo.FactChange, live []*models.SegmentDefinition, conditions map[string]*segmentCondition) error {
 	changed := make(map[string]bool, len(changes))
 	for _, change := range changes {
 		changed[change.FactID] = true
@@ -616,14 +616,14 @@ func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, 
 			continue
 		}
 		if segmentWindow(a.read[segment.ID], a.facts) == models.FactWindowSession {
-			current, err := a.sessionCurrent()
+			current, err := a.sessionCurrent(ctx)
 			if err != nil {
 				return err
 			}
 			if !current {
 				continue
 			}
-			if session, err = a.eventSession(); err != nil {
+			if session, err = a.eventSession(ctx); err != nil {
 				return err
 			}
 		}
@@ -636,10 +636,10 @@ func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, 
 	slices.Sort(needed)
 	needed = slices.Compact(needed)
 
-	if err := a.segments.LockViewer(viewer); err != nil {
+	if err := a.segments.LockViewer(ctx, viewer); err != nil {
 		return err
 	}
-	values, err := a.segments.FactValues(needed, session, &viewer)
+	values, err := a.segments.FactValues(ctx, needed, session, &viewer)
 	if err != nil {
 		return err
 	}
@@ -667,7 +667,7 @@ func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, 
 	for i, segment := range affected {
 		affectedIDs[i] = segment.ID
 	}
-	rows, err := a.segments.ViewerMembers(viewer, affectedIDs)
+	rows, err := a.segments.ViewerMembers(ctx, viewer, affectedIDs)
 	if err != nil {
 		return err
 	}
@@ -689,7 +689,7 @@ func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, 
 
 		edge := ""
 		if isIn && !member {
-			entered, err := a.segments.Enter(models.SegmentMember{
+			entered, err := a.segments.Enter(ctx, models.SegmentMember{
 				SegmentID: segment.ID,
 				Platform:  viewer.Platform,
 				SubjectID: viewer.SubjectID,
@@ -704,7 +704,7 @@ func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, 
 			}
 		}
 		if !isIn && hasRow {
-			left, err := a.segments.Leave(segment.ID, viewer)
+			left, err := a.segments.Leave(ctx, segment.ID, viewer)
 			if err != nil {
 				return err
 			}
@@ -730,7 +730,7 @@ func (a *segmentApply) viewer(viewer repo.ViewerKey, changes []repo.FactChange, 
 		// The edge names the event's session even for a lifetime segment;
 		// resolving it only here keeps it off the path of events that move
 		// nobody.
-		eventSession, err := a.eventSession()
+		eventSession, err := a.eventSession(ctx)
 		if err != nil {
 			return err
 		}
@@ -809,15 +809,15 @@ func readingOf(state *repo.FactValueState) *factReading {
 
 // loadSegmentFacts reads the named facts' kinds and resolves whether each is
 // active. A fact that does not exist is absent from the result.
-func loadSegmentFacts(segments *repo.ViewerSegmentRepository, triggers activeTriggers, ids []string) (map[string]segmentFact, error) {
-	definitions, err := segments.FactDefinitions(ids)
+func loadSegmentFacts(ctx context.Context, segments *repo.ViewerSegmentRepository, triggers activeTriggers, ids []string) (map[string]segmentFact, error) {
+	definitions, err := segments.FactDefinitions(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("read segment facts: %w", err)
 	}
 	triggers = newMemoTriggers(triggers)
 	out := make(map[string]segmentFact, len(definitions))
 	for id, definition := range definitions {
-		resolved, err := resolveStoredFact(triggers, definition.Definition, definition.WindowKind, definition.ValueKind)
+		resolved, err := resolveStoredFact(ctx, triggers, definition.Definition, definition.WindowKind, definition.ValueKind)
 		if err != nil {
 			return nil, fmt.Errorf("resolve fact %s: %w", id, err)
 		}

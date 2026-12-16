@@ -15,7 +15,7 @@ func builtInGroupIDs(t *testing.T, f *commandPermFixture, names ...string) []str
 	t.Helper()
 	ids := make([]string, len(names))
 	for i, name := range names {
-		group, err := f.groupRepo.GetByName(name)
+		group, err := f.groupRepo.GetByName(context.Background(), name)
 		if err != nil {
 			t.Fatalf("get %s group: %v", name, err)
 		}
@@ -64,7 +64,7 @@ func TestCreateCommand_RefusesUnknownVisibility(t *testing.T) {
 func TestUpdateCommand_RefusesUnknownVisibility(t *testing.T) {
 	f := newCommandPermFixture(t)
 	f.createCommand(t, "song", nil, nil)
-	cmd, err := repository.NewCommandRepository(f.db).GetByCommand("song")
+	cmd, err := repository.NewCommandRepository(f.db).GetByCommand(context.Background(), "song")
 	if err != nil {
 		t.Fatalf("get command: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestUpdateCommand_RefusesUnknownVisibility(t *testing.T) {
 	})
 	assertInvalidArgument(t, err, "visibility")
 
-	stored, err := repository.NewCommandRepository(f.db).GetByCommand("song")
+	stored, err := repository.NewCommandRepository(f.db).GetByCommand(context.Background(), "song")
 	if err != nil {
 		t.Fatalf("get command: %v", err)
 	}
