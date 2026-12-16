@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.96.1](https://github.com/wolfymaster/woofx3/compare/v0.96.0...v0.96.1) (2026-12-16)
+
+### Bug Fixes
+
+* **connectors:** heartbeat the proxy socket and keep frames flowing past a failure ([4bd98eb](https://github.com/wolfymaster/woofx3/commit/4bd98ebb61a7e5e270179ec4198e606dc5e7d6a4))
+
 ## [0.96.0](https://github.com/wolfymaster/woofx3/compare/v0.95.0...v0.96.0) (2026-12-16)
 
 ### Features
