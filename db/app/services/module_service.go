@@ -32,23 +32,23 @@ type moduleService struct {
 	kindValidators *KindSettingsValidators
 	// reconcileSegments runs after triggers are registered or removed, which
 	// can make the facts viewer segments read active or not. Optional.
-	reconcileSegments func() error
+	reconcileSegments func(ctx context.Context) error
 }
 
 // SetSegmentReconciler sets the pass run after every trigger registration or
 // removal (see NewSegmentReconciler).
-func (s *moduleService) SetSegmentReconciler(reconcile func() error) {
+func (s *moduleService) SetSegmentReconciler(reconcile func(ctx context.Context) error) {
 	s.reconcileSegments = reconcile
 }
 
 // triggersChanged runs the segment reconciler, if any, after a trigger
 // write. The write has committed by then; a failure is returned so the
 // caller retries, and a retry of the idempotent write reconciles again.
-func (s *moduleService) triggersChanged() error {
+func (s *moduleService) triggersChanged(ctx context.Context) error {
 	if s.reconcileSegments == nil {
 		return nil
 	}
-	if err := s.reconcileSegments(); err != nil {
+	if err := s.reconcileSegments(ctx); err != nil {
 		return twirp.InternalErrorWith(fmt.Errorf("reconcile viewer segments: %w", err))
 	}
 	return nil
@@ -98,7 +98,7 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 
 	// Idempotency layer 1: same composite module_key already installed → return as-is.
 	if req.ModuleKey != "" {
-		existing, err := s.repo.GetByModuleKey(req.ModuleKey)
+		existing, err := s.repo.GetByModuleKey(ctx, req.ModuleKey)
 		if err == nil && existing != nil {
 			return &client.ModuleResponse{
 				Status: &client.ResponseStatus{
@@ -120,7 +120,7 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 	// the new manifest drops are archived (not deleted) — a workflow step
 	// that invokes a dropped function by canonical id keeps resolving
 	// instead of failing at execution time. See migration 0029.
-	existing, err := s.installedModule(manifestModuleID, req.Name)
+	existing, err := s.installedModule(ctx, manifestModuleID, req.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -128,12 +128,12 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 	if existing != nil {
 		ownRowID = &existing.ID
 	}
-	if err := s.requireFreeEventNamespace(req.EventNamespace, ownRowID); err != nil {
+	if err := s.requireFreeEventNamespace(ctx, req.EventNamespace, ownRowID); err != nil {
 		return nil, err
 	}
 	if existing != nil {
-		if err := s.replaceModule(existing, manifestModuleID, req, sealedLicenseKey); err != nil {
-			return nil, s.claimConflictOr(err, req.EventNamespace, ownRowID)
+		if err := s.replaceModule(ctx, existing, manifestModuleID, req, sealedLicenseKey); err != nil {
+			return nil, s.claimConflictOr(ctx, err, req.EventNamespace, ownRowID)
 		}
 		return &client.ModuleResponse{
 			Status: &client.ResponseStatus{
@@ -173,12 +173,12 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 		})
 	}
 
-	if err := s.repo.Create(&m); err != nil {
-		return nil, s.claimConflictOr(err, req.EventNamespace, nil)
+	if err := s.repo.Create(ctx, &m); err != nil {
+		return nil, s.claimConflictOr(ctx, err, req.EventNamespace, nil)
 	}
 
 	if s.publisher != nil && len(m.Functions) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.function",
 			Operation:       "registered",
@@ -201,7 +201,7 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 // drops, the function upserts and the registration event all commit
 // together or not at all. A failure leaves the previous install exactly as
 // it was, which is what lets barkloader restore it by installing it again.
-func (s *moduleService) replaceModule(existing *models.Module, manifestModuleID string, req *client.CreateModuleRequest, sealedLicenseKey *string) error {
+func (s *moduleService) replaceModule(ctx context.Context, existing *models.Module, manifestModuleID string, req *client.CreateModuleRequest, sealedLicenseKey *string) error {
 	existing.ModuleKey = req.ModuleKey
 	existing.ModuleID = manifestModuleID
 	if req.Name != "" {
@@ -239,19 +239,19 @@ func (s *moduleService) replaceModule(existing *models.Module, manifestModuleID 
 	}
 
 	functions := make([]models.ModuleFunction, 0, len(req.Functions))
-	err := s.repo.Transaction(func(tx *gorm.DB) error {
+	err := s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		modules := s.repo.WithDB(tx)
-		if err := modules.Update(existing); err != nil {
+		if err := modules.Update(ctx, existing); err != nil {
 			return err
 		}
 
-		priorFunctions, err := modules.ListActiveFunctionsByModuleID(existing.ID)
+		priorFunctions, err := modules.ListActiveFunctionsByModuleID(ctx, existing.ID)
 		if err != nil {
 			return err
 		}
 		for _, prior := range priorFunctions {
 			if prior.ManifestID != "" && !newManifestIDs[prior.ManifestID] {
-				if err := modules.ArchiveFunctionByManifestID(existing.ID, prior.ManifestID); err != nil {
+				if err := modules.ArchiveFunctionByManifestID(ctx, existing.ID, prior.ManifestID); err != nil {
 					return err
 				}
 			}
@@ -267,7 +267,7 @@ func (s *moduleService) replaceModule(existing *models.Module, manifestModuleID 
 				EntryPoint: f.EntryPoint,
 				Runtime:    f.Runtime,
 			}
-			if err := modules.UpsertFunction(&fn); err != nil {
+			if err := modules.UpsertFunction(ctx, &fn); err != nil {
 				return err
 			}
 			functions = append(functions, fn)
@@ -276,7 +276,7 @@ func (s *moduleService) replaceModule(existing *models.Module, manifestModuleID 
 		if s.publisher == nil || len(functions) == 0 {
 			return nil
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType:      "module.function",
 			Operation:       "registered",
 			Data:            buildFunctionRegisteredData(existing.ID.String(), existing.ModuleID, existing.ModuleKey, existing.Name, existing.Version, functions),
@@ -296,7 +296,7 @@ func (s *moduleService) UpdateModule(ctx context.Context, req *client.UpdateModu
 		return nil, err
 	}
 
-	m, err := s.repo.GetByID(moduleID)
+	m, err := s.repo.GetByID(ctx, moduleID)
 	if err != nil {
 		return nil, err
 	}
@@ -305,13 +305,13 @@ func (s *moduleService) UpdateModule(ctx context.Context, req *client.UpdateModu
 	m.Manifest = req.Manifest
 	m.ArchiveKey = req.ArchiveKey
 
-	err = s.repo.Update(m)
+	err = s.repo.Update(ctx, m)
 	if err != nil {
 		return nil, err
 	}
 
 	// Replace functions: delete existing, create new
-	err = s.repo.DeleteFunctionsByModuleID(moduleID)
+	err = s.repo.DeleteFunctionsByModuleID(ctx, moduleID)
 	if err != nil {
 		return nil, err
 	}
@@ -329,7 +329,7 @@ func (s *moduleService) UpdateModule(ctx context.Context, req *client.UpdateModu
 		})
 	}
 
-	err = s.repo.CreateFunctions(functions)
+	err = s.repo.CreateFunctions(ctx, functions)
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +337,7 @@ func (s *moduleService) UpdateModule(ctx context.Context, req *client.UpdateModu
 	m.Functions = functions
 
 	if s.publisher != nil && len(m.Functions) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.function",
 			Operation:       "registered",
@@ -356,7 +356,7 @@ func (s *moduleService) UpdateModule(ctx context.Context, req *client.UpdateModu
 }
 
 func (s *moduleService) DeleteModule(ctx context.Context, req *client.DeleteModuleRequest) (*client.ResponseStatus, error) {
-	m, err := s.repo.GetByName(req.Name)
+	m, err := s.repo.GetByName(ctx, req.Name)
 	if err != nil {
 		return nil, err
 	}
@@ -366,13 +366,13 @@ func (s *moduleService) DeleteModule(ctx context.Context, req *client.DeleteModu
 	// longer build the dereg event payload.
 	functions := append([]models.ModuleFunction(nil), m.Functions...)
 
-	err = s.repo.Delete(m)
+	err = s.repo.Delete(ctx, m)
 	if err != nil {
 		return nil, err
 	}
 
 	if s.publisher != nil && len(functions) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.function",
 			Operation:       "deregistered",
@@ -393,7 +393,7 @@ func (s *moduleService) GetModule(ctx context.Context, req *client.GetModuleRequ
 		return nil, err
 	}
 
-	m, err := s.repo.GetByID(moduleID)
+	m, err := s.repo.GetByID(ctx, moduleID)
 	if err != nil {
 		return nil, err
 	}
@@ -408,7 +408,7 @@ func (s *moduleService) GetModule(ctx context.Context, req *client.GetModuleRequ
 }
 
 func (s *moduleService) GetModuleByName(ctx context.Context, req *client.GetModuleByNameRequest) (*client.ModuleResponse, error) {
-	m, err := s.repo.GetByName(req.Name)
+	m, err := s.repo.GetByName(ctx, req.Name)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError(fmt.Sprintf("module %q not found", req.Name))
@@ -426,7 +426,7 @@ func (s *moduleService) GetModuleByName(ctx context.Context, req *client.GetModu
 }
 
 func (s *moduleService) GetModuleByModuleKey(ctx context.Context, req *client.GetModuleByModuleKeyRequest) (*client.ModuleResponse, error) {
-	m, err := s.repo.GetByModuleKey(req.ModuleKey)
+	m, err := s.repo.GetByModuleKey(ctx, req.ModuleKey)
 	if err != nil {
 		return nil, err
 	}
@@ -445,7 +445,7 @@ func (s *moduleService) GetModuleByModuleKey(ctx context.Context, req *client.Ge
 // GetModuleByModuleIdRequest for how this differs from GetModuleByName
 // (display name) and GetModuleByModuleKey (composite, version-pinned key).
 func (s *moduleService) GetModuleByModuleId(ctx context.Context, req *client.GetModuleByModuleIdRequest) (*client.ModuleResponse, error) {
-	m, err := s.repo.GetByModuleID(req.ModuleId)
+	m, err := s.repo.GetByModuleID(ctx, req.ModuleId)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError(fmt.Sprintf("module with module_id %q not found", req.ModuleId))
@@ -467,9 +467,9 @@ func (s *moduleService) ListModules(ctx context.Context, req *client.ListModules
 	var err error
 
 	if req.State != "" {
-		modules, err = s.repo.GetByState(req.State)
+		modules, err = s.repo.GetByState(ctx, req.State)
 	} else {
-		modules, err = s.repo.GetAll()
+		modules, err = s.repo.GetAll(ctx)
 	}
 
 	if err != nil {
@@ -495,14 +495,14 @@ func (s *moduleService) SetModuleState(ctx context.Context, req *client.SetModul
 		return nil, fmt.Errorf("invalid state: %s, must be 'active' or 'disabled'", req.State)
 	}
 
-	m, err := s.repo.GetByName(req.Name)
+	m, err := s.repo.GetByName(ctx, req.Name)
 	if err != nil {
 		return nil, err
 	}
 
 	m.State = req.State
 
-	err = s.repo.Update(m)
+	err = s.repo.Update(ctx, m)
 	if err != nil {
 		return nil, err
 	}
@@ -547,14 +547,14 @@ func (s *moduleService) RegisterTriggers(ctx context.Context, req *client.Regist
 			Transport:     in.Transport,
 			Handler:       in.Handler,
 		}
-		if err := s.repo.UpsertTrigger(t); err != nil {
+		if err := s.repo.UpsertTrigger(ctx, t); err != nil {
 			return nil, fmt.Errorf("upsert trigger %q: %w", in.Name, err)
 		}
 		saved = append(saved, t)
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.trigger",
 			Operation:       "registered",
@@ -562,7 +562,7 @@ func (s *moduleService) RegisterTriggers(ctx context.Context, req *client.Regist
 			AutoAcknowledge: true,
 		})
 	}
-	if err := s.triggersChanged(); err != nil {
+	if err := s.triggersChanged(ctx); err != nil {
 		return nil, err
 	}
 
@@ -580,7 +580,7 @@ func (s *moduleService) RegisterTriggers(ctx context.Context, req *client.Regist
 }
 
 func (s *moduleService) ListTriggers(ctx context.Context, req *client.ListTriggersRequest) (*client.ListTriggersResponse, error) {
-	triggers, err := s.repo.ListTriggers(req.CreatedByType, req.CreatedByRef)
+	triggers, err := s.repo.ListTriggers(ctx, req.CreatedByType, req.CreatedByRef)
 	if err != nil {
 		return nil, err
 	}
@@ -612,7 +612,7 @@ func (s *moduleService) GetTriggerByCanonicalId(ctx context.Context, req *client
 	if kind != "trigger" {
 		return nil, twirp.InvalidArgumentError("canonical_id", fmt.Sprintf("expected kind 'trigger', got %q", kind))
 	}
-	t, err := s.repo.GetTriggerByModuleAndManifestID(moduleID, manifestID)
+	t, err := s.repo.GetTriggerByModuleAndManifestID(ctx, moduleID, manifestID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError(fmt.Sprintf("no trigger %q", req.CanonicalId))
@@ -633,16 +633,16 @@ func (s *moduleService) DeleteTriggersByModuleId(ctx context.Context, req *clien
 	// delete is racy if something else writes triggers under this prefix
 	// in between, but for module-delete (the only caller today) the prefix
 	// is going away so any new writes would be a bug.
-	triggers, err := s.repo.ListTriggersByModulePrefix(req.ModuleId, req.CreatedByType)
+	triggers, err := s.repo.ListTriggersByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
-	deleted, err := s.repo.DeleteTriggersByModulePrefix(req.ModuleId, req.CreatedByType)
+	deleted, err := s.repo.DeleteTriggersByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
 	if s.publisher != nil && len(triggers) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.trigger",
 			Operation:       "deregistered",
@@ -650,7 +650,7 @@ func (s *moduleService) DeleteTriggersByModuleId(ctx context.Context, req *clien
 			AutoAcknowledge: true,
 		})
 	}
-	if err := s.triggersChanged(); err != nil {
+	if err := s.triggersChanged(ctx); err != nil {
 		return nil, err
 	}
 	return &client.ResponseStatus{
@@ -714,14 +714,14 @@ func (s *moduleService) RegisterActions(ctx context.Context, req *client.Registe
 			Returns:       in.Returns,
 			Sentence:      in.Sentence,
 		}
-		if err := s.repo.UpsertAction(a); err != nil {
+		if err := s.repo.UpsertAction(ctx, a); err != nil {
 			return nil, fmt.Errorf("upsert action %q: %w", in.Name, err)
 		}
 		saved = append(saved, a)
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.action",
 			Operation:       "registered",
@@ -744,7 +744,7 @@ func (s *moduleService) RegisterActions(ctx context.Context, req *client.Registe
 }
 
 func (s *moduleService) ListActions(ctx context.Context, req *client.ListActionsRequest) (*client.ListActionsResponse, error) {
-	actions, err := s.repo.ListActions(req.CreatedByType, req.CreatedByRef)
+	actions, err := s.repo.ListActions(ctx, req.CreatedByType, req.CreatedByRef)
 	if err != nil {
 		return nil, err
 	}
@@ -775,7 +775,7 @@ func (s *moduleService) GetActionByCanonicalId(ctx context.Context, req *client.
 	if kind != "action" {
 		return nil, twirp.InvalidArgumentError("canonical_id", fmt.Sprintf("expected kind 'action', got %q", kind))
 	}
-	a, err := s.repo.GetActionByModuleAndManifestID(moduleID, manifestID)
+	a, err := s.repo.GetActionByModuleAndManifestID(ctx, moduleID, manifestID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError(fmt.Sprintf("no action %q", req.CanonicalId))
@@ -808,16 +808,16 @@ func parseCanonicalID(canonicalID string) (moduleID, kind, manifestID string, er
 
 func (s *moduleService) DeleteActionsByModuleId(ctx context.Context, req *client.DeleteByModuleIdRequest) (*client.ResponseStatus, error) {
 	// Capture rows for the dereg event before deleting them.
-	actions, err := s.repo.ListActionsByModulePrefix(req.ModuleId, req.CreatedByType)
+	actions, err := s.repo.ListActionsByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
-	deleted, err := s.repo.DeleteActionsByModulePrefix(req.ModuleId, req.CreatedByType)
+	deleted, err := s.repo.DeleteActionsByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
 	if s.publisher != nil && len(actions) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.action",
 			Operation:       "deregistered",
@@ -928,9 +928,9 @@ func validateUploadProvenance(req *client.CreateModuleRequest) error {
 // is refused with AlreadyExists rather than taken over: replacing that row
 // would hand the new upload everything keyed to it (functions, settings,
 // secrets, storage), including the system module's.
-func (s *moduleService) installedModule(manifestModuleID, name string) (*models.Module, error) {
+func (s *moduleService) installedModule(ctx context.Context, manifestModuleID, name string) (*models.Module, error) {
 	var byID *models.Module
-	found, err := s.repo.GetByModuleID(manifestModuleID)
+	found, err := s.repo.GetByModuleID(ctx, manifestModuleID)
 	switch {
 	case err == nil:
 		byID = found
@@ -940,11 +940,11 @@ func (s *moduleService) installedModule(manifestModuleID, name string) (*models.
 	if name == "" {
 		return byID, nil
 	}
-	if err := s.refuseNameThatIsAnotherModulesID(manifestModuleID, name); err != nil {
+	if err := s.refuseNameThatIsAnotherModulesID(ctx, manifestModuleID, name); err != nil {
 		return nil, err
 	}
 
-	byName, err := s.repo.GetByDisplayName(name)
+	byName, err := s.repo.GetByDisplayName(ctx, name)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return byID, nil
 	}
@@ -965,11 +965,11 @@ func (s *moduleService) installedModule(manifestModuleID, name string) (*models.
 // re-claiming its own namespace on update passes. The partial unique index on
 // modules.event_namespace is what stops two concurrent installs both passing
 // this check.
-func (s *moduleService) requireFreeEventNamespace(namespace string, ownRowID *uuid.UUID) error {
+func (s *moduleService) requireFreeEventNamespace(ctx context.Context, namespace string, ownRowID *uuid.UUID) error {
 	if namespace == "" {
 		return nil
 	}
-	holder, err := s.repo.GetByEventNamespace(namespace)
+	holder, err := s.repo.GetByEventNamespace(ctx, namespace)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
 	}
@@ -985,8 +985,8 @@ func (s *moduleService) requireFreeEventNamespace(namespace string, ownRowID *uu
 // claimConflictOr turns a write that failed on the unique index of a claimed
 // namespace into the AlreadyExists a person can act on; any other failure is
 // returned as it came.
-func (s *moduleService) claimConflictOr(writeErr error, namespace string, ownRowID *uuid.UUID) error {
-	if conflict := s.requireFreeEventNamespace(namespace, ownRowID); conflict != nil {
+func (s *moduleService) claimConflictOr(ctx context.Context, writeErr error, namespace string, ownRowID *uuid.UUID) error {
+	if conflict := s.requireFreeEventNamespace(ctx, namespace, ownRowID); conflict != nil {
 		return conflict
 	}
 	return writeErr
@@ -997,11 +997,11 @@ func (s *moduleService) claimConflictOr(writeErr error, namespace string, ownRow
 // argument against both the module_id and the name column, so such a name
 // would let a delete by this module's name (barkloader's fresh-install
 // rollback, an uninstall) resolve to the other module's row.
-func (s *moduleService) refuseNameThatIsAnotherModulesID(manifestModuleID, name string) error {
+func (s *moduleService) refuseNameThatIsAnotherModulesID(ctx context.Context, manifestModuleID, name string) error {
 	if name == manifestModuleID {
 		return nil
 	}
-	holder, err := s.repo.GetByModuleID(name)
+	holder, err := s.repo.GetByModuleID(ctx, name)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
 	}
@@ -1136,7 +1136,7 @@ func (s *moduleService) CreateModuleResource(ctx context.Context, req *client.Cr
 	// 0028. A module reinstall/upgrade that keeps the same resource id
 	// updates the ledger row in place (current_version moves,
 	// original_version stays put) instead of appending a duplicate.
-	if err := s.repo.UpsertModuleResource(res); err != nil {
+	if err := s.repo.UpsertModuleResource(ctx, res); err != nil {
 		return nil, err
 	}
 
@@ -1155,7 +1155,7 @@ func (s *moduleService) ListModuleResources(ctx context.Context, req *client.Lis
 		return nil, fmt.Errorf("invalid module_id: %w", err)
 	}
 
-	resources, err := s.repo.ListModuleResources(moduleID, req.ResourceType)
+	resources, err := s.repo.ListModuleResources(ctx, moduleID, req.ResourceType)
 	if err != nil {
 		return nil, err
 	}
@@ -1180,7 +1180,7 @@ func (s *moduleService) DeleteModuleResources(ctx context.Context, req *client.D
 		return nil, fmt.Errorf("invalid module_id: %w", err)
 	}
 
-	if err := s.repo.DeleteModuleResources(moduleID); err != nil {
+	if err := s.repo.DeleteModuleResources(ctx, moduleID); err != nil {
 		return nil, err
 	}
 
@@ -1201,7 +1201,7 @@ func (s *moduleService) DeleteResourceByManifestId(ctx context.Context, req *cli
 	if req.ResourceType != "background_task" {
 		return nil, twirp.InvalidArgumentError("resource_type", fmt.Sprintf("unsupported resource_type %q (only background_task hard-deletes; other kinds archive)", req.ResourceType))
 	}
-	if err := s.repo.DeleteBackgroundTaskByManifestID(req.ModuleId, req.ManifestId); err != nil {
+	if err := s.repo.DeleteBackgroundTaskByManifestID(ctx, req.ModuleId, req.ManifestId); err != nil {
 		return nil, err
 	}
 
@@ -1209,8 +1209,8 @@ func (s *moduleService) DeleteResourceByManifestId(ctx context.Context, req *cli
 	// resolvable if the module itself still exists (it always does at
 	// this call site — mid-upgrade — but treat a lookup miss as
 	// non-fatal rather than failing the whole delete).
-	if m, err := s.repo.GetByModuleID(req.ModuleId); err == nil && m != nil {
-		if err := s.repo.DeleteModuleResourceByManifestID(m.ID, req.ResourceType, req.ManifestId); err != nil {
+	if m, err := s.repo.GetByModuleID(ctx, req.ModuleId); err == nil && m != nil {
+		if err := s.repo.DeleteModuleResourceByManifestID(ctx, m.ID, req.ResourceType, req.ManifestId); err != nil {
 			log.Printf("DeleteResourceByManifestId: ledger cleanup failed for %s %s/%s: %v", req.ModuleId, req.ResourceType, req.ManifestId, err)
 		}
 	}
@@ -1233,7 +1233,7 @@ func (s *moduleService) DeleteResourceByManifestId(ctx context.Context, req *cli
 func (s *moduleService) ArchiveResourceByManifestId(ctx context.Context, req *client.ArchiveResourceByManifestIdRequest) (*client.ResponseStatus, error) {
 	switch req.ResourceType {
 	case "trigger":
-		archived, err := s.repo.ArchiveTriggerByManifestID(req.ModuleId, req.ManifestId)
+		archived, err := s.repo.ArchiveTriggerByManifestID(ctx, req.ModuleId, req.ManifestId)
 		if err != nil {
 			return nil, err
 		}
@@ -1241,7 +1241,7 @@ func (s *moduleService) ArchiveResourceByManifestId(ctx context.Context, req *cl
 		// now rather than at their next sync. A webhook trigger's public URL
 		// is disabled off this event.
 		if archived != nil && s.publisher != nil {
-			s.publisher.Publish(workers.PublishOptions{
+			s.publisher.Publish(ctx, workers.PublishOptions{
 				Context:         ctx,
 				EntityType:      "module.trigger",
 				Operation:       "deregistered",
@@ -1249,23 +1249,23 @@ func (s *moduleService) ArchiveResourceByManifestId(ctx context.Context, req *cl
 				AutoAcknowledge: true,
 			})
 		}
-		if err := s.triggersChanged(); err != nil {
+		if err := s.triggersChanged(ctx); err != nil {
 			return nil, err
 		}
 	case "action":
-		if err := s.repo.ArchiveActionByManifestID(req.ModuleId, req.ManifestId); err != nil {
+		if err := s.repo.ArchiveActionByManifestID(ctx, req.ModuleId, req.ManifestId); err != nil {
 			return nil, err
 		}
 	case "widget":
-		if err := s.repo.ArchiveWidgetByManifestID(req.ModuleId, req.ManifestId); err != nil {
+		if err := s.repo.ArchiveWidgetByManifestID(ctx, req.ModuleId, req.ManifestId); err != nil {
 			return nil, err
 		}
 	case "function":
-		m, err := s.repo.GetByModuleID(req.ModuleId)
+		m, err := s.repo.GetByModuleID(ctx, req.ModuleId)
 		if err != nil {
 			return nil, fmt.Errorf("resolve module %q for function archive: %w", req.ModuleId, err)
 		}
-		if err := s.repo.ArchiveFunctionByManifestID(m.ID, req.ManifestId); err != nil {
+		if err := s.repo.ArchiveFunctionByManifestID(ctx, m.ID, req.ManifestId); err != nil {
 			return nil, err
 		}
 	default:
@@ -1284,7 +1284,7 @@ func (s *moduleService) UpdateModuleResourceVersion(ctx context.Context, req *cl
 		return nil, fmt.Errorf("invalid id: %w", err)
 	}
 
-	res, err := s.repo.UpdateModuleResourceVersion(id, req.Version)
+	res, err := s.repo.UpdateModuleResourceVersion(ctx, id, req.Version)
 	if err != nil {
 		return nil, err
 	}
@@ -1310,7 +1310,7 @@ func (s *moduleService) SetModuleMarketplaceLicenseKey(ctx context.Context, req 
 	if req.MarketplaceLicenseKey == "" {
 		return nil, twirp.InvalidArgumentError("marketplace_license_key", "must not be blank")
 	}
-	m, err := s.repo.GetByID(moduleID)
+	m, err := s.repo.GetByID(ctx, moduleID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("module not found")
@@ -1325,7 +1325,7 @@ func (s *moduleService) SetModuleMarketplaceLicenseKey(ctx context.Context, req 
 		return nil, err
 	}
 	m.MarketplaceLicenseKeySealed = sealed
-	if err := s.repo.Update(m); err != nil {
+	if err := s.repo.Update(ctx, m); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("store license key of module %q: %w", m.ModuleID, err))
 	}
 	return &client.ResponseStatus{Code: client.ResponseStatus_OK, Message: "Module license key stored"}, nil
@@ -1356,7 +1356,7 @@ func (s *moduleService) CompleteModuleInstall(ctx context.Context, req *client.C
 	modulePrefix := ""
 	var origin map[string]any
 	if moduleID, err := uuid.Parse(req.ModuleId); err == nil {
-		if m, err := s.repo.GetByID(moduleID); err == nil && m != nil {
+		if m, err := s.repo.GetByID(ctx, moduleID); err == nil && m != nil {
 			author, taxonomy, description = moduleCatalogFields(m.Manifest)
 			modulePrefix = m.ModuleID
 			origin = moduleInstallOrigin(m)
@@ -1382,7 +1382,7 @@ func (s *moduleService) CompleteModuleInstall(ctx context.Context, req *client.C
 		for key, value := range origin {
 			data[key] = value
 		}
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			ClientID:        clientID,
 			EntityType:      "module",
@@ -1439,18 +1439,18 @@ func moduleInstallOrigin(m *models.Module) map[string]any {
 // Workflows and commands are not yet resolved — they fall back to the
 // canonical id. Adding them requires a workflow lookup by
 // (created_by_ref, manifest_id) and a command lookup by id.
-func (s *moduleService) resolveResourceDisplayName(
+func (s *moduleService) resolveResourceDisplayName(ctx context.Context,
 	module *models.Module,
 	moduleIDSegment string,
 	r *models.ModuleResource,
 ) string {
 	switch r.ResourceType {
 	case "trigger":
-		if t, err := s.repo.GetTriggerByModuleAndManifestID(moduleIDSegment, r.ManifestID); err == nil && t != nil && t.Name != "" {
+		if t, err := s.repo.GetTriggerByModuleAndManifestID(ctx, moduleIDSegment, r.ManifestID); err == nil && t != nil && t.Name != "" {
 			return t.Name
 		}
 	case "action":
-		if a, err := s.repo.GetActionByModuleAndManifestID(moduleIDSegment, r.ManifestID); err == nil && a != nil && a.Name != "" {
+		if a, err := s.repo.GetActionByModuleAndManifestID(ctx, moduleIDSegment, r.ManifestID); err == nil && a != nil && a.Name != "" {
 			return a.Name
 		}
 	case "function":
@@ -1473,12 +1473,12 @@ func (s *moduleService) CheckModuleResourceUsage(ctx context.Context, req *clien
 		return nil, fmt.Errorf("invalid module_id: %w", err)
 	}
 
-	module, err := s.repo.GetByID(moduleID)
+	module, err := s.repo.GetByID(ctx, moduleID)
 	if err != nil {
 		return nil, fmt.Errorf("load module: %w", err)
 	}
 
-	resources, err := s.repo.ListModuleResources(moduleID, "")
+	resources, err := s.repo.ListModuleResources(ctx, moduleID, "")
 	if err != nil {
 		return nil, fmt.Errorf("list module resources: %w", err)
 	}
@@ -1506,7 +1506,7 @@ func (s *moduleService) CheckModuleResourceUsage(ctx context.Context, req *clien
 
 	usageByResource := make(map[uuid.UUID]*client.ResourceUsage)
 	if s.refRepo != nil && len(resources) > 0 {
-		refs, err := s.refRepo.FindExternalReferencesToModule(module.Name, typeList, nameList)
+		refs, err := s.refRepo.FindExternalReferencesToModule(ctx, module.Name, typeList, nameList)
 		if err != nil {
 			return nil, fmt.Errorf("find external references: %w", err)
 		}
@@ -1529,7 +1529,7 @@ func (s *moduleService) CheckModuleResourceUsage(ctx context.Context, req *clien
 					ResourceId:          res.ID.String(),
 					ResourceType:        res.ResourceType,
 					ResourceName:        res.ResourceName,
-					ResourceDisplayName: s.resolveResourceDisplayName(module, moduleIDSegment, res),
+					ResourceDisplayName: s.resolveResourceDisplayName(ctx, module, moduleIDSegment, res),
 				}
 				usageByResource[res.ID] = usage
 			}
@@ -1597,7 +1597,7 @@ func (s *moduleService) CompleteModuleDelete(ctx context.Context, req *client.Co
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:    ctx,
 			ClientID:   clientID,
 			EntityType: "module",
@@ -1695,14 +1695,14 @@ func (s *moduleService) RegisterWidgets(ctx context.Context, req *client.Registe
 			CreatedByRef:   createdByRef,
 			ManifestID:     in.ManifestId,
 		}
-		if err := s.repo.UpsertWidget(w); err != nil {
+		if err := s.repo.UpsertWidget(ctx, w); err != nil {
 			return nil, fmt.Errorf("upsert widget %q: %w", in.Name, err)
 		}
 		saved = append(saved, w)
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.widget",
 			Operation:       "registered",
@@ -1725,7 +1725,7 @@ func (s *moduleService) RegisterWidgets(ctx context.Context, req *client.Registe
 }
 
 func (s *moduleService) ListWidgets(ctx context.Context, req *client.ListWidgetsRequest) (*client.ListWidgetsResponse, error) {
-	widgets, err := s.repo.ListWidgets(req.CreatedByType, req.CreatedByRef)
+	widgets, err := s.repo.ListWidgets(ctx, req.CreatedByType, req.CreatedByRef)
 	if err != nil {
 		return nil, err
 	}
@@ -1750,7 +1750,7 @@ func (s *moduleService) GetWidgetByCanonicalId(ctx context.Context, req *client.
 	if kind != "widget" {
 		return nil, twirp.InvalidArgumentError("canonical_id", fmt.Sprintf("expected kind 'widget', got %q", kind))
 	}
-	w, err := s.repo.GetWidgetByModuleAndManifestID(moduleID, manifestID)
+	w, err := s.repo.GetWidgetByModuleAndManifestID(ctx, moduleID, manifestID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError(fmt.Sprintf("no widget %q", req.CanonicalId))
@@ -1767,16 +1767,16 @@ func (s *moduleService) GetWidgetByCanonicalId(ctx context.Context, req *client.
 }
 
 func (s *moduleService) DeleteWidgetsByModuleId(ctx context.Context, req *client.DeleteByModuleIdRequest) (*client.ResponseStatus, error) {
-	widgets, err := s.repo.ListWidgetsByModulePrefix(req.ModuleId, req.CreatedByType)
+	widgets, err := s.repo.ListWidgetsByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
-	deleted, err := s.repo.DeleteWidgetsByModulePrefix(req.ModuleId, req.CreatedByType)
+	deleted, err := s.repo.DeleteWidgetsByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
 	if s.publisher != nil && len(widgets) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.widget",
 			Operation:       "deregistered",
@@ -1804,14 +1804,14 @@ func (s *moduleService) RegisterBackgroundTasks(ctx context.Context, req *client
 			CreatedByRef:  createdByRef,
 			ManifestID:    in.ManifestId,
 		}
-		if err := s.repo.UpsertBackgroundTask(t); err != nil {
+		if err := s.repo.UpsertBackgroundTask(ctx, t); err != nil {
 			return nil, fmt.Errorf("upsert background_task %q: %w", in.ManifestId, err)
 		}
 		saved = append(saved, t)
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.background_task",
 			Operation:       "registered",
@@ -1834,7 +1834,7 @@ func (s *moduleService) RegisterBackgroundTasks(ctx context.Context, req *client
 }
 
 func (s *moduleService) ListBackgroundTasks(ctx context.Context, req *client.ListBackgroundTasksRequest) (*client.ListBackgroundTasksResponse, error) {
-	tasks, err := s.repo.ListBackgroundTasks(req.CreatedByType, req.CreatedByRef)
+	tasks, err := s.repo.ListBackgroundTasks(ctx, req.CreatedByType, req.CreatedByRef)
 	if err != nil {
 		return nil, fmt.Errorf("list background_tasks: %w", err)
 	}
@@ -1849,16 +1849,16 @@ func (s *moduleService) ListBackgroundTasks(ctx context.Context, req *client.Lis
 }
 
 func (s *moduleService) DeleteBackgroundTasksByModuleId(ctx context.Context, req *client.DeleteByModuleIdRequest) (*client.ResponseStatus, error) {
-	tasks, err := s.repo.ListBackgroundTasksByModulePrefix(req.ModuleId, req.CreatedByType)
+	tasks, err := s.repo.ListBackgroundTasksByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, fmt.Errorf("list background_tasks for delete: %w", err)
 	}
-	deleted, err := s.repo.DeleteBackgroundTasksByModulePrefix(req.ModuleId, req.CreatedByType)
+	deleted, err := s.repo.DeleteBackgroundTasksByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, fmt.Errorf("delete background_tasks: %w", err)
 	}
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.background_task",
 			Operation:       "deregistered",
@@ -2023,14 +2023,14 @@ func (s *moduleService) RegisterAssets(ctx context.Context, req *client.Register
 			CreatedByRef:  createdByRef,
 			ManifestID:    in.ManifestId,
 		}
-		if err := s.repo.UpsertAsset(a); err != nil {
+		if err := s.repo.UpsertAsset(ctx, a); err != nil {
 			return nil, fmt.Errorf("upsert asset %q: %w", in.Name, err)
 		}
 		saved = append(saved, a)
 	}
 
 	if s.publisher != nil {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.asset",
 			Operation:       "registered",
@@ -2053,7 +2053,7 @@ func (s *moduleService) RegisterAssets(ctx context.Context, req *client.Register
 }
 
 func (s *moduleService) ListAssets(ctx context.Context, req *client.ListAssetsRequest) (*client.ListAssetsResponse, error) {
-	assets, err := s.repo.ListAssets(req.CreatedByType, req.CreatedByRef)
+	assets, err := s.repo.ListAssets(ctx, req.CreatedByType, req.CreatedByRef)
 	if err != nil {
 		return nil, err
 	}
@@ -2073,16 +2073,16 @@ func (s *moduleService) ListAssets(ctx context.Context, req *client.ListAssetsRe
 func (s *moduleService) DeleteAssetsByModuleId(ctx context.Context, req *client.DeleteByModuleIdRequest) (*client.ResponseStatus, error) {
 	// Capture rows for the deregistration event before deletion —
 	// mirrors DeleteActionsByModuleId.
-	assets, err := s.repo.ListAssetsByModulePrefix(req.ModuleId, req.CreatedByType)
+	assets, err := s.repo.ListAssetsByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
-	deleted, err := s.repo.DeleteAssetsByModulePrefix(req.ModuleId, req.CreatedByType)
+	deleted, err := s.repo.DeleteAssetsByModulePrefix(ctx, req.ModuleId, req.CreatedByType)
 	if err != nil {
 		return nil, err
 	}
 	if s.publisher != nil && len(assets) > 0 {
-		s.publisher.Publish(workers.PublishOptions{
+		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			EntityType:      "module.asset",
 			Operation:       "deregistered",

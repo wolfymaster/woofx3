@@ -93,7 +93,7 @@ func (s *clientService) CreateClient(ctx context.Context, req *client.CreateClie
 		CreatedAt:        s.now(),
 	}
 
-	if err := s.repo.Create(m, s.recordChange("created")); err != nil {
+	if err := s.repo.Create(ctx, m, s.recordChange(ctx, "created")); err != nil {
 		return nil, fmt.Errorf("creating client: %w", err)
 	}
 
@@ -147,9 +147,9 @@ type clientChangeData struct {
 
 // recordChange writes the `op` outbox event for a client inside the write's
 // transaction (see repository.RecordClientChange).
-func (s *clientService) recordChange(op string) repository.RecordClientChange {
+func (s *clientService) recordChange(ctx context.Context, op string) repository.RecordClientChange {
 	return func(tx *gorm.DB, row *models.Client) error {
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType: "client",
 			EntityID:   strconv.Itoa(row.ID),
 			Operation:  op,
@@ -171,7 +171,7 @@ func (s *clientService) GetClient(ctx context.Context, req *client.GetClientRequ
 		return nil, err
 	}
 
-	model, err := s.repo.GetByClientID(clientID)
+	model, err := s.repo.GetByClientID(ctx, clientID)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return &client.ClientResponse{
@@ -188,7 +188,7 @@ func (s *clientService) GetClient(ctx context.Context, req *client.GetClientRequ
 }
 
 func (s *clientService) ListClients(ctx context.Context, req *client.ListClientsRequest) (*client.ListClientsResponse, error) {
-	models, err := s.repo.List()
+	models, err := s.repo.List(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -210,7 +210,7 @@ func (s *clientService) UpdateClient(ctx context.Context, req *client.UpdateClie
 		return nil, err
 	}
 
-	model, err := s.repo.GetByID(id)
+	model, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return &client.ClientResponse{
@@ -224,7 +224,7 @@ func (s *clientService) UpdateClient(ctx context.Context, req *client.UpdateClie
 	model.CallbackUrl = req.CallbackUrl
 	model.CallbackToken = req.CallbackToken
 
-	if err := s.repo.Update(model); err != nil {
+	if err := s.repo.Update(ctx, model); err != nil {
 		return nil, err
 	}
 
@@ -250,7 +250,7 @@ func (s *clientService) SetClientEventsTarget(ctx context.Context, req *client.S
 	if err := checkEventsTarget(req.EventsUrl, req.EventsToken); err != nil {
 		return nil, err
 	}
-	found, err := s.repo.SetEventsTarget(id, req.EventsUrl, req.EventsToken)
+	found, err := s.repo.SetEventsTarget(ctx, id, req.EventsUrl, req.EventsToken)
 	if err != nil {
 		return nil, fmt.Errorf("setting events target of client %d: %w", id, err)
 	}
@@ -259,7 +259,7 @@ func (s *clientService) SetClientEventsTarget(ctx context.Context, req *client.S
 			Status: &client.ResponseStatus{Code: client.ResponseStatus_NOT_FOUND, Message: "Client not found"},
 		}, nil
 	}
-	model, err := s.repo.GetByID(id)
+	model, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("reading client %d: %w", id, err)
 	}
@@ -275,7 +275,7 @@ func (s *clientService) DeleteClient(ctx context.Context, req *client.DeleteClie
 		return nil, err
 	}
 
-	if err := s.repo.Delete(id, s.recordChange("deleted")); err != nil {
+	if err := s.repo.Delete(ctx, id, s.recordChange(ctx, "deleted")); err != nil {
 		return nil, fmt.Errorf("deleting client %d: %w", id, err)
 	}
 
@@ -293,7 +293,7 @@ func (s *clientService) ValidateClient(ctx context.Context, req *client.Validate
 	refused := &client.ClientResponse{
 		Status: &client.ResponseStatus{Code: client.ResponseStatus_NOT_FOUND, Message: "Invalid credentials"},
 	}
-	model, err := s.repo.GetByClientID(clientID)
+	model, err := s.repo.GetByClientID(ctx, clientID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return refused, nil
 	}
@@ -325,11 +325,11 @@ const clientSecretSettleAttempts = 3
 // clientSecretStore is what HashStoredClientSecrets needs of the clients
 // table.
 type clientSecretStore interface {
-	ListPlaintextSecretIDs() ([]int, error)
-	ErasePending() (bool, error)
-	EraseFreedSpace() error
-	GetByID(id int) (*models.Client, error)
-	ReplacePlaintextSecret(id int, plaintext string, expectedHash *string, hash string) (bool, error)
+	ListPlaintextSecretIDs(ctx context.Context) ([]int, error)
+	ErasePending(ctx context.Context) (bool, error)
+	EraseFreedSpace(ctx context.Context) error
+	GetByID(ctx context.Context, id int) (*models.Client, error)
+	ReplacePlaintextSecret(ctx context.Context, id int, plaintext string, expectedHash *string, hash string) (bool, error)
 }
 
 // HashStoredClientSecrets leaves every client with a hash and no plain-text
@@ -340,13 +340,13 @@ type clientSecretStore interface {
 // should not. Any erase of the database file still owed, by this start or an
 // earlier one that failed before finishing it, runs last (EraseFreedSpace).
 func HashStoredClientSecrets(store clientSecretStore, logger *slog.Logger) (int, error) {
-	ids, err := store.ListPlaintextSecretIDs()
+	ids, err := store.ListPlaintextSecretIDs(context.Background())
 	if err != nil {
 		return 0, fmt.Errorf("reading clients with plain-text secrets: %w", err)
 	}
 	settled := 0
 	for _, id := range ids {
-		changed, err := settleClientSecret(store, id)
+		changed, err := settleClientSecret(context.Background(), store, id)
 		if err != nil {
 			return settled, err
 		}
@@ -354,7 +354,7 @@ func HashStoredClientSecrets(store clientSecretStore, logger *slog.Logger) (int,
 			settled++
 		}
 	}
-	pending, err := store.ErasePending()
+	pending, err := store.ErasePending(context.Background())
 	if err != nil {
 		return settled, err
 	}
@@ -364,7 +364,7 @@ func HashStoredClientSecrets(store clientSecretStore, logger *slog.Logger) (int,
 	// It rewrites the whole file and runs before db-proxy serves, so a large
 	// database holds the engine's readiness back meanwhile. The log says why.
 	logger.Info("Erasing cleared client secrets from the database file; this rewrites the whole file once and can take a while on a large database")
-	if err := store.EraseFreedSpace(); err != nil {
+	if err := store.EraseFreedSpace(context.Background()); err != nil {
 		return settled, fmt.Errorf("erasing cleared client secrets from the database file: %w", err)
 	}
 	logger.Info("Erased cleared client secrets from the database file")
@@ -378,9 +378,9 @@ func HashStoredClientSecrets(store clientSecretStore, logger *slog.Logger) (int,
 // A hash already stored wins over the plain text beside it: an older release
 // saving a client created by this one writes an empty plain-text secret into
 // it, and no release issues a new secret to an existing client.
-func settleClientSecret(store clientSecretStore, id int) (bool, error) {
+func settleClientSecret(ctx context.Context, store clientSecretStore, id int) (bool, error) {
 	for attempt := 0; attempt < clientSecretSettleAttempts; attempt++ {
-		row, err := store.GetByID(id)
+		row, err := store.GetByID(ctx, id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return false, nil
 		}
@@ -400,7 +400,7 @@ func settleClientSecret(store clientSecretStore, id int) (bool, error) {
 		if row.ClientSecretHash != nil {
 			hash = *row.ClientSecretHash
 		}
-		swapped, err := store.ReplacePlaintextSecret(id, *row.ClientSecret, row.ClientSecretHash, hash)
+		swapped, err := store.ReplacePlaintextSecret(ctx, id, *row.ClientSecret, row.ClientSecretHash, hash)
 		if err != nil {
 			return false, fmt.Errorf("hashing the secret of client %d: %w", id, err)
 		}
@@ -418,7 +418,7 @@ func (s *clientService) RecordClientAuthentication(ctx context.Context, req *cli
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("client_id", "invalid UUID format")
 	}
-	found, err := s.repo.RecordAuthentication(clientID, s.now())
+	found, err := s.repo.RecordAuthentication(ctx, clientID, s.now())
 	if err != nil {
 		return nil, fmt.Errorf("recording authentication of client %s: %w", clientID, err)
 	}

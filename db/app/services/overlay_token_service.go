@@ -112,16 +112,16 @@ func (s *overlayTokenService) MintOverlayToken(ctx context.Context, req *client.
 		return nil, twirp.InvalidArgumentError("scene_id", "invalid UUID format")
 	}
 
-	if err := s.validateSceneExists(sceneID); err != nil {
+	if err := s.validateSceneExists(ctx, sceneID); err != nil {
 		return nil, err
 	}
 
-	token, err := s.mintRow(s.repo, sceneID, req.Label)
+	token, err := s.mintRow(ctx, s.repo, sceneID, req.Label)
 	if err != nil {
 		return nil, err
 	}
 
-	s.publishChange(token, "created")
+	s.publishChange(ctx, token, "created")
 
 	return &client.OverlayTokenResponse{
 		Status: &client.ResponseStatus{
@@ -137,7 +137,7 @@ func (s *overlayTokenService) RevokeOverlayToken(ctx context.Context, req *clien
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	token, err := s.repo.GetByID(id)
+	token, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, twirp.NotFoundError("overlay token not found")
 	}
@@ -154,11 +154,11 @@ func (s *overlayTokenService) RevokeOverlayToken(ctx context.Context, req *clien
 		}, nil
 	}
 
-	if err := tombstone(s.repo, token); err != nil {
+	if err := tombstone(ctx, s.repo, token); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to revoke overlay token: %w", err))
 	}
 
-	s.publishChange(token, "updated")
+	s.publishChange(ctx, token, "updated")
 
 	return &client.OverlayTokenResponse{
 		Status: &client.ResponseStatus{
@@ -181,19 +181,19 @@ func (s *overlayTokenService) RotateOverlayToken(ctx context.Context, req *clien
 	// Mint-replacement + tombstone-old commit or roll back together —
 	// a crash mid-rotate must never leave zero active tokens (or two)
 	// for the slot being rotated.
-	txErr := s.repo.Transaction(func(txRepo *repo.OverlayTokenRepository) error {
-		oldToken, err = txRepo.GetByID(id)
+	txErr := s.repo.Transaction(ctx, func(txRepo *repo.OverlayTokenRepository) error {
+		oldToken, err = txRepo.GetByID(ctx, id)
 		if err != nil {
 			return twirp.NotFoundError("overlay token not found")
 		}
 		if oldToken.Status == models.OverlayTokenStatusRevoked {
 			return twirp.NewError(twirp.FailedPrecondition, "overlay token already revoked")
 		}
-		newToken, err = s.mintRow(txRepo, oldToken.SceneID, oldToken.Label)
+		newToken, err = s.mintRow(ctx, txRepo, oldToken.SceneID, oldToken.Label)
 		if err != nil {
 			return err
 		}
-		if err := tombstone(txRepo, oldToken); err != nil {
+		if err := tombstone(ctx, txRepo, oldToken); err != nil {
 			return twirp.InternalErrorWith(fmt.Errorf("failed to revoke rotated overlay token: %w", err))
 		}
 		return nil
@@ -202,8 +202,8 @@ func (s *overlayTokenService) RotateOverlayToken(ctx context.Context, req *clien
 		return nil, txErr
 	}
 
-	s.publishChange(newToken, "created")
-	s.publishChange(oldToken, "updated")
+	s.publishChange(ctx, newToken, "created")
+	s.publishChange(ctx, oldToken, "updated")
 
 	return &client.OverlayTokenResponse{
 		Status: &client.ResponseStatus{
@@ -224,7 +224,7 @@ func (s *overlayTokenService) ListOverlayTokens(ctx context.Context, req *client
 		sceneID = &id
 	}
 
-	tokens, err := s.repo.List(sceneID, req.IncludeRevoked)
+	tokens, err := s.repo.List(ctx, sceneID, req.IncludeRevoked)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list overlay tokens: %w", err))
 	}
@@ -249,7 +249,7 @@ func (s *overlayTokenService) ResolveOverlayToken(ctx context.Context, req *clie
 		return resolveNotFoundResponse(), nil
 	}
 
-	token, err := s.repo.GetByToken(req.Token)
+	token, err := s.repo.GetByToken(ctx, req.Token)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resolveNotFoundResponse(), nil
@@ -266,7 +266,7 @@ func (s *overlayTokenService) ResolveOverlayToken(ctx context.Context, req *clie
 	// interval. Best-effort — a failed touch must not fail resolution.
 	now := time.Now().UTC()
 	if token.LastUsedAt == nil || now.Sub(*token.LastUsedAt) >= lastUsedTouchInterval {
-		_ = s.repo.TouchLastUsed(token.ID, now)
+		_ = s.repo.TouchLastUsed(ctx, token.ID, now)
 	}
 
 	return &client.ResolveOverlayTokenResponse{
@@ -291,8 +291,8 @@ func resolveNotFoundResponse() *client.ResolveOverlayTokenResponse {
 
 // validateSceneExists confirms the scene a token will address exists and is a
 // scene.
-func (s *overlayTokenService) validateSceneExists(sceneID uuid.UUID) error {
-	scene, err := s.sceneRepo.GetByID(sceneID)
+func (s *overlayTokenService) validateSceneExists(ctx context.Context, sceneID uuid.UUID) error {
+	scene, err := s.sceneRepo.GetByID(ctx, sceneID)
 	if err != nil {
 		return twirp.NotFoundError("scene not found")
 	}
@@ -306,7 +306,7 @@ func (s *overlayTokenService) validateSceneExists(sceneID uuid.UUID) error {
 
 // mintRow generates and persists a fresh active token row through the
 // given repository (which may be transactional, for rotate).
-func (s *overlayTokenService) mintRow(r *repo.OverlayTokenRepository, sceneID uuid.UUID, label string) (*models.OverlayToken, error) {
+func (s *overlayTokenService) mintRow(ctx context.Context, r *repo.OverlayTokenRepository, sceneID uuid.UUID, label string) (*models.OverlayToken, error) {
 	tokenValue, err := generateOverlayToken()
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to generate overlay token: %w", err))
@@ -317,7 +317,7 @@ func (s *overlayTokenService) mintRow(r *repo.OverlayTokenRepository, sceneID uu
 		Label:   label,
 		Status:  models.OverlayTokenStatusActive,
 	}
-	if err := r.Create(token); err != nil {
+	if err := r.Create(ctx, token); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to create overlay token: %w", err))
 	}
 	return token, nil
@@ -325,11 +325,11 @@ func (s *overlayTokenService) mintRow(r *repo.OverlayTokenRepository, sceneID uu
 
 // tombstone flips a token to revoked in place. Never deletes — the
 // row (and its label) is the operator's rotation history.
-func tombstone(r *repo.OverlayTokenRepository, token *models.OverlayToken) error {
+func tombstone(ctx context.Context, r *repo.OverlayTokenRepository, token *models.OverlayToken) error {
 	now := time.Now().UTC()
 	token.Status = models.OverlayTokenStatusRevoked
 	token.RevokedAt = &now
-	return r.Update(token)
+	return r.Update(ctx, token)
 }
 
 func (s *overlayTokenService) tokenToProto(t *models.OverlayToken) *client.OverlayToken {
@@ -355,11 +355,11 @@ func (s *overlayTokenService) tokenToProto(t *models.OverlayToken) *client.Overl
 	}
 }
 
-func (s *overlayTokenService) publishChange(token *models.OverlayToken, op string) {
+func (s *overlayTokenService) publishChange(ctx context.Context, token *models.OverlayToken, op string) {
 	if s.publisher == nil {
 		return
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType:      "overlay_token",
 		EntityID:        token.ID.String(),
 		Operation:       op,

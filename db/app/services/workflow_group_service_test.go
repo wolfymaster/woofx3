@@ -391,7 +391,7 @@ func TestWorkflowGroupRefusals(t *testing.T) {
 				t.Errorf("%s: code = %q, want %q", tc.name, got, tc.want)
 			}
 		}
-		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(uuid.MustParse(a))
+		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(context.Background(), uuid.MustParse(a))
 		if err != nil {
 			t.Fatalf("members: %v", err)
 		}

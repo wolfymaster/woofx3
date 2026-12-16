@@ -42,7 +42,7 @@ func reloadToken(t *testing.T, tokenRepo *repository.OverlayTokenRepository, id 
 	if err != nil {
 		t.Fatalf("parse token id %q: %v", id, err)
 	}
-	token, err := tokenRepo.GetByID(parsed)
+	token, err := tokenRepo.GetByID(context.Background(), parsed)
 	if err != nil {
 		t.Fatalf("reload token %s: %v", id, err)
 	}

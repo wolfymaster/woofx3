@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 	"sort"
 	"testing"
@@ -21,7 +22,7 @@ func TestPruneSettledAlertsKeepsUnsettledAndRecentOnes(t *testing.T) {
 
 	seed := func(name, status string, createdAt time.Time) {
 		t.Helper()
-		row, err := alerts.Create(NewAlert{Payload: `{}`, EnvelopeID: name},
+		row, err := alerts.Create(context.Background(), NewAlert{Payload: `{}`, EnvelopeID: name},
 			func(*gorm.DB, *models.Alert) error { return nil })
 		if err != nil {
 			t.Fatalf("Create: %v", err)
@@ -42,7 +43,7 @@ func TestPruneSettledAlertsKeepsUnsettledAndRecentOnes(t *testing.T) {
 		seed("old-"+status, status, old)
 	}
 
-	pruned, err := alerts.PruneSettled(cutoff, 2)
+	pruned, err := alerts.PruneSettled(context.Background(), cutoff, 2)
 	if err != nil {
 		t.Fatalf("PruneSettled: %v", err)
 	}
@@ -96,7 +97,7 @@ func TestPruneSettledRunsKeepsRunningAndRecentRunsAndDropsSteps(t *testing.T) {
 	seed("old-running", string(models.WorkflowStatusRunning), nil, old)
 	seed("old-pending", string(models.WorkflowStatusPending), nil, old)
 
-	pruned, err := runs.PruneSettledRuns(cutoff, 2)
+	pruned, err := runs.PruneSettledRuns(context.Background(), cutoff, 2)
 	if err != nil {
 		t.Fatalf("PruneSettledRuns: %v", err)
 	}

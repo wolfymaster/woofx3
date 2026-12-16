@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -83,7 +84,7 @@ func TestModuleRepositoryUpsertsRunOnEveryDialect(t *testing.T) {
 			table: "triggers",
 			upsert: func(t *testing.T, r *ModuleRepository, module *models.Module, name string, id uuid.UUID) uuid.UUID {
 				row := moduleTrigger(module, id, name)
-				if err := r.UpsertTrigger(row); err != nil {
+				if err := r.UpsertTrigger(context.Background(), row); err != nil {
 					t.Fatalf("UpsertTrigger: %v", err)
 				}
 				return row.ID
@@ -94,7 +95,7 @@ func TestModuleRepositoryUpsertsRunOnEveryDialect(t *testing.T) {
 			table: "actions",
 			upsert: func(t *testing.T, r *ModuleRepository, module *models.Module, name string, id uuid.UUID) uuid.UUID {
 				row := moduleAction(module, id, name)
-				if err := r.UpsertAction(row); err != nil {
+				if err := r.UpsertAction(context.Background(), row); err != nil {
 					t.Fatalf("UpsertAction: %v", err)
 				}
 				return row.ID
@@ -105,7 +106,7 @@ func TestModuleRepositoryUpsertsRunOnEveryDialect(t *testing.T) {
 			table: "widgets",
 			upsert: func(t *testing.T, r *ModuleRepository, module *models.Module, name string, id uuid.UUID) uuid.UUID {
 				row := moduleWidget(module, id, name)
-				if err := r.UpsertWidget(row); err != nil {
+				if err := r.UpsertWidget(context.Background(), row); err != nil {
 					t.Fatalf("UpsertWidget: %v", err)
 				}
 				return row.ID
@@ -116,7 +117,7 @@ func TestModuleRepositoryUpsertsRunOnEveryDialect(t *testing.T) {
 			table: "assets",
 			upsert: func(t *testing.T, r *ModuleRepository, module *models.Module, name string, id uuid.UUID) uuid.UUID {
 				row := &models.Asset{ID: id, Name: name, ManifestPath: "assets/logo.png", RepositoryKey: "k", Kind: "image", ContentType: "image/png", CreatedByType: "MODULE", CreatedByRef: module.ModuleID, ManifestID: "logo"}
-				if err := r.UpsertAsset(row); err != nil {
+				if err := r.UpsertAsset(context.Background(), row); err != nil {
 					t.Fatalf("UpsertAsset: %v", err)
 				}
 				return row.ID
@@ -127,7 +128,7 @@ func TestModuleRepositoryUpsertsRunOnEveryDialect(t *testing.T) {
 			table: "background_tasks",
 			upsert: func(t *testing.T, r *ModuleRepository, module *models.Module, name string, id uuid.UUID) uuid.UUID {
 				row := &models.BackgroundTask{ID: id, Name: name, Function: "tick", Schedule: "* * * * *", CreatedByType: "MODULE", CreatedByRef: module.ModuleID, ManifestID: "tick"}
-				if err := r.UpsertBackgroundTask(row); err != nil {
+				if err := r.UpsertBackgroundTask(context.Background(), row); err != nil {
 					t.Fatalf("UpsertBackgroundTask: %v", err)
 				}
 				return row.ID
@@ -173,18 +174,18 @@ func TestUpsertFunctionUpdatesTheActiveRowOnEveryDialect(t *testing.T) {
 		r := NewModuleRepository(db, database.RandomIDs{}, steppedClock(firstWrite))
 
 		first := &models.ModuleFunction{ModuleID: module.ID, ManifestID: "boost", Name: "boost", FileName: "boost.lua", FileKey: "v1", Runtime: "lua"}
-		if err := r.UpsertFunction(first); err != nil {
+		if err := r.UpsertFunction(context.Background(), first); err != nil {
 			t.Fatalf("UpsertFunction: %v", err)
 		}
 		second := &models.ModuleFunction{ModuleID: module.ID, ManifestID: "boost", Name: "boost", FileName: "boost.lua", FileKey: "v2", Runtime: "lua"}
-		if err := r.UpsertFunction(second); err != nil {
+		if err := r.UpsertFunction(context.Background(), second); err != nil {
 			t.Fatalf("UpsertFunction again: %v", err)
 		}
 		if first.ID == uuid.Nil || second.ID != first.ID {
 			t.Fatalf("ids = %s, %s, want one row", first.ID, second.ID)
 		}
 
-		if err := r.ArchiveFunctionByManifestID(module.ID, "boost"); err != nil {
+		if err := r.ArchiveFunctionByManifestID(context.Background(), module.ID, "boost"); err != nil {
 			t.Fatalf("ArchiveFunctionByManifestID: %v", err)
 		}
 		var stored models.ModuleFunction
@@ -207,11 +208,11 @@ func TestUpsertModuleResourceRunsOnEveryDialect(t *testing.T) {
 
 		for _, version := range []string{"1.0.0", "1.1.0"} {
 			res := &models.ModuleResource{ModuleID: module.ID, ResourceType: "widget", ManifestID: "board", ResourceName: "Board", OriginalVersion: version, CurrentVersion: version}
-			if err := r.UpsertModuleResource(res); err != nil {
+			if err := r.UpsertModuleResource(context.Background(), res); err != nil {
 				t.Fatalf("UpsertModuleResource %s: %v", version, err)
 			}
 		}
-		resources, err := r.ListModuleResources(module.ID, "widget")
+		resources, err := r.ListModuleResources(context.Background(), module.ID, "widget")
 		if err != nil {
 			t.Fatalf("ListModuleResources: %v", err)
 		}
@@ -226,11 +227,11 @@ func TestWorkflowUpsertRunsOnEveryDialect(t *testing.T) {
 		r := NewWorkflowRepository(db, database.RandomIDs{})
 
 		first := &models.WorkflowDefinition{Name: "first", Steps: "[]", Trigger: "{}", CreatedByType: "MODULE", CreatedByRef: "hype", ManifestID: "count", Taxonomy: "[]", Enabled: true}
-		if err := r.Upsert(first); err != nil {
+		if err := r.Upsert(context.Background(), first); err != nil {
 			t.Fatalf("Upsert: %v", err)
 		}
 		second := &models.WorkflowDefinition{Name: "second", Steps: "[]", Trigger: "{}", CreatedByType: "MODULE", CreatedByRef: "hype", ManifestID: "count", Taxonomy: "[]"}
-		if err := r.Upsert(second); err != nil {
+		if err := r.Upsert(context.Background(), second); err != nil {
 			t.Fatalf("Upsert again: %v", err)
 		}
 		if first.ID == uuid.Nil || second.ID != first.ID {
@@ -239,7 +240,7 @@ func TestWorkflowUpsertRunsOnEveryDialect(t *testing.T) {
 		if !second.Enabled {
 			t.Fatal("the upgrade reported the workflow disabled; enabled must survive it")
 		}
-		stored, err := r.GetByID(first.ID)
+		stored, err := r.GetByID(context.Background(), first.ID)
 		if err != nil {
 			t.Fatalf("GetByID: %v", err)
 		}
@@ -256,15 +257,15 @@ func TestSceneEventDeliveryAndCompletionRunOnEveryDialect(t *testing.T) {
 			t.Fatalf("create scene: %v", err)
 		}
 		r := NewSceneEventRepository(db, steppedClock(firstWrite, secondWrite))
-		event, err := r.RecordSceneEvent(&models.SceneEvent{SceneID: scene.ID, Type: "behavior", Key: "k", Value: "{}", OccurredAt: firstWrite}, []string{"w1"})
+		event, err := r.RecordSceneEvent(context.Background(), &models.SceneEvent{SceneID: scene.ID, Type: "behavior", Key: "k", Value: "{}", OccurredAt: firstWrite}, []string{"w1"})
 		if err != nil {
 			t.Fatalf("RecordSceneEvent: %v", err)
 		}
 
-		if err := r.RecordDelivery(event.ID, "w1"); err != nil {
+		if err := r.RecordDelivery(context.Background(), event.ID, "w1"); err != nil {
 			t.Fatalf("RecordDelivery: %v", err)
 		}
-		open, err := r.ListOpenDeliveries(&scene.ID)
+		open, err := r.ListOpenDeliveries(context.Background(), &scene.ID)
 		if err != nil {
 			t.Fatalf("ListOpenDeliveries: %v", err)
 		}
@@ -272,10 +273,10 @@ func TestSceneEventDeliveryAndCompletionRunOnEveryDialect(t *testing.T) {
 			t.Fatalf("open deliveries = %+v, want w1 delivered at %s", open, firstWrite)
 		}
 
-		if err := r.RecordCompletion(event.ID, "w1"); err != nil {
+		if err := r.RecordCompletion(context.Background(), event.ID, "w1"); err != nil {
 			t.Fatalf("RecordCompletion: %v", err)
 		}
-		log, total, err := r.ListSceneEventLog(&event.ID, nil, 0, 0)
+		log, total, err := r.ListSceneEventLog(context.Background(), &event.ID, nil, 0, 0)
 		if err != nil {
 			t.Fatalf("ListSceneEventLog: %v", err)
 		}
@@ -300,24 +301,24 @@ func TestModuleArchivesStampTheClockOnEveryDialect(t *testing.T) {
 		trigger := moduleTrigger(module, uuid.Nil, "cheer")
 		action := moduleAction(module, uuid.Nil, "boost")
 		widget := moduleWidget(module, uuid.Nil, "board")
-		if err := r.UpsertTrigger(trigger); err != nil {
+		if err := r.UpsertTrigger(context.Background(), trigger); err != nil {
 			t.Fatalf("UpsertTrigger: %v", err)
 		}
-		if err := r.UpsertAction(action); err != nil {
+		if err := r.UpsertAction(context.Background(), action); err != nil {
 			t.Fatalf("UpsertAction: %v", err)
 		}
-		if err := r.UpsertWidget(widget); err != nil {
+		if err := r.UpsertWidget(context.Background(), widget); err != nil {
 			t.Fatalf("UpsertWidget: %v", err)
 		}
 
-		archived, err := r.ArchiveTriggerByManifestID(module.ModuleID, "cheer")
+		archived, err := r.ArchiveTriggerByManifestID(context.Background(), module.ModuleID, "cheer")
 		if err != nil || archived == nil {
 			t.Fatalf("ArchiveTriggerByManifestID = %v, %v", archived, err)
 		}
-		if err := r.ArchiveActionByManifestID(module.ModuleID, "boost"); err != nil {
+		if err := r.ArchiveActionByManifestID(context.Background(), module.ModuleID, "boost"); err != nil {
 			t.Fatalf("ArchiveActionByManifestID: %v", err)
 		}
-		if err := r.ArchiveWidgetByManifestID(module.ModuleID, "board"); err != nil {
+		if err := r.ArchiveWidgetByManifestID(context.Background(), module.ModuleID, "board"); err != nil {
 			t.Fatalf("ArchiveWidgetByManifestID: %v", err)
 		}
 

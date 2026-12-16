@@ -102,11 +102,11 @@ func (w *CleanupWorker) cleanup() error {
 	w.logger.Debug("cleaning up old events", "older_than", w.retentionPeriod)
 
 	var errs []error
-	if err := w.repos.Outbox.CleanupOldEvents(w.retentionPeriod); err != nil {
+	if err := w.repos.Outbox.CleanupOldEvents(w.ctx, w.retentionPeriod); err != nil {
 		errs = append(errs, fmt.Errorf("outbox: %w", err))
 	}
 
-	pruned, err := w.repos.Facts.PruneAppliedEvents(time.Now().Add(-w.factRetention), w.factPruneBatch)
+	pruned, err := w.repos.Facts.PruneAppliedEvents(w.ctx, time.Now().Add(-w.factRetention), w.factPruneBatch)
 	if err != nil {
 		errs = append(errs, fmt.Errorf("applied fact events: %w", err))
 	}
@@ -132,7 +132,7 @@ func (w *CleanupWorker) compactSessions() error {
 	var errs []error
 	compacted := 0
 	for {
-		due, err := w.repos.UserEvents.SessionsToCompact(sessionCompactionBatch)
+		due, err := w.repos.UserEvents.SessionsToCompact(w.ctx, sessionCompactionBatch)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("list sessions to compact: %w", err))
 			break
@@ -144,7 +144,7 @@ func (w *CleanupWorker) compactSessions() error {
 			}
 			tried[id] = true
 			progressed = true
-			if _, err := w.repos.UserEvents.Compact(id, time.Now()); err != nil {
+			if _, err := w.repos.UserEvents.Compact(w.ctx, id, time.Now()); err != nil {
 				errs = append(errs, fmt.Errorf("compact stream session %s: %w", id, err))
 				continue
 			}
@@ -170,15 +170,15 @@ func (w *CleanupWorker) pruneEventDetail() error {
 	before := now.Add(-w.eventDetailRetention)
 	var errs []error
 
-	events, err := w.repos.UserEvents.PruneCompactedEvents(before, w.eventDetailPruneBatch, now)
+	events, err := w.repos.UserEvents.PruneCompactedEvents(w.ctx, before, w.eventDetailPruneBatch, now)
 	if err != nil {
 		errs = append(errs, fmt.Errorf("user events: %w", err))
 	}
-	alerts, err := w.repos.Alerts.PruneSettled(before, w.eventDetailPruneBatch)
+	alerts, err := w.repos.Alerts.PruneSettled(w.ctx, before, w.eventDetailPruneBatch)
 	if err != nil {
 		errs = append(errs, fmt.Errorf("alerts: %w", err))
 	}
-	runs, err := w.repos.Workflows.PruneSettledRuns(before, w.eventDetailPruneBatch)
+	runs, err := w.repos.Workflows.PruneSettledRuns(w.ctx, before, w.eventDetailPruneBatch)
 	if err != nil {
 		errs = append(errs, fmt.Errorf("workflow runs: %w", err))
 	}

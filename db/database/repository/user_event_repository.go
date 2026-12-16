@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -29,8 +30,8 @@ func NewUserEventRepository(db *gorm.DB) *UserEventRepository {
 // The conflict is resolved by the unique constraint rather than a lookup
 // first, so two deliveries of one event racing each other still produce a
 // single row.
-func (r *UserEventRepository) Record(event *models.UserEvent) (*models.UserEvent, bool, error) {
-	result := r.db.Clauses(clause.OnConflict{
+func (r *UserEventRepository) Record(ctx context.Context, event *models.UserEvent) (*models.UserEvent, bool, error) {
+	result := r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "source"}, {Name: "event_id"}},
 		DoNothing: true,
 	}).Create(event)
@@ -42,7 +43,7 @@ func (r *UserEventRepository) Record(event *models.UserEvent) (*models.UserEvent
 	}
 
 	var stored models.UserEvent
-	if err := r.db.Where("source = ? AND event_id = ?", event.Source, event.EventID).
+	if err := r.db.WithContext(ctx).Where("source = ? AND event_id = ?", event.Source, event.EventID).
 		First(&stored).Error; err != nil {
 		return nil, false, err
 	}
@@ -98,7 +99,7 @@ type LeaderboardEntry struct {
 // Twitch sends a gift as one SubscriptionGift for the gifter and one gifted
 // Subscribe per recipient, and both are in the log; the gift side is
 // GiftedSubs, so the recipients' rows are left out here.
-func (r *UserEventRepository) Totals(window EventWindow) (*SessionEventTotals, error) {
+func (r *UserEventRepository) Totals(ctx context.Context, window EventWindow) (*SessionEventTotals, error) {
 	args := eventTypeArgs()
 	args["types"] = sessionTotalTypes()
 	exempt, err := r.exemptRows("", args)
@@ -118,7 +119,7 @@ func (r *UserEventRepository) Totals(window EventWindow) (*SessionEventTotals, e
 	addWindowArgs(args, &window)
 
 	var totals SessionEventTotals
-	if err := r.db.Raw(query, args).Scan(&totals).Error; err != nil {
+	if err := r.db.WithContext(ctx).Raw(query, args).Scan(&totals).Error; err != nil {
 		return nil, err
 	}
 	return &totals, nil
@@ -158,8 +159,8 @@ type RecentPage struct {
 // Recent returns the latest `Limit` events of the span, newest first. Events
 // at the same instant are ordered by id, so a read is stable across calls and
 // a page that ends partway through an instant resumes where it left off.
-func (r *UserEventRepository) Recent(query RecentQuery) (*RecentPage, error) {
-	span := r.db.Model(&models.UserEvent{})
+func (r *UserEventRepository) Recent(ctx context.Context, query RecentQuery) (*RecentPage, error) {
+	span := r.db.WithContext(ctx).Model(&models.UserEvent{})
 	if query.Since != nil {
 		span = span.Where("occurred_at >= ?", query.Since.UTC())
 	}
@@ -200,7 +201,7 @@ func (r *UserEventRepository) Recent(query RecentQuery) (*RecentPage, error) {
 // are left out for the reason Totals leaves them out of subs: the gift is
 // already the gifter's SubscriptionGift row. Events at the same instant are
 // ordered by id, so a read is stable across calls.
-func (r *UserEventRepository) SessionEvents(window EventWindow, limit int) ([]*models.UserEvent, int64, error) {
+func (r *UserEventRepository) SessionEvents(ctx context.Context, window EventWindow, limit int) ([]*models.UserEvent, int64, error) {
 	args := eventTypeArgs()
 	args["types"] = sessionTotalTypes()
 	exempt, err := r.exemptRows("", args)
@@ -212,7 +213,7 @@ func (r *UserEventRepository) SessionEvents(window EventWindow, limit int) ([]*m
 		AND %s`, exempt, windowClause(&window))
 	addWindowArgs(args, &window)
 
-	span := r.db.Model(&models.UserEvent{}).Where(where, args)
+	span := r.db.WithContext(ctx).Model(&models.UserEvent{}).Where(where, args)
 
 	var total int64
 	if err := span.Session(&gorm.Session{}).Count(&total).Error; err != nil {
@@ -234,7 +235,7 @@ func (r *UserEventRepository) SessionEvents(window EventWindow, limit int) ([]*m
 // CompactedViewerTotals); a nil window covers every event recorded, read from
 // the compact rows where a compaction covers it and from the raw log
 // elsewhere.
-func (r *UserEventRepository) ViewerTotals(platform, platformUserID string, window *EventWindow) (*ViewerEventTotals, error) {
+func (r *UserEventRepository) ViewerTotals(ctx context.Context, platform, platformUserID string, window *EventWindow) (*ViewerEventTotals, error) {
 	raw := fmt.Sprintf(`SELECT
 		COALESCE(SUM(CASE WHEN e.event_type IN @cheer THEN e.amount END), 0) AS bits,
 		COUNT(CASE WHEN e.event_type IN @cheer THEN 1 END) AS cheers,
@@ -264,10 +265,10 @@ func (r *UserEventRepository) ViewerTotals(platform, platformUserID string, wind
 	addWindowArgs(args, window)
 
 	var totals ViewerEventTotals
-	if err := r.db.Raw(query, args).Scan(&totals).Error; err != nil {
+	if err := r.db.WithContext(ctx).Raw(query, args).Scan(&totals).Error; err != nil {
 		return nil, err
 	}
-	if err := r.nameViewer(platform, platformUserID, &totals); err != nil {
+	if err := r.nameViewer(ctx, platform, platformUserID, &totals); err != nil {
 		return nil, err
 	}
 	return &totals, nil
@@ -279,7 +280,7 @@ func (r *UserEventRepository) ViewerTotals(platform, platformUserID string, wind
 // in it and must not be a compacted session's (see CompactedLeaderboard); a
 // nil window ranks every event recorded, read from the compact rows where a
 // compaction covers it and from the raw log elsewhere.
-func (r *UserEventRepository) Leaderboard(eventType string, window *EventWindow, minTotal int64, limit int) ([]*LeaderboardEntry, error) {
+func (r *UserEventRepository) Leaderboard(ctx context.Context, eventType string, window *EventWindow, minTotal int64, limit int) ([]*LeaderboardEntry, error) {
 	columns, err := leaderboardColumnsFor(eventType)
 	if err != nil {
 		return nil, err
@@ -313,10 +314,10 @@ func (r *UserEventRepository) Leaderboard(eventType string, window *EventWindow,
 	addWindowArgs(args, window)
 
 	entries := []*LeaderboardEntry{}
-	if err := r.db.Raw(query, args).Scan(&entries).Error; err != nil {
+	if err := r.db.WithContext(ctx).Raw(query, args).Scan(&entries).Error; err != nil {
 		return nil, err
 	}
-	if err := r.nameEntries(entries); err != nil {
+	if err := r.nameEntries(ctx, entries); err != nil {
 		return nil, err
 	}
 	return entries, nil
@@ -327,9 +328,9 @@ type viewerKey struct {
 	PlatformUserID string
 }
 
-func (r *UserEventRepository) nameViewer(platform, platformUserID string, totals *ViewerEventTotals) error {
+func (r *UserEventRepository) nameViewer(ctx context.Context, platform, platformUserID string, totals *ViewerEventTotals) error {
 	key := viewerKey{Platform: platform, PlatformUserID: platformUserID}
-	names, err := r.latestUserNames([]viewerKey{key})
+	names, err := r.latestUserNames(ctx, []viewerKey{key})
 	if err != nil {
 		return err
 	}
@@ -337,12 +338,12 @@ func (r *UserEventRepository) nameViewer(platform, platformUserID string, totals
 	return nil
 }
 
-func (r *UserEventRepository) nameEntries(entries []*LeaderboardEntry) error {
+func (r *UserEventRepository) nameEntries(ctx context.Context, entries []*LeaderboardEntry) error {
 	keys := make([]viewerKey, 0, len(entries))
 	for _, entry := range entries {
 		keys = append(keys, viewerKey{Platform: entry.Platform, PlatformUserID: entry.PlatformUserID})
 	}
-	names, err := r.latestUserNames(keys)
+	names, err := r.latestUserNames(ctx, keys)
 	if err != nil {
 		return err
 	}
@@ -357,7 +358,7 @@ func (r *UserEventRepository) nameEntries(entries []*LeaderboardEntry) error {
 // newest one is the one to show; viewers whose events carried no name are
 // absent from the map. A compacted session contributes the latest name it
 // saw, so the answer is the same whether its raw rows are pruned or not.
-func (r *UserEventRepository) latestUserNames(viewers []viewerKey) (map[viewerKey]*string, error) {
+func (r *UserEventRepository) latestUserNames(ctx context.Context, viewers []viewerKey) (map[viewerKey]*string, error) {
 	names := map[viewerKey]*string{}
 	if len(viewers) == 0 {
 		return names, nil
@@ -372,7 +373,7 @@ func (r *UserEventRepository) latestUserNames(viewers []viewerKey) (map[viewerKe
 		PlatformUserID string
 		UserName       string
 	}
-	err := r.db.Raw(`WITH named AS (
+	err := r.db.WithContext(ctx).Raw(`WITH named AS (
 			SELECT e.platform, e.platform_user_id, e.user_name, e.occurred_at AS named_at
 			FROM user_events e
 			WHERE e.platform_user_id IN @ids AND e.user_name IS NOT NULL AND `+uncoveredByCompaction+`

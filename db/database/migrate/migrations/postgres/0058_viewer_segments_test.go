@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -46,7 +47,7 @@ func TestViewerSegmentMembershipStatementsOnPostgres(t *testing.T) {
 		WindowKind: models.FactWindowSession, CreatedByType: "USER",
 	}
 	record := func(*gorm.DB, *models.SegmentDefinition, repository.SegmentDefinitionWrite) error { return nil }
-	if _, _, err := segments.UpsertDefinition(definition, []string{"user:fact:messages"},
+	if _, _, err := segments.UpsertDefinition(context.Background(), definition, []string{"user:fact:messages"},
 		func(*gorm.DB, *models.SegmentDefinition) error { return nil }, record); err != nil {
 		t.Fatalf("define: %v", err)
 	}
@@ -54,32 +55,32 @@ func TestViewerSegmentMembershipStatementsOnPostgres(t *testing.T) {
 	err := db.Transaction(func(tx *gorm.DB) error {
 		txSegments := segments.WithDB(tx)
 		viewer := repository.ViewerKey{Platform: "twitch", SubjectID: "v1"}
-		if err := txSegments.LockViewer(viewer); err != nil {
+		if err := txSegments.LockViewer(context.Background(), viewer); err != nil {
 			return err
 		}
-		dependents, err := txSegments.DependentSegments([]string{"user:fact:messages"})
+		dependents, err := txSegments.DependentSegments(context.Background(), []string{"user:fact:messages"})
 		if err != nil || len(dependents) != 1 {
 			t.Errorf("DependentSegments = %d, %v", len(dependents), err)
 		}
-		locked, err := txSegments.DependentSegmentsForUpdate([]string{"user:fact:messages"})
+		locked, err := txSegments.DependentSegmentsForUpdate(context.Background(), []string{"user:fact:messages"})
 		if err != nil || len(locked) != 1 {
 			t.Errorf("DependentSegmentsForUpdate = %d, %v", len(locked), err)
 		}
 		member := models.SegmentMember{SegmentID: definition.ID, Platform: "twitch", SubjectID: "v1", WindowKey: "s1", EnteredAt: time.Now().UTC()}
 		for i, want := range []bool{true, false} {
-			if wrote, err := txSegments.Enter(member); err != nil || wrote != want {
+			if wrote, err := txSegments.Enter(context.Background(), member); err != nil || wrote != want {
 				t.Errorf("Enter %d = %v, %v; want %v", i, wrote, err, want)
 			}
 		}
 		member.WindowKey = "s2"
-		if wrote, err := txSegments.Enter(member); err != nil || !wrote {
+		if wrote, err := txSegments.Enter(context.Background(), member); err != nil || !wrote {
 			t.Errorf("Enter in the next window = %v, %v", wrote, err)
 		}
 		bulk := []models.SegmentMember{member, {SegmentID: definition.ID, Platform: "twitch", SubjectID: "v2", WindowKey: "s2", EnteredAt: member.EnteredAt}}
-		if err := txSegments.EnterAll(bulk); err != nil {
+		if err := txSegments.EnterAll(context.Background(), bulk); err != nil {
 			return err
 		}
-		return txSegments.LeaveAll(definition.ID, []repository.ViewerKey{viewer, {Platform: "twitch", SubjectID: "v2"}})
+		return txSegments.LeaveAll(context.Background(), definition.ID, []repository.ViewerKey{viewer, {Platform: "twitch", SubjectID: "v2"}})
 	})
 	if err != nil {
 		t.Fatalf("membership statements: %v", err)
@@ -104,16 +105,16 @@ func TestARefillExcludesAppliesOnTheSegmentsItRefills(t *testing.T) {
 	mustExec(t, db, `INSERT INTO segment_definitions (id, name, condition, window_kind) VALUES ('user:segment:both', 'Both', '{}', 'lifetime')`)
 	mustExec(t, db, `INSERT INTO segment_facts (segment_id, fact_id) VALUES ('user:segment:both', 'user:fact:f'), ('user:segment:both', 'user:fact:g')`)
 
-	lockedBy := func(refill func(*repository.ViewerSegmentRepository, []string) ([]*models.SegmentDefinition, error)) error {
+	lockedBy := func(refill func(*repository.ViewerSegmentRepository, context.Context, []string) ([]*models.SegmentDefinition, error)) error {
 		refillTx := db.Begin()
 		defer refillTx.Rollback()
-		if _, err := refill(repository.NewViewerSegmentRepository(refillTx), []string{"user:fact:f"}); err != nil {
+		if _, err := refill(repository.NewViewerSegmentRepository(refillTx), context.Background(), []string{"user:fact:f"}); err != nil {
 			t.Fatalf("refill lock: %v", err)
 		}
 		applyTx := db.Begin()
 		defer applyTx.Rollback()
 		mustExec(t, applyTx, `SET LOCAL lock_timeout = '100ms'`)
-		_, err := repository.NewViewerSegmentRepository(applyTx).DependentSegments([]string{"user:fact:g"})
+		_, err := repository.NewViewerSegmentRepository(applyTx).DependentSegments(context.Background(), []string{"user:fact:g"})
 		return err
 	}
 

@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"time"
 
 	"github.com/wolfymaster/woofx3/db/database/models"
@@ -9,20 +10,20 @@ import (
 )
 
 type ModuleSettingRepository interface {
-	ListByModule(moduleID string) ([]models.ModuleSetting, error)
-	Upsert(s models.ModuleSetting) error
+	ListByModule(ctx context.Context, moduleID string) ([]models.ModuleSetting, error)
+	Upsert(ctx context.Context, s models.ModuleSetting) error
 	// UpsertDefault inserts a setting only when no row exists for (module_id, key).
 	// Existing values are left untouched — preserves user-configured values on upgrade.
-	UpsertDefault(moduleID, key, value, valueType string) error
+	UpsertDefault(ctx context.Context, moduleID, key, value, valueType string) error
 	// CompareAndSet writes value only while the row still holds expected, in
 	// one statement, and reports whether it did. A missing row is never
 	// written.
-	CompareAndSet(moduleID, key, expected, value string) (bool, error)
+	CompareAndSet(ctx context.Context, moduleID, key, expected, value string) (bool, error)
 }
 
 type WidgetSettingRepository interface {
-	ListByWidget(moduleID, widgetID, instanceID string) ([]models.WidgetSetting, error)
-	Upsert(s models.WidgetSetting) error
+	ListByWidget(ctx context.Context, moduleID, widgetID, instanceID string) ([]models.WidgetSetting, error)
+	Upsert(ctx context.Context, s models.WidgetSetting) error
 }
 
 type moduleSettingRepository struct {
@@ -33,20 +34,20 @@ func NewModuleSettingRepository(db *gorm.DB) ModuleSettingRepository {
 	return &moduleSettingRepository{db: db}
 }
 
-func (r *moduleSettingRepository) ListByModule(moduleID string) ([]models.ModuleSetting, error) {
+func (r *moduleSettingRepository) ListByModule(ctx context.Context, moduleID string) ([]models.ModuleSetting, error) {
 	var rows []models.ModuleSetting
-	err := r.db.Where("module_id = ?", moduleID).Find(&rows).Error
+	err := r.db.WithContext(ctx).Where("module_id = ?", moduleID).Find(&rows).Error
 	return rows, err
 }
 
-func (r *moduleSettingRepository) Upsert(s models.ModuleSetting) error {
-	return r.db.Clauses(clause.OnConflict{
+func (r *moduleSettingRepository) Upsert(ctx context.Context, s models.ModuleSetting) error {
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "module_id"}, {Name: "key"}},
 		DoUpdates: clause.AssignmentColumns([]string{"value", "value_type", "updated_at"}),
 	}).Create(&s).Error
 }
 
-func (r *moduleSettingRepository) UpsertDefault(moduleID, key, value, valueType string) error {
+func (r *moduleSettingRepository) UpsertDefault(ctx context.Context, moduleID, key, value, valueType string) error {
 	s := models.ModuleSetting{
 		ModuleID:  moduleID,
 		Key:       key,
@@ -54,14 +55,14 @@ func (r *moduleSettingRepository) UpsertDefault(moduleID, key, value, valueType 
 		ValueType: valueType,
 	}
 	// ON CONFLICT DO NOTHING — preserves the existing value on upgrade.
-	return r.db.Clauses(clause.OnConflict{
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "module_id"}, {Name: "key"}},
 		DoNothing: true,
 	}).Create(&s).Error
 }
 
-func (r *moduleSettingRepository) CompareAndSet(moduleID, key, expected, value string) (bool, error) {
-	result := r.db.Model(&models.ModuleSetting{}).
+func (r *moduleSettingRepository) CompareAndSet(ctx context.Context, moduleID, key, expected, value string) (bool, error) {
+	result := r.db.WithContext(ctx).Model(&models.ModuleSetting{}).
 		Where("module_id = ? AND key = ? AND value = ?", moduleID, key, expected).
 		Updates(map[string]interface{}{"value": value, "updated_at": time.Now()})
 	return result.RowsAffected > 0, result.Error
@@ -75,14 +76,14 @@ func NewWidgetSettingRepository(db *gorm.DB) WidgetSettingRepository {
 	return &widgetSettingRepository{db: db}
 }
 
-func (r *widgetSettingRepository) ListByWidget(moduleID, widgetID, instanceID string) ([]models.WidgetSetting, error) {
+func (r *widgetSettingRepository) ListByWidget(ctx context.Context, moduleID, widgetID, instanceID string) ([]models.WidgetSetting, error) {
 	var rows []models.WidgetSetting
-	err := r.db.Where("module_id = ? AND widget_id = ? AND instance_id = ?", moduleID, widgetID, instanceID).Find(&rows).Error
+	err := r.db.WithContext(ctx).Where("module_id = ? AND widget_id = ? AND instance_id = ?", moduleID, widgetID, instanceID).Find(&rows).Error
 	return rows, err
 }
 
-func (r *widgetSettingRepository) Upsert(s models.WidgetSetting) error {
-	return r.db.Clauses(clause.OnConflict{
+func (r *widgetSettingRepository) Upsert(ctx context.Context, s models.WidgetSetting) error {
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "module_id"}, {Name: "widget_id"}, {Name: "instance_id"}, {Name: "key"}},
 		DoUpdates: clause.AssignmentColumns([]string{"value", "value_type", "updated_at"}),
 	}).Create(&s).Error

@@ -82,7 +82,7 @@ func (s *userPageSubmissionService) RecordUserPageSubmission(ctx context.Context
 		extensions = map[string]string{"platform": req.Viewer.Platform}
 	}
 
-	created, err := s.repo.Record(&models.UserPageSubmission{
+	created, err := s.repo.Record(ctx, &models.UserPageSubmission{
 		SubmissionID: req.SubmissionId,
 		PageID:       req.PageId,
 		FormID:       req.FormId,

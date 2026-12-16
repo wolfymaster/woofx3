@@ -50,15 +50,15 @@ type PublishOptions struct {
 	Context context.Context
 }
 
-func (p *EventPublisher) Publish(opts PublishOptions) error {
-	return p.publishWith(p.repo, opts, outboxSubject(opts), outboxSubject(opts))
+func (p *EventPublisher) Publish(ctx context.Context, opts PublishOptions) error {
+	return p.publishWith(ctx, p.repo, opts, outboxSubject(opts), outboxSubject(opts))
 }
 
 // PublishIn writes the event inside the caller's transaction `tx`, so the
 // event is published if and only if the change it describes commits: the
 // transactional outbox. The worker publishes it once the transaction commits.
-func (p *EventPublisher) PublishIn(tx *gorm.DB, opts PublishOptions) error {
-	return p.publishWith(p.repo.WithDB(tx), opts, outboxSubject(opts), outboxSubject(opts))
+func (p *EventPublisher) PublishIn(ctx context.Context, tx *gorm.DB, opts PublishOptions) error {
+	return p.publishWith(ctx, p.repo.WithDB(tx), opts, outboxSubject(opts), outboxSubject(opts))
 }
 
 // PublishEventIn writes, inside `tx`, an event whose NATS subject and
@@ -102,7 +102,7 @@ func (p *EventPublisher) PublishEventIn(ctx context.Context, tx *gorm.DB, subjec
 		Extensions:      extensions,
 		Context:         ctx,
 	}
-	return p.publishWith(p.repo.WithDB(tx), opts, subject, subject)
+	return p.publishWith(ctx, p.repo.WithDB(tx), opts, subject, subject)
 }
 
 func validExtensionName(name string) bool {
@@ -124,7 +124,7 @@ func outboxSubject(opts PublishOptions) string {
 	return fmt.Sprintf("db.%s.%s", strings.ReplaceAll(opts.EntityType, ".", "_"), opts.Operation)
 }
 
-func (p *EventPublisher) publishWith(repo *repository.DbEventRepository, opts PublishOptions, subject, eventType string) error {
+func (p *EventPublisher) publishWith(ctx context.Context, repo *repository.DbEventRepository, opts PublishOptions, subject, eventType string) error {
 	p.logger.Info("creating event for publishing",
 		"entity_type", opts.EntityType,
 		"entity_id", opts.EntityID,
@@ -178,7 +178,7 @@ func (p *EventPublisher) publishWith(repo *repository.DbEventRepository, opts Pu
 		"event_type", eventType,
 		"payload_size", len(payloadBytes))
 
-	if err := repo.Create(event); err != nil {
+	if err := repo.Create(ctx, event); err != nil {
 		p.logger.Error("failed to store event in database",
 			"entity_type", opts.EntityType,
 			"operation", opts.Operation,

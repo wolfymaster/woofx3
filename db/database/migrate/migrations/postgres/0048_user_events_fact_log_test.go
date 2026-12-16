@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -34,11 +35,11 @@ func TestUserEventsRebuildRecordsEachEventOnce(t *testing.T) {
 		}
 	}
 
-	first, created, err := repo.Record(event())
+	first, created, err := repo.Record(context.Background(), event())
 	if err != nil || !created {
 		t.Fatalf("first Record: created=%v err=%v", created, err)
 	}
-	second, created, err := repo.Record(event())
+	second, created, err := repo.Record(context.Background(), event())
 	if err != nil {
 		t.Fatalf("second Record: %v", err)
 	}

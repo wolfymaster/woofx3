@@ -105,7 +105,7 @@ func (s *permissionService) RemoveGroupFromResource(ctx context.Context, req *cl
 }
 
 func (s *permissionService) ListPermissions(ctx context.Context, req *client.ListPermissionsRequest) (*client.ListPermissionsResponse, error) {
-	rules, err := s.repo.List(repo.ListQuery{
+	rules, err := s.repo.List(ctx, repo.ListQuery{
 		Ptype:       req.Ptype,
 		PtypePrefix: req.PtypePrefix,
 		Subject:     req.Subject,
@@ -142,7 +142,7 @@ func toProtoPermission(m *models.Permission) *client.Permission {
 handleAddUserResourceRoleRequest is a helper function that handles the user resource role request
 */
 func (s *permissionService) handleAddUserResourceRoleRequest(ctx context.Context, req *client.UserResourceRoleRequest) (*client.ResponseStatus, error) {
-	err := s.repo.AddGType(req.Username, req.Resource, req.Role)
+	err := s.repo.AddGType(ctx, req.Username, req.Resource, req.Role)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +162,7 @@ func (s *permissionService) handleAddUserResourceRoleRequest(ctx context.Context
 handleRemoveUserResourceRoleRequest is a helper function that handles the user resource role request
 */
 func (s *permissionService) handleRemoveUserResourceRoleRequest(ctx context.Context, req *client.UserResourceRoleRequest) (*client.ResponseStatus, error) {
-	err := s.repo.RemoveGType(req.Username, req.Resource, req.Role)
+	err := s.repo.RemoveGType(ctx, req.Username, req.Resource, req.Role)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +182,7 @@ func (s *permissionService) handleRemoveUserResourceRoleRequest(ctx context.Cont
 handleAddPermissionRequest is a helper function that handles the permission request
 */
 func (s *permissionService) handleAddPermissionRequest(ctx context.Context, req *client.PermissionRequest) (*client.ResponseStatus, error) {
-	err := s.repo.AddPType(req.Subject, req.Object, req.Action, req.Permission)
+	err := s.repo.AddPType(ctx, req.Subject, req.Object, req.Action, req.Permission)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +202,7 @@ func (s *permissionService) handleAddPermissionRequest(ctx context.Context, req 
 handleRemovePermissionRequest is a helper function that handles the permission request
 */
 func (s *permissionService) handleRemovePermissionRequest(ctx context.Context, req *client.PermissionRequest) (*client.ResponseStatus, error) {
-	err := s.repo.RemovePType(req.Subject, req.Object, req.Action, req.Permission)
+	err := s.repo.RemovePType(ctx, req.Subject, req.Object, req.Action, req.Permission)
 	if err != nil {
 		return nil, err
 	}

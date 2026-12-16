@@ -3,11 +3,12 @@ package workers
 import (
 	"context"
 	"encoding/json"
-	"github.com/wolfymaster/woofx3/common/eventrules"
 	"io"
 	"log/slog"
 	"testing"
 	"time"
+
+	"github.com/wolfymaster/woofx3/common/eventrules"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/go-gormigrate/gormigrate/v2"
@@ -48,7 +49,7 @@ func TestPublishStoresTheEventOnSQLite(t *testing.T) {
 	publisher := NewEventPublisher(repository.NewDbEventRepository(db), slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	for _, entityID := range []string{"c1", "c2"} {
-		err := publisher.Publish(PublishOptions{
+		err := publisher.Publish(context.Background(), PublishOptions{
 			EntityType:      "command",
 			EntityID:        entityID,
 			Operation:       "created",

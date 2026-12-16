@@ -562,10 +562,10 @@ func TestPruneAppliedEventsLetsAnOldEventApplyAgain(t *testing.T) {
 		}
 
 		facts := repo.NewViewerFactRepository(db)
-		if n, err := facts.PruneAppliedEvents(time.Now().Add(-time.Hour), 2); err != nil || n != 0 {
+		if n, err := facts.PruneAppliedEvents(context.Background(), time.Now().Add(-time.Hour), 2); err != nil || n != 0 {
 			t.Fatalf("prune of nothing old = %d, %v", n, err)
 		}
-		if n, err := facts.PruneAppliedEvents(time.Now().Add(time.Hour), 2); err != nil || n != 5 {
+		if n, err := facts.PruneAppliedEvents(context.Background(), time.Now().Add(time.Hour), 2); err != nil || n != 5 {
 			t.Fatalf("prune in batches of 2 = %d, %v; want all 5", n, err)
 		}
 		if again := applyCount(t, svc, "e1", factNow, "user:fact:messages", 1, "v1"); !again.Applied {

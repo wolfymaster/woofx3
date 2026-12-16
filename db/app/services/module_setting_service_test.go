@@ -23,7 +23,7 @@ func newMemorySettingRepo() *memorySettingRepo {
 	return &memorySettingRepo{rows: map[string]models.ModuleSetting{}}
 }
 
-func (r *memorySettingRepo) ListByModule(moduleID string) ([]models.ModuleSetting, error) {
+func (r *memorySettingRepo) ListByModule(ctx context.Context, moduleID string) ([]models.ModuleSetting, error) {
 	out := []models.ModuleSetting{}
 	for _, row := range r.rows {
 		if row.ModuleID == moduleID {
@@ -33,12 +33,12 @@ func (r *memorySettingRepo) ListByModule(moduleID string) ([]models.ModuleSettin
 	return out, nil
 }
 
-func (r *memorySettingRepo) Upsert(s models.ModuleSetting) error {
+func (r *memorySettingRepo) Upsert(ctx context.Context, s models.ModuleSetting) error {
 	r.rows[s.ModuleID+"\x00"+s.Key] = s
 	return nil
 }
 
-func (r *memorySettingRepo) UpsertDefault(moduleID, key, value, valueType string) error {
+func (r *memorySettingRepo) UpsertDefault(ctx context.Context, moduleID, key, value, valueType string) error {
 	id := moduleID + "\x00" + key
 	if _, ok := r.rows[id]; !ok {
 		r.rows[id] = models.ModuleSetting{ModuleID: moduleID, Key: key, Value: value, ValueType: valueType}
@@ -46,7 +46,7 @@ func (r *memorySettingRepo) UpsertDefault(moduleID, key, value, valueType string
 	return nil
 }
 
-func (r *memorySettingRepo) CompareAndSet(moduleID, key, expected, value string) (bool, error) {
+func (r *memorySettingRepo) CompareAndSet(ctx context.Context, moduleID, key, expected, value string) (bool, error) {
 	id := moduleID + "\x00" + key
 	row, ok := r.rows[id]
 	if !ok || row.Value != expected {
@@ -71,7 +71,7 @@ type recordingPublisher struct {
 	published []workers.PublishOptions
 }
 
-func (p *recordingPublisher) Publish(opts workers.PublishOptions) error {
+func (p *recordingPublisher) Publish(ctx context.Context, opts workers.PublishOptions) error {
 	p.published = append(p.published, opts)
 	return nil
 }

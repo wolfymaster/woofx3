@@ -189,7 +189,9 @@ func (w *PublisherWorker) publishEvent(event *models.WorkerEvent) error {
 		"subject", event.NATSSubject)
 
 	if event.AutoAcknowledge {
-		if err := w.repo.MarkPublished(event.ID); err != nil {
+		// Not w.ctx: the event is already on the bus, and a Stop that cancels
+		// w.ctx must not leave it unmarked and published again.
+		if err := w.repo.MarkPublished(context.Background(), event.ID); err != nil {
 			w.logger.Error("failed to mark published",
 				"event_id", event.ID,
 				"error", err,
@@ -203,7 +205,7 @@ func (w *PublisherWorker) publishEvent(event *models.WorkerEvent) error {
 			"subject", event.NATSSubject,
 		)
 	} else {
-		if err := w.repo.MarkPublishing(event.ID); err != nil {
+		if err := w.repo.MarkPublishing(context.Background(), event.ID); err != nil {
 			w.logger.Error("failed to mark publishing",
 				"event_id", event.ID,
 				"error", err,
@@ -273,7 +275,7 @@ func (w *PublisherWorker) processMaxRetriesExceeded() {
 		)
 
 		errorMsg := fmt.Sprintf("exceeded max attempts (%d)", cached.Event.MaxAttempts)
-		if err := w.repo.MarkFailed(cached.Event.ID, errorMsg); err != nil {
+		if err := w.repo.MarkFailed(context.Background(), cached.Event.ID, errorMsg); err != nil {
 			w.logger.Error("failed to mark event as failed",
 				"event_id", cached.Event.ID,
 				"error", err,
@@ -298,7 +300,7 @@ func (w *PublisherWorker) retryEvent(cached *CachedEvent) error {
 
 	w.cache.UpdateAttempts(event.ID)
 
-	if err := w.repo.IncrementAttempts(event.ID); err != nil {
+	if err := w.repo.IncrementAttempts(context.Background(), event.ID); err != nil {
 		w.logger.Error("failed to increment attempts",
 			"event_id", event.ID,
 			"error", err,

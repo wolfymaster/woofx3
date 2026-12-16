@@ -64,11 +64,11 @@ func (s *widgetStatusService) UpsertWidgetStatus(ctx context.Context, req *clien
 		Value:             req.Value,
 		OccurredAt:        occurredAt,
 	}
-	saved, err := s.repo.Upsert(row)
+	saved, err := s.repo.Upsert(ctx, row)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to upsert widget status: %w", err))
 	}
-	s.publishChange(saved, "updated")
+	s.publishChange(ctx, saved, "updated")
 	return &client.WidgetStatusResponse{
 		Status: &client.ResponseStatus{
 			Code:    client.ResponseStatus_OK,
@@ -85,7 +85,7 @@ func (s *widgetStatusService) GetWidgetStatus(ctx context.Context, req *client.G
 	if req.Key == "" {
 		return nil, twirp.RequiredArgumentError("key")
 	}
-	row, err := s.repo.Get(req.InstanceId, req.Key)
+	row, err := s.repo.Get(ctx, req.InstanceId, req.Key)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("widget status not found")
@@ -110,11 +110,11 @@ func (s *widgetStatusService) ListWidgetStatus(ctx context.Context, req *client.
 	if offset < 0 {
 		offset = 0
 	}
-	rows, err := s.repo.List(req.ModuleId, req.InstanceId, limit, offset)
+	rows, err := s.repo.List(ctx, req.ModuleId, req.InstanceId, limit, offset)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list widget status: %w", err))
 	}
-	total, err := s.repo.Count(req.ModuleId, req.InstanceId)
+	total, err := s.repo.Count(ctx, req.ModuleId, req.InstanceId)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to count widget status: %w", err))
 	}
@@ -138,7 +138,7 @@ func (s *widgetStatusService) DeleteWidgetStatus(ctx context.Context, req *clien
 	if req.InstanceId == "" {
 		return nil, twirp.RequiredArgumentError("instance_id")
 	}
-	if err := s.repo.Delete(req.InstanceId, req.Key); err != nil {
+	if err := s.repo.Delete(ctx, req.InstanceId, req.Key); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to delete widget status: %w", err))
 	}
 	return &client.ResponseStatus{
@@ -161,11 +161,11 @@ func (s *widgetStatusService) toProto(m *models.WidgetStatus) *client.WidgetStat
 	}
 }
 
-func (s *widgetStatusService) publishChange(row *models.WidgetStatus, op string) {
+func (s *widgetStatusService) publishChange(ctx context.Context, row *models.WidgetStatus, op string) {
 	if s.publisher == nil {
 		return
 	}
-	s.publisher.Publish(workers.PublishOptions{
+	s.publisher.Publish(ctx, workers.PublishOptions{
 		EntityType: "widget_status",
 		EntityID:   row.ID.String(),
 		Operation:  op,

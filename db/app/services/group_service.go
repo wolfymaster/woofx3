@@ -50,7 +50,7 @@ func (s *groupService) CreateGroup(ctx context.Context, req *client.CreateGroupR
 		Name:        strings.TrimSpace(req.Name),
 		Description: req.Description,
 	}
-	if err := s.repo.Create(&m); err != nil {
+	if err := s.repo.Create(ctx, &m); err != nil {
 		return nil, err
 	}
 
@@ -65,7 +65,7 @@ func (s *groupService) GetGroup(ctx context.Context, req *client.GetGroupRequest
 	if err != nil {
 		return nil, err
 	}
-	m, err := s.repo.GetByID(id)
+	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -76,7 +76,7 @@ func (s *groupService) GetGroup(ctx context.Context, req *client.GetGroupRequest
 }
 
 func (s *groupService) ListGroups(ctx context.Context, req *client.ListGroupsRequest) (*client.ListGroupsResponse, error) {
-	groups, err := s.repo.List()
+	groups, err := s.repo.List(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +96,7 @@ func (s *groupService) UpdateGroup(ctx context.Context, req *client.UpdateGroupR
 	if err != nil {
 		return nil, err
 	}
-	m, err := s.repo.GetByID(id)
+	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +109,7 @@ func (s *groupService) UpdateGroup(ctx context.Context, req *client.UpdateGroupR
 		m.Name = name
 	}
 	m.Description = req.Description
-	if err := s.repo.Update(m); err != nil {
+	if err := s.repo.Update(ctx, m); err != nil {
 		return nil, err
 	}
 	return &client.GroupResponse{
@@ -123,7 +123,7 @@ func (s *groupService) DeleteGroup(ctx context.Context, req *client.DeleteGroupR
 	if err != nil {
 		return nil, err
 	}
-	m, err := s.repo.GetByID(id)
+	m, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +131,7 @@ func (s *groupService) DeleteGroup(ctx context.Context, req *client.DeleteGroupR
 		return nil, twirp.NewError(twirp.PermissionDenied,
 			fmt.Sprintf("built-in group %q cannot be deleted", m.Name))
 	}
-	if err := s.repo.Delete(m); err != nil {
+	if err := s.repo.Delete(ctx, m); err != nil {
 		return nil, err
 	}
 	return &client.ResponseStatus{Code: client.ResponseStatus_OK, Message: "Group deleted successfully"}, nil
@@ -144,10 +144,10 @@ func (s *groupService) AddUserToGroup(ctx context.Context, req *client.GroupMemb
 	}
 	username := strings.ToLower(strings.TrimSpace(req.Username))
 
-	if err := s.repo.AddMember(groupID, username); err != nil {
+	if err := s.repo.AddMember(ctx, groupID, username); err != nil {
 		return nil, err
 	}
-	if err := s.permissionRepo.AddGrouping(username, groupSubject(groupID)); err != nil {
+	if err := s.permissionRepo.AddGrouping(ctx, username, groupSubject(groupID)); err != nil {
 		return nil, err
 	}
 	if err := s.enforcer.LoadPolicy(); err != nil {
@@ -164,10 +164,10 @@ func (s *groupService) RemoveUserFromGroup(ctx context.Context, req *client.Grou
 	}
 	username := strings.ToLower(strings.TrimSpace(req.Username))
 
-	if err := s.repo.RemoveMember(groupID, username); err != nil {
+	if err := s.repo.RemoveMember(ctx, groupID, username); err != nil {
 		return nil, err
 	}
-	if err := s.permissionRepo.RemoveGrouping(username, groupSubject(groupID)); err != nil {
+	if err := s.permissionRepo.RemoveGrouping(ctx, username, groupSubject(groupID)); err != nil {
 		return nil, err
 	}
 	if err := s.enforcer.LoadPolicy(); err != nil {
@@ -182,7 +182,7 @@ func (s *groupService) ListGroupMembers(ctx context.Context, req *client.ListGro
 	if err != nil {
 		return nil, err
 	}
-	usernames, err := s.repo.ListMembers(groupID)
+	usernames, err := s.repo.ListMembers(ctx, groupID)
 	if err != nil {
 		return nil, err
 	}
@@ -195,7 +195,7 @@ func (s *groupService) ListGroupMembers(ctx context.Context, req *client.ListGro
 func (s *groupService) ListUserGroupsForUser(ctx context.Context, req *client.ListUserGroupsForUserRequest) (*client.ListGroupsResponse, error) {
 	username := strings.ToLower(strings.TrimSpace(req.Username))
 
-	groups, err := s.repo.ListGroupsForUser(username)
+	groups, err := s.repo.ListGroupsForUser(ctx, username)
 	if err != nil {
 		return nil, err
 	}

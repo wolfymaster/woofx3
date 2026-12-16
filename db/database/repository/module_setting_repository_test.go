@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"testing"
 
 	"github.com/google/uuid"
@@ -43,7 +44,7 @@ func newSettingsDb(t *testing.T) *gorm.DB {
 
 func storedValue(t *testing.T, r ModuleSettingRepository) string {
 	t.Helper()
-	rows, err := r.ListByModule("wheel")
+	rows, err := r.ListByModule(context.Background(), "wheel")
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("ListByModule = %v, %v", rows, err)
 	}
@@ -53,7 +54,7 @@ func storedValue(t *testing.T, r ModuleSettingRepository) string {
 func TestCompareAndSetWritesWhenTheValueIsAsExpected(t *testing.T) {
 	r := NewModuleSettingRepository(newSettingsDb(t))
 
-	swapped, err := r.CompareAndSet("wheel", "items", "[]", `[{"label":"Pizza"}]`)
+	swapped, err := r.CompareAndSet(context.Background(), "wheel", "items", "[]", `[{"label":"Pizza"}]`)
 
 	if err != nil || !swapped {
 		t.Fatalf("CompareAndSet = %v, %v; want swapped", swapped, err)
@@ -66,11 +67,11 @@ func TestCompareAndSetWritesWhenTheValueIsAsExpected(t *testing.T) {
 // The second of two writers that both read "[]" must not overwrite the first.
 func TestCompareAndSetRefusesAStaleExpectation(t *testing.T) {
 	r := NewModuleSettingRepository(newSettingsDb(t))
-	if _, err := r.CompareAndSet("wheel", "items", "[]", `[{"label":"Pizza"}]`); err != nil {
+	if _, err := r.CompareAndSet(context.Background(), "wheel", "items", "[]", `[{"label":"Pizza"}]`); err != nil {
 		t.Fatal(err)
 	}
 
-	swapped, err := r.CompareAndSet("wheel", "items", "[]", `[{"label":"Tacos"}]`)
+	swapped, err := r.CompareAndSet(context.Background(), "wheel", "items", "[]", `[{"label":"Tacos"}]`)
 
 	if err != nil || swapped {
 		t.Fatalf("CompareAndSet = %v, %v; want refused", swapped, err)
@@ -83,7 +84,7 @@ func TestCompareAndSetRefusesAStaleExpectation(t *testing.T) {
 func TestCompareAndSetNeverCreatesAMissingSetting(t *testing.T) {
 	r := NewModuleSettingRepository(newSettingsDb(t))
 
-	swapped, err := r.CompareAndSet("wheel", "other", "", "x")
+	swapped, err := r.CompareAndSet(context.Background(), "wheel", "other", "", "x")
 
 	if err != nil || swapped {
 		t.Fatalf("CompareAndSet = %v, %v; want refused", swapped, err)
@@ -94,14 +95,14 @@ func TestSettingWritesInsertNewRowsOnEveryDialect(t *testing.T) {
 	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
 		r := NewModuleSettingRepository(db)
 
-		if err := r.UpsertDefault("wheel", "items", "[]", "list"); err != nil {
+		if err := r.UpsertDefault(context.Background(), "wheel", "items", "[]", "list"); err != nil {
 			t.Fatalf("UpsertDefault: %v", err)
 		}
-		if err := r.Upsert(models.ModuleSetting{ModuleID: "wheel", Key: "spins", Value: "3", ValueType: "number"}); err != nil {
+		if err := r.Upsert(context.Background(), models.ModuleSetting{ModuleID: "wheel", Key: "spins", Value: "3", ValueType: "number"}); err != nil {
 			t.Fatalf("Upsert: %v", err)
 		}
 
-		rows, err := r.ListByModule("wheel")
+		rows, err := r.ListByModule(context.Background(), "wheel")
 		if err != nil {
 			t.Fatalf("ListByModule: %v", err)
 		}

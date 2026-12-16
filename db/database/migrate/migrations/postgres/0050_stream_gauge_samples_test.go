@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -34,11 +35,11 @@ func TestStreamGaugeSamplesRecordEachMinuteOnce(t *testing.T) {
 		}
 	}
 
-	first, created, err := repo.Record(sample())
+	first, created, err := repo.Record(context.Background(), sample())
 	if err != nil || !created {
 		t.Fatalf("first Record: created=%v err=%v", created, err)
 	}
-	second, created, err := repo.Record(sample())
+	second, created, err := repo.Record(context.Background(), sample())
 	if err != nil {
 		t.Fatalf("second Record: %v", err)
 	}
@@ -46,7 +47,7 @@ func TestStreamGaugeSamplesRecordEachMinuteOnce(t *testing.T) {
 		t.Fatalf("second Record: created=%v id=%s, want the original %s", created, second.ID, first.ID)
 	}
 
-	listed, err := repo.ListForSession(session)
+	listed, err := repo.ListForSession(context.Background(), session)
 	if err != nil {
 		t.Fatalf("ListForSession: %v", err)
 	}

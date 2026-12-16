@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
@@ -23,8 +25,8 @@ func (r *CommandPermissionRepository) WithDB(db *gorm.DB) *CommandPermissionRepo
 
 // ReplaceGroups deletes every existing command_groups row for commandID and
 // inserts one row per groupID, in a single transaction.
-func (r *CommandPermissionRepository) ReplaceGroups(commandID uuid.UUID, groupIDs []uuid.UUID) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *CommandPermissionRepository) ReplaceGroups(ctx context.Context, commandID uuid.UUID, groupIDs []uuid.UUID) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("command_id = ?", commandID).Delete(&models.CommandGroup{}).Error; err != nil {
 			return err
 		}
@@ -41,8 +43,8 @@ func (r *CommandPermissionRepository) ReplaceGroups(commandID uuid.UUID, groupID
 
 // ReplaceUsers deletes every existing command_users row for commandID and
 // inserts one row per username, in a single transaction.
-func (r *CommandPermissionRepository) ReplaceUsers(commandID uuid.UUID, usernames []string) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *CommandPermissionRepository) ReplaceUsers(ctx context.Context, commandID uuid.UUID, usernames []string) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("command_id = ?", commandID).Delete(&models.CommandUser{}).Error; err != nil {
 			return err
 		}
@@ -59,13 +61,13 @@ func (r *CommandPermissionRepository) ReplaceUsers(commandID uuid.UUID, username
 
 // GroupIDsByCommand is the groups granted each of commandIDs, in one query,
 // keyed by command id. A command with no group has no entry.
-func (r *CommandPermissionRepository) GroupIDsByCommand(commandIDs []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
+func (r *CommandPermissionRepository) GroupIDsByCommand(ctx context.Context, commandIDs []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
 	out := make(map[uuid.UUID][]uuid.UUID)
 	if len(commandIDs) == 0 {
 		return out, nil
 	}
 	var rows []models.CommandGroup
-	if err := r.db.Where("command_id IN ?", commandIDs).Find(&rows).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("command_id IN ?", commandIDs).Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
@@ -77,13 +79,13 @@ func (r *CommandPermissionRepository) GroupIDsByCommand(commandIDs []uuid.UUID) 
 // UsernamesByCommand is the users granted each of commandIDs, in one query,
 // keyed by command id, each list sorted by username. A command with no user
 // has no entry.
-func (r *CommandPermissionRepository) UsernamesByCommand(commandIDs []uuid.UUID) (map[uuid.UUID][]string, error) {
+func (r *CommandPermissionRepository) UsernamesByCommand(ctx context.Context, commandIDs []uuid.UUID) (map[uuid.UUID][]string, error) {
 	out := make(map[uuid.UUID][]string)
 	if len(commandIDs) == 0 {
 		return out, nil
 	}
 	var rows []models.CommandUser
-	if err := r.db.Where("command_id IN ?", commandIDs).Order("username ASC").Find(&rows).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("command_id IN ?", commandIDs).Order("username ASC").Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	for _, row := range rows {
@@ -94,8 +96,8 @@ func (r *CommandPermissionRepository) UsernamesByCommand(commandIDs []uuid.UUID)
 
 // DeleteBySourceCommand removes every command_groups/command_users row for a
 // deleted command.
-func (r *CommandPermissionRepository) DeleteBySourceCommand(commandID uuid.UUID) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *CommandPermissionRepository) DeleteBySourceCommand(ctx context.Context, commandID uuid.UUID) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("command_id = ?", commandID).Delete(&models.CommandGroup{}).Error; err != nil {
 			return err
 		}

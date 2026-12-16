@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -37,10 +38,10 @@ func NewStreamSessionRepository(db *gorm.DB) *StreamSessionRepository {
 // absent" is a read-then-write that two engines can execute concurrently. The
 // partial unique index is the backstop; the transaction is what keeps the
 // common case from relying on it.
-func (r *StreamSessionRepository) EnsureOpenSession(startedAt time.Time) (*models.StreamSession, bool, error) {
+func (r *StreamSessionRepository) EnsureOpenSession(ctx context.Context, startedAt time.Time) (*models.StreamSession, bool, error) {
 	var session models.StreamSession
 	created := false
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		err := tx.Where("status = ?", models.StreamSessionStatusOpen).
 			First(&session).Error
 		if err == nil {
@@ -75,11 +76,11 @@ func (r *StreamSessionRepository) EnsureOpenSession(startedAt time.Time) (*model
 // with no open session, which is the one state the design says cannot exist.
 //
 // Returns gorm.ErrRecordNotFound when no session is open.
-func (r *StreamSessionRepository) SplitSession(at time.Time) (*models.StreamSession, *models.StreamSession, error) {
+func (r *StreamSessionRepository) SplitSession(ctx context.Context, at time.Time) (*models.StreamSession, *models.StreamSession, error) {
 	var ended models.StreamSession
 	var started models.StreamSession
 
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var current models.StreamSession
 		if err := tx.Where("status = ?", models.StreamSessionStatusOpen).
 			First(&current).Error; err != nil {
@@ -121,35 +122,35 @@ func (r *StreamSessionRepository) SplitSession(at time.Time) (*models.StreamSess
 
 // GetOpenSession returns the open session, or
 // gorm.ErrRecordNotFound when none is open.
-func (r *StreamSessionRepository) GetOpenSession() (*models.StreamSession, error) {
+func (r *StreamSessionRepository) GetOpenSession(ctx context.Context) (*models.StreamSession, error) {
 	var session models.StreamSession
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("status = ?", models.StreamSessionStatusOpen).
 		First(&session).Error
 	return &session, err
 }
 
-func (r *StreamSessionRepository) GetSessionByID(id uuid.UUID) (*models.StreamSession, error) {
+func (r *StreamSessionRepository) GetSessionByID(ctx context.Context, id uuid.UUID) (*models.StreamSession, error) {
 	var session models.StreamSession
-	err := r.db.Where("id = ?", id).First(&session).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&session).Error
 	return &session, err
 }
 
 // everLive narrows a stream_sessions query to broadcasts. A session with no
 // segments only holds offline time: its events count toward lifetime totals, but
 // it is not a stream anyone can look back on.
-func (r *StreamSessionRepository) everLive() *gorm.DB {
-	return r.db.Model(&models.StreamSession{}).Where("EXISTS (?)",
-		r.db.Model(&models.StreamSessionSegment{}).
+func (r *StreamSessionRepository) everLive(ctx context.Context) *gorm.DB {
+	return r.db.WithContext(ctx).Model(&models.StreamSession{}).Where("EXISTS (?)",
+		r.db.WithContext(ctx).Model(&models.StreamSessionSegment{}).
 			Select("1").
 			Where("stream_session_segments.stream_session_id = stream_sessions.id"))
 }
 
 // ListLiveSessions returns the sessions that have been live, newest-first,
 // backed by `idx_stream_sessions_started_at`. `limit <= 0` means no limit.
-func (r *StreamSessionRepository) ListLiveSessions(limit, offset int) ([]*models.StreamSession, error) {
+func (r *StreamSessionRepository) ListLiveSessions(ctx context.Context, limit, offset int) ([]*models.StreamSession, error) {
 	var sessions []*models.StreamSession
-	q := r.everLive().Order("started_at DESC")
+	q := r.everLive(ctx).Order("started_at DESC")
 	if limit > 0 {
 		q = q.Limit(limit).Offset(offset)
 	}
@@ -157,20 +158,20 @@ func (r *StreamSessionRepository) ListLiveSessions(limit, offset int) ([]*models
 	return sessions, err
 }
 
-func (r *StreamSessionRepository) CountLiveSessions() (int64, error) {
+func (r *StreamSessionRepository) CountLiveSessions(ctx context.Context) (int64, error) {
 	var n int64
-	err := r.everLive().Count(&n).Error
+	err := r.everLive(ctx).Count(&n).Error
 	return n, err
 }
 
 // ListSegmentsForSessions returns every segment of the given sessions, oldest
 // first. A session absent from the result has never been live.
-func (r *StreamSessionRepository) ListSegmentsForSessions(streamSessionIDs []uuid.UUID) ([]*models.StreamSessionSegment, error) {
+func (r *StreamSessionRepository) ListSegmentsForSessions(ctx context.Context, streamSessionIDs []uuid.UUID) ([]*models.StreamSessionSegment, error) {
 	segments := []*models.StreamSessionSegment{}
 	if len(streamSessionIDs) == 0 {
 		return segments, nil
 	}
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("stream_session_id IN ?", streamSessionIDs).
 		Order("started_at ASC").
 		Find(&segments).Error
@@ -180,9 +181,9 @@ func (r *StreamSessionRepository) ListSegmentsForSessions(streamSessionIDs []uui
 // GetOpenSegment returns the open segment (the stream is live), or nil when
 // there is none. Callers poll this while offline, so absence is a result, not
 // an error.
-func (r *StreamSessionRepository) GetOpenSegment() (*models.StreamSessionSegment, error) {
+func (r *StreamSessionRepository) GetOpenSegment(ctx context.Context) (*models.StreamSessionSegment, error) {
 	var segments []models.StreamSessionSegment
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("ended_at IS NULL").
 		Limit(1).
 		Find(&segments).Error
@@ -197,9 +198,9 @@ func (r *StreamSessionRepository) GetOpenSegment() (*models.StreamSessionSegment
 // decision. Returns nil when the session has no ended segment (never live, or
 // live now) -- a distinct case the caller must not collapse into a zero time.
 // The broadcast-end check polls this, so absence is a result, not an error.
-func (r *StreamSessionRepository) LastEndedSegment(streamSessionID uuid.UUID) (*models.StreamSessionSegment, error) {
+func (r *StreamSessionRepository) LastEndedSegment(ctx context.Context, streamSessionID uuid.UUID) (*models.StreamSessionSegment, error) {
 	var segments []models.StreamSessionSegment
-	err := r.db.
+	err := r.db.WithContext(ctx).
 		Where("stream_session_id = ? AND ended_at IS NOT NULL", streamSessionID).
 		Order("ended_at DESC").
 		Limit(1).
@@ -215,9 +216,9 @@ func (r *StreamSessionRepository) LastEndedSegment(streamSessionID uuid.UUID) (*
 // Returns the already-open segment unchanged when one exists rather than
 // inserting a second: Twitch redelivers `stream.started` notifications, and two
 // open segments would give "when did the stream last go down" two answers.
-func (r *StreamSessionRepository) OpenSegment(streamSessionID uuid.UUID, startedAt time.Time) (*models.StreamSessionSegment, error) {
+func (r *StreamSessionRepository) OpenSegment(ctx context.Context, streamSessionID uuid.UUID, startedAt time.Time) (*models.StreamSessionSegment, error) {
 	var segment models.StreamSessionSegment
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		err := tx.Where("ended_at IS NULL").First(&segment).Error
 		if err == nil {
 			return nil
@@ -244,9 +245,9 @@ func (r *StreamSessionRepository) OpenSegment(streamSessionID uuid.UUID, started
 // knows the stream went down, not which segment it opened.
 // Returns gorm.ErrRecordNotFound when no segment is open, which is the normal
 // result of a duplicate `stream.ended`.
-func (r *StreamSessionRepository) CloseOpenSegment(endedAt time.Time) (*models.StreamSessionSegment, error) {
+func (r *StreamSessionRepository) CloseOpenSegment(ctx context.Context, endedAt time.Time) (*models.StreamSessionSegment, error) {
 	var segment models.StreamSessionSegment
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var open models.StreamSessionSegment
 		if err := tx.Where("ended_at IS NULL").
 			First(&open).Error; err != nil {

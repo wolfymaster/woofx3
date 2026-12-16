@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"math"
 	"testing"
 	"time"
@@ -101,7 +102,7 @@ func countDelta(factID, viewer string) FactDelta {
 
 func mustApply(t *testing.T, repo *ViewerFactRepository, batch FactBatch) *FactApplyResult {
 	t.Helper()
-	result, err := repo.Apply(batch)
+	result, err := repo.Apply(context.Background(), batch)
 	if err != nil {
 		t.Fatalf("Apply(%s): %v", batch.EventID, err)
 	}
@@ -427,10 +428,10 @@ func TestPreviousSessionIDOfTheFirstSessionIsEmpty(t *testing.T) {
 	addSessions(t, db)
 	repo := NewViewerFactRepository(db)
 
-	if got, err := repo.PreviousSessionID(sessionA, inSession(0)); err != nil || got != "" {
+	if got, err := repo.PreviousSessionID(context.Background(), sessionA, inSession(0)); err != nil || got != "" {
 		t.Fatalf("PreviousSessionID(A) = %q, %v; want empty", got, err)
 	}
-	if got, err := repo.PreviousSessionID("not-a-session", inSession(2)); err != nil || got != sessionB {
+	if got, err := repo.PreviousSessionID(context.Background(), "not-a-session", inSession(2)); err != nil || got != sessionB {
 		t.Fatalf("PreviousSessionID(stamp during C) = %q, %v; want B", got, err)
 	}
 }

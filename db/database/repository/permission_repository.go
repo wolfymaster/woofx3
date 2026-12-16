@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
 )
@@ -19,16 +21,16 @@ func (r *PermissionRepository) WithDB(db *gorm.DB) *PermissionRepository {
 }
 
 // CRUD Operations
-func (r *PermissionRepository) Create(p *models.Permission) error {
-	return r.db.Create(r).Error
+func (r *PermissionRepository) Create(ctx context.Context, p *models.Permission) error {
+	return r.db.WithContext(ctx).Create(r).Error
 }
 
-func (r *PermissionRepository) Update(p *models.Permission) error {
-	return r.db.Save(r).Error
+func (r *PermissionRepository) Update(ctx context.Context, p *models.Permission) error {
+	return r.db.WithContext(ctx).Save(r).Error
 }
 
-func (r *PermissionRepository) Delete(p *models.Permission) error {
-	return r.db.Delete(r).Error
+func (r *PermissionRepository) Delete(ctx context.Context, p *models.Permission) error {
+	return r.db.WithContext(ctx).Delete(r).Error
 }
 
 /*
@@ -38,10 +40,10 @@ object: resource or group
 action: action
 permission: allow/deny
 */
-func (r *PermissionRepository) AddPType(subject, object, action string, perm string) error {
+func (r *PermissionRepository) AddPType(ctx context.Context, subject, object, action string, perm string) error {
 	var permission models.Permission
 
-	return r.db.Where(&models.Permission{
+	return r.db.WithContext(ctx).Where(&models.Permission{
 		Ptype: "p",
 		V0:    subject,
 		V1:    object,
@@ -62,10 +64,10 @@ user: user
 resource: resource
 role: role
 */
-func (r *PermissionRepository) AddGType(user string, resource string, role string) error {
+func (r *PermissionRepository) AddGType(ctx context.Context, user string, resource string, role string) error {
 	var permission models.Permission
 
-	return r.db.Where(&models.Permission{
+	return r.db.WithContext(ctx).Where(&models.Permission{
 		Ptype: "g",
 		V0:    user,
 		V1:    resource,
@@ -85,10 +87,10 @@ for a group grant or a literal username for a direct per-user grant. This is
 the write path used by GroupService for user_groups membership - it
 replaces the old 3-arg AddGType/hasRole scheme.
 */
-func (r *PermissionRepository) AddGrouping(subject, group string) error {
+func (r *PermissionRepository) AddGrouping(ctx context.Context, subject, group string) error {
 	var permission models.Permission
 
-	return r.db.Where(&models.Permission{
+	return r.db.WithContext(ctx).Where(&models.Permission{
 		Ptype: "g",
 		V0:    subject,
 		V1:    group,
@@ -99,8 +101,8 @@ func (r *PermissionRepository) AddGrouping(subject, group string) error {
 	}).Error
 }
 
-func (r *PermissionRepository) RemoveGrouping(subject, group string) error {
-	return r.db.Where("ptype = 'g' AND v0 = ? AND v1 = ?",
+func (r *PermissionRepository) RemoveGrouping(ctx context.Context, subject, group string) error {
+	return r.db.WithContext(ctx).Where("ptype = 'g' AND v0 = ? AND v1 = ?",
 		subject, group).Delete(&models.Permission{}).Error
 }
 
@@ -109,10 +111,10 @@ Add a grouping rule
 resource: resource
 group: group
 */
-func (r *PermissionRepository) AddG2Type(resource string, group string) error {
+func (r *PermissionRepository) AddG2Type(ctx context.Context, resource string, group string) error {
 	var permission models.Permission
 
-	return r.db.Where(&models.Permission{
+	return r.db.WithContext(ctx).Where(&models.Permission{
 		Ptype: "g2",
 		V0:    resource,
 		V1:    group,
@@ -123,8 +125,8 @@ func (r *PermissionRepository) AddG2Type(resource string, group string) error {
 	}).Error
 }
 
-func (r *PermissionRepository) RemovePType(subject, object, action string, permission string) error {
-	return r.db.Where("ptype = 'p' AND v0 = ? AND v1 = ? AND v2 = ? AND v3 = ?",
+func (r *PermissionRepository) RemovePType(ctx context.Context, subject, object, action string, permission string) error {
+	return r.db.WithContext(ctx).Where("ptype = 'p' AND v0 = ? AND v1 = ? AND v2 = ? AND v3 = ?",
 		subject, object, action, permission).Delete(&models.Permission{}).Error
 }
 
@@ -132,17 +134,17 @@ func (r *PermissionRepository) RemovePType(subject, object, action string, permi
 // regardless of subject - used when re-deriving a resource's grants from
 // scratch (e.g. a command's group/user assignments changed, or the command
 // was renamed so its "command/<name>" object string changed).
-func (r *PermissionRepository) RemoveAllPTypeForObject(object string) error {
-	return r.db.Where("ptype = 'p' AND v1 = ?", object).Delete(&models.Permission{}).Error
+func (r *PermissionRepository) RemoveAllPTypeForObject(ctx context.Context, object string) error {
+	return r.db.WithContext(ctx).Where("ptype = 'p' AND v1 = ?", object).Delete(&models.Permission{}).Error
 }
 
-func (r *PermissionRepository) RemoveGType(user string, resource string, role string) error {
-	return r.db.Where("ptype = 'g' AND v0 = ? AND v1 = ? AND v2 = ?",
+func (r *PermissionRepository) RemoveGType(ctx context.Context, user string, resource string, role string) error {
+	return r.db.WithContext(ctx).Where("ptype = 'g' AND v0 = ? AND v1 = ? AND v2 = ?",
 		user, resource, role).Delete(&models.Permission{}).Error
 }
 
-func (r *PermissionRepository) RemoveG2Type(resource string, group string) error {
-	return r.db.Where("ptype = 'g2' AND v0 = ? AND v1 = ?",
+func (r *PermissionRepository) RemoveG2Type(ctx context.Context, resource string, group string) error {
+	return r.db.WithContext(ctx).Where("ptype = 'g2' AND v0 = ? AND v1 = ?",
 		resource, group).Delete(&models.Permission{}).Error
 }
 
@@ -158,10 +160,10 @@ type ListQuery struct {
 // List returns the stored Casbin rules. This is a read path
 // for management UIs only - the enforcer itself loads policy through the gorm
 // adapter, never through this method.
-func (r *PermissionRepository) List(q ListQuery) ([]models.Permission, error) {
+func (r *PermissionRepository) List(ctx context.Context, q ListQuery) ([]models.Permission, error) {
 	var rules []models.Permission
 
-	tx := r.db
+	tx := r.db.WithContext(ctx)
 	switch {
 	case q.Ptype != "":
 		tx = tx.Where("ptype = ?", q.Ptype)

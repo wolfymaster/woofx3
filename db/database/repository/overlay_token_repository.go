@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,31 +20,31 @@ func NewOverlayTokenRepository(db *gorm.DB) *OverlayTokenRepository {
 	return &OverlayTokenRepository{db: db}
 }
 
-func (r *OverlayTokenRepository) Create(t *models.OverlayToken) error {
-	return r.db.Create(t).Error
+func (r *OverlayTokenRepository) Create(ctx context.Context, t *models.OverlayToken) error {
+	return r.db.WithContext(ctx).Create(t).Error
 }
 
-func (r *OverlayTokenRepository) Update(t *models.OverlayToken) error {
-	return r.db.Save(t).Error
+func (r *OverlayTokenRepository) Update(ctx context.Context, t *models.OverlayToken) error {
+	return r.db.WithContext(ctx).Save(t).Error
 }
 
-func (r *OverlayTokenRepository) GetByID(id uuid.UUID) (*models.OverlayToken, error) {
+func (r *OverlayTokenRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.OverlayToken, error) {
 	var t models.OverlayToken
-	err := r.db.Where("id = ?", id).First(&t).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&t).Error
 	return &t, err
 }
 
-func (r *OverlayTokenRepository) GetByToken(token string) (*models.OverlayToken, error) {
+func (r *OverlayTokenRepository) GetByToken(ctx context.Context, token string) (*models.OverlayToken, error) {
 	var t models.OverlayToken
-	err := r.db.Where("token = ?", token).First(&t).Error
+	err := r.db.WithContext(ctx).Where("token = ?", token).First(&t).Error
 	return &t, err
 }
 
 // List optionally filters by scene; revoked tombstones are excluded
 // unless includeRevoked is set.
-func (r *OverlayTokenRepository) List(sceneID *uuid.UUID, includeRevoked bool) ([]*models.OverlayToken, error) {
+func (r *OverlayTokenRepository) List(ctx context.Context, sceneID *uuid.UUID, includeRevoked bool) ([]*models.OverlayToken, error) {
 	var tokens []*models.OverlayToken
-	q := r.db
+	q := r.db.WithContext(ctx)
 	if sceneID != nil {
 		q = q.Where("scene_id = ?", *sceneID)
 	}
@@ -56,16 +57,16 @@ func (r *OverlayTokenRepository) List(sceneID *uuid.UUID, includeRevoked bool) (
 
 // TouchLastUsed stamps last_used_at without touching any other column
 // (and without racing concurrent revokes — status is left alone).
-func (r *OverlayTokenRepository) TouchLastUsed(id uuid.UUID, at time.Time) error {
-	return r.db.Model(&models.OverlayToken{}).
+func (r *OverlayTokenRepository) TouchLastUsed(ctx context.Context, id uuid.UUID, at time.Time) error {
+	return r.db.WithContext(ctx).Model(&models.OverlayToken{}).
 		Where("id = ?", id).
 		UpdateColumn("last_used_at", at).Error
 }
 
 // Transaction runs fn against a transactional repository so rotate can
 // tombstone the old token and mint its replacement atomically.
-func (r *OverlayTokenRepository) Transaction(fn func(txRepo *OverlayTokenRepository) error) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *OverlayTokenRepository) Transaction(ctx context.Context, fn func(txRepo *OverlayTokenRepository) error) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(&OverlayTokenRepository{db: tx})
 	})
 }

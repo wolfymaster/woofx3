@@ -1,6 +1,8 @@
 package services
 
 import (
+	"context"
+
 	"github.com/wolfymaster/woofx3/db/database/models"
 	repo "github.com/wolfymaster/woofx3/db/database/repository"
 )
@@ -15,7 +17,7 @@ import (
 // only correct option anyway - group names are unique, so inserting a second
 // one is impossible.
 func SeedBuiltInGroups(groupRepo *repo.GroupRepository) error {
-	existing, err := groupRepo.List()
+	existing, err := groupRepo.List(context.Background())
 	if err != nil {
 		return err
 	}
@@ -30,7 +32,7 @@ func SeedBuiltInGroups(groupRepo *repo.GroupRepository) error {
 				continue
 			}
 			current.IsBuiltIn = true
-			if err := groupRepo.Update(current); err != nil {
+			if err := groupRepo.Update(context.Background(), current); err != nil {
 				return err
 			}
 			continue
@@ -41,7 +43,7 @@ func SeedBuiltInGroups(groupRepo *repo.GroupRepository) error {
 			Description: builtIn.Description,
 			IsBuiltIn:   true,
 		}
-		if err := groupRepo.Create(&group); err != nil {
+		if err := groupRepo.Create(context.Background(), &group); err != nil {
 			return err
 		}
 	}

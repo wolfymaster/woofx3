@@ -32,14 +32,14 @@ func (r *ModuleResourceInstanceRepository) WithTx(tx *gorm.DB) *ModuleResourceIn
 	return &ModuleResourceInstanceRepository{db: tx}
 }
 
-func (r *ModuleResourceInstanceRepository) Create(instance *models.ModuleResourceInstance) error {
-	return r.db.Create(instance).Error
+func (r *ModuleResourceInstanceRepository) Create(ctx context.Context, instance *models.ModuleResourceInstance) error {
+	return r.db.WithContext(ctx).Create(instance).Error
 }
 
 // Update saves an instance's editable fields. Identity columns are untouched by
 // callers, so a save cannot move an instance out from under what references it.
-func (r *ModuleResourceInstanceRepository) Update(instance *models.ModuleResourceInstance) error {
-	return r.db.Save(instance).Error
+func (r *ModuleResourceInstanceRepository) Update(ctx context.Context, instance *models.ModuleResourceInstance) error {
+	return r.db.WithContext(ctx).Save(instance).Error
 }
 
 // CompareAndSetSettings replaces an instance's settings only while the row
@@ -47,20 +47,20 @@ func (r *ModuleResourceInstanceRepository) Update(instance *models.ModuleResourc
 // and reports whether it did. A single conditional UPDATE is atomic on both
 // SQLite and Postgres, so of two writers that read the same settings only one
 // swaps. On Postgres the column is jsonb and the comparison is by value.
-func (r *ModuleResourceInstanceRepository) CompareAndSetSettings(id uuid.UUID, expected, settings string) (bool, error) {
-	result := r.db.Model(&models.ModuleResourceInstance{}).
+func (r *ModuleResourceInstanceRepository) CompareAndSetSettings(ctx context.Context, id uuid.UUID, expected, settings string) (bool, error) {
+	result := r.db.WithContext(ctx).Model(&models.ModuleResourceInstance{}).
 		Where("id = ? AND settings = ?", id, expected).
 		Updates(map[string]interface{}{"settings": settings, "updated_at": time.Now()})
 	return result.RowsAffected > 0, result.Error
 }
 
-func (r *ModuleResourceInstanceRepository) Delete(instance *models.ModuleResourceInstance) error {
-	return r.db.Delete(instance).Error
+func (r *ModuleResourceInstanceRepository) Delete(ctx context.Context, instance *models.ModuleResourceInstance) error {
+	return r.db.WithContext(ctx).Delete(instance).Error
 }
 
-func (r *ModuleResourceInstanceRepository) GetByID(id uuid.UUID) (*models.ModuleResourceInstance, error) {
+func (r *ModuleResourceInstanceRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.ModuleResourceInstance, error) {
 	var inst models.ModuleResourceInstance
-	err := r.db.Where("id = ?", id).First(&inst).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&inst).Error
 	return &inst, err
 }
 
@@ -77,43 +77,43 @@ func (r *ModuleResourceInstanceRepository) GetByIDForUpdate(ctx context.Context,
 
 // GetByModuleKindInstance resolves the unique (module_id, kind, instance_id)
 // triple. Backed by the unique index `idx_mri_module_kind_instance`.
-func (r *ModuleResourceInstanceRepository) GetByModuleKindInstance(moduleID uuid.UUID, kind, instanceID string) (*models.ModuleResourceInstance, error) {
+func (r *ModuleResourceInstanceRepository) GetByModuleKindInstance(ctx context.Context, moduleID uuid.UUID, kind, instanceID string) (*models.ModuleResourceInstance, error) {
 	var inst models.ModuleResourceInstance
-	err := r.db.Where("module_id = ? AND kind = ? AND instance_id = ?", moduleID, kind, instanceID).First(&inst).Error
+	err := r.db.WithContext(ctx).Where("module_id = ? AND kind = ? AND instance_id = ?", moduleID, kind, instanceID).First(&inst).Error
 	return &inst, err
 }
 
 // ListByKind returns every instance of the given kind across every
 // installed module. Backs the UI picker for `resource_ref` config fields.
-func (r *ModuleResourceInstanceRepository) ListByKind(kind string) ([]*models.ModuleResourceInstance, error) {
+func (r *ModuleResourceInstanceRepository) ListByKind(ctx context.Context, kind string) ([]*models.ModuleResourceInstance, error) {
 	var instances []*models.ModuleResourceInstance
-	err := r.db.Where("kind = ?", kind).Find(&instances).Error
+	err := r.db.WithContext(ctx).Where("kind = ?", kind).Find(&instances).Error
 	return instances, err
 }
 
 // ListByModuleID returns every instance owned by the given module.
 // Used at uninstall time to surface "you must delete these first"
 // conflicts (or to drive a cascade-delete preview).
-func (r *ModuleResourceInstanceRepository) ListByModuleID(moduleID uuid.UUID) ([]*models.ModuleResourceInstance, error) {
+func (r *ModuleResourceInstanceRepository) ListByModuleID(ctx context.Context, moduleID uuid.UUID) ([]*models.ModuleResourceInstance, error) {
 	var instances []*models.ModuleResourceInstance
-	err := r.db.Where("module_id = ?", moduleID).Find(&instances).Error
+	err := r.db.WithContext(ctx).Where("module_id = ?", moduleID).Find(&instances).Error
 	return instances, err
 }
 
 // CountByModuleID is a cheap existence check for uninstall guards —
 // avoids loading the full slice when all the caller needs is "are there
 // any".
-func (r *ModuleResourceInstanceRepository) CountByModuleID(moduleID uuid.UUID) (int64, error) {
+func (r *ModuleResourceInstanceRepository) CountByModuleID(ctx context.Context, moduleID uuid.UUID) (int64, error) {
 	var count int64
-	err := r.db.Model(&models.ModuleResourceInstance{}).Where("module_id = ?", moduleID).Count(&count).Error
+	err := r.db.WithContext(ctx).Model(&models.ModuleResourceInstance{}).Where("module_id = ?", moduleID).Count(&count).Error
 	return count, err
 }
 
 // ListAll returns every resource instance across every module. Backs the
 // periodic full-snapshot reconcile the Convex UI runs to self-heal its
 // cache (the engine is single-tenant, so no further scoping is needed).
-func (r *ModuleResourceInstanceRepository) ListAll() ([]*models.ModuleResourceInstance, error) {
+func (r *ModuleResourceInstanceRepository) ListAll(ctx context.Context) ([]*models.ModuleResourceInstance, error) {
 	var instances []*models.ModuleResourceInstance
-	err := r.db.Find(&instances).Error
+	err := r.db.WithContext(ctx).Find(&instances).Error
 	return instances, err
 }

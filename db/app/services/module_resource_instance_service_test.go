@@ -226,11 +226,11 @@ func TestInstanceSettingCASKeepsAChangeToAnotherKeyMadeInBetween(t *testing.T) {
 
 	// The streamer saves another field between this call's read and write:
 	// simulated by writing it straight to the row before the first attempt.
-	inst, err := svc.instanceRepo.GetByModuleKindInstance(mustModuleUUID(t, svc), "list", "main")
+	inst, err := svc.instanceRepo.GetByModuleKindInstance(context.Background(), mustModuleUUID(t, svc), "list", "main")
 	if err != nil {
 		t.Fatalf("load instance: %v", err)
 	}
-	if ok, err := svc.instanceRepo.CompareAndSetSettings(inst.ID, inst.Settings, `{"items":[],"limit":9}`); !ok || err != nil {
+	if ok, err := svc.instanceRepo.CompareAndSetSettings(context.Background(), inst.ID, inst.Settings, `{"items":[],"limit":9}`); !ok || err != nil {
 		t.Fatalf("seed concurrent edit: %v %v", ok, err)
 	}
 
@@ -288,7 +288,7 @@ func TestInstanceSettingCASClearsAListWithLuasEmptyTable(t *testing.T) {
 
 func mustModuleUUID(t *testing.T, svc *moduleService) uuid.UUID {
 	t.Helper()
-	module, err := svc.repo.GetByName("mymod")
+	module, err := svc.repo.GetByName(context.Background(), "mymod")
 	if err != nil {
 		t.Fatalf("load module: %v", err)
 	}

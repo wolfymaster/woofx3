@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"context"
+
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -24,12 +26,12 @@ func NewUserPageSubmissionRepository(db *gorm.DB) *UserPageSubmissionRepository 
 // The conflict is resolved by the primary key rather than a lookup first, so
 // two deliveries racing each other still produce a single row and one call to
 // recordEvent that commits.
-func (r *UserPageSubmissionRepository) Record(
+func (r *UserPageSubmissionRepository) Record(ctx context.Context,
 	submission *models.UserPageSubmission,
 	recordEvent func(tx *gorm.DB) error,
 ) (bool, error) {
 	created := false
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		result := tx.Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "submission_id"}},
 			DoNothing: true,

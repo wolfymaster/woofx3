@@ -169,7 +169,7 @@ func TestOverlayTokenService_Resolve_Active(t *testing.T) {
 
 	// First resolve stamps last_used_at; an immediate second resolve is
 	// inside the 60s throttle window and must not rewrite it.
-	row, err := tokenRepo.GetByID(uuid.MustParse(minted.Id))
+	row, err := tokenRepo.GetByID(context.Background(), uuid.MustParse(minted.Id))
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
@@ -181,7 +181,7 @@ func TestOverlayTokenService_Resolve_Active(t *testing.T) {
 	if _, err := svc.ResolveOverlayToken(context.Background(), &client.ResolveOverlayTokenRequest{Token: minted.Token}); err != nil {
 		t.Fatalf("second resolve: %v", err)
 	}
-	row, err = tokenRepo.GetByID(uuid.MustParse(minted.Id))
+	row, err = tokenRepo.GetByID(context.Background(), uuid.MustParse(minted.Id))
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
@@ -229,7 +229,7 @@ func TestOverlayTokenService_Revoke_Idempotent(t *testing.T) {
 	if first.OverlayToken.Status != models.OverlayTokenStatusRevoked {
 		t.Fatalf("expected revoked status, got %q", first.OverlayToken.Status)
 	}
-	row, err := tokenRepo.GetByID(uuid.MustParse(minted.Id))
+	row, err := tokenRepo.GetByID(context.Background(), uuid.MustParse(minted.Id))
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
@@ -245,7 +245,7 @@ func TestOverlayTokenService_Revoke_Idempotent(t *testing.T) {
 	if second.Status.Code != client.ResponseStatus_OK {
 		t.Fatalf("expected idempotent OK, got %v", second.Status.Code)
 	}
-	row, err = tokenRepo.GetByID(uuid.MustParse(minted.Id))
+	row, err = tokenRepo.GetByID(context.Background(), uuid.MustParse(minted.Id))
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}
@@ -278,14 +278,14 @@ func TestOverlayTokenService_Rotate_Atomicity(t *testing.T) {
 		t.Fatalf("expected scene/label carried over, got %+v", rotated)
 	}
 
-	oldRow, err := tokenRepo.GetByID(uuid.MustParse(minted.Id))
+	oldRow, err := tokenRepo.GetByID(context.Background(), uuid.MustParse(minted.Id))
 	if err != nil {
 		t.Fatalf("reload old: %v", err)
 	}
 	if oldRow.Status != models.OverlayTokenStatusRevoked || oldRow.RevokedAt == nil {
 		t.Fatalf("expected old token tombstoned, got %+v", oldRow)
 	}
-	newRow, err := tokenRepo.GetByID(uuid.MustParse(rotated.Id))
+	newRow, err := tokenRepo.GetByID(context.Background(), uuid.MustParse(rotated.Id))
 	if err != nil {
 		t.Fatalf("reload new: %v", err)
 	}

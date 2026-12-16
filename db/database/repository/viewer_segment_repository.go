@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"hash/fnv"
@@ -29,8 +30,8 @@ func NewViewerSegmentRepository(db *gorm.DB) *ViewerSegmentRepository {
 
 // Transaction runs fn in a transaction; bind the repository to it with
 // WithDB.
-func (r *ViewerSegmentRepository) Transaction(fn func(tx *gorm.DB) error) error {
-	return r.db.Transaction(fn)
+func (r *ViewerSegmentRepository) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) error {
+	return r.db.WithContext(ctx).Transaction(fn)
 }
 
 // WithDB returns a repository that runs on `db`, typically a transaction.
@@ -67,18 +68,18 @@ const (
 // error rolls the write back.
 type RecordSegmentDefinitionChange func(tx *gorm.DB, definition *models.SegmentDefinition, write SegmentDefinitionWrite) error
 
-func (r *ViewerSegmentRepository) GetDefinition(id string) (*models.SegmentDefinition, error) {
+func (r *ViewerSegmentRepository) GetDefinition(ctx context.Context, id string) (*models.SegmentDefinition, error) {
 	var definition models.SegmentDefinition
-	if err := r.db.Where("id = ?", id).First(&definition).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("id = ?", id).First(&definition).Error; err != nil {
 		return nil, err
 	}
 	return &definition, nil
 }
 
 // ListDefinitions returns every definition ordered by id.
-func (r *ViewerSegmentRepository) ListDefinitions() ([]*models.SegmentDefinition, error) {
+func (r *ViewerSegmentRepository) ListDefinitions(ctx context.Context) ([]*models.SegmentDefinition, error) {
 	definitions := []*models.SegmentDefinition{}
-	err := r.db.Order("id ASC").Find(&definitions).Error
+	err := r.db.WithContext(ctx).Order("id ASC").Find(&definitions).Error
 	return definitions, err
 }
 
@@ -99,13 +100,13 @@ func (r *ViewerSegmentRepository) ListDefinitions() ([]*models.SegmentDefinition
 // exist, and with ErrSegmentDefinitionOwned when the id is held by a different
 // (created_by_type, created_by_ref). record runs for every write and never for
 // SegmentDefinitionUnchanged.
-func (r *ViewerSegmentRepository) UpsertDefinition(in *models.SegmentDefinition, factIDs []string, prepare PrepareSegmentDefinition, record RecordSegmentDefinitionChange) (*models.SegmentDefinition, SegmentDefinitionWrite, error) {
-	stored, write, err := r.upsertDefinitionOnce(in, factIDs, prepare, record)
+func (r *ViewerSegmentRepository) UpsertDefinition(ctx context.Context, in *models.SegmentDefinition, factIDs []string, prepare PrepareSegmentDefinition, record RecordSegmentDefinitionChange) (*models.SegmentDefinition, SegmentDefinitionWrite, error) {
+	stored, write, err := r.upsertDefinitionOnce(ctx, in, factIDs, prepare, record)
 	// Two first saves of one id both find no row; the loser's insert does
 	// nothing. Its second attempt finds the winner's row and compares against
 	// it like any later save.
 	if errors.Is(err, errSegmentDefinitionCreatedConcurrently) {
-		stored, write, err = r.upsertDefinitionOnce(in, factIDs, prepare, record)
+		stored, write, err = r.upsertDefinitionOnce(ctx, in, factIDs, prepare, record)
 	}
 	return stored, write, err
 }
@@ -126,16 +127,16 @@ func (e *SegmentFactsMissingError) Error() string {
 
 var errSegmentDefinitionCreatedConcurrently = errors.New("segment definition was created concurrently")
 
-func (r *ViewerSegmentRepository) upsertDefinitionOnce(in *models.SegmentDefinition, factIDs []string, prepare PrepareSegmentDefinition, record RecordSegmentDefinitionChange) (*models.SegmentDefinition, SegmentDefinitionWrite, error) {
+func (r *ViewerSegmentRepository) upsertDefinitionOnce(ctx context.Context, in *models.SegmentDefinition, factIDs []string, prepare PrepareSegmentDefinition, record RecordSegmentDefinitionChange) (*models.SegmentDefinition, SegmentDefinitionWrite, error) {
 	if len(factIDs) == 0 {
 		return nil, SegmentDefinitionUnchanged, fmt.Errorf("segment definition %s reads no facts", in.ID)
 	}
 	var stored models.SegmentDefinition
 	write := SegmentDefinitionUnchanged
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		txRepo := r.WithDB(tx)
 		now := time.Now().UTC()
-		if err := txRepo.lockFacts(factIDs); err != nil {
+		if err := txRepo.lockFacts(ctx, factIDs); err != nil {
 			return err
 		}
 		if err := prepare(tx, in); err != nil {
@@ -159,7 +160,7 @@ func (r *ViewerSegmentRepository) upsertDefinitionOnce(in *models.SegmentDefinit
 			if created.RowsAffected == 0 {
 				return errSegmentDefinitionCreatedConcurrently
 			}
-			if err := txRepo.replaceFacts(stored.ID, factIDs); err != nil {
+			if err := txRepo.replaceFacts(ctx, stored.ID, factIDs); err != nil {
 				return err
 			}
 			write = SegmentDefinitionCreated
@@ -194,7 +195,7 @@ func (r *ViewerSegmentRepository) upsertDefinitionOnce(in *models.SegmentDefinit
 			stored.Condition = in.Condition
 			stored.Revision++
 			write = SegmentDefinitionRevised
-			if err := txRepo.replaceFacts(stored.ID, factIDs); err != nil {
+			if err := txRepo.replaceFacts(ctx, stored.ID, factIDs); err != nil {
 				return err
 			}
 		}
@@ -221,10 +222,10 @@ func (r *ViewerSegmentRepository) upsertDefinitionOnce(in *models.SegmentDefinit
 // revision takes them in (its fact, then the segments reading it), so a
 // segment write and a revision cannot deadlock. Fails with a
 // *SegmentFactsMissingError when any does not exist.
-func (r *ViewerSegmentRepository) lockFacts(factIDs []string) error {
+func (r *ViewerSegmentRepository) lockFacts(ctx context.Context, factIDs []string) error {
 	ids := slices.Compact(slices.Sorted(slices.Values(factIDs)))
 	var found []string
-	if err := r.db.Model(&models.FactDefinition{}).Clauses(clause.Locking{Strength: "SHARE"}).
+	if err := r.db.WithContext(ctx).Model(&models.FactDefinition{}).Clauses(clause.Locking{Strength: "SHARE"}).
 		Where("id IN ?", ids).Order("id ASC").Pluck("id", &found).Error; err != nil {
 		return err
 	}
@@ -243,16 +244,16 @@ func (r *ViewerSegmentRepository) lockFacts(factIDs []string) error {
 // LockForRefill locks a segment for a refill outside any save or revision:
 // the facts it reads (share, in id order), then its row (update), the order
 // a save takes them in. Returns nil when the segment no longer exists.
-func (r *ViewerSegmentRepository) LockForRefill(id string) (*models.SegmentDefinition, error) {
-	read, err := r.FactsRead([]string{id})
+func (r *ViewerSegmentRepository) LockForRefill(ctx context.Context, id string) (*models.SegmentDefinition, error) {
+	read, err := r.FactsRead(ctx, []string{id})
 	if err != nil {
 		return nil, err
 	}
-	if err := r.lockFacts(read[id]); err != nil {
+	if err := r.lockFacts(ctx, read[id]); err != nil {
 		return nil, err
 	}
 	var segments []*models.SegmentDefinition
-	if err := r.db.Clauses(clause.Locking{Strength: "UPDATE"}).
+	if err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id = ?", id).Limit(1).Find(&segments).Error; err != nil {
 		return nil, err
 	}
@@ -263,12 +264,12 @@ func (r *ViewerSegmentRepository) LockForRefill(id string) (*models.SegmentDefin
 }
 
 // SetStale records whether a segment's membership is behind its condition.
-func (r *ViewerSegmentRepository) SetStale(id string, stale bool) error {
-	return r.db.Model(&models.SegmentDefinition{}).Where("id = ?", id).Update("stale", stale).Error
+func (r *ViewerSegmentRepository) SetStale(ctx context.Context, id string, stale bool) error {
+	return r.db.WithContext(ctx).Model(&models.SegmentDefinition{}).Where("id = ?", id).Update("stale", stale).Error
 }
 
-func (r *ViewerSegmentRepository) replaceFacts(segmentID string, factIDs []string) error {
-	if err := r.db.Where("segment_id = ?", segmentID).Delete(&models.SegmentFact{}).Error; err != nil {
+func (r *ViewerSegmentRepository) replaceFacts(ctx context.Context, segmentID string, factIDs []string) error {
+	if err := r.db.WithContext(ctx).Where("segment_id = ?", segmentID).Delete(&models.SegmentFact{}).Error; err != nil {
 		return err
 	}
 	ids := slices.Clone(factIDs)
@@ -278,13 +279,13 @@ func (r *ViewerSegmentRepository) replaceFacts(segmentID string, factIDs []strin
 	for i, id := range ids {
 		rows[i] = models.SegmentFact{SegmentID: segmentID, FactID: id}
 	}
-	return r.db.Create(&rows).Error
+	return r.db.WithContext(ctx).Create(&rows).Error
 }
 
 // SetWindowKind updates a segment's window, which follows the windows of the
 // facts it reads and so changes when one of them is revised.
-func (r *ViewerSegmentRepository) SetWindowKind(id, windowKind string) error {
-	return r.db.Model(&models.SegmentDefinition{}).Where("id = ?", id).
+func (r *ViewerSegmentRepository) SetWindowKind(ctx context.Context, id, windowKind string) error {
+	return r.db.WithContext(ctx).Model(&models.SegmentDefinition{}).Where("id = ?", id).
 		Update("window_kind", windowKind).Error
 }
 
@@ -292,8 +293,8 @@ func (r *ViewerSegmentRepository) SetWindowKind(id, windowKind string) error {
 // deleted explicitly rather than left to the cascade, which SQLite applies
 // only on connections that enabled foreign keys. Returns
 // gorm.ErrRecordNotFound when there is no such definition.
-func (r *ViewerSegmentRepository) DeleteDefinition(id string, record RecordSegmentDefinitionChange) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+func (r *ViewerSegmentRepository) DeleteDefinition(ctx context.Context, id string, record RecordSegmentDefinitionChange) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var existing models.SegmentDefinition
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 			Where("id = ?", id).First(&existing).Error; err != nil {
@@ -318,24 +319,24 @@ func (r *ViewerSegmentRepository) DeleteDefinition(id string, record RecordSegme
 // membership locks the rows for update, so it runs wholly before or after
 // the apply. SQLite takes no row locks; its single writer serializes the
 // transactions instead.
-func (r *ViewerSegmentRepository) DependentSegments(factIDs []string) ([]*models.SegmentDefinition, error) {
-	return r.dependentSegments(factIDs, "SHARE")
+func (r *ViewerSegmentRepository) DependentSegments(ctx context.Context, factIDs []string) ([]*models.SegmentDefinition, error) {
+	return r.dependentSegments(ctx, factIDs, "SHARE")
 }
 
 // DependentSegmentsForUpdate is DependentSegments locking the rows for
 // update, in id order: what a fact revision takes before it refills their
 // membership, excluding the applies that would diff it meanwhile.
-func (r *ViewerSegmentRepository) DependentSegmentsForUpdate(factIDs []string) ([]*models.SegmentDefinition, error) {
-	return r.dependentSegments(factIDs, "UPDATE")
+func (r *ViewerSegmentRepository) DependentSegmentsForUpdate(ctx context.Context, factIDs []string) ([]*models.SegmentDefinition, error) {
+	return r.dependentSegments(ctx, factIDs, "UPDATE")
 }
 
-func (r *ViewerSegmentRepository) dependentSegments(factIDs []string, strength string) ([]*models.SegmentDefinition, error) {
+func (r *ViewerSegmentRepository) dependentSegments(ctx context.Context, factIDs []string, strength string) ([]*models.SegmentDefinition, error) {
 	segments := []*models.SegmentDefinition{}
 	if len(factIDs) == 0 {
 		return segments, nil
 	}
-	err := r.db.Clauses(clause.Locking{Strength: strength}).
-		Where("id IN (?)", r.db.Model(&models.SegmentFact{}).Select("segment_id").Where("fact_id IN ?", factIDs)).
+	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: strength}).
+		Where("id IN (?)", r.db.WithContext(ctx).Model(&models.SegmentFact{}).Select("segment_id").Where("fact_id IN ?", factIDs)).
 		Order("id ASC").
 		Find(&segments).Error
 	return segments, err
@@ -343,9 +344,9 @@ func (r *ViewerSegmentRepository) dependentSegments(factIDs []string, strength s
 
 // SegmentIDsReading returns the ids of the segments whose condition reads
 // factID, in id order.
-func (r *ViewerSegmentRepository) SegmentIDsReading(factID string) ([]string, error) {
+func (r *ViewerSegmentRepository) SegmentIDsReading(ctx context.Context, factID string) ([]string, error) {
 	ids := []string{}
-	err := r.db.Model(&models.SegmentFact{}).
+	err := r.db.WithContext(ctx).Model(&models.SegmentFact{}).
 		Where("fact_id = ?", factID).
 		Order("segment_id ASC").
 		Pluck("segment_id", &ids).Error
@@ -354,13 +355,13 @@ func (r *ViewerSegmentRepository) SegmentIDsReading(factID string) ([]string, er
 
 // FactsRead returns, for each of segmentIDs, the facts its condition reads in
 // id order.
-func (r *ViewerSegmentRepository) FactsRead(segmentIDs []string) (map[string][]string, error) {
+func (r *ViewerSegmentRepository) FactsRead(ctx context.Context, segmentIDs []string) (map[string][]string, error) {
 	out := make(map[string][]string, len(segmentIDs))
 	if len(segmentIDs) == 0 {
 		return out, nil
 	}
 	var rows []models.SegmentFact
-	if err := r.db.Where("segment_id IN ?", segmentIDs).
+	if err := r.db.WithContext(ctx).Where("segment_id IN ?", segmentIDs).
 		Order("segment_id ASC, fact_id ASC").
 		Find(&rows).Error; err != nil {
 		return nil, err
@@ -380,13 +381,13 @@ type SegmentFactDefinition struct {
 }
 
 // FactDefinitions returns the named fact definitions, keyed by id.
-func (r *ViewerSegmentRepository) FactDefinitions(ids []string) (map[string]SegmentFactDefinition, error) {
+func (r *ViewerSegmentRepository) FactDefinitions(ctx context.Context, ids []string) (map[string]SegmentFactDefinition, error) {
 	out := make(map[string]SegmentFactDefinition, len(ids))
 	if len(ids) == 0 {
 		return out, nil
 	}
 	var rows []models.FactDefinition
-	if err := r.db.Select("id", "value_kind", "window_kind", "definition").
+	if err := r.db.WithContext(ctx).Select("id", "value_kind", "window_kind", "definition").
 		Where("id IN ?", ids).
 		Find(&rows).Error; err != nil {
 		return nil, err
@@ -408,7 +409,7 @@ type ViewerKey struct {
 // otherwise. A lifetime fact only has values in "" and a session fact only in
 // session ids, so the two windows never return two values of one fact for
 // one viewer.
-func (r *ViewerSegmentRepository) FactValues(factIDs []string, sessionKey string, viewer *ViewerKey) ([]models.FactValue, error) {
+func (r *ViewerSegmentRepository) FactValues(ctx context.Context, factIDs []string, sessionKey string, viewer *ViewerKey) ([]models.FactValue, error) {
 	values := []models.FactValue{}
 	if len(factIDs) == 0 {
 		return values, nil
@@ -417,7 +418,7 @@ func (r *ViewerSegmentRepository) FactValues(factIDs []string, sessionKey string
 	if sessionKey != "" {
 		windows = append(windows, sessionKey)
 	}
-	query := r.db.Where("fact_id IN ? AND window_key IN ?", factIDs, windows)
+	query := r.db.WithContext(ctx).Where("fact_id IN ? AND window_key IN ?", factIDs, windows)
 	if viewer != nil {
 		query = query.Where("platform = ? AND subject_id = ?", viewer.Platform, viewer.SubjectID)
 	}
@@ -433,11 +434,11 @@ func (r *ViewerSegmentRepository) FactValues(factIDs []string, sessionKey string
 // lock on ViewerLockKey; SQLite's single writer already serializes the
 // transactions. A transaction locking several viewers must lock them in
 // ViewerLockKey order, so two cannot deadlock.
-func (r *ViewerSegmentRepository) LockViewer(viewer ViewerKey) error {
-	if r.db.Dialector.Name() != "postgres" {
+func (r *ViewerSegmentRepository) LockViewer(ctx context.Context, viewer ViewerKey) error {
+	if r.db.WithContext(ctx).Dialector.Name() != "postgres" {
 		return nil
 	}
-	return r.db.Exec(`SELECT pg_advisory_xact_lock(?)`, ViewerLockKey(viewer)).Error
+	return r.db.WithContext(ctx).Exec(`SELECT pg_advisory_xact_lock(?)`, ViewerLockKey(viewer)).Error
 }
 
 // ViewerLockKey is the advisory lock key of a viewer: FNV-1a of
@@ -450,21 +451,21 @@ func ViewerLockKey(viewer ViewerKey) int64 {
 
 // ViewerMembers returns one viewer's membership rows in segmentIDs, whatever
 // their window.
-func (r *ViewerSegmentRepository) ViewerMembers(viewer ViewerKey, segmentIDs []string) ([]models.SegmentMember, error) {
+func (r *ViewerSegmentRepository) ViewerMembers(ctx context.Context, viewer ViewerKey, segmentIDs []string) ([]models.SegmentMember, error) {
 	members := []models.SegmentMember{}
 	if len(segmentIDs) == 0 {
 		return members, nil
 	}
-	err := r.db.Where("platform = ? AND subject_id = ? AND segment_id IN ?", viewer.Platform, viewer.SubjectID, segmentIDs).
+	err := r.db.WithContext(ctx).Where("platform = ? AND subject_id = ? AND segment_id IN ?", viewer.Platform, viewer.SubjectID, segmentIDs).
 		Order("segment_id ASC").
 		Find(&members).Error
 	return members, err
 }
 
 // Members returns every membership row of a segment, whatever its window.
-func (r *ViewerSegmentRepository) Members(segmentID string) ([]models.SegmentMember, error) {
+func (r *ViewerSegmentRepository) Members(ctx context.Context, segmentID string) ([]models.SegmentMember, error) {
 	members := []models.SegmentMember{}
-	err := r.db.Where("segment_id = ?", segmentID).
+	err := r.db.WithContext(ctx).Where("segment_id = ?", segmentID).
 		Order("platform ASC, subject_id ASC").
 		Find(&members).Error
 	return members, err
@@ -474,8 +475,8 @@ func (r *ViewerSegmentRepository) Members(segmentID string) ([]models.SegmentMem
 // row of an earlier window moved to member's window and entry time. Reports
 // whether it wrote, which is false when the viewer was already a member in
 // that window.
-func (r *ViewerSegmentRepository) Enter(member models.SegmentMember) (bool, error) {
-	result := r.db.Clauses(enterConflict()).Create(&member)
+func (r *ViewerSegmentRepository) Enter(ctx context.Context, member models.SegmentMember) (bool, error) {
+	result := r.db.WithContext(ctx).Clauses(enterConflict()).Create(&member)
 	if result.Error != nil {
 		return false, result.Error
 	}
@@ -483,11 +484,11 @@ func (r *ViewerSegmentRepository) Enter(member models.SegmentMember) (bool, erro
 }
 
 // EnterAll is Enter for many members, in batches.
-func (r *ViewerSegmentRepository) EnterAll(members []models.SegmentMember) error {
+func (r *ViewerSegmentRepository) EnterAll(ctx context.Context, members []models.SegmentMember) error {
 	if len(members) == 0 {
 		return nil
 	}
-	return r.db.Clauses(enterConflict()).CreateInBatches(members, segmentMemberBatchSize).Error
+	return r.db.WithContext(ctx).Clauses(enterConflict()).CreateInBatches(members, segmentMemberBatchSize).Error
 }
 
 func enterConflict() clause.OnConflict {
@@ -502,8 +503,8 @@ func enterConflict() clause.OnConflict {
 
 // Leave deletes the viewer's membership row of a segment, whatever its window,
 // and reports whether there was one.
-func (r *ViewerSegmentRepository) Leave(segmentID string, viewer ViewerKey) (bool, error) {
-	result := r.db.Where("segment_id = ? AND platform = ? AND subject_id = ?", segmentID, viewer.Platform, viewer.SubjectID).
+func (r *ViewerSegmentRepository) Leave(ctx context.Context, segmentID string, viewer ViewerKey) (bool, error) {
+	result := r.db.WithContext(ctx).Where("segment_id = ? AND platform = ? AND subject_id = ?", segmentID, viewer.Platform, viewer.SubjectID).
 		Delete(&models.SegmentMember{})
 	if result.Error != nil {
 		return false, result.Error
@@ -512,14 +513,14 @@ func (r *ViewerSegmentRepository) Leave(segmentID string, viewer ViewerKey) (boo
 }
 
 // LeaveAll is Leave for many viewers of one segment, in batches.
-func (r *ViewerSegmentRepository) LeaveAll(segmentID string, viewers []ViewerKey) error {
+func (r *ViewerSegmentRepository) LeaveAll(ctx context.Context, segmentID string, viewers []ViewerKey) error {
 	for start := 0; start < len(viewers); start += segmentMemberBatchSize {
 		batch := viewers[start:min(start+segmentMemberBatchSize, len(viewers))]
 		pairs := make([][]any, len(batch))
 		for i, viewer := range batch {
 			pairs[i] = []any{viewer.Platform, viewer.SubjectID}
 		}
-		if err := r.db.Where("segment_id = ? AND (platform, subject_id) IN ?", segmentID, pairs).
+		if err := r.db.WithContext(ctx).Where("segment_id = ? AND (platform, subject_id) IN ?", segmentID, pairs).
 			Delete(&models.SegmentMember{}).Error; err != nil {
 			return err
 		}
@@ -545,9 +546,9 @@ type ViewerMembership struct {
 // segment's window and time-relativity, ordered by segment id. A row is a
 // current membership only when its window_key is its segment's current
 // window, which the caller decides.
-func (r *ViewerSegmentRepository) ViewerMemberships(viewer ViewerKey) ([]ViewerMembership, error) {
+func (r *ViewerSegmentRepository) ViewerMemberships(ctx context.Context, viewer ViewerKey) ([]ViewerMembership, error) {
 	rows := []ViewerMembership{}
-	err := r.db.Table("segment_members").
+	err := r.db.WithContext(ctx).Table("segment_members").
 		Select(`segment_members.segment_id, segment_definitions.window_kind, segment_definitions.time_relative,
 			segment_members.window_key, segment_members.entered_at`).
 		Joins("JOIN segment_definitions ON segment_definitions.id = segment_members.segment_id").

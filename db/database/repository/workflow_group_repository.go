@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -22,49 +23,49 @@ func NewWorkflowGroupRepository(db *gorm.DB) *WorkflowGroupRepository {
 	return &WorkflowGroupRepository{db: db}
 }
 
-func (r *WorkflowGroupRepository) Create(group *models.WorkflowGroup) error {
-	return r.db.Create(group).Error
+func (r *WorkflowGroupRepository) Create(ctx context.Context, group *models.WorkflowGroup) error {
+	return r.db.WithContext(ctx).Create(group).Error
 }
 
-func (r *WorkflowGroupRepository) Update(group *models.WorkflowGroup) error {
-	return r.db.Save(group).Error
+func (r *WorkflowGroupRepository) Update(ctx context.Context, group *models.WorkflowGroup) error {
+	return r.db.WithContext(ctx).Save(group).Error
 }
 
 // Delete removes the group and its memberships. The memberships go
 // explicitly rather than by the foreign key's cascade, which SQLite applies
 // only on a connection that enabled it.
-func (r *WorkflowGroupRepository) Delete(groupID uuid.UUID) error {
-	if err := r.db.Where("group_id = ?", groupID).Delete(&models.WorkflowGroupMember{}).Error; err != nil {
+func (r *WorkflowGroupRepository) Delete(ctx context.Context, groupID uuid.UUID) error {
+	if err := r.db.WithContext(ctx).Where("group_id = ?", groupID).Delete(&models.WorkflowGroupMember{}).Error; err != nil {
 		return fmt.Errorf("delete memberships of group %s: %w", groupID, err)
 	}
-	return r.db.Where("id = ?", groupID).Delete(&models.WorkflowGroup{}).Error
+	return r.db.WithContext(ctx).Where("id = ?", groupID).Delete(&models.WorkflowGroup{}).Error
 }
 
-func (r *WorkflowGroupRepository) GetByID(id uuid.UUID) (*models.WorkflowGroup, error) {
+func (r *WorkflowGroupRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.WorkflowGroup, error) {
 	var group models.WorkflowGroup
-	err := r.db.Where("id = ?", id).First(&group).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&group).Error
 	return &group, err
 }
 
 // LockByID reads the group and, on Postgres, holds its row until the
 // transaction ends, so every change to one group's switch or membership runs
 // one after another. SQLite has a single writer and needs no row lock.
-func (r *WorkflowGroupRepository) LockByID(id uuid.UUID) (*models.WorkflowGroup, error) {
+func (r *WorkflowGroupRepository) LockByID(ctx context.Context, id uuid.UUID) (*models.WorkflowGroup, error) {
 	var group models.WorkflowGroup
-	err := r.db.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(&group).Error
+	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", id).First(&group).Error
 	return &group, err
 }
 
-func (r *WorkflowGroupRepository) List() ([]models.WorkflowGroup, error) {
+func (r *WorkflowGroupRepository) List(ctx context.Context) ([]models.WorkflowGroup, error) {
 	var groups []models.WorkflowGroup
-	err := r.db.Order("name ASC").Find(&groups).Error
+	err := r.db.WithContext(ctx).Order("name ASC").Find(&groups).Error
 	return groups, err
 }
 
 // MemberIDs returns the workflows in groupID, ordered by id.
-func (r *WorkflowGroupRepository) MemberIDs(groupID uuid.UUID) ([]uuid.UUID, error) {
+func (r *WorkflowGroupRepository) MemberIDs(ctx context.Context, groupID uuid.UUID) ([]uuid.UUID, error) {
 	ids := []uuid.UUID{}
-	err := r.db.Model(&models.WorkflowGroupMember{}).
+	err := r.db.WithContext(ctx).Model(&models.WorkflowGroupMember{}).
 		Where("group_id = ?", groupID).
 		Order("workflow_id ASC").
 		Pluck("workflow_id", &ids).Error
@@ -73,7 +74,7 @@ func (r *WorkflowGroupRepository) MemberIDs(groupID uuid.UUID) ([]uuid.UUID, err
 
 // AddMembers records that each workflow belongs to groupID. A membership
 // that already exists is left as it is.
-func (r *WorkflowGroupRepository) AddMembers(groupID uuid.UUID, workflowIDs []uuid.UUID) error {
+func (r *WorkflowGroupRepository) AddMembers(ctx context.Context, groupID uuid.UUID, workflowIDs []uuid.UUID) error {
 	if len(workflowIDs) == 0 {
 		return nil
 	}
@@ -81,24 +82,24 @@ func (r *WorkflowGroupRepository) AddMembers(groupID uuid.UUID, workflowIDs []uu
 	for i, id := range workflowIDs {
 		rows[i] = models.WorkflowGroupMember{GroupID: groupID, WorkflowID: id}
 	}
-	return r.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error
 }
 
 // RemoveMembers deletes the memberships of the given workflows in groupID,
 // where present.
-func (r *WorkflowGroupRepository) RemoveMembers(groupID uuid.UUID, workflowIDs []uuid.UUID) error {
+func (r *WorkflowGroupRepository) RemoveMembers(ctx context.Context, groupID uuid.UUID, workflowIDs []uuid.UUID) error {
 	if len(workflowIDs) == 0 {
 		return nil
 	}
-	return r.db.Where("group_id = ? AND workflow_id IN ?", groupID, workflowIDs).
+	return r.db.WithContext(ctx).Where("group_id = ? AND workflow_id IN ?", groupID, workflowIDs).
 		Delete(&models.WorkflowGroupMember{}).Error
 }
 
 // GroupIDsByWorkflow returns, for each workflow in workflowIDs, the groups it
 // belongs to, ordered by id. A workflow in no group is absent from the map.
 // A nil workflowIDs reads every membership.
-func (r *WorkflowGroupRepository) GroupIDsByWorkflow(workflowIDs []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
-	query := r.db.Model(&models.WorkflowGroupMember{})
+func (r *WorkflowGroupRepository) GroupIDsByWorkflow(ctx context.Context, workflowIDs []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
+	query := r.db.WithContext(ctx).Model(&models.WorkflowGroupMember{})
 	if workflowIDs != nil {
 		if len(workflowIDs) == 0 {
 			return map[uuid.UUID][]uuid.UUID{}, nil
@@ -118,9 +119,9 @@ func (r *WorkflowGroupRepository) GroupIDsByWorkflow(workflowIDs []uuid.UUID) (m
 
 // MemberIDsByGroup returns every group's members, ordered by id. A group with
 // no members is absent from the map.
-func (r *WorkflowGroupRepository) MemberIDsByGroup() (map[uuid.UUID][]uuid.UUID, error) {
+func (r *WorkflowGroupRepository) MemberIDsByGroup(ctx context.Context) (map[uuid.UUID][]uuid.UUID, error) {
 	var rows []models.WorkflowGroupMember
-	if err := r.db.Order("group_id ASC, workflow_id ASC").Find(&rows).Error; err != nil {
+	if err := r.db.WithContext(ctx).Order("group_id ASC, workflow_id ASC").Find(&rows).Error; err != nil {
 		return nil, err
 	}
 	byGroup := make(map[uuid.UUID][]uuid.UUID)
@@ -132,13 +133,13 @@ func (r *WorkflowGroupRepository) MemberIDsByGroup() (map[uuid.UUID][]uuid.UUID,
 
 // HeldElsewhere returns which of workflowIDs some group other than
 // exceptGroupID contains while switched on. Pass uuid.Nil to count every group.
-func (r *WorkflowGroupRepository) HeldElsewhere(workflowIDs []uuid.UUID, exceptGroupID uuid.UUID) (map[uuid.UUID]bool, error) {
+func (r *WorkflowGroupRepository) HeldElsewhere(ctx context.Context, workflowIDs []uuid.UUID, exceptGroupID uuid.UUID) (map[uuid.UUID]bool, error) {
 	held := make(map[uuid.UUID]bool)
 	if len(workflowIDs) == 0 {
 		return held, nil
 	}
 	ids := []uuid.UUID{}
-	err := r.db.Model(&models.WorkflowGroupMember{}).
+	err := r.db.WithContext(ctx).Model(&models.WorkflowGroupMember{}).
 		Joins("JOIN workflow_groups ON workflow_groups.id = workflow_group_members.group_id").
 		Where("workflow_groups.enabled = ? AND workflow_groups.id <> ? AND workflow_group_members.workflow_id IN ?",
 			true, exceptGroupID, workflowIDs).
@@ -154,9 +155,9 @@ func (r *WorkflowGroupRepository) HeldElsewhere(workflowIDs []uuid.UUID, exceptG
 }
 
 // HeldWorkflowIDs returns every workflow some switched-on group contains.
-func (r *WorkflowGroupRepository) HeldWorkflowIDs() (map[uuid.UUID]bool, error) {
+func (r *WorkflowGroupRepository) HeldWorkflowIDs(ctx context.Context) (map[uuid.UUID]bool, error) {
 	ids := []uuid.UUID{}
-	err := r.db.Model(&models.WorkflowGroupMember{}).
+	err := r.db.WithContext(ctx).Model(&models.WorkflowGroupMember{}).
 		Joins("JOIN workflow_groups ON workflow_groups.id = workflow_group_members.group_id").
 		Where("workflow_groups.enabled = ?", true).
 		Distinct().
@@ -176,12 +177,12 @@ func (r *WorkflowGroupRepository) HeldWorkflowIDs() (map[uuid.UUID]bool, error) 
 // sharing a member therefore run one after the other, and the second reads
 // the held state the first committed. Locking in id order keeps two of them
 // from deadlocking.
-func (r *WorkflowGroupRepository) LockWorkflows(workflowIDs []uuid.UUID) ([]*models.WorkflowDefinition, error) {
+func (r *WorkflowGroupRepository) LockWorkflows(ctx context.Context, workflowIDs []uuid.UUID) ([]*models.WorkflowDefinition, error) {
 	rows := []*models.WorkflowDefinition{}
 	if len(workflowIDs) == 0 {
 		return rows, nil
 	}
-	err := r.db.Clauses(clause.Locking{Strength: "UPDATE"}).
+	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
 		Where("id IN ?", workflowIDs).
 		Order("id ASC").
 		Find(&rows).Error
@@ -190,9 +191,9 @@ func (r *WorkflowGroupRepository) LockWorkflows(workflowIDs []uuid.UUID) ([]*mod
 
 // SaveHeldState writes a workflow's enabled and pre_group_enabled columns and
 // nothing else, so a group switch never overwrites steps an editor saved.
-func (r *WorkflowGroupRepository) SaveHeldState(wf *models.WorkflowDefinition) error {
-	now := r.db.NowFunc()
-	result := r.db.Model(&models.WorkflowDefinition{}).
+func (r *WorkflowGroupRepository) SaveHeldState(ctx context.Context, wf *models.WorkflowDefinition) error {
+	now := r.db.WithContext(ctx).NowFunc()
+	result := r.db.WithContext(ctx).Model(&models.WorkflowDefinition{}).
 		Where("id = ?", wf.ID).
 		Updates(map[string]any{
 			"enabled":           wf.Enabled,

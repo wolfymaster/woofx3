@@ -62,7 +62,7 @@ func (s *sceneEventService) RecordSceneEvent(ctx context.Context, req *client.Re
 		Value:      value,
 		OccurredAt: occurredAt,
 	}
-	saved, err := s.repo.RecordSceneEvent(row, req.TargetInstanceIds)
+	saved, err := s.repo.RecordSceneEvent(ctx, row, req.TargetInstanceIds)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to record scene event: %w", err))
 	}
@@ -83,7 +83,7 @@ func (s *sceneEventService) RecordDelivery(ctx context.Context, req *client.Reco
 	if req.InstanceId == "" {
 		return nil, twirp.RequiredArgumentError("instance_id")
 	}
-	if err := s.repo.RecordDelivery(sceneEventID, req.InstanceId); err != nil {
+	if err := s.repo.RecordDelivery(ctx, sceneEventID, req.InstanceId); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to record delivery: %w", err))
 	}
 	return &client.ResponseStatus{Code: client.ResponseStatus_OK, Message: "Delivery recorded"}, nil
@@ -97,7 +97,7 @@ func (s *sceneEventService) RecordCompletion(ctx context.Context, req *client.Re
 	if req.InstanceId == "" {
 		return nil, twirp.RequiredArgumentError("instance_id")
 	}
-	if err := s.repo.RecordCompletion(sceneEventID, req.InstanceId); err != nil {
+	if err := s.repo.RecordCompletion(ctx, sceneEventID, req.InstanceId); err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to record completion: %w", err))
 	}
 	return &client.ResponseStatus{Code: client.ResponseStatus_OK, Message: "Completion recorded"}, nil
@@ -112,7 +112,7 @@ func (s *sceneEventService) ListOpenSceneEventDeliveries(ctx context.Context, re
 		}
 		sceneID = &parsed
 	}
-	rows, err := s.repo.ListOpenDeliveries(sceneID)
+	rows, err := s.repo.ListOpenDeliveries(ctx, sceneID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list open scene event deliveries: %w", err))
 	}
@@ -131,7 +131,7 @@ func (s *sceneEventService) GetSceneEvent(ctx context.Context, req *client.GetSc
 	if err != nil {
 		return nil, twirp.InvalidArgumentError("id", "invalid UUID format")
 	}
-	row, err := s.repo.GetSceneEvent(id)
+	row, err := s.repo.GetSceneEvent(ctx, id)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("scene event not found")
@@ -171,7 +171,7 @@ func (s *sceneEventService) ListSceneEventLog(ctx context.Context, req *client.L
 	if offset < 0 {
 		offset = 0
 	}
-	rows, total, err := s.repo.ListSceneEventLog(sceneEventID, sceneID, limit, offset)
+	rows, total, err := s.repo.ListSceneEventLog(ctx, sceneEventID, sceneID, limit, offset)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list scene event log: %w", err))
 	}

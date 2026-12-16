@@ -90,7 +90,7 @@ func (s *userEventService) RecordUserEvent(ctx context.Context, req *client.Reco
 		OccurredAt:     occurredAt,
 		CreatedAt:      time.Now().UTC(),
 	}
-	stored, created, err := s.repo.Record(event)
+	stored, created, err := s.repo.Record(ctx, event)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to record user event: %w", err))
 	}
@@ -110,15 +110,15 @@ func (s *userEventService) RecordUserEvent(ctx context.Context, req *client.Reco
 }
 
 func (s *userEventService) GetStreamSessionEventTotals(ctx context.Context, req *client.GetStreamSessionEventTotalsRequest) (*client.GetStreamSessionEventTotalsResponse, error) {
-	scope, err := s.sessionScope("stream_session_id", req.StreamSessionId)
+	scope, err := s.sessionScope(ctx, "stream_session_id", req.StreamSessionId)
 	if err != nil {
 		return nil, err
 	}
 	var totals *repo.SessionEventTotals
 	if scope.compacted {
-		totals, err = s.repo.CompactedTotals(scope.id)
+		totals, err = s.repo.CompactedTotals(ctx, scope.id)
 	} else {
-		totals, err = s.repo.Totals(scope.window)
+		totals, err = s.repo.Totals(ctx, scope.window)
 	}
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to total user events: %w", err))
@@ -147,18 +147,18 @@ func (s *userEventService) GetViewerEventTotals(ctx context.Context, req *client
 	if req.PlatformUserId == "" {
 		return nil, twirp.RequiredArgumentError("platform_user_id")
 	}
-	scope, err := s.optionalSessionScope(req.StreamSessionId)
+	scope, err := s.optionalSessionScope(ctx, req.StreamSessionId)
 	if err != nil {
 		return nil, err
 	}
 	var totals *repo.ViewerEventTotals
 	switch {
 	case scope == nil:
-		totals, err = s.repo.ViewerTotals(req.Platform, req.PlatformUserId, nil)
+		totals, err = s.repo.ViewerTotals(ctx, req.Platform, req.PlatformUserId, nil)
 	case scope.compacted:
-		totals, err = s.repo.CompactedViewerTotals(scope.id, req.Platform, req.PlatformUserId)
+		totals, err = s.repo.CompactedViewerTotals(ctx, scope.id, req.Platform, req.PlatformUserId)
 	default:
-		totals, err = s.repo.ViewerTotals(req.Platform, req.PlatformUserId, &scope.window)
+		totals, err = s.repo.ViewerTotals(ctx, req.Platform, req.PlatformUserId, &scope.window)
 	}
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to total viewer events: %w", err))
@@ -205,7 +205,7 @@ func (s *userEventService) ListViewerLeaderboard(ctx context.Context, req *clien
 		}
 		limit = int(*req.Limit)
 	}
-	scope, err := s.optionalSessionScope(req.StreamSessionId)
+	scope, err := s.optionalSessionScope(ctx, req.StreamSessionId)
 	if err != nil {
 		return nil, err
 	}
@@ -213,11 +213,11 @@ func (s *userEventService) ListViewerLeaderboard(ctx context.Context, req *clien
 	var entries []*repo.LeaderboardEntry
 	switch {
 	case scope == nil:
-		entries, err = s.repo.Leaderboard(eventType, nil, minTotal, limit)
+		entries, err = s.repo.Leaderboard(ctx, eventType, nil, minTotal, limit)
 	case scope.compacted:
-		entries, err = s.repo.CompactedLeaderboard(scope.id, eventType, minTotal, limit)
+		entries, err = s.repo.CompactedLeaderboard(ctx, scope.id, eventType, minTotal, limit)
 	default:
-		entries, err = s.repo.Leaderboard(eventType, &scope.window, minTotal, limit)
+		entries, err = s.repo.Leaderboard(ctx, eventType, &scope.window, minTotal, limit)
 	}
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to rank viewers: %w", err))
@@ -272,7 +272,7 @@ func (s *userEventService) ListRecentUserEvents(ctx context.Context, req *client
 		query.Before = before
 	}
 
-	page, err := s.repo.Recent(query)
+	page, err := s.repo.Recent(ctx, query)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list recent user events: %w", err))
 	}
@@ -315,7 +315,7 @@ func (s *userEventService) ListStreamSessionUserEvents(ctx context.Context, req 
 		}
 		limit = int(*req.Limit)
 	}
-	scope, err := s.sessionScope("stream_session_id", req.StreamSessionId)
+	scope, err := s.sessionScope(ctx, "stream_session_id", req.StreamSessionId)
 	if err != nil {
 		return nil, err
 	}
@@ -323,9 +323,9 @@ func (s *userEventService) ListStreamSessionUserEvents(ctx context.Context, req 
 	var events []*models.UserEvent
 	var total int64
 	if scope.compacted {
-		events, total, err = s.repo.CompactedSessionEvents(scope.id, limit)
+		events, total, err = s.repo.CompactedSessionEvents(ctx, scope.id, limit)
 	} else {
-		events, total, err = s.repo.SessionEvents(scope.window, limit)
+		events, total, err = s.repo.SessionEvents(ctx, scope.window, limit)
 	}
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to list session user events: %w", err))
@@ -349,7 +349,7 @@ func (s *userEventService) CompactStreamSession(ctx context.Context, req *client
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.repo.Compact(sessionID, time.Now())
+	result, err := s.repo.Compact(ctx, sessionID, time.Now())
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("stream session not found")
@@ -396,19 +396,19 @@ type sessionScope struct {
 //
 // A closed session whose compaction still matches its bounds is read from
 // its compact rows instead, which survive the raw rows being pruned.
-func (s *userEventService) sessionScope(field, id string) (*sessionScope, error) {
+func (s *userEventService) sessionScope(ctx context.Context, field, id string) (*sessionScope, error) {
 	sessionID, err := parseSessionID(field, id)
 	if err != nil {
 		return nil, err
 	}
-	session, err := s.sessions.GetSessionByID(sessionID)
+	session, err := s.sessions.GetSessionByID(ctx, sessionID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, twirp.NotFoundError("stream session not found")
 		}
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to load stream session: %w", err))
 	}
-	compaction, err := s.repo.Compaction(sessionID)
+	compaction, err := s.repo.Compaction(ctx, sessionID)
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to load stream session compaction: %w", err))
 	}
@@ -421,11 +421,11 @@ func (s *userEventService) sessionScope(field, id string) (*sessionScope, error)
 
 // optionalSessionScope is sessionScope for reads where no session means
 // lifetime, which is a nil scope.
-func (s *userEventService) optionalSessionScope(id *string) (*sessionScope, error) {
+func (s *userEventService) optionalSessionScope(ctx context.Context, id *string) (*sessionScope, error) {
 	if id == nil {
 		return nil, nil
 	}
-	return s.sessionScope("stream_session_id", *id)
+	return s.sessionScope(ctx, "stream_session_id", *id)
 }
 
 func parseSessionID(field, id string) (uuid.UUID, error) {

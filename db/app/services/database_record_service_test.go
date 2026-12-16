@@ -232,7 +232,7 @@ func TestDatabaseRecordWritesCheckColumnsInsideTheirTransactionOnEveryDialect(t 
 		f := newRecordFixture(t, db, recordColumns, DefaultDatabaseLimits())
 		ctx := context.Background()
 		existing := f.create(t, map[string]string{"game": "Celeste"}, nil)
-		stale, err := f.svc.resolveDatabase(fixtureDatabaseID)
+		stale, err := f.svc.resolveDatabase(context.Background(), fixtureDatabaseID)
 		if err != nil {
 			t.Fatalf("resolveDatabase: %v", err)
 		}

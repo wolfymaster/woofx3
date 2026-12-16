@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -31,7 +32,7 @@ func NewSceneEventRepository(db *gorm.DB, now func() time.Time) *SceneEventRepos
 // per fan-out target, in a single transaction — the row set must exist
 // before the caller pushes the event down the SSE stream, so a crash
 // between persistence and delivery is still recoverable on restart.
-func (r *SceneEventRepository) RecordSceneEvent(event *models.SceneEvent, targetInstanceIDs []string) (*models.SceneEvent, error) {
+func (r *SceneEventRepository) RecordSceneEvent(ctx context.Context, event *models.SceneEvent, targetInstanceIDs []string) (*models.SceneEvent, error) {
 	if event.SceneID == uuid.Nil {
 		return nil, fmt.Errorf("scene_id is required")
 	}
@@ -39,7 +40,7 @@ func (r *SceneEventRepository) RecordSceneEvent(event *models.SceneEvent, target
 		return nil, fmt.Errorf("at least one target_instance_id is required")
 	}
 
-	err := r.db.Transaction(func(tx *gorm.DB) error {
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(event).Error; err != nil {
 			return err
 		}
@@ -65,8 +66,8 @@ func (r *SceneEventRepository) RecordSceneEvent(event *models.SceneEvent, target
 // row that no longer exists (already completed, or never existed) is
 // treated as a no-op — the caller's ack arrived late or twice, not an
 // error.
-func (r *SceneEventRepository) RecordDelivery(sceneEventID uuid.UUID, instanceID string) error {
-	return r.appendLog(sceneEventID, instanceID, "delivered", func(tx *gorm.DB, delivery *models.SceneEventDelivery, now time.Time) error {
+func (r *SceneEventRepository) RecordDelivery(ctx context.Context, sceneEventID uuid.UUID, instanceID string) error {
+	return r.appendLog(ctx, sceneEventID, instanceID, "delivered", func(tx *gorm.DB, delivery *models.SceneEventDelivery, now time.Time) error {
 		return tx.Model(&models.SceneEventDelivery{}).
 			Where("scene_event_id = ? AND instance_id = ?", sceneEventID, instanceID).
 			Updates(map[string]interface{}{
@@ -80,8 +81,8 @@ func (r *SceneEventRepository) RecordDelivery(sceneEventID uuid.UUID, instanceID
 // matching delivery row — its job as a working-set entry is done; the
 // log row is the permanent record. Idempotent: completing an
 // already-completed (deleted) delivery is a no-op, not an error.
-func (r *SceneEventRepository) RecordCompletion(sceneEventID uuid.UUID, instanceID string) error {
-	return r.appendLog(sceneEventID, instanceID, "completed", func(tx *gorm.DB, delivery *models.SceneEventDelivery, now time.Time) error {
+func (r *SceneEventRepository) RecordCompletion(ctx context.Context, sceneEventID uuid.UUID, instanceID string) error {
+	return r.appendLog(ctx, sceneEventID, instanceID, "completed", func(tx *gorm.DB, delivery *models.SceneEventDelivery, now time.Time) error {
 		return tx.Where("scene_event_id = ? AND instance_id = ?", sceneEventID, instanceID).
 			Delete(&models.SceneEventDelivery{}).Error
 	})
@@ -92,13 +93,13 @@ func (r *SceneEventRepository) RecordCompletion(sceneEventID uuid.UUID, instance
 // no-op when it's already gone), append the log row, then run the
 // caller's mutation against the delivery row. The log row and the mutation
 // are stamped with one time.
-func (r *SceneEventRepository) appendLog(
+func (r *SceneEventRepository) appendLog(ctx context.Context,
 	sceneEventID uuid.UUID,
 	instanceID string,
 	kind string,
 	mutate func(tx *gorm.DB, delivery *models.SceneEventDelivery, now time.Time) error,
 ) error {
-	return r.db.Transaction(func(tx *gorm.DB) error {
+	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		now := r.now().UTC()
 		var delivery models.SceneEventDelivery
 		err := tx.Where("scene_event_id = ? AND instance_id = ?", sceneEventID, instanceID).First(&delivery).Error
@@ -126,8 +127,8 @@ func (r *SceneEventRepository) appendLog(
 // source: every currently-open delivery, optionally narrowed to one
 // scene. Because `scene_event_deliveries` only ever holds open rows,
 // this is a cheap, bounded scan.
-func (r *SceneEventRepository) ListOpenDeliveries(sceneID *uuid.UUID) ([]*models.SceneEventDelivery, error) {
-	q := r.db.Model(&models.SceneEventDelivery{})
+func (r *SceneEventRepository) ListOpenDeliveries(ctx context.Context, sceneID *uuid.UUID) ([]*models.SceneEventDelivery, error) {
+	q := r.db.WithContext(ctx).Model(&models.SceneEventDelivery{})
 	if sceneID != nil {
 		q = q.Where("scene_id = ?", *sceneID)
 	}
@@ -136,9 +137,9 @@ func (r *SceneEventRepository) ListOpenDeliveries(sceneID *uuid.UUID) ([]*models
 	return rows, err
 }
 
-func (r *SceneEventRepository) GetSceneEvent(id uuid.UUID) (*models.SceneEvent, error) {
+func (r *SceneEventRepository) GetSceneEvent(ctx context.Context, id uuid.UUID) (*models.SceneEvent, error) {
 	var row models.SceneEvent
-	err := r.db.Where("id = ?", id).First(&row).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&row).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, gorm.ErrRecordNotFound
 	}
@@ -148,8 +149,8 @@ func (r *SceneEventRepository) GetSceneEvent(id uuid.UUID) (*models.SceneEvent, 
 // ListSceneEventLog is the timeline / replay query. At least one of
 // `sceneEventID` / `sceneID` should be set by the caller; both narrow
 // further when both are provided.
-func (r *SceneEventRepository) ListSceneEventLog(sceneEventID, sceneID *uuid.UUID, limit, offset int) ([]*models.SceneEventLogEntry, int64, error) {
-	q := r.db.Model(&models.SceneEventLogEntry{})
+func (r *SceneEventRepository) ListSceneEventLog(ctx context.Context, sceneEventID, sceneID *uuid.UUID, limit, offset int) ([]*models.SceneEventLogEntry, int64, error) {
+	q := r.db.WithContext(ctx).Model(&models.SceneEventLogEntry{})
 	if sceneEventID != nil {
 		q = q.Where("scene_event_id = ?", *sceneEventID)
 	}

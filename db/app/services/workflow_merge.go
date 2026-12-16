@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -326,7 +327,7 @@ func mergeKey(wf *models.WorkflowDefinition, groupIDs map[uuid.UUID][]uuid.UUID)
 //
 // A workflow stays apart while anything still needs it by id: a run in flight
 // resumes against its own definition, and another workflow or a command may call it.
-func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, error) {
+func (s *workflowService) mergeSameTrigger(ctx context.Context, survivorID uuid.UUID) (*mergedAway, error) {
 	var result *mergedAway
 	err := s.executionRepo.Transaction(func(tx *gorm.DB) error {
 		var rows []*models.WorkflowDefinition
@@ -342,7 +343,7 @@ func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, e
 		if survivor == nil || !isMergeCandidate(survivor) {
 			return nil
 		}
-		groupIDs, err := repo.NewWorkflowGroupRepository(tx).GroupIDsByWorkflow(nil)
+		groupIDs, err := repo.NewWorkflowGroupRepository(tx).GroupIDsByWorkflow(ctx, nil)
 		if err != nil {
 			return fmt.Errorf("read workflow groups: %w", err)
 		}
@@ -416,7 +417,7 @@ func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, e
 			}
 			// Every member is in the survivor's groups, so those groups each
 			// lose this one and are announced below.
-			if _, err := leaveWorkflowGroups(tx, member.ID); err != nil {
+			if _, err := leaveWorkflowGroups(ctx, tx, member.ID); err != nil {
 				return err
 			}
 			deleted := tx.Delete(member)
@@ -434,7 +435,7 @@ func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, e
 			// runs the survivor's old steps once, where the other order would run
 			// the merged-away steps twice.
 			for _, member := range absorbed {
-				if err := s.publisher.PublishIn(tx, workers.PublishOptions{
+				if err := s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 					EntityType:      "workflow",
 					EntityID:        member.ID.String(),
 					Operation:       "deleted",
@@ -444,7 +445,7 @@ func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, e
 					return fmt.Errorf("announce merged workflow %s: %w", member.ID, err)
 				}
 			}
-			if err := s.publisher.PublishIn(tx, workers.PublishOptions{
+			if err := s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 				EntityType:      "workflow",
 				EntityID:        survivorID.String(),
 				Operation:       "updated",
@@ -453,7 +454,7 @@ func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, e
 			}); err != nil {
 				return fmt.Errorf("announce merged workflow %s: %w", survivorID, err)
 			}
-			if err := announceWorkflowGroupsIn(tx, s.publisher, groupIDs[survivorID]); err != nil {
+			if err := announceWorkflowGroupsIn(ctx, tx, s.publisher, groupIDs[survivorID]); err != nil {
 				return fmt.Errorf("announce groups of merged workflow %s: %w", survivorID, err)
 			}
 		}
@@ -464,12 +465,12 @@ func (s *workflowService) mergeSameTrigger(survivorID uuid.UUID) (*mergedAway, e
 		return nil, err
 	}
 	if result != nil {
-		s.syncWorkflowEdges(result.survivor, result.survivor.CreatedByType, result.survivor.CreatedByRef)
+		s.syncWorkflowEdges(ctx, result.survivor, result.survivor.CreatedByType, result.survivor.CreatedByRef)
 		for _, member := range result.absorbed {
 			if s.refRepo == nil {
 				break
 			}
-			if err := s.refRepo.DeleteEdgesBySource("workflow", member.ID); err != nil {
+			if err := s.refRepo.DeleteEdgesBySource(ctx, "workflow", member.ID); err != nil {
 				log.Printf("workflow_service: DeleteEdgesBySource failed for merged workflow %s: %v", member.ID, err)
 			}
 		}
@@ -505,7 +506,7 @@ func neededById(tx *gorm.DB, wf *models.WorkflowDefinition, rows []*models.Workf
 
 // placeOwnWorkflow stores the order withOwnWorkflowOrder gives row, updating row
 // so a later row is placed against it.
-func (s *workflowService) placeOwnWorkflow(row *models.WorkflowDefinition, stored []*models.WorkflowDefinition) error {
+func (s *workflowService) placeOwnWorkflow(ctx context.Context, row *models.WorkflowDefinition, stored []*models.WorkflowDefinition) error {
 	trigger, err := withOwnWorkflowOrder(row.Trigger, stored, row.ID)
 	if err != nil || trigger == row.Trigger {
 		return err
@@ -520,11 +521,11 @@ func (s *workflowService) placeOwnWorkflow(row *models.WorkflowDefinition, store
 		if s.publisher == nil {
 			return nil
 		}
-		groupIDs, err := repo.NewWorkflowGroupRepository(tx).GroupIDsByWorkflow([]uuid.UUID{row.ID})
+		groupIDs, err := repo.NewWorkflowGroupRepository(tx).GroupIDsByWorkflow(ctx, []uuid.UUID{row.ID})
 		if err != nil {
 			return fmt.Errorf("read groups: %w", err)
 		}
-		return s.publisher.PublishIn(tx, workers.PublishOptions{
+		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 			EntityType:      "workflow",
 			EntityID:        row.ID.String(),
 			Operation:       "updated",
@@ -545,7 +546,7 @@ func MergeOwnWorkflows(
 	refRepo *repo.ResourceReferenceRepository,
 ) (merged int, failed int) {
 	s := &workflowService{workflowRepo: workflowRepo, executionRepo: db, publisher: publisher, refRepo: refRepo}
-	rows, err := s.workflowRepo.GetAll()
+	rows, err := s.workflowRepo.GetAll(context.Background())
 	if err != nil {
 		log.Printf("workflow_service: list workflows to merge: %v", err)
 		return 0, 0
@@ -555,11 +556,11 @@ func MergeOwnWorkflows(
 			continue
 		}
 		// One that can't be placed runs where it did, and is tried again next start.
-		if err := s.placeOwnWorkflow(row, rows); err != nil {
+		if err := s.placeOwnWorkflow(context.Background(), row, rows); err != nil {
 			log.Printf("workflow_service: leaving the order of %s as it is: %v", row.ID, err)
 		}
 	}
-	groupIDs, err := repo.NewWorkflowGroupRepository(db).GroupIDsByWorkflow(nil)
+	groupIDs, err := repo.NewWorkflowGroupRepository(db).GroupIDsByWorkflow(context.Background(), nil)
 	if err != nil {
 		// stylegate:ignore GO-LAY-002 reason="MergeOwnWorkflows has no injected logger; logs like the rest of this function"
 		log.Printf("workflow_service: read workflow groups to merge: %v", err)
@@ -576,7 +577,7 @@ func MergeOwnWorkflows(
 			continue
 		}
 		seen[key] = true
-		result, err := s.mergeSameTrigger(row.ID)
+		result, err := s.mergeSameTrigger(context.Background(), row.ID)
 		if err != nil {
 			failed++
 			log.Printf("workflow_service: leaving workflows sharing the trigger of %s unmerged: %v", row.ID, err)

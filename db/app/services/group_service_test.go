@@ -178,7 +178,7 @@ func TestSeedBuiltInGroups_CreatesCatalogIdempotently(t *testing.T) {
 		}
 	}
 
-	groups, err := groupRepo.List()
+	groups, err := groupRepo.List(context.Background())
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -224,7 +224,7 @@ func TestSeedBuiltInGroups_PromotesExistingSameNamedGroup(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 
-	groups, err := groupRepo.List()
+	groups, err := groupRepo.List(context.Background())
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -232,7 +232,7 @@ func TestSeedBuiltInGroups_PromotesExistingSameNamedGroup(t *testing.T) {
 		t.Fatalf("expected no duplicate, got %d groups", len(groups))
 	}
 
-	promoted, err := groupRepo.GetByName(models.GroupModerator)
+	promoted, err := groupRepo.GetByName(context.Background(), models.GroupModerator)
 	if err != nil {
 		t.Fatalf("get moderator: %v", err)
 	}
@@ -242,7 +242,7 @@ func TestSeedBuiltInGroups_PromotesExistingSameNamedGroup(t *testing.T) {
 	if !promoted.IsBuiltIn {
 		t.Fatal("promoted group should be marked built-in")
 	}
-	members, err := groupRepo.ListMembers(promoted.ID)
+	members, err := groupRepo.ListMembers(context.Background(), promoted.ID)
 	if err != nil {
 		t.Fatalf("list members: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestGroupService_BuiltInCannotBeDeletedOrRenamed(t *testing.T) {
 	if err := SeedBuiltInGroups(groupRepo); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	moderator, err := groupRepo.GetByName(models.GroupModerator)
+	moderator, err := groupRepo.GetByName(context.Background(), models.GroupModerator)
 	if err != nil {
 		t.Fatalf("get moderator: %v", err)
 	}
@@ -267,7 +267,7 @@ func TestGroupService_BuiltInCannotBeDeletedOrRenamed(t *testing.T) {
 	if _, err := svc.DeleteGroup(ctx, &client.DeleteGroupRequest{Id: moderator.ID.String()}); err == nil {
 		t.Fatal("expected deleting a built-in group to be refused")
 	}
-	if _, err := groupRepo.GetByName(models.GroupModerator); err != nil {
+	if _, err := groupRepo.GetByName(context.Background(), models.GroupModerator); err != nil {
 		t.Fatalf("built-in group should still exist: %v", err)
 	}
 
