@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"strconv"
 
 	"github.com/google/uuid"
@@ -10,7 +9,6 @@ import (
 	"github.com/wolfymaster/woofx3/db/app/secrets"
 	"github.com/wolfymaster/woofx3/db/database/repository"
 	"google.golang.org/protobuf/types/known/structpb"
-	"gorm.io/gorm"
 )
 
 // settingService serves the engine's settings. The values of the keys `seal`
@@ -31,10 +29,10 @@ func NewSettingService(repo *repository.SettingRepository, seal *secrets.Setting
 func (s *settingService) GetSetting(ctx context.Context, req *client.GetSettingRequest) (*client.SettingResponse, error) {
 	setting, err := s.repo.GetSettingByKey(ctx, req.Key)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return &client.SettingResponse{}, nil
-		}
 		return nil, err
+	}
+	if setting == nil {
+		return &client.SettingResponse{}, nil
 	}
 
 	plain, err := s.seal.PlainValue(setting.Key, setting.Value)

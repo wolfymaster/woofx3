@@ -18,10 +18,15 @@ func NewSettingRepository(db *gorm.DB) *SettingRepository {
 	return &SettingRepository{db: db}
 }
 
+// GetSettingByKey returns the setting stored under key, or nil when none is.
+// Callers poll for optional settings, so absence is a result, not an error.
 func (r *SettingRepository) GetSettingByKey(ctx context.Context, key string) (*models.Setting, error) {
-	var setting models.Setting
-	err := r.db.WithContext(ctx).Where("key = ?", key).First(&setting).Error
-	return &setting, err
+	var settings []models.Setting
+	err := r.db.WithContext(ctx).Where("key = ?", key).Limit(1).Find(&settings).Error
+	if err != nil || len(settings) == 0 {
+		return nil, err
+	}
+	return &settings[0], nil
 }
 
 func (r *SettingRepository) GetSettingByID(ctx context.Context, id int) (*models.Setting, error) {

@@ -13,6 +13,8 @@ const OPTIONS: ProxyTransportOptions = {
   connectTimeoutMs: 1_000,
   backoff: { baseMs: 20, maxMs: 40 },
   publishedIdsCapacity: 3,
+  heartbeatIntervalMs: 30,
+  publishTimeoutMs: 200,
 };
 
 /** An envelope as the proxy stamps it: `occurredat` is the proxy's receive time, `id` Twitch's message id. */
@@ -39,6 +41,8 @@ class FakeProxy {
   readonly acks: string[] = [];
   readonly connections: WebSocket[] = [];
   readonly authHeaders: Array<string | null> = [];
+  readonly pings: number[] = [];
+  answerPings = true;
   acceptToken: string | null = TOKEN;
   private readonly server: ReturnType<typeof Bun.serve>;
   private readonly sockets = new Set<{ send(data: string): void; close(code?: number): void }>();
@@ -60,7 +64,14 @@ class FakeProxy {
         open: (ws) => {
           this.sockets.add(ws);
         },
-        message: (_ws, message) => {
+        message: (ws, message) => {
+          if (String(message) === "ping") {
+            this.pings.push(Date.now());
+            if (this.answerPings) {
+              ws.send("pong");
+            }
+            return;
+          }
           const frame = JSON.parse(String(message)) as { t: string; ids: string[] };
           expect(frame.t).toBe("ack");
           this.acks.push(...frame.ids);
@@ -223,6 +234,53 @@ describe("ProxyEventTransport", () => {
     proxy.send(eventFrame("m1", 2));
     await until(() => proxy.acks.length === 1, "the ack of the redelivery");
     expect(published).toHaveLength(1);
+  });
+
+  test("a frame handler that throws does not stop the frames behind it", async () => {
+    const { proxy, transport, published, logger } = setup();
+    await transport.start(DESIRED, signal());
+    const startFailure = new Error("live handler broke");
+    (transport as unknown as { notifyLive: () => void }).notifyLive = () => {
+      throw startFailure;
+    };
+
+    proxy.send(eventFrame("m1"));
+    await until(() => logger.at("error").length > 0, "the failure log");
+    proxy.send(eventFrame("m2"));
+    await until(() => published.length === 2, "the event behind the throwing one");
+  });
+
+  test("leaves a bus that never answers unacked and carries on with the next event", async () => {
+    const { proxy, transport, published, control, logger } = setup();
+    await transport.start(DESIRED, signal());
+    control.publish = () => new Promise<void>(() => {});
+    proxy.send(eventFrame("m1"));
+    await until(() => logger.at("error").length > 0, "the timeout log");
+    expect(proxy.acks).toEqual([]);
+
+    control.publish = async () => {};
+    proxy.send(eventFrame("m2"));
+    await until(() => proxy.acks.includes("m2"), "the next event's ack");
+    expect(published).toHaveLength(1);
+  });
+
+  test("pings the proxy and stays connected while it answers", async () => {
+    const { proxy, transport } = setup();
+    await transport.start(DESIRED, signal());
+    await until(() => proxy.pings.length >= 3, "three pings");
+    expect(transport.isReady()).toBe(true);
+    expect(proxy.open).toBe(1);
+  });
+
+  test("closes and redials a connection the proxy stops answering on", async () => {
+    const { proxy, transport, logger } = setup();
+    await transport.start(DESIRED, signal());
+    proxy.answerPings = false;
+    await until(() => logger.at("error").some((line) => line.message.includes("stopped answering")), "the watchdog");
+    expect(proxy.acks).toEqual([]);
+    proxy.answerPings = true;
+    await until(() => transport.isReady() && proxy.pings.length > 0, "a new connection");
+    expect(transport.isReady()).toBe(true);
   });
 
   test("acks a redelivery of an event it already published without publishing it twice", async () => {
