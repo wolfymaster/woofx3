@@ -136,7 +136,7 @@ function harness(proxy: FakeProxy, overrides: { options?: Partial<ProxyTransport
       return systemTimers.setTimeout(fn, ms);
     },
   };
-  const control = { publish: async (): Promise<void> => {} };
+  const control = { publish: async (): Promise<void> => {}, onLive: (): void => {} };
   const transport = new ProxyEventTransport({
     url: proxy.url,
     token: TOKEN,
@@ -149,7 +149,10 @@ function harness(proxy: FakeProxy, overrides: { options?: Partial<ProxyTransport
       published.push({ subject, body: JSON.parse(text(data)) as Record<string, unknown>, occurredAt });
     },
     subjects: new Set<string>(Object.values(EventType)),
-    onStreamLiveChange: (isLive, startedAt) => live.push([isLive, startedAt]),
+    onStreamLiveChange: (isLive, startedAt) => {
+      control.onLive();
+      live.push([isLive, startedAt]);
+    },
     options: { ...OPTIONS, ...overrides.options },
   });
   return { transport, published, live, logger, delays, control };
@@ -236,18 +239,37 @@ describe("ProxyEventTransport", () => {
     expect(published).toHaveLength(1);
   });
 
-  test("a frame handler that throws does not stop the frames behind it", async () => {
-    const { proxy, transport, published, logger } = setup();
+  test("a throwing stream-live listener is logged and does not stop the frames behind it", async () => {
+    const { proxy, transport, published, logger, control } = setup();
     await transport.start(DESIRED, signal());
-    const startFailure = new Error("live handler broke");
-    (transport as unknown as { notifyLive: () => void }).notifyLive = () => {
-      throw startFailure;
+    control.onLive = () => {
+      throw new Error("listener broke");
     };
 
-    proxy.send(eventFrame("m1"));
-    await until(() => logger.at("error").length > 0, "the failure log");
+    proxy.send(eventFrame("m1", 1, envelope("m1", { type: EventType.StreamOnline })));
     proxy.send(eventFrame("m2"));
-    await until(() => published.length === 2, "the event behind the throwing one");
+    await until(() => proxy.acks.length === 2, "both acks");
+    expect(published).toHaveLength(2);
+    expect(logger.at("error").some((line) => line.message.includes("stream-live listener failed"))).toBe(true);
+  });
+
+  test("drops frames queued for a connection that has since closed; the proxy offers them again", async () => {
+    const { proxy, transport, published, control } = setup();
+    await transport.start(DESIRED, signal());
+    let release: () => void = () => {};
+    control.publish = () => new Promise<void>((resolve) => (release = resolve));
+
+    proxy.send(eventFrame("m1"));
+    proxy.send(eventFrame("m2"));
+    await until(() => published.length === 0 && proxy.open === 1, "the first frame in flight");
+    proxy.dropConnections();
+    await until(() => !transport.isReady(), "the drop");
+    control.publish = async () => {};
+    release();
+    await until(() => transport.isReady(), "the reconnect");
+    proxy.send(eventFrame("m2", 2));
+    await until(() => proxy.acks.includes("m2"), "the redelivery's ack");
+    expect(published.filter((p) => p.body.id === "m2")).toHaveLength(1);
   });
 
   test("leaves a bus that never answers unacked and carries on with the next event", async () => {

@@ -63,8 +63,10 @@ export class ProxyEventTransport implements EventTransport {
   private socket: WebSocket | undefined;
   private connected = false;
   private loop: Promise<void> | undefined;
-  /** Frames are handled one at a time so events publish in the order the proxy sent them. */
-  private handling: Promise<void> = Promise.resolve();
+  /** Frames wait here and are handled one at a time, so events publish in the order the proxy sent them. */
+  private readonly frames: Array<{ socket: WebSocket; text: string }> = [];
+  /** The drain loop while frames are being handled; undefined when idle. */
+  private draining: Promise<void> | undefined;
   private endSession: (() => void) | undefined;
   private cancelWait: (() => void) | undefined;
   private readonly firstConnection = Promise.withResolvers<void>();
@@ -115,7 +117,7 @@ export class ProxyEventTransport implements EventTransport {
     this.socket?.close(NORMAL_CLOSE, "engine stopping");
     this.endSession?.();
     await this.loop;
-    await this.handling;
+    await this.draining;
   }
 
   private async run(): Promise<void> {
@@ -188,10 +190,8 @@ export class ProxyEventTransport implements EventTransport {
         if (text === HEARTBEAT_PONG) {
           return;
         }
-        // A throw must not reject the chain: every later frame would be skipped while the socket stays open.
-        this.handling = this.handling
-          .then(() => this.handle(socket, text))
-          .catch((err) => logger.error("twitch: handling a proxy frame failed", { err: errorMessage(err) }));
+        this.frames.push({ socket, text });
+        this.draining ??= this.drain();
       });
       socket.addEventListener("error", () => {
         // The event carries no cause (a refused token and an unreachable host look alike); the close that follows ends the session.
@@ -202,6 +202,28 @@ export class ProxyEventTransport implements EventTransport {
         end();
       });
     });
+  }
+
+  /**
+   * Handles queued frames in order until none is left. One frame's failure is logged and the loop moves on: a
+   * throw must never leave later frames unhandled while the socket stays open and keeps receiving them. A frame
+   * of a socket that has since closed is dropped, since the proxy offers its event again on the next connection.
+   */
+  private async drain(): Promise<void> {
+    try {
+      for (let frame = this.frames.shift(); frame !== undefined; frame = this.frames.shift()) {
+        if (this.socket !== frame.socket) {
+          continue;
+        }
+        try {
+          await this.handle(frame.socket, frame.text);
+        } catch (err) {
+          this.deps.logger.error("twitch: handling a proxy frame failed", { err: errorMessage(err) });
+        }
+      }
+    } finally {
+      this.draining = undefined;
+    }
   }
 
   private async handle(socket: WebSocket, text: string): Promise<void> {
@@ -290,11 +312,16 @@ export class ProxyEventTransport implements EventTransport {
 
   private notifyLive(frame: ProxyEventFrame): void {
     const { type, data } = frame.envelope;
-    if (type === EventType.StreamOnline) {
-      const startedAt = (data as { startedAt?: unknown } | undefined)?.startedAt;
-      this.deps.onStreamLiveChange?.(true, typeof startedAt === "string" ? startedAt : undefined);
-    } else if (type === EventType.StreamOffline) {
-      this.deps.onStreamLiveChange?.(false);
+    // The event is already published and acked, so a failing listener cannot be retried by redelivery: log it.
+    try {
+      if (type === EventType.StreamOnline) {
+        const startedAt = (data as { startedAt?: unknown } | undefined)?.startedAt;
+        this.deps.onStreamLiveChange?.(true, typeof startedAt === "string" ? startedAt : undefined);
+      } else if (type === EventType.StreamOffline) {
+        this.deps.onStreamLiveChange?.(false);
+      }
+    } catch (err) {
+      this.deps.logger.error("twitch: the stream-live listener failed", { type, err: errorMessage(err) });
     }
   }
 
