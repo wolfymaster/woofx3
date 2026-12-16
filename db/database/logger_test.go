@@ -2,6 +2,7 @@ package database
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"strings"
 	"testing"
@@ -63,5 +64,47 @@ func TestSlogAdapter_TracedQueryOmitsBoundValues(t *testing.T) {
 	}
 	if strings.Contains(out, "topsecret") {
 		t.Fatalf("bound value leaked into the log: %q", out)
+	}
+}
+
+func TestSlogAdapter_TraceNamesTheCallerOnlyUnderARequest(t *testing.T) {
+	tests := []struct {
+		name    string
+		ctx     context.Context
+		wantIn  []string
+		wantOut []string
+	}{
+		{
+			"under a request",
+			WithCall(context.Background(), Call{Caller: "connectors", RPC: "/twirp/db.SettingService/GetSetting"}),
+			[]string{"caller=connectors", "rpc=/twirp/db.SettingService/GetSetting"},
+			nil,
+		},
+		{"outside a request", context.Background(), nil, []string{"caller=", "rpc="}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			db, err := gorm.Open(gsqlite.Open(":memory:"), &gorm.Config{
+				Logger: NewSlogAdapter(slog.New(slog.NewTextHandler(&buf, nil)), systemLoggerConfig()),
+			})
+			if err != nil {
+				t.Fatalf("open sqlite: %v", err)
+			}
+			if err := db.WithContext(tc.ctx).Exec(`SELECT * FROM missing`).Error; err == nil {
+				t.Fatal("a query on a missing table succeeded")
+			}
+			out := buf.String()
+			for _, want := range tc.wantIn {
+				if !strings.Contains(out, want) {
+					t.Errorf("log lacks %q:\n%s", want, out)
+				}
+			}
+			for _, unwanted := range tc.wantOut {
+				if strings.Contains(out, unwanted) {
+					t.Errorf("log has %q:\n%s", unwanted, out)
+				}
+			}
+		})
 	}
 }
