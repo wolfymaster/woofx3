@@ -70,6 +70,8 @@ describe("twitchConfig", () => {
       connectTimeoutMs: TWITCH_DEFAULTS.proxyConnectTimeoutMs,
       reconnectBackoff: TWITCH_DEFAULTS.proxyReconnectBackoff,
       publishedIdsCapacity: TWITCH_DEFAULTS.proxyPublishedIdsCapacity,
+      heartbeatIntervalMs: TWITCH_DEFAULTS.proxyHeartbeatIntervalMs,
+      publishTimeoutMs: TWITCH_DEFAULTS.proxyPublishTimeoutMs,
     });
     expect(shaped(PROXY_ENV).transport).toBe("direct");
   });

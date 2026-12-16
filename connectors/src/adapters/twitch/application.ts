@@ -456,6 +456,8 @@ export default class TwitchApplication {
           connectTimeoutMs: proxy.connectTimeoutMs,
           backoff: proxy.reconnectBackoff,
           publishedIdsCapacity: proxy.publishedIdsCapacity,
+          heartbeatIntervalMs: proxy.heartbeatIntervalMs,
+          publishTimeoutMs: proxy.publishTimeoutMs,
         },
       });
       // A native the engine holds itself can also produce events the proxy delivers (a sub
