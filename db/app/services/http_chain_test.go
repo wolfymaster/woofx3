@@ -78,7 +78,7 @@ func TestHTTPChainServiceAuth(t *testing.T) {
 			httpClient := server.Client()
 			if tc.token != "" {
 				var err error
-				httpClient, err = client.WithServiceToken(httpClient, tc.token)
+				httpClient, err = client.WithServiceToken(httpClient, tc.token, "test")
 				if err != nil {
 					t.Fatalf("WithServiceToken: %v", err)
 				}

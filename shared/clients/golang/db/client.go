@@ -44,14 +44,23 @@ func NewDbProxyClient(baseURL string, httpClient *http.Client) *DbProxyClient {
 	}
 }
 
+// CallerHeader is the header in which a client names itself to db-proxy, which
+// puts the name on its query logs and request spans. It is attribution, not
+// authentication.
+const CallerHeader = "X-Woofx3-Caller"
+
 // WithServiceToken returns a copy of base whose every request carries
 // `Authorization: Bearer <token>`, the service token db-proxy requires of its
-// callers. base may be nil for a default client; its transport, timeout and
-// other settings are kept.
-func WithServiceToken(base *http.Client, token string) (*http.Client, error) {
+// callers, and the caller's name (`workflow`, ...) in CallerHeader. base may be
+// nil for a default client; its transport, timeout and other settings are kept.
+func WithServiceToken(base *http.Client, token string, caller string) (*http.Client, error) {
 	token = strings.TrimSpace(token)
 	if token == "" {
 		return nil, errors.New("db proxy service token is empty")
+	}
+	caller = strings.TrimSpace(caller)
+	if caller == "" {
+		return nil, errors.New("db proxy caller name is empty")
 	}
 	client := &http.Client{}
 	if base != nil {
@@ -62,12 +71,13 @@ func WithServiceToken(base *http.Client, token string) (*http.Client, error) {
 	if next == nil {
 		next = http.DefaultTransport
 	}
-	client.Transport = &serviceTokenTransport{authorization: "Bearer " + token, next: next}
+	client.Transport = &serviceTokenTransport{authorization: "Bearer " + token, caller: caller, next: next}
 	return client, nil
 }
 
 type serviceTokenTransport struct {
 	authorization string
+	caller        string
 	next          http.RoundTripper
 }
 
@@ -76,5 +86,6 @@ type serviceTokenTransport struct {
 func (t *serviceTokenTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	authorized := req.Clone(req.Context())
 	authorized.Header.Set("Authorization", t.authorization)
+	authorized.Header.Set(CallerHeader, t.caller)
 	return t.next.RoundTrip(authorized)
 }

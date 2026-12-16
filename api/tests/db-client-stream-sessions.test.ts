@@ -55,7 +55,7 @@ describe("DbClient.findStreamSession", () => {
         })
     );
 
-    const found = await new DbClient(dbProxyClientConfig("http://db.test", "test-token")).findStreamSession({
+    const found = await new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")).findStreamSession({
       id: "s-1",
     });
 
@@ -67,7 +67,7 @@ describe("DbClient.findStreamSession", () => {
     respondWith(() => twirpError(404, "not_found"));
 
     expect(
-      await new DbClient(dbProxyClientConfig("http://db.test", "test-token")).findStreamSession({
+      await new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")).findStreamSession({
         id: "7f0c5a1e-0000-4000-8000-000000000001",
       })
     ).toBeNull();
@@ -77,7 +77,9 @@ describe("DbClient.findStreamSession", () => {
     respondWith(() => twirpError(400, "invalid_argument"));
 
     expect(
-      await new DbClient(dbProxyClientConfig("http://db.test", "test-token")).findStreamSession({ id: "not-a-uuid" })
+      await new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")).findStreamSession({
+        id: "not-a-uuid",
+      })
     ).toBeNull();
   });
 
@@ -85,7 +87,7 @@ describe("DbClient.findStreamSession", () => {
     respondWith(() => twirpError(500, "internal"));
 
     await expect(
-      new DbClient(dbProxyClientConfig("http://db.test", "test-token")).findStreamSession({ id: "s-1" })
+      new DbClient(dbProxyClientConfig("http://db.test", "test-token", "api")).findStreamSession({ id: "s-1" })
     ).rejects.toBeInstanceOf(DbError);
   });
 });

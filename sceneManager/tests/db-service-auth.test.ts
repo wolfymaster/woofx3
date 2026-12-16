@@ -24,7 +24,7 @@ describe("DbClient service token", () => {
       });
     }) as unknown as typeof globalThis.fetch;
 
-    await new DbClient(dbProxyClientConfig("http://db.test", "scene-token")).ping();
+    await new DbClient(dbProxyClientConfig("http://db.test", "scene-token", "scene-manager")).ping();
 
     expect(seen).toEqual(["Bearer scene-token"]);
   });

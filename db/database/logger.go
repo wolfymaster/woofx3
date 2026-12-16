@@ -64,17 +64,27 @@ func (a *SlogAdapter) Trace(ctx context.Context, begin time.Time, fc func() (str
 	// Log as error if an error occurred (and not ignored), else warn if slow, else info
 	switch {
 	case err != nil:
-		a.slogger.ErrorContext(ctx, "gorm trace",
+		a.slogger.ErrorContext(ctx, "gorm trace", append(callAttrs(ctx),
 			"err", err,
 			"elapsed_ms", float64(elapsed.Microseconds())/1000.0,
 			"rows", rows,
 			"sql", sql,
-		)
+		)...)
 	case a.config.SlowThreshold != 0 && elapsed > a.config.SlowThreshold:
-		a.slogger.WarnContext(ctx, "gorm trace (slow)",
+		a.slogger.WarnContext(ctx, "gorm trace (slow)", append(callAttrs(ctx),
 			"elapsed_ms", float64(elapsed.Microseconds())/1000.0,
 			"rows", rows,
 			"sql", sql,
-		)
+		)...)
 	}
+}
+
+// callAttrs names the db-proxy caller and RPC behind a query, or nothing when
+// the query did not run under a db-proxy request context.
+func callAttrs(ctx context.Context) []any {
+	call, ok := CallFrom(ctx)
+	if !ok {
+		return nil
+	}
+	return []any{"caller", call.Caller, "rpc", call.RPC}
 }

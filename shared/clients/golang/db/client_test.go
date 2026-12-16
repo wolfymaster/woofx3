@@ -11,17 +11,18 @@ import (
 
 func TestWithServiceTokenAttachesTheHeader(t *testing.T) {
 	var mu sync.Mutex
-	var got string
+	var got, gotCaller string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		got = r.Header.Get("Authorization")
+		gotCaller = r.Header.Get(CallerHeader)
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/protobuf")
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer server.Close()
 
-	httpClient, err := WithServiceToken(nil, " service-token ")
+	httpClient, err := WithServiceToken(nil, " service-token ", "workflow")
 	if err != nil {
 		t.Fatalf("WithServiceToken: %v", err)
 	}
@@ -35,11 +36,14 @@ func TestWithServiceTokenAttachesTheHeader(t *testing.T) {
 	if got != "Bearer service-token" {
 		t.Fatalf("Authorization = %q, want %q", got, "Bearer service-token")
 	}
+	if gotCaller != "workflow" {
+		t.Fatalf("%s = %q, want %q", CallerHeader, gotCaller, "workflow")
+	}
 }
 
 func TestWithServiceTokenKeepsTheBaseClient(t *testing.T) {
 	base := &http.Client{Timeout: 7 * time.Second}
-	client, err := WithServiceToken(base, "service-token")
+	client, err := WithServiceToken(base, "service-token", "workflow")
 	if err != nil {
 		t.Fatalf("WithServiceToken: %v", err)
 	}
@@ -56,8 +60,16 @@ func TestWithServiceTokenKeepsTheBaseClient(t *testing.T) {
 
 func TestWithServiceTokenRefusesABlankToken(t *testing.T) {
 	for _, token := range []string{"", "   "} {
-		if _, err := WithServiceToken(nil, token); err == nil {
+		if _, err := WithServiceToken(nil, token, "workflow"); err == nil {
 			t.Fatalf("WithServiceToken(%q) succeeded, want an error", token)
+		}
+	}
+}
+
+func TestWithServiceTokenRefusesABlankCaller(t *testing.T) {
+	for _, caller := range []string{"", "   "} {
+		if _, err := WithServiceToken(nil, "service-token", caller); err == nil {
+			t.Fatalf("WithServiceToken with caller %q succeeded, want an error", caller)
 		}
 	}
 }

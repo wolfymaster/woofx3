@@ -37,7 +37,7 @@ func TestHTTPChainContinuesTheCallersTrace(t *testing.T) {
 
 	handler := ctxPing{seen: make(chan context.Context, 2)}
 	server := newChainServerFor(t, config.DefaultHTTPServerConfig(), handler)
-	httpClient, err := client.WithServiceToken(client.WithTracePropagation(server.Client()), chainTestToken)
+	httpClient, err := client.WithServiceToken(client.WithTracePropagation(server.Client()), chainTestToken, "test")
 	if err != nil {
 		t.Fatalf("WithServiceToken: %v", err)
 	}

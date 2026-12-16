@@ -9,6 +9,16 @@ import { instrumentTransport } from "./rpc-metrics";
 export const DB_PROXY_TOKEN_CONFIG_KEY = "dbProxyToken";
 
 /**
+ * The header in which a client names itself to db-proxy. db-proxy puts the
+ * name on its query logs and request spans, so a noisy query can be traced to
+ * the component behind it. It is attribution, not authentication.
+ */
+export const DB_PROXY_CALLER_HEADER = "X-Woofx3-Caller";
+
+/** The TypeScript components that call db-proxy. */
+export type DbProxyCaller = "api" | "connectors" | "scene-manager";
+
+/**
  * How a TypeScript service reaches db-proxy: its base URL and the
  * `Authorization: Bearer <token>` header db-proxy refuses requests without, plus
  * a transport that reports `rpc.client.duration` for every call.
@@ -30,6 +40,7 @@ export interface DbProxyClientConfig {
 export function dbProxyClientConfig(
   baseURL: string,
   token: string,
+  caller: DbProxyCaller,
   meter: Meter = getMeter(),
   transport: RpcTransport = client.rpcTransport
 ): DbProxyClientConfig {
@@ -42,7 +53,7 @@ export function dbProxyClientConfig(
   }
   return {
     baseURL,
-    headers: { Authorization: `Bearer ${trimmed}` },
+    headers: { Authorization: `Bearer ${trimmed}`, [DB_PROXY_CALLER_HEADER]: caller },
     rpcTransport: instrumentTransport(meter, transport),
   };
 }

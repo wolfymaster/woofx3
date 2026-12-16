@@ -117,9 +117,10 @@ func (s *HTTPServerService) Connect(ctx context.Context, appCtx *runtime.Applica
 // handler is the full request chain, outermost first: the body limit, so no
 // layer reads more than MaxBodyBytes; tracing, so the request span is on the
 // context for everything after it; call timing, so refused requests are
-// counted too; logging; service auth; then lazy route setup and the Twirp handlers.
+// counted too; logging; service auth; call attribution; then lazy route setup and the Twirp handlers.
 func (s *HTTPServerService) handler() http.Handler {
 	var handler http.Handler = http.HandlerFunc(s.lazyInitHandler)
+	handler = middleware.AttributeCall(handler)
 	handler = s.auth.Wrap(handler)
 	handler = s.loggingMiddleware(handler)
 	if s.rpcMetrics != nil {
