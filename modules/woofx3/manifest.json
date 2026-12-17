@@ -2057,6 +2057,13 @@
             "description": "The command word, without its prefix."
           },
           {
+            "path": "chatterId",
+            "type": "string",
+            "description": "Who ran the command, as their platform ID.",
+            "identity": "viewer",
+            "displayName": "chatter"
+          },
+          {
             "path": "chatter",
             "type": "string",
             "description": "Who ran the command."

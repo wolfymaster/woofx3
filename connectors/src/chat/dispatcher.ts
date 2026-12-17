@@ -274,6 +274,7 @@ export class ChatDispatcher {
         text: match.call.text,
         variables: match.variables,
         chatter: line.chatterName,
+        chatterId: line.viewer.platformUserId,
         platform: line.platform,
       },
       { platform: line.platform, triggeredBy: line.platform }
