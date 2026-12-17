@@ -136,7 +136,7 @@ describe("ChatDispatcher", () => {
       source: DISPATCHER_EVENT_SOURCE,
       platform: "twitch",
       triggeredBy: "twitch",
-      data: { command: "title", text: "Building a bot", chatter: "Viewer", platform: "twitch" },
+      data: { command: "title", text: "Building a bot", chatter: "Viewer", chatterId: "v-1", platform: "twitch" },
     });
     expect(bus.sends).toEqual([
       {

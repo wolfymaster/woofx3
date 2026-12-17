@@ -158,6 +158,12 @@ func (s *ChatCommand) encodeFields(e *jx.Encoder) {
 		e.Str(s.Chatter)
 	}
 	{
+		if s.ChatterId.Set {
+			e.FieldStart("chatterId")
+			s.ChatterId.Encode(e)
+		}
+	}
+	{
 		e.FieldStart("platform")
 		s.Platform.Encode(e)
 	}
@@ -169,15 +175,16 @@ func (s *ChatCommand) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfChatCommand = [8]string{
+var jsonFieldsNameOfChatCommand = [9]string{
 	0: "command",
 	1: "args",
 	2: "rawMessage",
 	3: "text",
 	4: "variables",
 	5: "chatter",
-	6: "platform",
-	7: "channelId",
+	6: "chatterId",
+	7: "platform",
+	8: "channelId",
 }
 
 // Decode decodes ChatCommand from json.
@@ -185,7 +192,7 @@ func (s *ChatCommand) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode ChatCommand to nil")
 	}
-	var requiredBitSet [1]uint8
+	var requiredBitSet [2]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
@@ -267,8 +274,18 @@ func (s *ChatCommand) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"chatter\"")
 			}
+		case "chatterId":
+			if err := func() error {
+				s.ChatterId.Reset()
+				if err := s.ChatterId.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"chatterId\"")
+			}
 		case "platform":
-			requiredBitSet[0] |= 1 << 6
+			requiredBitSet[0] |= 1 << 7
 			if err := func() error {
 				if err := s.Platform.Decode(d); err != nil {
 					return err
@@ -296,8 +313,9 @@ func (s *ChatCommand) Decode(d *jx.Decoder) error {
 	}
 	// Validate required fields.
 	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b01111111,
+	for i, mask := range [2]uint8{
+		0b10111111,
+		0b00000000,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.

@@ -1195,6 +1195,10 @@ components:
         chatter:
           description: Who invoked it; empty when no one did, such as a scheduled run.
           type: string
+        chatterId:
+          description: The platform's id for who invoked it; absent when no one did, such as a scheduled run.
+          type: string
+          minLength: 1
         platform:
           description: The platform the invoking line was said on; null when no platform's chat caused the run.
           type: [string, "null"]
