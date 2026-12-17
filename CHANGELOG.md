@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.97.0](https://github.com/wolfymaster/woofx3/compare/v0.96.1...v0.97.0) (2026-12-17)
+
+### Features
+
+* **connectors:** name who ran a chat command by their platform id ([4c8f4f8](https://github.com/wolfymaster/woofx3/commit/4c8f4f81c0bd3df10758e9b38f4ec293de06b95a))
+
 ## [0.96.1](https://github.com/wolfymaster/woofx3/compare/v0.96.0...v0.96.1) (2026-12-16)
 
 ### Bug Fixes
