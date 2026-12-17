@@ -181,6 +181,8 @@ type ChatCommand struct {
 	Variables ChatCommandVariables `json:"variables"`
 	// Who invoked it; empty when no one did, such as a scheduled run.
 	Chatter string `json:"chatter"`
+	// The platform's id for who invoked it; absent when no one did, such as a scheduled run.
+	ChatterId OptString `json:"chatterId"`
 	// The platform the invoking line was said on; null when no platform's chat caused the run.
 	Platform  NilChatCommandPlatform `json:"platform"`
 	ChannelId OptString              `json:"channelId"`
@@ -214,6 +216,11 @@ func (s *ChatCommand) GetVariables() ChatCommandVariables {
 // GetChatter returns the value of Chatter.
 func (s *ChatCommand) GetChatter() string {
 	return s.Chatter
+}
+
+// GetChatterId returns the value of ChatterId.
+func (s *ChatCommand) GetChatterId() OptString {
+	return s.ChatterId
 }
 
 // GetPlatform returns the value of Platform.
@@ -254,6 +261,11 @@ func (s *ChatCommand) SetVariables(val ChatCommandVariables) {
 // SetChatter sets the value of Chatter.
 func (s *ChatCommand) SetChatter(val string) {
 	s.Chatter = val
+}
+
+// SetChatterId sets the value of ChatterId.
+func (s *ChatCommand) SetChatterId(val OptString) {
+	s.ChatterId = val
 }
 
 // SetPlatform sets the value of Platform.

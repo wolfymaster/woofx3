@@ -2182,6 +2182,8 @@ export interface components {
             };
             /** @description Who invoked it; empty when no one did, such as a scheduled run. */
             chatter: string;
+            /** @description The platform's id for who invoked it; absent when no one did, such as a scheduled run. */
+            chatterId?: string;
             /**
              * @description The platform the invoking line was said on; null when no platform's chat caused the run.
              * @enum {string|null}
