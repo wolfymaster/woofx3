@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.97.1](https://github.com/wolfymaster/woofx3/compare/v0.97.0...v0.97.1) (2026-12-18)
+
+### Bug Fixes
+
+* **connectors:** stop replying in chat when a chatter may not run a command ([9b7791e](https://github.com/wolfymaster/woofx3/commit/9b7791ede98cee2c6e7a4094c96d22ccbd9f3a15))
+
 ## [0.97.0](https://github.com/wolfymaster/woofx3/compare/v0.96.1...v0.97.0) (2026-12-17)
 
 ### Features
