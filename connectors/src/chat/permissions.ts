@@ -90,8 +90,3 @@ function hasRole(line: ChatLine, definition: CommandDefinition): boolean {
     role === "broadcaster" ? membership.isBroadcaster : membership.isModerator
   );
 }
-
-/** What chat is told when a speaker may not run a command. */
-export function refusalReply(line: ChatLine): string {
-  return `${line.chatterName}.... YOU CAN'T DO THAT`;
-}

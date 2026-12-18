@@ -11,7 +11,7 @@ import { CommandStore, type CommandStoreCounters, storedCommandDefinition } from
 import { type ChatReplier, type CommandDefinition, type CommandMatch, CommandTable } from "./commands";
 import type { DispatcherDb, PermissionDecision } from "./db-client";
 import { DerivedGroupSync } from "./derived-group-sync";
-import { CommandPermissions, refusalReply } from "./permissions";
+import { CommandPermissions } from "./permissions";
 import { GatewayReplier } from "./replier";
 import { type ChatLine, readChatLine } from "./trust";
 
@@ -221,7 +221,10 @@ export class ChatDispatcher {
     // Who may run it comes before the cooldown, so a refused chatter neither
     // spends the cooldown for everyone else nor learns it is cooling down.
     if (decision === "denied") {
-      await this.replier.reply(line, call.name, refusalReply(line));
+      this.deps.logger.warn("a chatter may not run a chat command; ignored", {
+        command: call.name,
+        chatter: line.chatterLogin,
+      });
       return "denied";
     }
     // A throttled invocation is dropped whole: no announcement, so no workflow listening for it runs either.

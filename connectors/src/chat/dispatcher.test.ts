@@ -180,7 +180,8 @@ describe("ChatDispatcher", () => {
 
     expect(titles).toEqual([]);
     expect(db.permissionChecks).toEqual([]);
-    expect(bus.sends.map((s) => s.payload)).toEqual([{ message: "Viewer.... YOU CAN'T DO THAT" }]);
+    expect(bus.sends).toEqual([]);
+    expect(logger.at("warn").map((e) => e.message)).toContain("a chatter may not run a chat command; ignored");
   });
 
   test("an untrusted line runs public commands, writes no groups, and is replied to without threading", async () => {
@@ -222,7 +223,7 @@ describe("ChatDispatcher", () => {
     await say({ message: "!hug", chatterId: "v-2", chatterName: "Wolf", chatterLogin: "wolf_", messageId: "m-2" });
 
     expect(published("command.")).toHaveLength(1);
-    expect(bus.sends.map((s) => s.payload)).toEqual([{ message: "Wolf.... YOU CAN'T DO THAT" }]);
+    expect(bus.sends).toEqual([]);
   });
 
   test("a command in its cooldown is dropped whole: no announcement, no reply", async () => {
