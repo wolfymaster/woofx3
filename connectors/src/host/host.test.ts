@@ -7,7 +7,7 @@ import {
   INTEGRATION_ENABLED_UPDATED_SUBJECT,
   INTEGRATION_TOKEN_UPDATED_SUBJECT,
 } from "@woofx3/common/integrations/integration-settings";
-import { FakeDispatcherDb, NO_ROLES, storedCommand } from "../chat/testing";
+import { BROADCASTER, FakeDispatcherDb, storedCommand } from "../chat/testing";
 import { TRUSTED_LINE_SOURCES } from "../chat/trust";
 import { ChatEnvSchema, chatConfig } from "../config/chat";
 import { GatewayEnvSchema, gatewayConfig } from "../config/gateway";
@@ -70,8 +70,8 @@ class LoopbackBus extends FakeBus {
   }
 }
 
-/** A line from a viewer with no grant for the restricted "hug" command, which the dispatcher answers with a reply. */
-function deniedLine(): Uint8Array {
+/** A granted broadcaster running "!vanish", which the dispatcher answers with a reply. */
+function vanishLine(): Uint8Array {
   return bytes(
     JSON.stringify({
       specversion: "1.0.0",
@@ -85,9 +85,9 @@ function deniedLine(): Uint8Array {
         chatterName: "Viewer",
         chatterLogin: "viewer",
         channelId: null,
-        membership: NO_ROLES,
+        membership: BROADCASTER,
         fromEngine: false,
-        message: "!hug",
+        message: "!vanish",
       },
     })
   );
@@ -350,7 +350,7 @@ describe("Host", () => {
   describe("stopping with a chat line in flight", () => {
     async function holdLine(held: Promise<void>) {
       const db = new FakeDispatcherDb();
-      db.commands = [storedCommand({ visibility: "restricted" })];
+      db.grants.add("viewer command/vanish");
       const gated: EgressHandlers = {
         "chat.send": {
           handle: async (payload) => {
@@ -365,7 +365,7 @@ describe("Host", () => {
       ctx.values["integration.twitch.enabled"] = "true";
       await ctx.host.start();
       await ctx.host.settled();
-      ctx.bus.deliver("chat.message.posted", deniedLine());
+      ctx.bus.deliver("chat.message.posted", vanishLine());
       await flush();
       return { ...ctx, adapter };
     }
