@@ -24,6 +24,12 @@ const REDIRECT_CACHE_CONTROL: &str = "public, max-age=3600";
 /// under `CUSTOM_MODULE_PREFIX`, which are never served.
 const ALLOWED_TOP_LEVEL_PREFIXES: &[&str] = &["modules/", "user/"];
 
+/// Directories of an installed module (`modules/{module_key}/{version_dir}/`)
+/// that a browser renders. Everything else in a module, notably the
+/// server-side function sources, is never served. The scene manager relays
+/// all of `/assets/modules/` and relies on this list for the refusal.
+const PUBLIC_MODULE_DIRECTORIES: &[&str] = &["widgets", "themes", "assets"];
+
 /// Sent with every html, svg and xml asset: `sandbox` gives the document an
 /// opaque origin with scripts, forms and navigation off, and `default-src
 /// 'none'` blocks anything it would load.
@@ -197,10 +203,21 @@ fn sanitize_asset_key(raw: &str) -> Option<String> {
     {
         return None;
     }
-    if is_custom_module_key(&key) {
+    if is_custom_module_key(&key) || !is_public_module_key(&key) {
         return None;
     }
     Some(key)
+}
+
+/// Non-`modules/` keys pass; a `modules/` key must be a file inside one of
+/// `PUBLIC_MODULE_DIRECTORIES` beneath its version directory.
+fn is_public_module_key(key: &str) -> bool {
+    let Some(rest) = key.strip_prefix("modules/") else {
+        return true;
+    };
+    let mut segments = rest.split('/');
+    let directory = segments.nth(2);
+    directory.is_some_and(|d| PUBLIC_MODULE_DIRECTORIES.contains(&d)) && segments.next().is_some()
 }
 
 /// Whether a canonical key names something in the module archive directory.
@@ -292,8 +309,8 @@ mod tests {
         // segment — `..` can only emerge from a single decode, which is
         // rejected above.
         assert_eq!(
-            sanitize_asset_key("modules/%252e%252e/x").as_deref(),
-            Some("modules/%2e%2e/x")
+            sanitize_asset_key("modules/m1/v1/assets/%252e%252e/x").as_deref(),
+            Some("modules/m1/v1/assets/%2e%2e/x")
         );
         // Malformed percent sequences reject outright.
         assert_eq!(sanitize_asset_key("modules/%zz/x"), None);
@@ -345,20 +362,45 @@ mod tests {
     }
 
     #[test]
+    fn sanitize_serves_only_browser_rendered_module_directories() {
+        let cases = [
+            ("modules/m1/v1/widgets/w1/index.html", true),
+            ("modules/m1/v1/themes/neon/themes/neon.css", true),
+            ("modules/m1/v1/assets/bell.mp3", true),
+            ("modules/m1/v1/functions/poll.js", false),
+            ("modules/m1/v1/functions/nested/poll.lua", false),
+            ("modules/m1/v1/%66unctions/poll.js", false),
+            ("modules/m1/v1/Functions/poll.js", false),
+            ("modules/m1/v1/manifest.json", false),
+            ("modules/m1/v1/poll.js", false),
+            ("modules/m1/v1/src/poll.js", false),
+            ("modules/m1/v1/assets", false),
+            ("modules/m1/v1/assets/", false),
+            ("modules/m1/v1/widgets", false),
+            ("modules/m1/v1", false),
+            ("modules/m1", false),
+            ("modules/functions/v1/functions/poll.js", false),
+        ];
+        for (key, served) in cases {
+            assert_eq!(sanitize_asset_key(key).is_some(), served, "{key:?}");
+        }
+    }
+
+    #[test]
     fn sanitize_canonicalizes_valid_keys() {
         assert_eq!(
-            sanitize_asset_key("modules/m1/widgets/w1/index.html").as_deref(),
-            Some("modules/m1/widgets/w1/index.html")
+            sanitize_asset_key("modules/m1/v1/widgets/w1/index.html").as_deref(),
+            Some("modules/m1/v1/widgets/w1/index.html")
         );
         // Duplicate and leading slashes collapse to the canonical key.
         assert_eq!(
-            sanitize_asset_key("/modules//m1//app.js").as_deref(),
-            Some("modules/m1/app.js")
+            sanitize_asset_key("/modules//m1//v1/assets/app.js").as_deref(),
+            Some("modules/m1/v1/assets/app.js")
         );
         // Percent-encoded benign characters decode normally.
         assert_eq!(
-            sanitize_asset_key("modules/m1/my%20file.png").as_deref(),
-            Some("modules/m1/my file.png")
+            sanitize_asset_key("modules/m1/v1/assets/my%20file.png").as_deref(),
+            Some("modules/m1/v1/assets/my file.png")
         );
     }
 
@@ -460,7 +502,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = file_backed_repo(dir.path()).await;
         seed(&repo, "user/res-1/pic.svg", b"<svg onload=\"1\"/>").await;
-        seed(&repo, "modules/m1/abc/doc.html", b"<p>hi</p>").await;
+        seed(&repo, "modules/m1/abc/assets/doc.html", b"<p>hi</p>").await;
         seed(&repo, "user/res-1/photo.png", b"\x89PNG").await;
 
         let svg = get_asset(repo.clone(), "/assets/user/res-1/pic.svg").await;
@@ -470,7 +512,7 @@ mod tests {
         );
         assert!(svg.headers().contains_key("content-security-policy"));
 
-        let module_html = get_asset(repo.clone(), "/assets/modules/m1/abc/doc.html").await;
+        let module_html = get_asset(repo.clone(), "/assets/modules/m1/abc/assets/doc.html").await;
         assert!(
             module_html
                 .headers()
@@ -521,7 +563,7 @@ mod tests {
         let repo = file_backed_repo(dir.path()).await;
         seed(
             &repo,
-            "modules/m1/widgets/w1/index.html",
+            "modules/m1/v1/widgets/w1/index.html",
             b"<!doctype html>",
         )
         .await;
@@ -534,7 +576,7 @@ mod tests {
         .await;
 
         let req = actix_test::TestRequest::get()
-            .uri("/assets/modules/m1/widgets/w1/index.html")
+            .uri("/assets/modules/m1/v1/widgets/w1/index.html")
             .to_request();
         let resp = actix_test::call_service(&app, req).await;
         assert_eq!(resp.status(), 200);
@@ -550,7 +592,8 @@ mod tests {
     async fn get_returns_404_uniformly() {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = file_backed_repo(dir.path()).await;
-        seed(&repo, "modules/m1/secret.js", b"let x = 1;").await;
+        seed(&repo, "modules/m1/v1/functions/secret.js", b"let x = 1;").await;
+        seed(&repo, "modules/m1/v1/manifest.json", b"{}").await;
         // A file outside modules/ exists in the store but must never be
         // reachable through this route.
         seed(&repo, "archives/m1.zip", b"zipbytes").await;
@@ -571,8 +614,11 @@ mod tests {
             // Prefix enforcement: non-modules/ keys 404 even when present.
             "/assets/archives/m1.zip",
             "/assets/widgets/media_alert/index.html",
+            // Module files a browser never renders exist but are refused.
+            "/assets/modules/m1/v1/functions/secret.js",
+            "/assets/modules/m1/v1/manifest.json",
             // Plain miss.
-            "/assets/modules/m1/nope.js",
+            "/assets/modules/m1/v1/assets/nope.js",
         ];
         for uri in cases {
             let req = actix_test::TestRequest::get().uri(uri).to_request();
@@ -640,8 +686,8 @@ mod tests {
     async fn get_maps_content_type_by_extension() {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = file_backed_repo(dir.path()).await;
-        seed(&repo, "modules/m1/style.css", b"body{}").await;
-        seed(&repo, "modules/m1/blob.dat", b"\x00\x01").await;
+        seed(&repo, "modules/m1/v1/assets/style.css", b"body{}").await;
+        seed(&repo, "modules/m1/v1/assets/blob.dat", b"\x00\x01").await;
 
         let app = actix_test::init_service(
             App::new()
@@ -651,7 +697,7 @@ mod tests {
         .await;
 
         let req = actix_test::TestRequest::get()
-            .uri("/assets/modules/m1/style.css")
+            .uri("/assets/modules/m1/v1/assets/style.css")
             .to_request();
         let resp = actix_test::call_service(&app, req).await;
         assert_eq!(resp.status(), 200);
@@ -661,7 +707,7 @@ mod tests {
         );
 
         let req = actix_test::TestRequest::get()
-            .uri("/assets/modules/m1/blob.dat")
+            .uri("/assets/modules/m1/v1/assets/blob.dat")
             .to_request();
         let resp = actix_test::call_service(&app, req).await;
         assert_eq!(resp.status(), 200);
