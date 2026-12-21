@@ -15,9 +15,12 @@ export default defineConfig({
   description: "Engine services, the workflow engine, barkloader and operations",
   base,
   cleanUrls: true,
+  appearance: "force-dark",
   srcExclude: ["GUIDELINES.md", "**/superpowers/**"],
   sitemap: { hostname: `${origin}${base}` },
   themeConfig: {
+    // The wordmark in the theme's nav title slot replaces the text title.
+    siteTitle: false,
     // The same nav lives in the UI repo's docs/.vitepress/config.mts; keep the two identical.
     nav: [
       { text: "Guide", link: "https://docs.woofx3.tv/" },
