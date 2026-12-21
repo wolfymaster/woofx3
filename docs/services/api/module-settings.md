@@ -2,11 +2,11 @@
 
 Every module can declare a set of module-level configuration values in its manifest
 (`settings[]` — API keys, tokens, endpoints; see
-[Module format → Module-level settings](../../contracts/module-manifest/index.md#module-level-settings-settings)).
+[Module format → Module-level settings](../../contracts/module-manifest/resources-and-settings.md#module-level-settings-settings)).
 Barkloader registers these into the `module_settings` table at install time with
 empty/default values; a streamer fills them in afterward through the RPC methods on
 this page. Sandboxed module functions read the resolved values back as
-`ctx.module.settings` (see [Sandbox → `ctx.module`](../barkloader/sandbox.md#ctxmodule)).
+`ctx.module.settings` (see [Sandbox → `ctx.module`](../barkloader/sandbox.md#ctx-module)).
 
 This is a **different system from widget `settingsSchema`** (per-widget-instance,
 surfaced to browser-side widget code as `widgetHost.settings`) — module settings are
@@ -94,5 +94,5 @@ repository, apparently intended as a future per-widget-instance counterpart to t
 system. As of this writing there is no proto service, no API route, and nothing in
 the install flow that reads or writes it. Don't build a UI against it yet — widget
 config today goes through the widget's own `settingsSchema` (see
-[Widget entry](../../contracts/module-manifest/index.md#widget-entry-widgets)), which is unrelated to
+[Widget entry](../../contracts/module-manifest/widgets-and-themes.md#widget-entry-widgets)), which is unrelated to
 this table.

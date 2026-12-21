@@ -56,7 +56,7 @@ together.
 | `id` | Canonical fact id, e.g. `user:fact:<slug>`. At most 255 characters. |
 | `sources` | One or more trigger sources. The aggregate runs across all of them. |
 | `sources[].trigger` | Canonical trigger id, `{moduleId}:trigger:{manifestId}`. |
-| `sources[].subject` | Emits path of the field naming the viewer. It must be an [identity field](/contracts/module-manifest/#identity-fields). |
+| `sources[].subject` | Emits path of the field naming the viewer. It must be an [identity field](/contracts/module-manifest/triggers#identity-fields). |
 | `sources[].where` | Optional [condition tree](#the-where-tree) an event must satisfy. Without one, every event of the trigger counts. |
 | `sources[].value` | Emits path of the value the aggregate reads. Required by `sum`, `min`, `max` and `last`; refused by every other aggregate. |
 | `aggregate.fn` | How matching events fold into one value; see [Aggregates](#aggregates). |
@@ -136,7 +136,7 @@ operator or value that the workflow service would refuse.
 ## Identity and fan-out
 
 A fact's subject comes from an emits field annotated `"identity": "viewer"`;
-see [Identity fields](/contracts/module-manifest/#identity-fields) for the
+see [Identity fields](/contracts/module-manifest/triggers#identity-fields) for the
 annotation, `anonymousWhen` and `displayName`. A trigger that annotates no
 field cannot feed a fact.
 
@@ -567,7 +567,7 @@ reserved, is not listed.
 The viewer is named by the workflow's own trigger. The engine looks up the
 registered triggers whose event pattern equals the workflow's `event`, and
 reads the emits field they annotate `"identity": "viewer"` (see [Identity
-fields](/contracts/module-manifest/#identity-fields)). It must be a single `string`
+fields](/contracts/module-manifest/triggers#identity-fields)). It must be a single `string`
 field, and every trigger registered with that pattern must name the same one.
 Otherwise the event names no viewer, and every `${viewer.*}` path, `id`
 included, is missing. That is the case for:

@@ -65,12 +65,12 @@ When designing anything module code can reach (a sandbox binding, a manifest fie
 2. The engine validates the returned value (shape, reserved subjects and prefixes, size and count caps) before acting, and fails closed.
 3. If an effect during execution is unavoidable, add a narrow host capability with an engine-defined target, never a general-purpose channel.
 4. Never add a binding that takes a subject, event type, or workflow id from module code and publishes or dispatches it verbatim.
-5. When a capability acts on something the streamer would want to approve (the channel's settings, its chatters), require a manifest permission for it (see [Module format → Permissions](module-manifest/index.md#permissions-permissions)). Permissions are declared by the module and enforced by the engine, and shown on the module install page (woofx3-ui feat/module-permissions-review). The host refuses an undeclared call before anything is sent, and an upload that names another module's action must declare that module's permissions, so what a module can do is fixed at install rather than discovered at runtime.
+5. When a capability acts on something the streamer would want to approve (the channel's settings, its chatters), require a manifest permission for it (see [Module format → Permissions](./module-manifest/permissions-and-integrations.md#permissions-permissions)). Permissions are declared by the module and enforced by the engine, and shown on the module install page (woofx3-ui feat/module-permissions-review). The host refuses an undeclared call before anything is sent, and an upload that names another module's action must declare that module's permissions, so what a module can do is fixed at install rather than discovered at runtime.
 
 ## Reach into the streamer's network
 
 What a module reaches on the streamer's own network is declared in its
-manifest's `local[]` (see [Module format → Local endpoints](module-manifest/index.md#local-endpoints-local)),
+manifest's `local[]` (see [Module format → Local endpoints](./module-manifest/permissions-and-integrations.md#local-endpoints-local)),
 shown on the module install page beside its permissions, and fixed at install
 like them. An entry names settings that hold an address; it never carries an
 address the platform dials on the module's say-so, and module code cannot write
@@ -83,7 +83,7 @@ supplied themselves. Those install paths show no review of the module's local
 endpoints, just as they show no review of its permissions.
 
 Module code reaches a declared endpoint only through `ctx.local` (see
-[Module format → Talking to a local endpoint](module-manifest/index.md#talking-to-a-local-endpoint-ctx-local)).
+[Module format → Talking to a local endpoint](./module-manifest/permissions-and-integrations.md#talking-to-a-local-endpoint-ctx-local)).
 It names the endpoint and a message; it never supplies an address or a module
 id. Barkloader stamps the invoking module's id, and the connectors host's
 companion gateway makes every decision against the stored manifest:
@@ -131,7 +131,7 @@ publish there.
 
 ## Requests the dashboard asks for
 
-A manifest field's `source` and a settings button's `action` (`kind: "internal"`) are requests the api sends on the dashboard's behalf, when a form renders or a button is pressed. The dashboard never supplies them: it names the field (module id, declaration, declaration id, field id) and the api reads the request from the installed module's stored manifest, refusing a field that does not exist or a request descriptor sent in place of a reference. So a signed-in dashboard user can ask only for requests an installed module declared, never an arbitrary command on an arbitrary subject. See [dynamic-source select fields](module-manifest/index.md#dynamic-source-select-fields-source-kind).
+A manifest field's `source` and a settings button's `action` (`kind: "internal"`) are requests the api sends on the dashboard's behalf, when a form renders or a button is pressed. The dashboard never supplies them: it names the field (module id, declaration, declaration id, field id) and the api reads the request from the installed module's stored manifest, refusing a field that does not exist or a request descriptor sent in place of a reference. So a signed-in dashboard user can ask only for requests an installed module declared, never an arbitrary command on an arbitrary subject. See [dynamic-source select fields](./module-manifest/trigger-fields.md#dynamic-source-select-fields-source-kind).
 
 ## Reserved subjects
 
@@ -146,6 +146,6 @@ A prefix ending in `.` holds a namespace, any other exactly that name, and names
 
 The api's test-fire routes hold the same line. `triggerEvent` publishes any subject the caller names, so it refuses every reserved one (`testEventProblem("trigger", ...)` in the same file); `simulateTwitchEvent` stamps the Twitch platform on what it publishes, so it accepts only events in a `platform` namespace. Both refuse an empty type, wildcards, whitespace and control characters, and the refusal reaches the caller as the error message. `simulateTwitchEvent` logs the event type only, never the event data. Both also refuse an empty token (a leading, trailing or doubled dot). Remaining risk: `simulateTwitchEvent` trusts the caller for platform events, so any authenticated api caller can publish `command.*.invoked` and platform events such as `follow.received` with any payload, stamped as Twitch; whatever consumes `command.*.invoked` must not take a user's role or privileges from the payload.
 
-A module that declares a new event of its own is held to one more rule: the name must lie under `module.<its id>.` or the namespace its manifest claims with `eventNamespace`, so two modules cannot publish into one namespace unless one holds the claim ([Declaring events](module-manifest/index.md#declaring-events)). The claim is unique across installed modules, enforced by a unique index on the module row. Modules installed before the rule keep the reserved-namespace check only.
+A module that declares a new event of its own is held to one more rule: the name must lie under `module.<its id>.` or the namespace its manifest claims with `eventNamespace`, so two modules cannot publish into one namespace unless one holds the claim ([Declaring events](./module-manifest/triggers.md#declaring-events)). The claim is unique across installed modules, enforced by a unique index on the module row. Modules installed before the rule keep the reserved-namespace check only.
 
 Residual risk: the platform events in `anyModule` namespaces stay open to every upload, so an uploaded module can declare one and forge it from a webhook handler. Closing this needs a host-granted platform capability that only bundled or verified platform modules hold; it is not built yet.

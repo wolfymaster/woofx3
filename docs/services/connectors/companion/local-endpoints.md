@@ -2,7 +2,7 @@
 
 A module that controls something on the streamer's own network (OBS today;
 lights and VTube Studio later) declares it in its manifest's `local[]` (see
-[Module format → Local endpoints](../../../contracts/module-manifest/index.md#local-endpoints-local)).
+[Module format → Local endpoints](../../../contracts/module-manifest/permissions-and-integrations.md#local-endpoints-local)).
 The module states facts only: what it reaches and which of its settings hold
 the address. The engine decides how to reach it.
 

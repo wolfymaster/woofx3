@@ -176,7 +176,7 @@ installed. This is what a chat command's reply is made of — see
 
 "Send announcement". Posts a highlighted announcement through the
 [platform gateway](../../contracts/platform-gateway.md), to the same targets and
-with the same replies, requests and failures as [`chat.reply`](#chatreply):
+with the same replies, requests and failures as [`chat.reply`](#chat-reply):
 `message` and `platform` mean what they mean there, and the step fails unless
 every platform it sends to announced. A platform with no announcements reports
 that it cannot do this, which fails the step.

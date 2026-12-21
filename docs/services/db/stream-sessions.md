@@ -146,7 +146,7 @@ anything keyed on `session.ended`, clearing included, lags until then.
 ### Lifecycle events
 
 Both events are contracts, generated from `shared/contracts/session/openapi.yaml` (see [Message
-contracts](/contracts/cloudevents/#message-contracts)). The resolver checks each before publishing and
+contracts](/contracts/cloudevents/message-contracts#message-contracts)). The resolver checks each before publishing and
 every reader refuses a message that does not fit, so a malformed announcement keeps the previous session
 and is logged.
 

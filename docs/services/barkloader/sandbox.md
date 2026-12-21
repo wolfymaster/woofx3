@@ -155,7 +155,7 @@ Neither stop can be caught by module code. QuickJS raises an uncatchable error, 
 
 ## Modules request, the engine acts
 
-Module functions never drive the engine. A function returns a value in a platform-defined shape and the engine decides what to do with it; [`ctx.response`](#ctxresponse) is the model. Read [Engine integrity](../../contracts/engine-integrity.md) before adding any host binding.
+Module functions never drive the engine. A function returns a value in a platform-defined shape and the engine decides what to do with it; [`ctx.response`](#ctx-response) is the model. Read [Engine integrity](../../contracts/engine-integrity.md) before adding any host binding.
 
 ## `ctx.crypto`
 
@@ -216,7 +216,7 @@ is still the text it compared, so the check is by meaning and the write is atomi
 `value` is stored as is when it is a string and as JSON otherwise; a `list` setting
 takes only an array. It refuses the same keys `setSetting` does, and secrets.
 
-See [Module format → Module-level settings](../../contracts/module-manifest/index.md#module-level-settings-settings) for
+See [Module format → Module-level settings](../../contracts/module-manifest/resources-and-settings.md#module-level-settings-settings) for
 how a manifest declares these values and how they get registered at install time.
 
 ## `ctx.log`

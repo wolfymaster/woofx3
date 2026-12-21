@@ -73,19 +73,19 @@ v0.1.0):
 |---|---|
 | `ctx.event` | the triggering CloudEvent (opaque) |
 | `ctx.user` | user context (opaque) |
-| `ctx.response` | `(success, message)` — see [Sandbox → `ctx.response`](../services/barkloader/sandbox.md#ctxresponse) |
-| `ctx.success` / `ctx.failure` | `(message, fields?)` — see [Sandbox → `ctx.success` and `ctx.failure`](../services/barkloader/sandbox.md#ctxsuccess-and-ctxfailure) |
-| `ctx.result` | `(value, events?)` — see [Sandbox → `ctx.result`](../services/barkloader/sandbox.md#ctxresult) |
-| `ctx.crypto` | `hmac(algorithm, key, data, encoding?)`, `verifyEd25519(publicKey, signature, message, encoding?)`, `timingSafeEqual(a, b)` — see [Sandbox → `ctx.crypto`](../services/barkloader/sandbox.md#ctxcrypto) |
+| `ctx.response` | `(success, message)` — see [Sandbox → `ctx.response`](../services/barkloader/sandbox.md#ctx-response) |
+| `ctx.success` / `ctx.failure` | `(message, fields?)` — see [Sandbox → `ctx.success` and `ctx.failure`](../services/barkloader/sandbox.md#ctx-success-and-ctx-failure) |
+| `ctx.result` | `(value, events?)` — see [Sandbox → `ctx.result`](../services/barkloader/sandbox.md#ctx-result) |
+| `ctx.crypto` | `hmac(algorithm, key, data, encoding?)`, `verifyEd25519(publicKey, signature, message, encoding?)`, `timingSafeEqual(a, b)` — see [Sandbox → `ctx.crypto`](../services/barkloader/sandbox.md#ctx-crypto) |
 | `ctx.storage` | `get(key)`, `set(key, value, options?)` |
-| `ctx.http` | `request(url, method, opts?)` — only to hosts the module declares (`net:<host>` permissions) or URLs the streamer entered in `url` settings; see [Module format → Where `ctx.http` may connect](../contracts/module-manifest/index.md#where-ctx-http-may-connect) |
+| `ctx.http` | `request(url, method, opts?)` — only to hosts the module declares (`net:<host>` permissions) or URLs the streamer entered in `url` settings; see [Module format → Where `ctx.http` may connect](../contracts/module-manifest/permissions-and-integrations.md#where-ctx-http-may-connect) |
 | `ctx.resources` | `create(kind, instanceId, displayName?, settings?)`, `get(canonicalId)`, `delete(canonicalId)`, `list(kind)`, `run(canonicalId, verb, params?)`, `compareAndSetSetting(canonicalId, key, expected, value)` |
 | `ctx.schedule` | `at(deadlineId, key, whenMs, params?)`, `cancel(deadlineId, key)` — one-shot invocations of a function the manifest declares under `deadlines`; see below |
 | `ctx.stream` | `isLive()` — whether the stream is live right now, from the open stream session segment. Throws when the answer is not known. |
-| `ctx.module` | `id`, `name`, `version` (invoking module's identity), `settings` (resolved `module_settings` values — see [Module-level settings](../contracts/module-manifest/index.md#module-level-settings-settings)), `setSetting(key, value)`, `compareAndSetSetting(key, expected, value)` |
+| `ctx.module` | `id`, `name`, `version` (invoking module's identity), `settings` (resolved `module_settings` values — see [Module-level settings](../contracts/module-manifest/resources-and-settings.md#module-level-settings-settings)), `setSetting(key, value)`, `compareAndSetSetting(key, expected, value)` |
 | `ctx.log` | `info(value)`, `warn(value)`, `error(value)` — forwards to the host's log, prefixed with the module id. No `console` global exists in this sandbox; this is the only way to emit a log line. |
 | `ctx.twitch?` | `clip()`, `shoutout({ userId \| userName })`, `createMarker({ description? })`, `getUser({ userId \| userName })`, `timeout({ userId \| userName, durationSeconds, reason? })`, `updateStream({ title?, category?, categoryId?, tags? })`. Each waits for the connectors Twitch adapter and returns its result, or throws its message with an optional `code`. `timeout` needs the manifest permission `twitch.moderation` and `updateStream` needs `twitch.channel`; see [Twitch channel controls](../services/connectors/twitch/channel-controls.md#modules) |
-| `ctx.oauth?` | `request({ integration, url, method?, headers?, query?, body? })` — a provider the manifest declares under `oauth[]`, with the streamer's token, which the engine attaches and refreshes; see [Module format → OAuth integrations](../contracts/module-manifest/index.md#oauth-integrations-oauth) |
+| `ctx.oauth?` | `request({ integration, url, method?, headers?, query?, body? })` — a provider the manifest declares under `oauth[]`, with the streamer's token, which the engine attaches and refreshes; see [Module format → OAuth integrations](../contracts/module-manifest/permissions-and-integrations.md#oauth-integrations-oauth) |
 
 `ctx.storage.set` takes an optional third argument. Passing
 `{ clearOnSessionEnd: true }` declares the key as belonging to the current
@@ -120,7 +120,7 @@ function timerExpire(ctx) {
 
 Entries do not survive a restart or a module reload. A background task with
 `runOnLoad: true` re-arms them from the module's storage. See
-[Module format → Deadlines](../contracts/module-manifest/index.md#deadlines-deadlines) for the limits and
+[Module format → Deadlines](../contracts/module-manifest/tasks-and-deadlines.md#deadlines-deadlines) for the limits and
 the full contract.
 
 The engine's runtime registration is the source of truth (see
@@ -154,7 +154,7 @@ function handle_order(ctx) {
 ```
 
 `webhookSecret` is a `secret` setting, entered by the streamer. See
-[Module format → Webhook triggers](../contracts/module-manifest/index.md#webhook-triggers) for the rules
+[Module format → Webhook triggers](../contracts/module-manifest/triggers.md#webhook-triggers) for the rules
 a result must follow.
 
 ## Function authoring (Lua)
@@ -304,7 +304,7 @@ that list.
 
 ### Themes
 
-A widget whose manifest declares a [theme contract](../contracts/module-manifest/index.md#themes) is rendered with its theme already applied: each contract variable is set as `--theme-{id}` and each filled asset slot as `--theme-asset-{id}: url(...)` on `:root`, and the theme's stylesheet is linked after the widget's own. Styling with those properties is usually all a widget needs:
+A widget whose manifest declares a [theme contract](../contracts/module-manifest/widgets-and-themes.md#themes) is rendered with its theme already applied: each contract variable is set as `--theme-{id}` and each filled asset slot as `--theme-asset-{id}: url(...)` on `:root`, and the theme's stylesheet is linked after the widget's own. Styling with those properties is usually all a widget needs:
 
 ```css
 #text { text-shadow: var(--theme-shadow, 0 2px 8px rgba(0, 0, 0, 0.7)); }
@@ -369,7 +369,7 @@ transitions and effects are behaviors on the placement, and the overlay plays
 its own kinds (fade, slide, zoom, shake, ...) on the widget's box without the
 widget knowing. A widget can also declare kinds that animate its own content in
 its manifest's `transitions` (`[{ "id": "typewriter", "label": "Typewriter" }]`)
-and `effects` (see [Widget entry](../contracts/module-manifest/index.md#widget-entry-widgets)), and
+and `effects` (see [Widget entry](../contracts/module-manifest/widgets-and-themes.md#widget-entry-widgets)), and
 animate them in CSS from the marks the shim puts on `:root`:
 
 | Behavior | Marks |

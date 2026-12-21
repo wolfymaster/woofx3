@@ -2,7 +2,7 @@
 
 The engine holds the OBS connection; a module decides when to use it. The
 connectors host's `obs` adapter holds the one OBS WebSocket connection (see
-[Connectors host → The OBS adapter](../index.md#the-obs-adapter)). Module
+[Connectors host → The OBS adapter](./adapter.md#the-obs-adapter)). Module
 code reaches it through the `ctx.obs` host extension, which asks over NATS
 and returns the answer. The workflow actions and name pickers a streamer sees
 (switch scene, show or hide a source, mute an input) are declared by the OBS
@@ -185,7 +185,7 @@ otherwise let module code get a message published here without the
 The workflow builder offers OBS's own names for the OBS module's action fields.
 Each field declares a field source that runs one of the module's own functions
 (see
-[Dynamic-source select fields](../../../contracts/module-manifest/index.md#dynamic-source-select-fields-source-kind)),
+[Dynamic-source select fields](../../../contracts/module-manifest/trigger-fields.md#dynamic-source-select-fields-source-kind)),
 and that function returns `ctx.obs.listScenes()`, `listSources()` or
 `listInputs()`. The adapter answers on `engine.obs_options.get`, a subject
 apart from `engine.obs.execute` that can only read OBS, so listing never needs
