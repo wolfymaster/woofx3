@@ -40,9 +40,9 @@ service only has to be a valid CloudEvents envelope.
    consumer that must hold a copy of a contract owned elsewhere keeps it as a
    vendored copy of the owner's document, refreshed from the owner's source by
    hand and never edited, and generates its types from the copy. Nothing
-   compares the copy with the owner's repository: when the owner has moved
-   ahead, the consumer's run-time check of answers (rule 4) fails with the
-   route named.
+   compares the copy with the owner's repository: drift that makes an answer
+   stop fitting is caught at run time by the consumer's check of answers
+   (rule 4), which fails naming the route.
 6. **Every contract is documented where its owner's documentation lives.** The
    page says where the source is, what is generated from it, how CI checks it
    and where the run-time check is. It describes how the contract works today.
