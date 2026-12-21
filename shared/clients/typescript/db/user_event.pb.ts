@@ -593,7 +593,7 @@ export async function CompactStreamSessionJSON(
  * rewritten, so every total derived from it can be recomputed.
  *
  * The engine records each event where it enters the engine, so a fact does not
- * depend on anything reacting to it. See docs/services/analytics.md.
+ * depend on anything reacting to it. See docs/services/db/analytics.md.
  */
 export interface UserEventService<Context = unknown> {
   /**

@@ -36,7 +36,7 @@ type StorageItem struct {
 	// Drop this key when the stream *session* ends. Not the same as the stream
 	// going offline: a session spans dropouts, so clearing when the broadcast
 	// stops would wipe exactly the state a brief reconnect is meant to preserve.
-	// See docs/services/stream-sessions.md.
+	// See docs/services/db/stream-sessions.md.
 	ClearOnSessionEnd bool `protobuf:"varint,7,opt,name=clear_on_session_end,json=clearOnSessionEnd,proto3" json:"clear_on_session_end,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache

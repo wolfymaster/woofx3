@@ -33,7 +33,7 @@ const _ = twirp.TwirpPackageMinVersion_8_1_0
 //
 // A sample belongs to the segment that was open when it was recorded, and is
 // only ever recorded while one is. A minute with no row was not sampled; it
-// does not mean zero. See docs/services/analytics.md.
+// does not mean zero. See docs/services/db/analytics.md.
 type StreamGaugeService interface {
 	// Records the sample for one minute of the open segment. The segment and
 	// session are resolved here, not supplied by the caller, so a sample cannot
