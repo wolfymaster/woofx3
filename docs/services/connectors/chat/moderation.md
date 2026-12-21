@@ -66,7 +66,7 @@ actions at most. Each line uses the config as it was when the line arrived.
 A hit's actions run in order (delete, warn, then timeout or ban), each as a
 platform gateway request to the line's own platform: `chat.delete`,
 `moderation.warn`, `moderation.timeout` and `moderation.ban` (see
-[Platform gateway contract](./platform-gateway.md)). Each step stands alone, so
+[Platform gateway contract](../../../contracts/platform-gateway.md)). Each step stands alone, so
 a failed warn neither undoes the delete nor stops the timeout. The idempotency
 key `moderation:<messageId>:<action>` makes a redelivered line act once.
 
@@ -93,7 +93,7 @@ login, and end with a restart.
 
 ## API
 
-Behind the `moderation.config` [engine capability](./engine-capabilities.md):
+Behind the `moderation.config` [engine capability](../../engine-capabilities.md):
 
 | Method | Does |
 |---|---|
@@ -104,7 +104,7 @@ Behind the `moderation.config` [engine capability](./engine-capabilities.md):
 ## Twitch
 
 The Twitch adapter performs the four actions with the broadcaster's token; see
-[Chat egress](./connectors.md#chat-egress). Delete needs
+[Chat egress](../index.md#chat-egress). Delete needs
 `moderator:manage:chat_messages`, timeout and ban `moderator:manage:banned_users`,
 and warn `moderator:manage:warnings`, which links made before it was requested
 lack until the streamer reconnects Twitch.

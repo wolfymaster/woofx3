@@ -19,7 +19,7 @@ host (the `obs` adapter is the first), which ask the gateway for a route and
 dial it themselves. Module code reaches only its own endpoints that no adapter
 claims, by asking the gateway to write frames on a session the gateway holds
 (see [Module requests](#module-requests)). In code and logs it is always "companion gateway", never
-just "gateway", which already names the [platform gateway](./platform-gateway.md).
+just "gateway", which already names the [platform gateway](../../../contracts/platform-gateway.md).
 
 The code is in `connectors/src/companion/`:
 
@@ -217,7 +217,7 @@ Module code reaches its own declared `local[]` endpoints through one narrow
 capability: it names the endpoint and a message, and the gateway checks it
 may reach it, chooses the address, holds the socket and writes the frame. The
 wire contract, `engine.companion_module.request`, is described in
-[Companion gateway module requests](./companion-module-requests.md). The
+[Companion gateway module requests](../../../contracts/companion-module-requests.md). The
 gateway answers it on the host's scope with a raw JSON reply.
 
 Only websocket endpoints are supported. The module's id in a request is the
@@ -324,7 +324,7 @@ is `unavailable`, and one that waited past its budget for a free handler is
 ## Health
 
 `/health` has a `companion` section (see
-[Connectors host → Health](./connectors.md#health)):
+[Connectors host → Health](../index.md#health)):
 
 ```json
 "companion": {
@@ -376,7 +376,7 @@ password, and is redacted like adapter detail all the same.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `WOOFX3_HOSTING` | unset | `local`, `self` or `managed`; see [Deploying the engine](./deployment.md#readiness-and-version). Any other value stops connectors at startup. |
+| `WOOFX3_HOSTING` | unset | `local`, `self` or `managed`; see [Deploying the engine](../../../operations/deployment.md#readiness-and-version). Any other value stops connectors at startup. |
 | `WOOFX3_COMPANION_MAX_BRIDGE_OPENS` | `8` | Bridge opens in flight at once, 1 to 16. |
 | `WOOFX3_COMPANION_TICKET_TIMEOUT_MS` | `5000` | One ticket exchange with the relay. Added to the bridge credential request (6000), it must stay below the 15000 ms module session open; startup refuses one that does not. |
 | `WOOFX3_MODULE_LOCAL_DIRECT` | `false` | `true` lets module requests on a `self` engine dial their endpoint directly. Any value but `true` or `false` stops connectors at startup. |

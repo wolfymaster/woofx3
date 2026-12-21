@@ -100,7 +100,7 @@ Returns:
 #### `chat.reply`
 
 "Send chat message". Sends one message through the
-[platform gateway](../services/platform-gateway.md) in connectors and waits for
+[platform gateway](../../contracts/platform-gateway.md) in connectors and waits for
 what happened on each platform. This is how module functions reply: they
 return `ctx.success(message)` and a `chat.reply` step posts it.
 
@@ -137,7 +137,7 @@ workflow still loads; its step fails with the reason when it runs. Steps saved
 before the parameter existed have none, and answer where they were triggered.
 
 The step succeeds only when the gateway's reply is ok (see
-[When a reply is ok](../services/platform-gateway.md#when-a-reply-is-ok)).
+[When a reply is ok](../../contracts/platform-gateway.md#when-a-reply-is-ok)).
 Otherwise it fails with one reason per platform, for example
 `chat.send did not go through: twitch: unavailable (disabled)`, so
 a turned-off or unlinked platform shows in the run history rather than passing
@@ -170,12 +170,12 @@ gateway, and records `would send "<message>" to <where>`.
 
 Native rather than a module function, so replying in chat needs no module
 installed. This is what a chat command's reply is made of — see
-[Chat commands](../services/commands-ui.md).
+[Chat commands](../api/chat-commands.md).
 
 #### `chat.announce`
 
 "Send announcement". Posts a highlighted announcement through the
-[platform gateway](../services/platform-gateway.md), to the same targets and
+[platform gateway](../../contracts/platform-gateway.md), to the same targets and
 with the same replies, requests and failures as [`chat.reply`](#chatreply):
 `message` and `platform` mean what they mean there, and the step fails unless
 every platform it sends to announced. A platform with no announcements reports
@@ -213,7 +213,7 @@ records `would announce "<message>" in <where>`.
 #### `chat.pin`
 
 "Pin message". Posts a message and pins it, through the
-[platform gateway](../services/platform-gateway.md). Only the send-and-pin form
+[platform gateway](../../contracts/platform-gateway.md). Only the send-and-pin form
 of the gateway's `chat.pin` is offered: a step has no way to name an existing
 line.
 
@@ -305,7 +305,7 @@ Returns the function's result as a map.
 
 #### `alert`
 
-Plays an on-stream alert. The step publishes an envelope onto NATS `engine.alert.enqueue`; the scene manager validates the layout and delivers it to every alert widget named `target` on a running scene. An alert widget plays one alert at a time, so alerts to the same name queue behind each other. See [Alerts](../services/widget-events.md#alerts) for how a scene plays one.
+Plays an on-stream alert. The step publishes an envelope onto NATS `engine.alert.enqueue`; the scene manager validates the layout and delivers it to every alert widget named `target` on a running scene. An alert widget plays one alert at a time, so alerts to the same name queue behind each other. See [Alerts](../scene-manager/widget-events.md#alerts) for how a scene plays one.
 
 ```json
 {
@@ -448,12 +448,12 @@ Publishes an event to the NATS message bus.
 | `parameters.source` | `string` | No | CloudEvents source field. Defaults to `"workflow"`. |
 | `parameters.data` | `object` | No | Event payload. Supports expressions. |
 
-The event type is the subject the event goes out on, so a workflow could otherwise command the engine or forge the events it acts on (see [Engine integrity](../services/engine-integrity.md)). The engine refuses a reserved `eventType`:
+The event type is the subject the event goes out on, so a workflow could otherwise command the engine or forge the events it acts on (see [Engine integrity](../../contracts/engine-integrity.md)). The engine refuses a reserved `eventType`:
 
 - when the workflow is saved (api) or registered (engine), if `eventType` is written out;
 - when the step runs, once an `eventType` built from an expression has resolved.
 
-Reserved names are the namespaces of `shared/common/contracts/event-rules.json` a workflow is not a publisher in (see [Event rules](../services/contracts.md#event-rules)). A prefix ending in `.` holds that whole namespace; any other holds exactly that name.
+Reserved names are the namespaces of `shared/common/contracts/event-rules.json` a workflow is not a publisher in (see [Event rules](../../contracts/index.md#event-rules)). A prefix ending in `.` holds that whole namespace; any other holds exactly that name.
 
 - **Commands** (also refused as events declared by an uploaded module): `webhook.`, `db.`, `engine.`, `platform.gateway.`, `platform.capabilities.`, `platform.field_options.`, `connectors.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute`, `workflow.action.`.
 - **Engine events**: `MESSAGEBUS_INIT`, `barkloader.`, `chat.`, `follow.`, `bits.`, `subscription.`, `raid.`, `hype_train.`, `reward.`, `charity.`, `watch_streak.`, `ad_break.`, `shared.`, `command.`, `database.`, `module.`, `session.`, `setting.`, `service.`, `bus.`, `stream.started`, `stream.ended`, `stream.status.`, `userpage.`, `viewer.`, `workflow.health.`, `workflow.run.`.

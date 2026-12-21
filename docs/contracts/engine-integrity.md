@@ -65,12 +65,12 @@ When designing anything module code can reach (a sandbox binding, a manifest fie
 2. The engine validates the returned value (shape, reserved subjects and prefixes, size and count caps) before acting, and fails closed.
 3. If an effect during execution is unavoidable, add a narrow host capability with an engine-defined target, never a general-purpose channel.
 4. Never add a binding that takes a subject, event type, or workflow id from module code and publishes or dispatches it verbatim.
-5. When a capability acts on something the streamer would want to approve (the channel's settings, its chatters), require a manifest permission for it (see [Module format → Permissions](../barkloader/modules.md#permissions-permissions)). Permissions are declared by the module and enforced by the engine, and shown on the module install page (woofx3-ui feat/module-permissions-review). The host refuses an undeclared call before anything is sent, and an upload that names another module's action must declare that module's permissions, so what a module can do is fixed at install rather than discovered at runtime.
+5. When a capability acts on something the streamer would want to approve (the channel's settings, its chatters), require a manifest permission for it (see [Module format → Permissions](module-manifest/index.md#permissions-permissions)). Permissions are declared by the module and enforced by the engine, and shown on the module install page (woofx3-ui feat/module-permissions-review). The host refuses an undeclared call before anything is sent, and an upload that names another module's action must declare that module's permissions, so what a module can do is fixed at install rather than discovered at runtime.
 
 ## Reach into the streamer's network
 
 What a module reaches on the streamer's own network is declared in its
-manifest's `local[]` (see [Module format → Local endpoints](../barkloader/modules.md#local-endpoints-local)),
+manifest's `local[]` (see [Module format → Local endpoints](module-manifest/index.md#local-endpoints-local)),
 shown on the module install page beside its permissions, and fixed at install
 like them. An entry names settings that hold an address; it never carries an
 address the platform dials on the module's say-so, and module code cannot write
@@ -83,7 +83,7 @@ supplied themselves. Those install paths show no review of the module's local
 endpoints, just as they show no review of its permissions.
 
 Module code reaches a declared endpoint only through `ctx.local` (see
-[Module format → Talking to a local endpoint](../barkloader/modules.md#talking-to-a-local-endpoint-ctx-local)).
+[Module format → Talking to a local endpoint](module-manifest/index.md#talking-to-a-local-endpoint-ctx-local)).
 It names the endpoint and a message; it never supplies an address or a module
 id. Barkloader stamps the invoking module's id, and the connectors host's
 companion gateway makes every decision against the stored manifest:
@@ -99,7 +99,7 @@ companion gateway makes every decision against the stored manifest:
   does not declare its hosting, never dials an address for module code and
   goes through the companion instead; a self-hosted one dials directly only
   with `WOOFX3_MODULE_LOCAL_DIRECT=true`. See
-  [Companion gateway → The module policy](./companion-gateway.md#the-module-policy).
+  [Companion gateway → The module policy](../services/connectors/companion/gateway.md#the-module-policy).
 
 There is no permission for `ctx.local`: approving a module's `local[]`
 entries at install (shown as `connect to "<id>" on your network`) is the grant. With `ctx.local` the module's own
@@ -116,7 +116,7 @@ address: the companion dials only an address it discovered itself or the
 streamer confirmed in its own window, and only for endpoints of modules
 installed on its instance. So neither a module's settings nor a compromised
 engine can point the companion at another device on the network. See
-[Local endpoints](./local-endpoints.md).
+[Local endpoints](../services/connectors/companion/local-endpoints.md).
 
 Which endpoints go through the companion, and the credential for its bridge,
 come only from the dashboard. The connectors host's companion gateway is the
@@ -131,11 +131,11 @@ publish there.
 
 ## Requests the dashboard asks for
 
-A manifest field's `source` and a settings button's `action` (`kind: "internal"`) are requests the api sends on the dashboard's behalf, when a form renders or a button is pressed. The dashboard never supplies them: it names the field (module id, declaration, declaration id, field id) and the api reads the request from the installed module's stored manifest, refusing a field that does not exist or a request descriptor sent in place of a reference. So a signed-in dashboard user can ask only for requests an installed module declared, never an arbitrary command on an arbitrary subject. See [dynamic-source select fields](../barkloader/modules.md#dynamic-source-select-fields-source-kind).
+A manifest field's `source` and a settings button's `action` (`kind: "internal"`) are requests the api sends on the dashboard's behalf, when a form renders or a button is pressed. The dashboard never supplies them: it names the field (module id, declaration, declaration id, field id) and the api reads the request from the installed module's stored manifest, refusing a field that does not exist or a request descriptor sent in place of a reference. So a signed-in dashboard user can ask only for requests an installed module declared, never an arbitrary command on an arbitrary subject. See [dynamic-source select fields](module-manifest/index.md#dynamic-source-select-fields-source-kind).
 
 ## Reserved subjects
 
-Workflows are user- and module-authored too, and a `publish_event` step publishes on the subject its `eventType` names. The reserved names live in one place, the `namespaces` of `shared/common/contracts/event-rules.json` ([Event rules](./contracts.md#event-rules)), which the workflow engine, the api and barkloader all read through the event rules runtimes (`MayPublish` / `mayPublish` / `may_publish` and `MayDeclare` / `mayDeclare` / `may_declare`). Each namespace says:
+Workflows are user- and module-authored too, and a `publish_event` step publishes on the subject its `eventType` names. The reserved names live in one place, the `namespaces` of `shared/common/contracts/event-rules.json` ([Event rules](./index.md#event-rules)), which the workflow engine, the api and barkloader all read through the event rules runtimes (`MayPublish` / `mayPublish` / `may_publish` and `MayDeclare` / `mayDeclare` / `may_declare`). Each namespace says:
 
 - `kind`: a `command` namespace holds subjects the engine treats as commands. Neither a workflow nor an uploaded module may use them. The platform gateway namespace (`platform.gateway.`: send, capabilities, field options) is one of them: those subjects are answered by the connectors host, which posts to a streaming platform for the caller, so a workflow, an uploaded module or the api test-fire routes publishing there would drive a platform instead of asking the engine. It is deliberately absent from the allowlist of form requests an uploaded module may declare; the dashboard reaches the gateway only through the api.
 - `publishers`: who may publish in it. A namespace a workflow is not listed in holds facts engine services assert (platform events, chat command invocations, command changes, sessions, module and run lifecycle); a workflow may not publish these either.
@@ -146,6 +146,6 @@ A prefix ending in `.` holds a namespace, any other exactly that name, and names
 
 The api's test-fire routes hold the same line. `triggerEvent` publishes any subject the caller names, so it refuses every reserved one (`testEventProblem("trigger", ...)` in the same file); `simulateTwitchEvent` stamps the Twitch platform on what it publishes, so it accepts only events in a `platform` namespace. Both refuse an empty type, wildcards, whitespace and control characters, and the refusal reaches the caller as the error message. `simulateTwitchEvent` logs the event type only, never the event data. Both also refuse an empty token (a leading, trailing or doubled dot). Remaining risk: `simulateTwitchEvent` trusts the caller for platform events, so any authenticated api caller can publish `command.*.invoked` and platform events such as `follow.received` with any payload, stamped as Twitch; whatever consumes `command.*.invoked` must not take a user's role or privileges from the payload.
 
-A module that declares a new event of its own is held to one more rule: the name must lie under `module.<its id>.` or the namespace its manifest claims with `eventNamespace`, so two modules cannot publish into one namespace unless one holds the claim ([Declaring events](../barkloader/modules.md#declaring-events)). The claim is unique across installed modules, enforced by a unique index on the module row. Modules installed before the rule keep the reserved-namespace check only.
+A module that declares a new event of its own is held to one more rule: the name must lie under `module.<its id>.` or the namespace its manifest claims with `eventNamespace`, so two modules cannot publish into one namespace unless one holds the claim ([Declaring events](module-manifest/index.md#declaring-events)). The claim is unique across installed modules, enforced by a unique index on the module row. Modules installed before the rule keep the reserved-namespace check only.
 
 Residual risk: the platform events in `anyModule` namespaces stay open to every upload, so an uploaded module can declare one and forge it from a webhook handler. Closing this needs a host-granted platform capability that only bundled or verified platform modules hold; it is not built yet.

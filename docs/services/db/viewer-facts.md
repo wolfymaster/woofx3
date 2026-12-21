@@ -56,11 +56,11 @@ together.
 | `id` | Canonical fact id, e.g. `user:fact:<slug>`. At most 255 characters. |
 | `sources` | One or more trigger sources. The aggregate runs across all of them. |
 | `sources[].trigger` | Canonical trigger id, `{moduleId}:trigger:{manifestId}`. |
-| `sources[].subject` | Emits path of the field naming the viewer. It must be an [identity field](/barkloader/modules#identity-fields). |
+| `sources[].subject` | Emits path of the field naming the viewer. It must be an [identity field](/contracts/module-manifest/#identity-fields). |
 | `sources[].where` | Optional [condition tree](#the-where-tree) an event must satisfy. Without one, every event of the trigger counts. |
 | `sources[].value` | Emits path of the value the aggregate reads. Required by `sum`, `min`, `max` and `last`; refused by every other aggregate. |
 | `aggregate.fn` | How matching events fold into one value; see [Aggregates](#aggregates). |
-| `window` | `lifetime` (one value per viewer) or `session` (one value per viewer per [stream session](/services/stream-sessions)). |
+| `window` | `lifetime` (one value per viewer) or `session` (one value per viewer per [stream session](/services/db/stream-sessions)). |
 
 Unknown keys are refused, so a misspelt key fails the save instead of being
 dropped. Every path a source reads (`subject`, `where`, `value`) must be a
@@ -136,7 +136,7 @@ operator or value that the workflow service would refuse.
 ## Identity and fan-out
 
 A fact's subject comes from an emits field annotated `"identity": "viewer"`;
-see [Identity fields](/barkloader/modules#identity-fields) for the
+see [Identity fields](/contracts/module-manifest/#identity-fields) for the
 annotation, `anonymousWhen` and `displayName`. A trigger that annotates no
 field cannot feed a fact.
 
@@ -222,7 +222,7 @@ time: the stream session with the latest start at or before it. The
 then.
 
 Session splits are decided after the fact (see [Stream
-sessions](/services/stream-sessions#splits-are-retroactive-and-events-are-immutable)).
+sessions](/services/db/stream-sessions#splits-are-retroactive-and-events-are-immutable)).
 An event in the first moments after going live may be credited to the previous
 session until the split commits.
 
@@ -258,7 +258,7 @@ transaction.
 `counting_since` is what the UI shows as "counting since". Chat is not logged,
 so a fact over chat counts from when it was created (or last revised) and
 cannot be backfilled. Money and membership events are kept in `user_events`
-(see [Analytics](/services/analytics#the-fact-log)); `backfilled_through` is
+(see [Analytics](/services/db/analytics#the-fact-log)); `backfilled_through` is
 reserved for a backfill from that log.
 
 ## Who owns a definition
@@ -392,7 +392,7 @@ session that owns the later of now and the event's time, so an event stamped
 slightly ahead of the db proxy's clock at a session start still counts. A late
 event, or one replayed by a backfill, that belongs to an earlier session
 neither changes membership nor announces anything. That protection needs
-[stream sessions](/services/stream-sessions). With only the `sessionId` stamped
+[stream sessions](/services/db/stream-sessions). With only the `sessionId` stamped
 on events, every event counts as current, so a late event moves membership
 like any other and can announce a second `entered`. A session segment is
 skipped for an event no session resolves for.
@@ -497,7 +497,7 @@ nested: a workflow reads `${trigger.data.facts.user.gifted_subs.before}`.
 ### Only the engine publishes them
 
 - `viewer.` is a reserved engine event namespace: a workflow's
-  [`publish_event`](/workflow/tasks#publish-event) step cannot publish one.
+  [`publish_event`](/services/workflow/tasks#publish-event) step cannot publish one.
 - An uploaded module cannot declare a trigger on a `viewer.` event, so its
   webhook handler cannot forge one. Only the bundled `woofx3` module can.
 - A fact cannot count them. A fact source whose trigger's event starts with
@@ -548,7 +548,7 @@ A session fact reads its value in the current stream session. A timestamp is
 epoch milliseconds. A fact the viewer has no value for, or one that is not
 `active`, is missing, and a missing value is `null`: in a condition it
 satisfies only `eq null`, `ne`, `in` a list holding `null`, `not_in` and
-`not_exists` (see [Operators](/workflow/schema#operators)), and in a template
+`not_exists` (see [Operators](/services/workflow/schema#operators)), and in a template
 it renders as empty.
 
 `id`, `platform` and `name` are reserved: a fact whose owner is one of them
@@ -567,7 +567,7 @@ reserved, is not listed.
 The viewer is named by the workflow's own trigger. The engine looks up the
 registered triggers whose event pattern equals the workflow's `event`, and
 reads the emits field they annotate `"identity": "viewer"` (see [Identity
-fields](/barkloader/modules#identity-fields)). It must be a single `string`
+fields](/contracts/module-manifest/#identity-fields)). It must be a single `string`
 field, and every trigger registered with that pattern must name the same one.
 Otherwise the event names no viewer, and every `${viewer.*}` path, `id`
 included, is missing. That is the case for:

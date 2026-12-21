@@ -211,7 +211,7 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `name` | string | yes | Display name. Used only for presentation; never used as an identifier. |
 | `description` | string | no | Human-readable summary. |
 | `type` | string | yes | Trigger transport: `eventbus`, `webhook`, `command`, `schedule`. Determines how install wires the trigger up. See [Webhook triggers](#webhook-triggers) for `webhook`. |
-| `event` | string | yes (for `eventbus`) | The NATS subject this trigger fires on (e.g. `subscription.started`). Stored on the trigger row as `event`. The trigger's `id` is the manifest-local identifier and is **not** the same as `event` — earlier versions conflated them. Must not start with `webhook.`, which is reserved. An uploaded module also may not use a subject the engine treats as a command, because a webhook handler can publish its module's eventbus trigger events verbatim: `db.`, `engine.`, `ui.alert.`, `platform.gateway.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute` and `workflow.action.execute` (prefix match). Nor may it claim an event the engine asserts: `command.`, `session.`, `setting.`, `database.`, `userpage.`, `viewer.`, `workflow.`, `barkloader.`, `service.heartbeat.reported`, `MESSAGEBUS_INIT`, or `module.` outside `module.<its id>.`. Platform events such as `bits.*`, `chat.message.posted` and `stream.started` stay open to the platform module that brings them. Such a trigger is a listen declaration: the module receives the event, but its functions and webhook handlers may not produce it. A handler that returns `bits.cheered`, or any other event the engine declares, has the whole result refused and nothing published; the module's own events (its other eventbus triggers and `module.<its id>.`) still publish. Engines built before this rule accept a forged engine event from a module, and marketplace review is the only defence on them. The full list is the namespaces of `shared/common/contracts/event-rules.json` (see [Engine integrity](../services/engine-integrity.md#reserved-subjects)). A new event of the module's own must be declared under `module.<its id>.` or its claimed `eventNamespace`; see [Declaring events](#declaring-events). Rejected on a `webhook` trigger. |
+| `event` | string | yes (for `eventbus`) | The NATS subject this trigger fires on (e.g. `subscription.started`). Stored on the trigger row as `event`. The trigger's `id` is the manifest-local identifier and is **not** the same as `event` — earlier versions conflated them. Must not start with `webhook.`, which is reserved. An uploaded module also may not use a subject the engine treats as a command, because a webhook handler can publish its module's eventbus trigger events verbatim: `db.`, `engine.`, `ui.alert.`, `platform.gateway.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute` and `workflow.action.execute` (prefix match). Nor may it claim an event the engine asserts: `command.`, `session.`, `setting.`, `database.`, `userpage.`, `viewer.`, `workflow.`, `barkloader.`, `service.heartbeat.reported`, `MESSAGEBUS_INIT`, or `module.` outside `module.<its id>.`. Platform events such as `bits.*`, `chat.message.posted` and `stream.started` stay open to the platform module that brings them. Such a trigger is a listen declaration: the module receives the event, but its functions and webhook handlers may not produce it. A handler that returns `bits.cheered`, or any other event the engine declares, has the whole result refused and nothing published; the module's own events (its other eventbus triggers and `module.<its id>.`) still publish. Engines built before this rule accept a forged engine event from a module, and marketplace review is the only defence on them. The full list is the namespaces of `shared/common/contracts/event-rules.json` (see [Engine integrity](../engine-integrity.md#reserved-subjects)). A new event of the module's own must be declared under `module.<its id>.` or its claimed `eventNamespace`; see [Declaring events](#declaring-events). Rejected on a `webhook` trigger. |
 | `handler` | string | yes (for `webhook`) | Manifest-local id of the function that handles inbound HTTP requests for a `webhook` trigger. Rejected on every other type. |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification (e.g. `["platform.twitch.chat", "function.chat"]`). Sent to RegisterTrigger as `taxonomy`. See [Taxonomy](#taxonomy). **Legacy:** superseded by `category`. |
 | `category` | string | no | **Legacy.** UX / registry grouping (e.g. `platform.twitch`). Still accepted; folded into a single-element `taxonomy` at parse time when `taxonomy` is unset, otherwise falls back to `type`. New manifests should use `taxonomy` instead. |
@@ -285,13 +285,13 @@ and names the function that handles requests to it:
   nothing publishes.
 - **The handler runs in the request path.** `ctx.event.data` is the request,
   `{ method, headers, query, body, rawBody }`, and the function returns
-  `{ status, headers?, body?, events? }`. See [Module SDK → Webhook handlers](./sdk.md#webhook-handlers).
-- **The handler verifies the request itself**, with [`ctx.crypto`](./sandbox.md#ctxcrypto) and
+  `{ status, headers?, body?, events? }`. See [Module SDK → Webhook handlers](../../libraries/module-sdk.md#webhook-handlers).
+- **The handler verifies the request itself**, with [`ctx.crypto`](../../services/barkloader/sandbox.md#ctxcrypto) and
   a key from module code or a [`secret` setting](#module-level-settings-settings).
 - **The engine acts on the result.** It checks the result, then publishes each returned
   event before the provider gets its response. An event's `type` must be the `event` of an
   `eventbus` trigger this module declares; that trigger is what workflows bind to. A handler
-  never publishes anything itself ([Engine integrity](../services/engine-integrity.md)).
+  never publishes anything itself ([Engine integrity](../engine-integrity.md)).
 - **Limits:** 5 s per request; response body at most 64 KiB, with only `content-type` and
   `x-*` headers, and a `content-type` that is not a page (HTML, XHTML, SVG or XML): the
   dashboard serves the answer from its own origin; at most 16 events, each `data` at most
@@ -417,7 +417,7 @@ These `type` values render dedicated pickers in the UI rather than freeform inpu
 | `type` | Extra fields | Stored value | Picker source |
 |--------|-------------|---------------|----------------|
 | `color` | — | CSS color string (`"#7ad7ff"`). | Native browser color picker. |
-| `font` | — | CSS font-family list (`"\"Lobster\", cursive"`). Plain lists such as `"Roboto, system-ui, sans-serif"` are valid too. | Searchable list of every Google Fonts family; any other family name can be typed in. See [widget fonts](./sdk.md#fonts). |
+| `font` | — | CSS font-family list (`"\"Lobster\", cursive"`). Plain lists such as `"Roboto, system-ui, sans-serif"` are valid too. | Searchable list of every Google Fonts family; any other family name can be typed in. See [widget fonts](../../libraries/module-sdk.md#fonts). |
 | `asset` | `kinds?: string[]` | Asset canonical id (`"twitch_platform:asset:bell.mp3"`). | Scoped to **this module's** `assets[]`, optionally filtered by `kinds`. |
 | `resource_ref` | `resourceKind: string` (required) | Instance canonical id (`"woofx3:counter:death_count"`). Stored verbatim; the function receives it via `ctx.event.parameters.<id>`. | Cross-module: every installed module's instances of the given `resourceKind` (see [Naming a kind](#naming-a-kind)). Backed by `ListResourceInstancesByKind` and refreshed live via the `module.resource.instance.{created,deleted}` webhook events. |
 
@@ -443,7 +443,7 @@ These `type` values render dedicated pickers in the UI rather than freeform inpu
 > mechanism: write `${asset:<id>}` in the step's `parameters`, matching an
 > `assets[].id` in the same manifest. Barkloader bakes it into an absolute,
 > deployment-portable form at install time — see
-> [Expression resolution → Referencing module assets](../workflow/expressions.md#referencing-module-assets-from-a-bundled-workflow-asset-id)
+> [Expression resolution → Referencing module assets](../../services/workflow/expressions.md#referencing-module-assets-from-a-bundled-workflow-asset-id)
 > for the full mechanism (`overlay.publicUrl`, the `${woofx3_asset_url:...}`
 > baked form, and why `${woofx3_asset_url}` alone — the earlier, retired
 > mechanism — wasn't sufficient).
@@ -491,9 +491,9 @@ The UI never sends the descriptor. It names the field (`FieldOptionsReference` i
 
 The worker's reply data is a list of options: strings, or `{value, label, group?}` objects. The UI coerces a string to `{value: s, label: s}`, and lists options that carry a `group` under that heading. A worker that cannot list replies `{ "error": "<reason>" }`; the api relays that as a failed request, and the UI shows the reason in place of the options. Implementing a new `internal` source is just adding a new command branch to a worker that already subscribes to a NATS subject — no engine, manifest schema, or UI code changes.
 
-The field's `type` decides whether a value outside the options can be saved. `select` is strict: only a listed option can be picked. `text` is a text box that offers the options as suggestions, and flags a typed value that is not among them rather than refusing it; use it when the value may also be typed while the source cannot answer, or built from a `${...}` variable. The OBS platform module's name fields are the worked example (see [OBS control](../services/obs.md#name-pickers-engine-obs-options)).
+The field's `type` decides whether a value outside the options can be saved. `select` is strict: only a listed option can be picked. `text` is a text box that offers the options as suggestions, and flags a typed value that is not among them rather than refusing it; use it when the value may also be typed while the source cannot answer, or built from a `${...}` variable. The OBS platform module's name fields are the worked example (see [OBS control](../../services/connectors/obs/index.md#name-pickers-engine-obs-options)).
 
-The request is sent verbatim, so for an uploaded module barkloader accepts an `internal` `source` (or a button's `action`) only on these subjects, and refuses the install otherwise (see [Engine integrity](../services/engine-integrity.md)):
+The request is sent verbatim, so for an uploaded module barkloader accepts an `internal` `source` (or a button's `action`) only on these subjects, and refuses the install otherwise (see [Engine integrity](../engine-integrity.md)):
 
 - `barkloader.field_options.get`, for the module's own functions: `payload.moduleId` must be the manifest's `id`, and `payload.functionId` a function it declares. The responder runs that function with its module's permissions, so naming another module is refused.
 - `platform.gateway.api.execute`, for the reads in `GATEWAY_FORM_READS` (`barkloader/lib_module/src/manifest_validate.rs`), today only `listChannelPointRewards`: `payload.platform` must be `twitch` and `payload.command` one of the allowed reads.
@@ -630,7 +630,7 @@ A field in `emits` can say **who** the event is about. Per-viewer facts take the
 
 An `array` identity field is an array of string ids naming several viewers at once (for example a list of chatter ids), and each one is a subject of the event.
 
-The event's **actor**, the one viewer the event log and `${viewer.*}` attribute it to, is the trigger's one `string` identity field. A trigger with an `array` identity, or with more than one identity field, still marks its events as about viewers (a per-viewer fact can take any of them as its subject), but names no single actor. The event rules' `emitsActor` reads this the same way in every service ([Event rules](../services/contracts.md#event-rules)).
+The event's **actor**, the one viewer the event log and `${viewer.*}` attribute it to, is the trigger's one `string` identity field. A trigger with an `array` identity, or with more than one identity field, still marks its events as about viewers (a per-viewer fact can take any of them as its subject), but names no single actor. The event rules' `emitsActor` reads this the same way in every service ([Event rules](../index.md#event-rules)).
 
 The annotations are kept verbatim in the `emits` registered for the trigger; a field without them is registered without the keys. They are validated at install with the rest of the shape:
 
@@ -769,7 +769,7 @@ Common fields:
 | `schema` | array | no | `ConfigField[]` describing user-editable inputs the UI surfaces when wiring this action into a workflow step; see [Field declarations](#field-declarations). Forwarded to the DB as `params_schema`. |
 | `returns` | object | no | `DataShape` naming what this action's function hands back; see [Emits and returns](#emits-and-returns). Powers the workflow builder's `${stepId.field}` autocomplete: when a downstream step references `${action-1.next}`, the picker looks up `action-1`'s declared `returns` to know `next` exists. Forwarded to the DB as `returns`. |
 | `sentence` | string | no | One-line English template the UI renders for a configured step that runs this action, e.g. `"Add {step} to {target}"`; see [Action sentences](#action-sentences). Forwarded to the DB as `sentence` (`""` when absent). |
-| `systemOnly` | boolean | no | Bundled system modules only. When `true`, a module that is not a system module is refused at install if any of its workflow steps or command actions names this action. See [Engine integrity](../services/engine-integrity.md#system-only-actions). |
+| `systemOnly` | boolean | no | Bundled system modules only. When `true`, a module that is not a system module is refused at install if any of its workflow steps or command actions names this action. See [Engine integrity](../engine-integrity.md#system-only-actions). |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification. The first entry places the action in the workflow builder's action picker; with none, the action is listed under its module. See [How the action picker reads an action's taxonomy](#how-the-action-picker-reads-an-action-s-taxonomy). |
 
 Type-specific fields:
@@ -909,7 +909,7 @@ ones.
 
 Each action's output is available to the actions after it as
 `${<id>.<field>}`. `song_request` returns a
-[`ctx.response`](./sandbox.md#ctxresponse), and the `chat.reply` after it posts
+[`ctx.response`](../../services/barkloader/sandbox.md#ctxresponse), and the `chat.reply` after it posts
 that response's `message`.
 
 #### `ctx.event` for a chat-command-triggered function
@@ -942,7 +942,7 @@ worked example.
 
 To reply to the chat command, `return ctx.success(message)` and put a "Send chat
 message" (`chat.reply`) action after the function's step that reads
-`${<id>.message}` — see [`ctx.success` and `ctx.failure`](./sandbox.md#ctxsuccess-and-ctxfailure).
+`${<id>.message}` — see [`ctx.success` and `ctx.failure`](../../services/barkloader/sandbox.md#ctxsuccess-and-ctxfailure).
 
 **Migrating from `ctx.chat`.** Functions can no longer post to chat themselves:
 `ctx.chat.sendMessage(text)` no longer exists, and calling it throws because
@@ -952,7 +952,7 @@ a "Send chat message" step after the function's step that posts
 reply in the workflow. Guard the step on `${<stepId>.success}` if failures should
 stay silent, otherwise a `ctx.failure(message)` posts its text to chat. Modules that
 must also run on older engines, where `ctx.success` is missing, use the feature-detect
-fallback in [`ctx.success` and `ctx.failure`](./sandbox.md#ctxsuccess-and-ctxfailure).
+fallback in [`ctx.success` and `ctx.failure`](../../services/barkloader/sandbox.md#ctxsuccess-and-ctxfailure).
 Publish the migrated module releases before upgrading the engine: a published module
 that still calls `ctx.chat.sendMessage` throws a TypeError at runtime.
 
@@ -977,10 +977,10 @@ A bundled workflow is created **enabled**: it is part of what installing the mod
 | `description` | string | no | |
 | `entry` | string | no | HTML entry path in the ZIP. |
 | `assets` | string | no | Directory prefix in the ZIP for static assets (all files under this prefix are uploaded). |
-| `settingsSchema` | array | no | `ConfigField[]` describing the fields a user fills in when placing this widget on a scene; see [Field declarations](#field-declarations). Per-instance values reach the widget as `widgetHost.settings` and through its setting bindings, and edits reach it while it runs (see [Live settings](./sdk.md#live-settings)). |
+| `settingsSchema` | array | no | `ConfigField[]` describing the fields a user fills in when placing this widget on a scene; see [Field declarations](#field-declarations). Per-instance values reach the widget as `widgetHost.settings` and through its setting bindings, and edits reach it while it runs (see [Live settings](../../libraries/module-sdk.md#live-settings)). |
 | `surfaces` | string[] | no | Where the widget may be placed: `"scene"`, `"alert"` (inside an alert layout), or both. Defaults to `["scene"]`. |
 | `hostsSurface` | string | no | Bundled system module only. Marks a widget whose placements host a surface: the `"alert"` widget is the area of a scene where alert layouts play. The scene manager draws it, so it declares no `entry`, and it cannot be placed on the surface it hosts. |
-| `transitions` | object[] | no | Transition kinds the widget plays on its own content, each `{ id, label }`: `id` a lowercase token (`^[a-z][a-z0-9-]{0,31}$`) that is not one the overlay plays itself (`fade`, `slide`, `zoom`, `bounce`, `spin`, `pop`, `blur`), unique in the list, `label` 1 to 64 characters (trimmed). The overlay hands a transition of such a kind to the widget, whose CSS animates it (see [Transitions and effects](./sdk.md#transitions-and-effects)). Not allowed on a widget that hosts a surface. |
+| `transitions` | object[] | no | Transition kinds the widget plays on its own content, each `{ id, label }`: `id` a lowercase token (`^[a-z][a-z0-9-]{0,31}$`) that is not one the overlay plays itself (`fade`, `slide`, `zoom`, `bounce`, `spin`, `pop`, `blur`), unique in the list, `label` 1 to 64 characters (trimmed). The overlay hands a transition of such a kind to the widget, whose CSS animates it (see [Transitions and effects](../../libraries/module-sdk.md#transitions-and-effects)). Not allowed on a widget that hosts a surface. |
 | `effects` | object[] | no | Effect kinds the widget plays on its own content while shown, each `{ id, label }` under the same rules as `transitions`, except that `id` may not be one of the overlay's own effects (`shake`, `pulse`, `float`, `glow`, `flash`, `blur`). An effect id may repeat a transition id: kinds are per behavior type. |
 | `theme` | object | no | Opts the widget into themes by declaring a theme contract. Absent means the widget cannot be themed and nothing about it changes. See [Themes](#themes). |
 
@@ -1000,7 +1000,7 @@ editor offers them beside the overlay's own kinds (`offeredKinds` in
 @woofx3/scene's editor/catalog.ts). A composition may still name any
 well-formed kind; the engine drops a behavior of a widget kind its widget
 does not declare when it dispatches an alert, and the overlay skips one on a
-scene (see [Scene documents](../services/scene-documents.md)).
+scene (see [Scene documents](../../services/scene-manager/scene-documents.md)).
 
 ```json
 {
@@ -1041,9 +1041,9 @@ interface WidgetEvent {
 }
 ```
 
-`reportStatus` and `reportComplete` send a P1 `status.report` message to the scene manager, which records it in the `widget_status` table — see [Widget status reports](../services/widget-events.md).
+`reportStatus` and `reportComplete` send a P1 `status.report` message to the scene manager, which records it in the `widget_status` table — see [Widget status reports](../../services/scene-manager/widget-events.md).
 
-`onEvent` is the downward channel: the widget sends a P1 `events.subscribe` message and the scene manager relays deliveries as `event.deliver`. Scenes are only sent alerts, so a widget playing in an alert layout receives one `alert` event per alert (see [Alerts](../services/widget-events.md#alerts)), and a widget placed on a scene receives nothing — the right default for display widgets.
+`onEvent` is the downward channel: the widget sends a P1 `events.subscribe` message and the scene manager relays deliveries as `event.deliver`. Scenes are only sent alerts, so a widget playing in an alert layout receives one `alert` event per alert (see [Alerts](../../services/scene-manager/widget-events.md#alerts)), and a widget placed on a scene receives nothing — the right default for display widgets.
 
 `widgetHost.storage` reads the latest module-storage value for `(moduleId, key)` from the local cache populated by `module.storage.changed` events, delivered over the P2 `storage` frame.
 
@@ -1137,11 +1137,11 @@ The install fails, naming the offending field, when:
 
 #### Rendering and fallback
 
-When the scene manager assembles a themeable widget's frame it passes the placement's `theme` setting to barkloader (`GET /widgets/{moduleId}/{widgetId}/frame?theme=...`), which resolves it against the installed modules. The frame then gets, before any widget code runs: a `:root` block setting every `--theme-*` property (theme values over defaults), the theme stylesheet, and `widgetHost.theme` (see [the SDK](./sdk.md#themes)). Theme files are stored under `modules/{moduleId}/{hash}/themes/{themeId}/…` and served by barkloader itself.
+When the scene manager assembles a themeable widget's frame it passes the placement's `theme` setting to barkloader (`GET /widgets/{moduleId}/{widgetId}/frame?theme=...`), which resolves it against the installed modules. The frame then gets, before any widget code runs: a `:root` block setting every `--theme-*` property (theme values over defaults), the theme stylesheet, and `widgetHost.theme` (see [the SDK](../../libraries/module-sdk.md#themes)). Theme files are stored under `modules/{moduleId}/{hash}/themes/{themeId}/…` and served by barkloader itself.
 
-Every widget frame is served with a Content-Security-Policy limiting what it loads to the engine's own origins (see [What a frame may load](./sdk.md#what-a-frame-may-load)), so a stylesheet's `url()` or `@import` cannot reach another host, and cannot carry what its selectors match on the page out to one. The one exception is images from Twitch's CDN, `https://static-cdn.jtvnw.net`, where emotes, badges and profile pictures in event data are hosted: a fixed platform host no theme author controls, so a request a theme makes to it cannot hand anything to someone who could read it. Scripts and connections are not restricted by it.
+Every widget frame is served with a Content-Security-Policy limiting what it loads to the engine's own origins (see [What a frame may load](../../libraries/module-sdk.md#what-a-frame-may-load)), so a stylesheet's `url()` or `@import` cannot reach another host, and cannot carry what its selectors match on the page out to one. The one exception is images from Twitch's CDN, `https://static-cdn.jtvnw.net`, where emotes, badges and profile pictures in event data are hosted: a fixed platform host no theme author controls, so a request a theme makes to it cannot hand anything to someone who could read it. Scripts and connections are not restricted by it.
 
-A placement's media setting may still name a file hosted elsewhere (`{ "source": "url", "url": "https://…" }`). The scene manager hands overlays such a value with its `url` pointed at the engine's media proxy, `{public URL}/assets/media/{token}`, which is on the engine's origin; see [External media](../services/asset-delivery.md#external-media). 
+A placement's media setting may still name a file hosted elsewhere (`{ "source": "url", "url": "https://…" }`). The scene manager hands overlays such a value with its `url` pointed at the engine's media proxy, `{public URL}/assets/media/{token}`, which is on the engine's origin; see [External media](../../services/scene-manager/asset-delivery.md#external-media). 
 
 Only picker-shaped settings are proxied. That includes the media settings
 of a widget playing in an alert, whether the workflow's alert step names
@@ -1313,7 +1313,7 @@ The module's widgets can show a linked instance. `widgetHost.linkedResources` ma
 each linked `resource_ref` setting to its canonical id, and a widget subscribes to
 `"state:" + canonicalId` for its value, or `"resource:" + canonicalId` for its value
 with its settings, as it would to one of its own module's instances (see
-[Widget storage](../services/widget-storage.md#resource-readings)). The scene
+[Widget storage](../../services/scene-manager/widget-storage.md#resource-readings)). The scene
 manager serves either key from the owning module's storage only after checking, at
 every read, that one of the widget module's `resource_ref` settings holds that id; any
 other instance reads as nothing.
@@ -1433,15 +1433,15 @@ Module code cannot read the engine's environment: it holds the engine's own
 credentials, and module code is end-user code. Per-install configuration belongs in
 `ctx.module.settings`.
 
-See [Sandbox runtime → `ctx.module`](./sandbox.md#ctxmodule) for the full sandbox-side
-contract, and [Module settings: the UI contract](../services/module-settings-ui.md)
+See [Sandbox runtime → `ctx.module`](../../services/barkloader/sandbox.md#ctxmodule) for the full sandbox-side
+contract, and [Module settings: the UI contract](../../services/api/module-settings.md)
 for how a streamer's UI reads and writes these values after install.
 
 > **Secrets.** A `type: "secret"` setting is sealed at rest by db-proxy, returned by the
 > settings API only as `value: ""` plus `isSet`, and opened solely for this module's
 > own functions, where it arrives in `ctx.module.settings` as a string. Every other
 > type is plain `TEXT`, returned as-is. See
-> [Module settings: the UI contract → Secret settings](../services/module-settings-ui.md#secret-settings).
+> [Module settings: the UI contract → Secret settings](../../services/api/module-settings.md#secret-settings).
 
 > **`widget_settings` exists in the schema but is not wired up.** Migration 0020 also
 > created a `widget_settings` table and a matching Go model/repository, intended as a
@@ -1779,7 +1779,7 @@ light, VTube Studio) declares it as a local endpoint. The module states facts
 only: what it reaches, which of its settings hold the address, and how the
 device can be found. How the engine reaches it, straight to the address or
 through the woofx3 companion on the streamer's PC, is the platform's decision
-(see [Local endpoints](../services/local-endpoints.md)).
+(see [Local endpoints](../../services/connectors/companion/local-endpoints.md)).
 
 ```json
 "settings": [
@@ -1902,7 +1902,7 @@ A refused call throws (Lua raises) an error whose `code` says why:
 |---|---|
 | `not_declared` | The module declares no local endpoint with that id. |
 | `protocol_unsupported` | The endpoint is an `http` one. |
-| `adapter_owned` | The engine manages the endpoint itself; OBS's (`woofx3_obs/obs`) belongs to the connectors host's obs adapter, and module code reaches OBS through `ctx.obs` (see [OBS](../services/obs.md)). |
+| `adapter_owned` | The engine manages the endpoint itself; OBS's (`woofx3_obs/obs`) belongs to the connectors host's obs adapter, and module code reaches OBS through `ctx.obs` (see [OBS](../../services/connectors/obs/index.md)). |
 | `not_routed` | The engine has no way to reach the endpoint: an empty host or port setting, or a cloud engine whose streamer has not turned the companion on for it. |
 | `address_refused` | The address in the endpoint's settings is not on the streamer's own network. |
 | `store_unreadable` | The engine could not read the module's settings. |
@@ -1915,7 +1915,7 @@ A refused call throws (Lua raises) an error whose `code` says why:
 | `request_failed` | The request could not be sent, or the answer could not be read. |
 
 How the gateway picks the address, and which addresses it refuses, is
-described in [Companion gateway → Module requests](../services/companion-gateway.md#module-requests).
+described in [Companion gateway → Module requests](../../services/connectors/companion/gateway.md#module-requests).
 
 ## Runtime resource instances
 
@@ -1990,11 +1990,11 @@ The bundled `woofx3` module's kinds store these values, which is what a widget o
 | `counter` | `{ "value": <number>, "reached": { "<goal>": <epoch ms> } }`. `reached` records when each of the counter's goals was first reached, which is what decides whether reaching one again is the first time. A counter written before counters carried goals holds a bare number and still reads. Its goals are a `list` setting of `{ value, name }` rows, the name optional; goals set up before they had names are a comma-separated string of numbers, which still reads. | Its `initialValue` setting, no goal reached. |
 | `timer` | `{ "running": true, "endsAt": <epoch ms> }` while counting down; `{ "running": false, "remainingMs": <ms> }` while stopped. A running timer is never rewritten as it ticks, so time left is `max(0, endsAt - now)`. | Stopped at its `duration` setting. |
 | `queue` | An array of strings, first in line first. | Empty. |
-| `form` | Nothing: a form is only its settings. Submissions arrive as [`userpage.form.submitted`](../services/user-page-forms.md). | Always. |
+| `form` | Nothing: a form is only its settings. Submissions arrive as [`userpage.form.submitted`](../../services/api/user-page-forms.md). | Always. |
 | `schedule` | `{ "running": true, "nextAt": <epoch ms>, "intervalMs": <ms>, "lastFiredAt": <epoch ms or null> }` while running; `{ "running": false, "lastFiredAt": <epoch ms or null> }` while stopped. A running schedule is only rewritten when it runs or its interval is edited. | Stopped, never run. |
 
 Each kind also declares eventbus triggers, announced by its functions through
-[`ctx.result`](./sandbox.md#ctxresult), so a workflow — and the dashboard's resource
+[`ctx.result`](../../services/barkloader/sandbox.md#ctxresult), so a workflow — and the dashboard's resource
 pages, which edit those workflows — can act on a change however it was made. Every
 trigger carries a `resource_ref` field bound to the event's `target`, which narrows a
 workflow to one instance.
@@ -2155,7 +2155,7 @@ Temp directories are wrapped in `SafeTempDir`, which cleans up on drop with safe
 
 ## Repository backends
 
-Module files are stored via the `Repository` trait (filesystem or S3). See [API -- Storage](./api.md#storage-api).
+Module files are stored via the `Repository` trait (filesystem or S3). See [API -- Storage](../../services/barkloader/api.md#storage-api).
 
 ### Repository layout (after install)
 
@@ -2199,7 +2199,7 @@ The `ModuleRegistry` (`lib_sandbox`) holds registered modules for **invocation**
 
 ### Invocation
 
-WebSocket invoke uses `module_id/function_id`-style paths (see [API](./api.md#websocket-invoke)); resolution uses the registry built from stored `.lua` / `.js` files.
+WebSocket invoke uses `module_id/function_id`-style paths (see [API](../../services/barkloader/api.md#websocket-invoke)); resolution uses the registry built from stored `.lua` / `.js` files.
 
 ### Registry API
 

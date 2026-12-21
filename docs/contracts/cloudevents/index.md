@@ -19,10 +19,10 @@ Every event, command and request/reply subject on the bus has one name, built fr
 - **Parameter segments** carry data and are exempt from the segment pattern, because a user chose them: the slug in `command.<slug>.invoked` (`!1up` is a valid command), the module id in `webhook.<moduleId>.<triggerId>` and `module.storage.<moduleId>.changed`. They are declared as families with a placeholder and validated by the slug function instead.
 - **Other channels.** Events that happened in another channel during shared chat take the `shared.` prefix and the name of the event on this channel (`shared.subscription.started`), so a trigger on `subscription.started` never fires for another streamer's subscriber.
 - **Outbox events.** A change the db service records publishes `db.<entity_snake>.<operation>`: the dots of a multi-word entity become underscores (`db.module_trigger.registered`, `db.workflow.created`), and the subject equals the CloudEvents `type`.
-- **Module namespaces.** A module may publish and declare events under `module.<its id>.` only. The roots the engine owns (the namespaces in `shared/common/contracts/event-rules.json`) are reserved: a module's manifest may not declare an event under them, and a module's functions may not publish them. See [Engine integrity](./engine-integrity.md#reserved-subjects).
+- **Module namespaces.** A module may publish and declare events under `module.<its id>.` only. The roots the engine owns (the namespaces in `shared/common/contracts/event-rules.json`) are reserved: a module's manifest may not declare an event under them, and a module's functions may not publish them. See [Engine integrity](../engine-integrity.md#reserved-subjects).
 - **Not events.** Bus plumbing (`db.ack.<id>`, `_HEALTH.<app>.ping`, `_INBOX.*`) is outside the grammar.
 
-Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar and its allowed participles and imperatives are in the rules file; [Event rules](./contracts.md#event-rules) describes the library that reads it. [Event names in stored data](../operations/canonical-event-names.md) covers how a database written under earlier names is brought up to date.
+Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar and its allowed participles and imperatives are in the rules file; [Event rules](../index.md#event-rules) describes the library that reads it. [Event names in stored data](../../operations/canonical-event-names.md) covers how a database written under earlier names is brought up to date.
 
 ## Base Event Structure
 
@@ -49,7 +49,7 @@ interface BaseEvent<T> {
 platform and narrow only when it cares. It is absent on events with no
 originating platform — module lifecycle, db outbox, scheduler — and, today, also
 absent from every family except Twitch, because only that factory stamps it
-(`Twitch/index.ts:112-118`). See [Stream sessions](./stream-sessions.md) for why
+(`Twitch/index.ts:112-118`). See [Stream sessions](../../services/db/stream-sessions.md) for why
 the next extension attribute is stamped centrally instead.
 
 `workflowChain` names the workflow runs that led to the event, oldest first, as
@@ -143,7 +143,7 @@ nats.publish(subject, payload);
 A message that crosses a language boundary (a Go producer and a TypeScript consumer, a TypeScript
 producer and a Rust consumer) is described once, in an OpenAPI 3.1 document, and every language's
 types and validator are generated from it. Nothing else holds the shape: not a hand-written type, not
-an enum list, not a second validator. This is the message half of the [contracts rules](./contracts.md).
+an enum list, not a second validator. This is the message half of the [contracts rules](../index.md).
 
 | Contract | Messages | Producer | Consumer |
 | --- | --- | --- | --- |
@@ -346,7 +346,7 @@ read them there.
 | `stream.started`, `stream.ended` | `StreamOnlineEvent`, `StreamOfflineEvent` | `StreamOnline`, `StreamOffline` |
 | `subscription.started`, `subscription.gifted`, `subscription.renewed`, `subscription.gift_upgraded`, `subscription.prime_upgraded`, `raid.cancelled`, `subscription.gift_forwarded`, `chat.announcement.posted`, `charity.donation.received`, `bits.badge_tier.reached`, `watch_streak.shared` | `Channel<Name>Event` | `Channel<Name>` |
 | `shared.*` (see [Shared chat](#shared-chat)) | `ChannelShared<Name>Event` | the plain event's payload, except `Subscribe`, `SubscriptionGift` and `Raid`, whose shared payloads add the chat notification fields |
-| `ad_break.scheduled`, `.started`, `.ended` | `ChannelAdBreak<Name>Event` | `ChannelAdBreak<Name>` (see [Twitch ad breaks](/services/twitch-channel)); `end` is synthesized by the adapter, not sent by Twitch |
+| `ad_break.scheduled`, `.started`, `.ended` | `ChannelAdBreak<Name>Event` | `ChannelAdBreak<Name>` (see [Twitch ad breaks](/services/connectors/twitch/channel-controls)); `end` is synthesized by the adapter, not sent by Twitch |
 
 Rules the contract fixes:
 
@@ -457,7 +457,7 @@ workflow id this run does not have.
 
 ## Twitch API Commands
 
-`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the platform gateway's `platform.gateway.api.execute` NATS subject, which names the platform in the body; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike. The reply is one `platform.gateway.api.execute.result` CloudEvent (see [Twitch channel controls](./twitch-channel.md#the-same-commands-on-the-platform-gateway)).
+`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the platform gateway's `platform.gateway.api.execute` NATS subject, which names the platform in the body; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike. The reply is one `platform.gateway.api.execute.result` CloudEvent (see [Twitch channel controls](../../services/connectors/twitch/channel-controls.md#the-same-commands-on-the-platform-gateway)).
 
 ```typescript
 // shared/common/typescript/cloudevents/Twitch/commands.ts
@@ -493,7 +493,7 @@ interface CreateMarkerArgs {
 }
 ```
 
-The connectors Twitch adapter serves more commands than these helpers build; the full list, the replies and the rules it checks are in [Twitch channel controls](./twitch-channel.md).
+The connectors Twitch adapter serves more commands than these helpers build; the full list, the replies and the rules it checks are in [Twitch channel controls](../../services/connectors/twitch/channel-controls.md).
 
 ### Usage
 
@@ -511,7 +511,7 @@ nats.publish(subject, payload);
 barkloader's `ctx.obs` host extension controls OBS through the connectors host's obs adapter
 with a request/reply CloudEvent on `engine.obs.execute`, on behalf of module
 code holding the `obs.control` permission. Every request is answered with `{ ok, error? }`. `ctx.obs.listScenes` and its siblings read OBS
-over the separate, read-only `engine.obs_options.get`. See [OBS control](./obs.md).
+over the separate, read-only `engine.obs_options.get`. See [OBS control](../../services/connectors/obs/index.md).
 
 ### Scene control (`engine.scene.apply`)
 
@@ -524,8 +524,8 @@ Its `data` is
 request that does not fit the contract is answered `{ "status": "failed", "error" }` and
 changes nothing, and so is a message with no reply subject. The scene manager applies it as an op on the
 published scene, so it reaches overlays and editors like any other change
-(see [Scene documents](./scene-documents.md)). See
-[Task types → scene.widget.visibility](../workflow/tasks.md#scene-widget-visibility).
+(see [Scene documents](../../services/scene-manager/scene-documents.md)). See
+[Task types → scene.widget.visibility](../../services/workflow/tasks.md#scene-widget-visibility).
 
 ---
 
@@ -540,7 +540,7 @@ The scene manager takes alert intents from the workflow engine and answers the o
 | `engine.widget_queue.clear` | api → sceneManager | `{}`; reply `{ ok, cleared, reason? }` | NATS request/reply |
 | `engine.widget_queue.replay` | api → sceneManager | `{ id }` (alert row id); reply `{ ok, replayEnvelopeId?, reason? }` | NATS request/reply |
 
-See [Widget status reports](./widget-events.md) for the report shape, queue semantics, and host API contract, and [Skip, clear and replay](./widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
+See [Widget status reports](../../services/scene-manager/widget-events.md) for the report shape, queue semantics, and host API contract, and [Skip, clear and replay](../../services/scene-manager/widget-events.md#skip-clear-and-replay) for the `widget.queue.*` requests.
 
 ## Go — DB-Outbox Subjects (engine → api)
 
@@ -557,11 +557,11 @@ Alert-related outbox subjects:
 
 Every alert snapshot carries the row's `version`, which the database increments with each write it publishes. The db proxy alone enforces the lifecycle rule; a receiver keeps the snapshot with the highest version of each row and does not re-check it.
 
-The full set of webhook event types is defined in `shared/clients/typescript/api/webhooks.ts`. Each one also reaches clients subscribed to the engine event stream; see [Engine callbacks](./engine-callbacks.md).
+The full set of webhook event types is defined in `shared/clients/typescript/api/webhooks.ts`. Each one also reaches clients subscribed to the engine event stream; see [Engine callbacks](../../services/api/engine-callbacks.md).
 
 ## Go — User Page Subjects
 
-`SubjectUserPageFormSubmitted` (`userpage.form.submitted`) fires when a form submission from a public user page is recorded. See [User page forms](./user-page-forms.md#the-trigger).
+`SubjectUserPageFormSubmitted` (`userpage.form.submitted`) fires when a form submission from a public user page is recorded. See [User page forms](../../services/api/user-page-forms.md#the-trigger).
 
 ## Go — Workflow Subjects
 
@@ -596,7 +596,7 @@ const (
 ### Workflow health
 
 Published by the workflow service with `source: "workflow"` (see
-[Execution Model](../workflow/execution.md#workflow-health)). Every message is built from
+[Execution Model](../../services/workflow/execution.md#workflow-health)). Every message is built from
 one entry shape:
 
 ```json
@@ -637,7 +637,7 @@ when it starts and whenever its bus connection comes back. It serves the request
 
 ### Module resource-instance lifecycle
 
-Runtime-created instances of module-declared kinds (counters, future timers/polls/etc. — see [`docs/barkloader/modules.md` § Runtime resource instances](../barkloader/modules.md#runtime-resource-instances)). The db-proxy emits these on the standard `db.{entity_snake}.{operation}` outbox shape; the api/ service forwards them to the registered Convex webhook.
+Runtime-created instances of module-declared kinds (counters, future timers/polls/etc. — see [`docs/contracts/module-manifest/index.md` § Runtime resource instances](../module-manifest/index.md#runtime-resource-instances)). The db-proxy emits these on the standard `db.{entity_snake}.{operation}` outbox shape; the api/ service forwards them to the registered Convex webhook.
 
 ```go
 // shared/common/golang/cloudevents/subjects.go

@@ -200,7 +200,7 @@ runtime_init → health_monitor_init → health_monitor_ready → services_conne
 The runtime includes a health monitoring system that:
 
 1. Checks liveness every 3 seconds (a connectivity ping on `_HEALTH.<application>.ping`)
-2. Sends heartbeat every 5 seconds, a `com.woofx3.heartbeat` message on `service.heartbeat.reported` built from and checked against the [heartbeat contract](/services/cloudevents#message-contracts); a message on that subject that does not fit is ignored
+2. Sends heartbeat every 5 seconds, a `com.woofx3.heartbeat` message on `service.heartbeat.reported` built from and checked against the [heartbeat contract](/contracts/cloudevents/#message-contracts); a message on that subject that does not fit is ignored
 3. Performs health checks on all registered services every 5 seconds (`HEALTH_CHECK_INTERVAL_MS`)
 4. Automatically retries failed services with exponential backoff
 
@@ -380,7 +380,7 @@ var EnvSchema = schema.NewSchema(map[string]*schema.Field{
 
 Every service's message bus client reads `messagebusUrl` and
 `messagebusToken` (`WOOFX3_MESSAGEBUS_TOKEN`), which the bus requires unless it
-was started without authentication. A blank token sends none. See [Message bus hardening](./deployment.md#message-bus-hardening) for the
+was started without authentication. A blank token sends none. See [Message bus hardening](../operations/deployment.md#message-bus-hardening) for the
 server side and which key each client reads.
 
 ### Metrics

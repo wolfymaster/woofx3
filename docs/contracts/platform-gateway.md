@@ -208,7 +208,7 @@ may have posted, but counting it would report success nobody can confirm.
 
 ## The gateway in connectors
 
-The [connectors host](./connectors.md) serves `platform.gateway.send` itself,
+The [connectors host](../services/connectors/index.md) serves `platform.gateway.send` itself,
 for the whole life of the process, whatever its adapters are doing. The
 request is the bare request JSON above; the reply is the `data` of a
 CloudEvent of type `platform.gateway.send.result` with source `connectors`.
@@ -396,8 +396,8 @@ egress: {
 request's `workflowChain` for the adapter to attach to the platform's echo of
 the line. An adapter that is not a platform declaring egress, an unknown
 action, or an action registered twice stops connectors at startup. The Twitch adapter's handlers are described under
-[Chat egress](./connectors.md#chat-egress), and how it marks the echo under
-[Own lines on the chat feed](./connectors.md#own-lines-on-the-chat-feed).
+[Chat egress](../services/connectors/index.md#chat-egress), and how it marks the echo under
+[Own lines on the chat feed](../services/connectors/index.md#own-lines-on-the-chat-feed).
 
 ### Configuration and health
 

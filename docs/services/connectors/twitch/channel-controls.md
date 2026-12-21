@@ -37,7 +37,7 @@ message:
 | `unauthorized` | An ad command whose token Twitch refused. |
 | `invalid_arguments` | A command's args have the wrong shape (a field of the wrong type, or a required one missing), or `helix` refused its arguments: an unknown operation, or a parameter the operation does not declare, is missing, or has the wrong type. Nothing was sent to Twitch. Fields a command does not take are ignored. |
 | `not_linked` | No Twitch account is linked. While the adapter is stopped, the connectors host answers every command with this code; a running adapter that finds no account sends it for `helix` only. While a running adapter reconnects after a relink to another account, it answers every command `integration_unavailable`. |
-| `integration_unavailable` | Twitch is linked, but the adapter is turned off (`integration.twitch.enabled` is false), still connecting, or parked after failing repeatedly. The connectors host sends it for every command. See [Connectors host](./connectors.md). |
+| `integration_unavailable` | Twitch is linked, but the adapter is turned off (`integration.twitch.enabled` is false), still connecting, or parked after failing repeatedly. The connectors host sends it for every command. See [Connectors host](../index.md). |
 
 `code` also takes `unsupported_platform` (the platform is not `twitch`) and
 `unsupported_command`. Every engine caller (the api, the chat dispatcher, the
@@ -114,7 +114,7 @@ so a bad tag never lets the title through on its own.
 ## Field options
 
 A manifest field can list options from the connectors Twitch adapter with an
-[`internal` source](../barkloader/modules.md#dynamic-source-select-fields-source-kind),
+[`internal` source](../../../contracts/module-manifest/index.md#dynamic-source-select-fields-source-kind),
 as `reward.redeemed`'s reward picker does with
 `listChannelPointRewards`. The descriptor's `payload` is static: it is sent
 as written, and nothing the streamer types reaches it. That rules out
@@ -127,7 +127,7 @@ themselves.
 ## Chatbot built-ins
 
 The chat command dispatcher in connectors registers these commands itself
-(see [Connectors](./connectors.md#chat-command-dispatcher)). Each waits for the Twitch
+(see [Connectors](../index.md#chat-command-dispatcher)). Each waits for the Twitch
 adapter's answer and says the outcome in chat. When nothing answers in time
 the reply says the outcome is unknown, not that it failed: the change may
 still land.
@@ -150,7 +150,7 @@ channel during shared chat never counts as the broadcaster or a moderator
 here, whatever its badges say in that channel. Anyone else
 goes through the command permission model like any restricted command: a grant
 on `command/title` (or `command/*`) lets that chatter in too. See
-[Chat commands & groups](./commands-ui.md). `!vanish` has no role exemption and
+[Chat commands & groups](../../api/chat-commands.md). `!vanish` has no role exemption and
 is only ever reached through a grant.
 
 ## Modules
@@ -178,7 +178,7 @@ on the channel and its chatters, so the module has to declare the permission
 in its manifest (`"permissions": ["twitch.moderation", "twitch.channel"]`).
 Permissions are declared by the module and enforced by the engine, and shown
 on the module install page (woofx3-ui feat/module-permissions-review); see
-[Module format → Permissions](../barkloader/modules.md#permissions-permissions).
+[Module format → Permissions](../../../contracts/module-manifest/index.md#permissions-permissions).
 A workflow step or command that names another module's action runs that
 module's code with that module's permissions, so an uploaded module doing so
 must declare every permission the other module declares, or it does not
@@ -204,7 +204,7 @@ unchanged. `code` is:
 
 A platform module exposes these to workflows as actions backed by functions,
 the same way `twitch.shoutout` is. See
-[Engine integrity](./engine-integrity.md).
+[Engine integrity](../../../contracts/engine-integrity.md).
 
 ## Dashboard Helix calls
 
@@ -295,7 +295,7 @@ The Helix methods above are Twitch-only. To send a chat line, announcement or
 pin without choosing the platform, the dashboard can use `sendToPlatforms`,
 which goes through the platform gateway and
 reports Twitch's outcome with its message id. See
-[Platform gateway → Sending from the dashboard](./platform-gateway.md#sending-from-the-dashboard).
+[Platform gateway → Sending from the dashboard](../../../contracts/platform-gateway.md#sending-from-the-dashboard).
 
 The token is the one the connectors Twitch adapter holds: the linked account's, from the
 dashboard that linked it (see [Who renews the token](#who-renews-the-token)),
@@ -329,7 +329,7 @@ and the Linux and Windows archives, carry it as `twitchPublicClientId` in
 their `.woofx3.json`, written there by `build/scripts/package.sh` from the
 `WOOFX3_TWITCH_PUBLIC_CLIENT_ID` variable of the build. The release workflow
 takes it from the repository variable of the same name and refuses to release
-without it (see [Releases](../operations/releases.md#repository-settings)).
+without it (see [Releases](../../../operations/releases.md#repository-settings)).
 A local build without the variable packages an engine with no public app.
 Setting `WOOFX3_TWITCH_PUBLIC_CLIENT_ID` where the engine runs still overrides
 the packaged value.
@@ -603,7 +603,7 @@ flag are two rows, not one transaction; a missed event or a crash between the
 writes is healed by the host's periodic reconcile. The flag is not sealed.
 
 The connectors host reads the flag and stops the adapter while it is off; see
-[Linked and enabled](./connectors.md#linked-and-enabled).
+[Linked and enabled](../index.md#linked-and-enabled).
 
 ### Events
 
@@ -724,7 +724,7 @@ failure carries none. The scheduler reads the same codes in process to tell
 These commands are deliberately absent from the module sandbox's Twitch
 extension (`barkloader/lib_sandbox/src/extensions/twitch.rs`): whether to
 delay an ad is the streamer's call, not a module's
-([engine integrity](./engine-integrity.md)).
+([engine integrity](../../../contracts/engine-integrity.md)).
 
 ### Triggers
 

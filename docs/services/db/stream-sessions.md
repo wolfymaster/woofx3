@@ -83,7 +83,7 @@ stream goes down, events are stamped with the broadcast's session. If the stream
 does not come back, the session's end is set to the last segment's end, so those
 events fall in the idle session's time without being touched.
 
-Once a session has ended, Analytics [compacts](/services/analytics#retention)
+Once a session has ended, Analytics [compacts](/services/db/analytics#retention)
 it: its per-viewer totals and timeline are copied out of the raw event log,
 and a week later the raw events are pruned. A closed session's bounds do not
 move today. An operation that moves them (a merge, a late split) must compact
@@ -146,7 +146,7 @@ anything keyed on `session.ended`, clearing included, lags until then.
 ### Lifecycle events
 
 Both events are contracts, generated from `shared/contracts/session/openapi.yaml` (see [Message
-contracts](/services/cloudevents#message-contracts)). The resolver checks each before publishing and
+contracts](/contracts/cloudevents/#message-contracts)). The resolver checks each before publishing and
 every reader refuses a message that does not fit, so a malformed announcement keeps the previous session
 and is logged.
 
@@ -272,7 +272,7 @@ write mid-stream over a malformed hint trades a small mistake for a large one.
 Modules cannot clear their own storage and should not be able to: the sandbox
 exposes only `get`, `set` and `compareAndSet`, none of which deletes. Clearing is
 the engine's job,
-which is the [engine integrity](./engine-integrity.md) rule working as intended
+which is the [engine integrity](../../contracts/engine-integrity.md) rule working as intended
 — a module declares that a key is session-scoped, and the engine acts on it.
 
 ### Storage is per module
@@ -337,7 +337,7 @@ discards history (`db/database/models/widget_status.go:14-17`);
 aggregation lives inside a single waiting execution and dies with it.
 
 Producing aggregate values from events and stream statistics is **Analytics**, a
-subsystem still to be built and designed in [Analytics](/services/analytics).
+subsystem still to be built and designed in [Analytics](/services/db/analytics).
 Sessions are not that subsystem and do not partially implement it — a session id
 makes per-stream totals *possible* and cheap to query, it does not make them
 exist.
@@ -354,7 +354,7 @@ The id on an event is not a stable key (see [Splits are
 retroactive](#splits-are-retroactive-and-events-are-immutable)), so Analytics
 does not group on it. It attributes an event to the session that owns the time
 the event occurred in, read from the session record once per query — see
-[Analytics](/services/analytics#reading-the-log).
+[Analytics](/services/db/analytics#reading-the-log).
 
 **The rules engine is unaffected.** `treats/` contains a README and no
 implementation, so there are no facts to retract at a session boundary. If facts

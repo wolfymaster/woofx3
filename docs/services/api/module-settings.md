@@ -2,7 +2,7 @@
 
 Every module can declare a set of module-level configuration values in its manifest
 (`settings[]` — API keys, tokens, endpoints; see
-[Module format → Module-level settings](../barkloader/modules.md#module-level-settings-settings)).
+[Module format → Module-level settings](../../contracts/module-manifest/index.md#module-level-settings-settings)).
 Barkloader registers these into the `module_settings` table at install time with
 empty/default values; a streamer fills them in afterward through the RPC methods on
 this page. Sandboxed module functions read the resolved values back as
@@ -69,7 +69,7 @@ should never see again: a signing secret, an API key, a token.
   (`.woofx3.json`): a base64-encoded 32-byte key, required at startup. Hosted
   deployments inject it like any other config, so every instance shares it; an
   engine started without one gets a key the orchestrator generates and keeps
-  under `data/secrets` (see [Engine secrets](./deployment.md#engine-secrets)). Changing or losing it makes the
+  under `data/secrets` (see [Engine secrets](../../operations/deployment.md#engine-secrets)). Changing or losing it makes the
   stored secrets unreadable; the streamer re-enters them.
 - **Write-only through these methods.** `getModuleSettings` returns a secret with
   `value: ""` and `isSet`. `updateModuleSetting` seals a non-empty value and clears on
@@ -94,5 +94,5 @@ repository, apparently intended as a future per-widget-instance counterpart to t
 system. As of this writing there is no proto service, no API route, and nothing in
 the install flow that reads or writes it. Don't build a UI against it yet — widget
 config today goes through the widget's own `settingsSchema` (see
-[Widget entry](../barkloader/modules.md#widget-entry-widgets)), which is unrelated to
+[Widget entry](../../contracts/module-manifest/index.md#widget-entry-widgets)), which is unrelated to
 this table.

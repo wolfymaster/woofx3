@@ -61,7 +61,7 @@ A widget that shows a value subscribes.
 
 What a resource instance stores is not all a widget showing it needs. A counter
 nothing has written yet, or whose session-scoped value was cleared (it arrives
-as a change with a null value; see [Stream sessions](./stream-sessions.md)),
+as a change with a null value; see [Stream sessions](../db/stream-sessions.md)),
 stores nothing and still reads as its starting value. And a counter's goals
 live in its settings, not in storage. A widget sees only its own settings, never
 the instance's, so from `state:<canonicalId>` alone it can know neither.
@@ -117,7 +117,7 @@ placement's module. So:
 
 The protocol has no `storage.set`. A widget is a display; changing a value is an
 action the engine performs, requested through a module function
-([engine integrity](./engine-integrity.md)). A widget that wants to change
+([engine integrity](../../contracts/engine-integrity.md)). A widget that wants to change
 something reports a widget event, which is the existing channel for that
 ([Widget status reports](./widget-events.md)).
 

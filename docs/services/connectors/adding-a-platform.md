@@ -3,10 +3,10 @@
 A streaming platform reaches the engine as a set of native subscriptions: the
 platform's own event feeds, such as Twitch's EventSub `channel.follow` or
 `channel.chat.notification`. A platform adapter in the
-[connectors host](./connectors.md) turns each native notification into one or
+[connectors host](./index.md) turns each native notification into one or
 more bus events (`follow.received`, `subscription.started`). Which native
 subscription produces which event is recorded once, in the
-[event rules](./contracts.md#event-rules), and everything that depends on it is
+[event rules](../../contracts/index.md#event-rules), and everything that depends on it is
 derived from there: which subscriptions an engine holds itself, which events it
 leaves to the PlatformProxy, and the tests that keep an adapter and the
 catalog in step.
@@ -76,7 +76,7 @@ subscription.
    Native type strings are the platform's own names and are not interpreted.
    Scopes, versions and subscription conditions stay in the adapter, keyed by
    native type. Raise `rulesVersion`, run `scripts/gen-contracts.sh`, and
-   update the vectors, as for any [change to the rules](./contracts.md#changing-the-rules).
+   update the vectors, as for any [change to the rules](../../contracts/index.md#changing-the-rules).
 3. **Write the handlers.** The adapter keeps one handler per native type it
    subscribes to, and a desired list of those natives with whatever the
    platform needs to subscribe (the Twitch adapter's `SUBSCRIPTION_FACTORIES`

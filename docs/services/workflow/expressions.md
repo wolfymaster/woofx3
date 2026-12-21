@@ -26,7 +26,7 @@ untouched (`workflow/internal/expression/resolver.go:41`).
 | `trigger.time` | RFC3339 timestamp |
 | `trigger.data.X` | Anything on the event's `data` map |
 | `<taskId>.X` | Exports from a previously-executed task in the same workflow |
-| `viewer.X` | The facts of the viewer the triggering event is about, e.g. `${viewer.user.apple_mentions}`, plus `viewer.id`, `viewer.platform` and `viewer.name`; see [Facts in workflows](../services/viewer-facts.md#facts-in-workflows-viewer) |
+| `viewer.X` | The facts of the viewer the triggering event is about, e.g. `${viewer.user.apple_mentions}`, plus `viewer.id`, `viewer.platform` and `viewer.name`; see [Facts in workflows](../db/viewer-facts.md#facts-in-workflows-viewer) |
 
 **Semantics**: a plain reference is a path lookup,
 `source ('.' name | '[' index ']')*`. An expression containing an
@@ -102,7 +102,7 @@ A definition that contains `${env.` anywhere is refused when it is saved
 and when the engine loads it, with the path of the offending value. An
 API key or token belongs in a module setting (a `secret` setting for
 credentials), which the module's own functions read; see
-[Module-level settings](../barkloader/modules.md#module-level-settings-settings).
+[Module-level settings](../../contracts/module-manifest/index.md#module-level-settings-settings).
 
 A string that is exactly one `${…}` keeps the value's type, so a number
 stays a number; one inside a longer string becomes text.
@@ -125,7 +125,7 @@ Audio widget's `src` in an alert layout) can be rendered by a *generic*
 widget (like the bundled Audio widget) whose own `<base href>` belongs to a different
 module than the one that declared the asset — so a bare relative
 filename or a base-URL-relative template can't safely reach it (see
-[Asset delivery](../services/asset-delivery.md) for
+[Asset delivery](../scene-manager/asset-delivery.md) for
 why asset routes are public/token-independent, which is the other half
 of this constraint).
 
@@ -165,7 +165,7 @@ source:
    time.
 
 `sceneManagerUrl` is the `scene.publicUrl` engine setting (see
-[Engine settings the UI configures](../services/engine-settings-ui.md) —
+[Engine settings the UI configures](../api/engine-settings.md) —
 `getEngineInfo().overlayPublicUrl` / `setOverlayPublicUrl`), resolved once
 per workflow execution via `workflow/scene_manager_url_resolver.go`'s
 `SceneManagerURLResolver` (30s cache, process-wide, falls back to the
@@ -178,7 +178,7 @@ This mechanism is scoped to a module's **own** declared assets,
 referenced from **that module's own bundled workflows** — it does not
 cover cross-module asset references or the `asset`-typed
 `settingsSchema` field an external editor UI might populate for
-user-authored workflows (see [Module manifest reference](../barkloader/modules.md)
+user-authored workflows (see [Module manifest reference](../../contracts/module-manifest/index.md)
 for that field's separate, still-unresolved authoring story).
 
 ## In a Text widget
@@ -217,4 +217,4 @@ $$ alice gifted 5 subs $$
 ## See also
 
 - The alert action that produces these strings: [Tasks → alert](./tasks.md#alert).
-- How a scene plays an alert: [Alerts](../services/widget-events.md#alerts).
+- How a scene plays an alert: [Alerts](../scene-manager/widget-events.md#alerts).

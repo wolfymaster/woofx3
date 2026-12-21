@@ -11,17 +11,17 @@ This page describes the wire contract between the two sides: barkloader,
 which sends a request on behalf of the module code it runs, and connectors,
 which answers it. How connectors serves a request (the checks, the address
 rules and the sessions it holds) is described in
-[Companion gateway → Module requests](./companion-gateway.md#module-requests).
+[Companion gateway → Module requests](../services/connectors/companion/gateway.md#module-requests).
 Barkloader sends it from the `ctx.local` host extension
 (`barkloader/lib_sandbox/src/extensions/local.rs`; see
-[Module format → Talking to a local endpoint](../barkloader/modules.md#talking-to-a-local-endpoint-ctx-local)).
+[Module format → Talking to a local endpoint](module-manifest/index.md#talking-to-a-local-endpoint-ctx-local)).
 
 ## One contract, generated
 
 The contract is one file, `shared/common/contracts/companion-gateway.json`.
 The request crosses from Rust (barkloader) to TypeScript (connectors), so code
 for both is generated from it by the same generator as the
-[platform gateway contract](/services/platform-gateway):
+[platform gateway contract](/contracts/platform-gateway):
 
 | Language | Generated file | Imported as |
 | --- | --- | --- |

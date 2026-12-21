@@ -12,7 +12,7 @@ repository key under one base:
 
 `sceneManagerUrl` is the `scene.publicUrl` engine setting, falling back to
 the required `WOOFX3_SCENE_MANAGER_URL` (see
-[Engine settings the UI configures](./engine-settings-ui.md)).
+[Engine settings the UI configures](../api/engine-settings.md)).
 
 - **`modules/`** holds files unpacked from an installed module bundle.
   `versionDir` is the content-hash segment of the module's composite key
@@ -279,7 +279,7 @@ The same rejection is enforced upstream, at module-install time: barkloader's
 `normalize_rel_path` rejects any `..`-containing path — including one that only
 appears as a raw ZIP archive member name, not just a manifest-declared string —
 before it can become a repository write (see
-[Module manifest reference](../barkloader/modules.md)).
+[Module manifest reference](../../contracts/module-manifest/index.md)).
 
 ## External media
 
@@ -287,7 +287,7 @@ A placement's media setting can name a file hosted outside the engine:
 `{ "source": "url", "name", "url", "type" }`, beside the library's
 `{ "id", "name", "url", "type" }`. A widget's frame only loads images and
 media from the engine's origins (see
-[What a frame may load](../barkloader/sdk.md#what-a-frame-may-load)), so
+[What a frame may load](../../libraries/module-sdk.md#what-a-frame-may-load)), so
 sceneManager points such a value's `url` at the engine's media proxy before
 it reaches an overlay:
 
@@ -508,7 +508,7 @@ widget ─ host.assets.load(ref) ─> shim ─ asset.load {id, path} ─> overla
   round trip and no download.
 - **No connections of its own.** Every widget frame is served with
   `connect-src 'none'` (see
-  [What a frame may load](../barkloader/sdk.md#what-a-frame-may-load)), so
+  [What a frame may load](../../libraries/module-sdk.md#what-a-frame-may-load)), so
   widget code cannot `fetch`, open a socket or send a beacon. What it needs
   from the network it asks the host for; a file hosted outside the engine is
   for elements to load by URL, not for a script to read.

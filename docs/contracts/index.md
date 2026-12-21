@@ -161,7 +161,7 @@ not a data shape is an error.
   generator refuses `sources` on an event whose origin is not `platform`, an
   unknown platform id, a platform with an empty list and a subscription type
   listed twice. Scopes, versions and conditions of a subscription are the
-  platform adapter's, not the catalog's. [Adding a platform integration](./platform-integrations.md)
+  platform adapter's, not the catalog's. [Adding a platform integration](../services/connectors/adding-a-platform.md)
   describes how the connectors host derives its subscriptions from `sources`. Its origin is the
   origin of its namespace. Platform ids are read from `platform-gateway.json`.
 - `policies`: named predicates over facts, never over event types or platforms.
@@ -187,7 +187,7 @@ not a data shape is an error.
 The envelope extensions `origin`, `simulated`, `occurredat`, `platformeventid`
 and `dataschema` have one spelling on every message contract, and it is
 lowercase, as CloudEvents requires of extension names. See
-[CloudEvents](./cloudevents.md#envelope-extensions).
+[CloudEvents](./cloudevents/index.md#envelope-extensions).
 
 ### Log and alert defaults
 
@@ -265,18 +265,18 @@ the example in `api/tests/event-rules-contract.test.ts`.
 
 | Contract | Owner | Source | Documented in |
 | --- | --- | --- | --- |
-| Platform gateway | `woofx3` | `shared/common/contracts/platform-gateway.json`, a JSON contract with its own generator that predates these rules | [Platform gateway contract](/services/platform-gateway) |
-| Companion gateway | `woofx3` | `shared/common/contracts/companion-gateway.json`, the same generator | [Companion gateway](/services/companion-gateway) |
+| Platform gateway | `woofx3` | `shared/common/contracts/platform-gateway.json`, a JSON contract with its own generator that predates these rules | [Platform gateway contract](/contracts/platform-gateway) |
+| Companion gateway | `woofx3` | `shared/common/contracts/companion-gateway.json`, the same generator | [Companion gateway](/services/connectors/companion/gateway) |
 | Event rules (kinds, policies, namespaces) | `woofx3` | `shared/common/contracts/event-rules.json`, the same generator | [Event rules](#event-rules) |
-| Scene manager messages (`engine.scene.apply`) | `woofx3` | `shared/contracts/scene/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Barkloader messages (`barkloader.field_options.get`) | `woofx3` | `shared/contracts/barkloader/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Streaming platform events (`chat.message.posted`, `follow.*`, `reward.redeemed`, `stream.started`, `stream.ended`) and chat command invocations (`command.<slug>.invoked`) | `woofx3` | `shared/contracts/stream/openapi.yaml` | [Streaming platform events](/services/cloudevents#streaming-platform-events) |
-| Heartbeat messages (`com.woofx3.heartbeat`) | `woofx3` | `shared/contracts/heartbeat/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Session messages (`session.started`, `session.ended`) | `woofx3` | `shared/contracts/session/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Stream status messages (`stream.status.observed`, `connectors.stream_status.refresh`) | `woofx3` | `shared/contracts/streamstatus/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Module storage events (`module.storage.changed`) | `woofx3` | `shared/contracts/module/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Outbox events (`database.record.changed`, `userpage.form.submitted`, `viewer.segment.entered`, `viewer.segment.left`) | `woofx3` | `shared/contracts/outbox/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
-| Workflow messages (`workflow.run.start`, `workflow.run.*`, `workflow.health.*` and the rest) | `woofx3` | `shared/contracts/workflow/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
+| Scene manager messages (`engine.scene.apply`) | `woofx3` | `shared/contracts/scene/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Barkloader messages (`barkloader.field_options.get`) | `woofx3` | `shared/contracts/barkloader/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Streaming platform events (`chat.message.posted`, `follow.*`, `reward.redeemed`, `stream.started`, `stream.ended`) and chat command invocations (`command.<slug>.invoked`) | `woofx3` | `shared/contracts/stream/openapi.yaml` | [Streaming platform events](/contracts/cloudevents/#streaming-platform-events) |
+| Heartbeat messages (`com.woofx3.heartbeat`) | `woofx3` | `shared/contracts/heartbeat/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Session messages (`session.started`, `session.ended`) | `woofx3` | `shared/contracts/session/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Stream status messages (`stream.status.observed`, `connectors.stream_status.refresh`) | `woofx3` | `shared/contracts/streamstatus/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Module storage events (`module.storage.changed`) | `woofx3` | `shared/contracts/module/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Outbox events (`database.record.changed`, `userpage.form.submitted`, `viewer.segment.entered`, `viewer.segment.left`) | `woofx3` | `shared/contracts/outbox/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
+| Workflow messages (`workflow.run.start`, `workflow.run.*`, `workflow.health.*` and the rest) | `woofx3` | `shared/contracts/workflow/openapi.yaml` | [Message contracts](/contracts/cloudevents/#message-contracts) |
 | Maintenance API | `woofx3-maintenance` | route definitions, `openapi/maintenance.json` | the repository's `CLAUDE.md` |
 | Operators' billing API | `woofx3-maintenance` | route definitions, `openapi/billing.json` | the repository's `CLAUDE.md` |
 | Ops API | `woofx3-ui` | `convex/lib/ops/contract.ts`, `openapi/ops.json` | the UI's `docs/developers/patterns/ops-api.md` |

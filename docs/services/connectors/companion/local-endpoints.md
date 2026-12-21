@@ -2,7 +2,7 @@
 
 A module that controls something on the streamer's own network (OBS today;
 lights and VTube Studio later) declares it in its manifest's `local[]` (see
-[Module format → Local endpoints](../barkloader/modules.md#local-endpoints-local)).
+[Module format → Local endpoints](../../../contracts/module-manifest/index.md#local-endpoints-local)).
 The module states facts only: what it reaches and which of its settings hold
 the address. The engine decides how to reach it.
 
@@ -20,18 +20,18 @@ directly.
 
 ## The companion gateway
 
-The connectors host's [companion gateway](./companion-gateway.md) is the only
+The connectors host's [companion gateway](./gateway.md) is the only
 part of the engine that finds a route to a local endpoint or holds a
 connection to one. Its `obs` adapter holds OBS's (`woofx3_obs/obs`), and the
 gateway holds the sessions module code uses through `ctx.local` for its own
 unclaimed websocket endpoints (see
-[Companion gateway → Module requests](./companion-gateway.md#module-requests)).
+[Companion gateway → Module requests](./gateway.md#module-requests)).
 On every connect attempt the gateway reads the module's stored manifest,
 settings and secrets and the relay configuration afresh, builds the direct
 address (for OBS, each empty setting falls back to connectors' own
 `WOOFX3_OBS_*` configuration; module code gets no fallback), and picks the
 route; see
-[Companion gateway → Routes](./companion-gateway.md#routes) for the table.
+[Companion gateway → Routes](./gateway.md#routes) for the table.
 
 Once the ticket is in hand, any failure to open OBS through the bridge other
 than OBS refusing the password is also `relay`: the relay refusing the upgrade
@@ -209,7 +209,7 @@ The upgrade (`GET ?ticket=`) answers:
 
 The gateway sees only the ticket request. Any refusal there is `relay`, except
 429, which is `busy`. A 401 gets one retry with a fresh credential (see
-[Companion gateway → Routes](./companion-gateway.md#routes)). A refused upgrade
+[Companion gateway → Routes](./gateway.md#routes)). A refused upgrade
 reaches the connection that dialled it, which the obs adapter reports as
 `relay`; it is not retried on the spot, since the ticket is already spent, and
 the next attempt starts again from a fresh ticket.
@@ -300,4 +300,4 @@ endpoint of a module installed on its instance. Module settings can be written
 by any instance member, a compromised engine or a malicious module's defaults,
 so if the companion dialed what the settings say, `192.168.1.1:80` would give a
 cloud engine a pipe to the streamer's router. See
-[Engine integrity → Reach into the streamer's network](./engine-integrity.md#reach-into-the-streamer-s-network).
+[Engine integrity → Reach into the streamer's network](../../../contracts/engine-integrity.md#reach-into-the-streamer-s-network).

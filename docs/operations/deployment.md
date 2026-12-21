@@ -206,20 +206,20 @@ is for.
 
 Configure a deployment with `WOOFX3_*` variables. They override the image's
 baked `/app/.woofx3.json`, and a blank value never overrides a non-blank one, so
-the file only supplies defaults. See [Runtime](./runtime.md) for how keys map to
+the file only supplies defaults. See [Runtime](../libraries/runtime.md) for how keys map to
 variable names.
 
 To read the config from somewhere other than the working directory and its
 parents, set `WOOFX3_ROOT` (the directory holding `.woofx3.json` and `.env`) or
 `WOOFX3_CONFIG` (the config file itself). Unset, every service searches upward
 from its working directory. See
-[Finding the config](./runtime.md#finding-the-config).
+[Finding the config](../libraries/runtime.md#finding-the-config).
 
 To keep the engine's state out of its install directory (a release unpacked
 under Program Files on Windows cannot write there), set `WOOFX3_DATA_DIR` to an
 absolute path. The relative database, module storage, module and upload paths, caches and every
 log file then live under it. Unset, it has no effect on any path. See
-[The data directory](./runtime.md#the-data-directory).
+[The data directory](../libraries/runtime.md#the-data-directory).
 
 ## Engine secrets
 
@@ -232,7 +232,7 @@ browsers, and keep secret module settings sealed at rest:
 | `sceneManagerTokenSecret` / `WOOFX3_SCENE_MANAGER_TOKEN_SECRET` | Overlay session and scene editor tokens. |
 | `messagebusToken` / `WOOFX3_MESSAGEBUS_TOKEN` | Every connection to the message bus (see [Message bus hardening](#message-bus-hardening)). |
 | `dbProxyToken` / `WOOFX3_DB_PROXY_TOKEN` | Every service's requests to db-proxy (see [The db proxy](#the-db-proxy)). |
-| `secretsKey` / `WOOFX3_SECRETS_KEY` | Neither: it is the AES-256 key db-proxy seals `secret` module settings with (see [Secret settings](./module-settings-ui.md#secret-settings)). |
+| `secretsKey` / `WOOFX3_SECRETS_KEY` | Neither: it is the AES-256 key db-proxy seals `secret` module settings with (see [Secret settings](../services/api/module-settings.md#secret-settings)). |
 
 None ships in `.woofx3.json`. Before it starts any service, the orchestrator
 resolves each one from the first of these that holds a usable value:
@@ -240,7 +240,7 @@ resolves each one from the first of these that holds a usable value:
 1. the variable, from the environment or `.env`;
 2. the key in `.woofx3.json`;
 3. the file the orchestrator wrote on an earlier run: `data/secrets/<name>`
-   under the [data directory](./runtime.md#the-data-directory), or under the
+   under the [data directory](../libraries/runtime.md#the-data-directory), or under the
    working directory when `WOOFX3_DATA_DIR` is unset (`barkloader-key`,
    `scene-manager-token-secret`, `messagebus-token`, `db-proxy-token`,
    `secrets-key`). It sits beside the database, so it lives on
@@ -486,7 +486,7 @@ On Postgres the old row versions stay on disk until the server's (auto)vacuum
 reclaims them. On either, a backup taken before the upgrade still holds the
 plain text; replace or destroy it as you would any copy of a credential.
 
-A client a browser obtained by pairing (see `docs/services/pairing.md`) is
+A client a browser obtained by pairing (see `docs/services/api/pairing.md`) is
 bound to the web origin it paired from. `authenticate` refuses its
 credentials from any other origin, or from a request with no `Origin`, with
 the same refusal as wrong credentials. A registered client has no such
@@ -559,7 +559,7 @@ client drops its cached checks at once.
 
 `WOOFX3_PLATFORM_GATEWAY_TIMEOUT_MS` (default `12000`) is how long
 `sendToPlatforms` waits for the platform gateway's reply; it cannot be set below
-`12000`, the gateway's caller window (see [Platform gateway](./platform-gateway.md)).
+`12000`, the gateway's caller window (see [Platform gateway](../contracts/platform-gateway.md)).
 
 ### Refusals
 
@@ -743,7 +743,7 @@ db-proxy and the message bus.
 1. The waves before the last share the first 8 seconds. This is when the
    workflow engine lets runs in flight finish, and records the ones it has to
    abandon as failed (see
-   [Stopping the Engine](../workflow/execution.md#stopping-the-engine)). db-proxy
+   [Stopping the Engine](../services/workflow/execution.md#stopping-the-engine)). db-proxy
    and the message bus are still up, so those outcomes can be written and
    announced. A wave still running when the 8 seconds are up no longer holds
    back the next.
@@ -772,7 +772,7 @@ only a signal stops it.
   Stdout then carries nothing else: the orchestrator logs to its log file only,
   and each service's stdout and stderr are appended to `<service>.output.log`
   in the log directory (`<data dir>/logs` under
-  [`WOOFX3_DATA_DIR`](./runtime.md#the-data-directory), else `logs/` next to the
+  [`WOOFX3_DATA_DIR`](../libraries/runtime.md#the-data-directory), else `logs/` next to the
   orchestrator).
 - `--status-file <path>` writes the same lines to a file, truncated at start.
   Alone, it changes nothing else.
@@ -947,7 +947,7 @@ holds only descriptive facts that are safe for anyone to read:
   when upgrading a fleet.
 - `capabilities` — the feature ids this build supports, sorted: the same list
   `getEngineCapabilities` returns (see
-  [engine-capabilities.md](engine-capabilities.md)), readable without a
+  [engine-capabilities.md](../services/engine-capabilities.md)), readable without a
   registered client. `schema` is `ENGINE_CAPABILITIES_SCHEMA`. The example
   is a self-hosted engine: it includes the hosting ids for `WOOFX3_HOSTING`,
   as below.
@@ -960,7 +960,7 @@ and no hosting capability is listed; any other value stops the api and
 connectors at startup.
 
 For connectors it decides how local endpoints such as OBS are reached (see
-[Companion gateway → Routes](./companion-gateway.md#routes)):
+[Companion gateway → Routes](../services/connectors/companion/gateway.md#routes)):
 
 | Value | Who runs the engine | Local endpoints |
 |---|---|---|
@@ -972,7 +972,7 @@ For connectors it decides how local endpoints such as OBS are reached (see
 Development worktrees (`scripts/worktree.sh`) write `local`.
 
 Module code can also reach its own declared endpoints through connectors (see
-[Companion gateway → Module requests](./companion-gateway.md#module-requests)).
+[Companion gateway → Module requests](../services/connectors/companion/gateway.md#module-requests)).
 Because module code sends whatever frames it likes, a direct dial for it is
 stricter than for the OBS adapter:
 
@@ -1017,7 +1017,7 @@ or not running, `integration_unavailable`.
 Linking, relinking and unlinking in the UI write the token to engine settings
 and publish `setting.integration.token.updated`. That starts, reloads or stops
 the Twitch adapter, with no restart
-(see [Connectors host](./connectors.md)).
+(see [Connectors host](../services/connectors/index.md)).
 
 ## OBS
 
@@ -1030,11 +1030,11 @@ neither never dials OBS. With connectors stopped, OBS control fails: `ctx.obs` r
 module's page shows the status as unanswered. Overlays still recover after a
 sceneManager restart when connectors starts later, because sceneManager keeps
 asking for the refresh until connectors accepts it (see
-[Local endpoints → Overlay recovery](./local-endpoints.md#overlay-recovery)).
+[Local endpoints → Overlay recovery](../services/connectors/companion/local-endpoints.md#overlay-recovery)).
 
 connectors also holds the companion relay configuration and the bridge
 credential, which the api asks the dashboard for on its behalf. While
 connectors is stopped, the dashboard's `setRelayConfig` fails and the
 dashboard retries it; the api waits `WOOFX3_COMPANION_REQUEST_TIMEOUT_MS`
 (default `5000`) for connectors to store it. See
-[Local endpoints → The relay configuration](./local-endpoints.md#the-relay-configuration-relay-config).
+[Local endpoints → The relay configuration](../services/connectors/companion/local-endpoints.md#the-relay-configuration-relay-config).

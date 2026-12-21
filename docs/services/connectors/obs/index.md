@@ -2,7 +2,7 @@
 
 The engine holds the OBS connection; a module decides when to use it. The
 connectors host's `obs` adapter holds the one OBS WebSocket connection (see
-[Connectors host → The OBS adapter](./connectors.md#the-obs-adapter)). Module
+[Connectors host → The OBS adapter](../index.md#the-obs-adapter)). Module
 code reaches it through the `ctx.obs` host extension, which asks over NATS
 and returns the answer. The workflow actions and name pickers a streamer sees
 (switch scene, show or hide a source, mute an input) are declared by the OBS
@@ -23,7 +23,7 @@ removing it disconnects, with no restart; switching it off disconnects within
 the connectors backstop interval (60 seconds by default). Otherwise the
 engine never dials OBS, `ctx.obs` calls fail with `OBS is turned off in this
 engine`, and the status reads `stopped` (see
-[Connectors host → Linked and enabled](./connectors.md#linked-and-enabled)).
+[Connectors host → Linked and enabled](../index.md#linked-and-enabled)).
 
 ## `ctx.obs`
 
@@ -90,13 +90,13 @@ then on the module's host and port are used; the variables still supply a
 password the module leaves empty.
 
 A connect attempt asks the engine's
-[companion gateway](./companion-gateway.md), which picks the route: straight
+[companion gateway](../companion/gateway.md), which picks the route: straight
 to that address, or, when the dashboard routed OBS through the woofx3
 companion on the streamer's PC, through the companion's bridge. A cloud
 engine needs the bridge, because it cannot reach `127.0.0.1` on the
 streamer's PC. Through the bridge the companion supplies the address, and the
 module's `password` still signs in to OBS end to end. See
-[Local endpoints and the companion bridge](./local-endpoints.md). A change to
+[Local endpoints and the companion bridge](../companion/local-endpoints.md). A change to
 the relay configuration that moves OBS to another route makes the adapter
 reconnect at once, like a settings change. The companion gateway stores the
 relay configuration itself and tells the adapter. An engine
@@ -118,7 +118,7 @@ an evening with OBS closed is one line, not one per retry.
 
 OBS browser sources pointing at the scene manager are refreshed once after
 each scene manager start, when the scene manager asks for it, to recover its
-overlays (see [Local endpoints → Overlay recovery](./local-endpoints.md#overlay-recovery)).
+overlays (see [Local endpoints → Overlay recovery](../companion/local-endpoints.md#overlay-recovery)).
 They are not refreshed after an OBS reconnect or an adapter restart, because
 their event streams are still open and a refresh would cut off whatever is
 playing.
@@ -178,20 +178,20 @@ message on this subject that has no reply subject, before anything reaches
 OBS. An uploaded module cannot declare `engine.` (or any other engine command
 subject) as an eventbus trigger event or in a form's request, which would
 otherwise let module code get a message published here without the
-`obs.control` permission (see [Engine integrity](./engine-integrity.md)).
+`obs.control` permission (see [Engine integrity](../../../contracts/engine-integrity.md)).
 
 ## Name pickers (`engine.obs_options.get`)
 
 The workflow builder offers OBS's own names for the OBS module's action fields.
 Each field declares a field source that runs one of the module's own functions
 (see
-[Dynamic-source select fields](../barkloader/modules.md#dynamic-source-select-fields-source-kind)),
+[Dynamic-source select fields](../../../contracts/module-manifest/index.md#dynamic-source-select-fields-source-kind)),
 and that function returns `ctx.obs.listScenes()`, `listSources()` or
 `listInputs()`. The adapter answers on `engine.obs_options.get`, a subject
 apart from `engine.obs.execute` that can only read OBS, so listing never needs
 the permission that changing OBS does. Uploaded modules cannot name `engine.`
 subjects in a field source at all (see
-[Engine integrity](./engine-integrity.md)); `ctx.obs` is the only way in.
+[Engine integrity](../../../contracts/engine-integrity.md)); `ctx.obs` is the only way in.
 
 | `list` | Function | Options | OBS requests |
 |---|---|---|---|

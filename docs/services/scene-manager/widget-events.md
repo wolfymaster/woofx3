@@ -120,7 +120,7 @@ alert and is then removed. A widget in a prepared stage boots with an instance i
 its stage's (`prepared-{n}.{widgetId}`), not the alert's; its status reports are
 recorded under `{eventId}.{widgetId}` once its alert is known. Widget code therefore
 runs well before its alert, sometimes for an alert that never comes; see
-[Playing in an alert](../barkloader/sdk.md#playing-in-an-alert).
+[Playing in an alert](../../libraries/module-sdk.md#playing-in-an-alert).
 
 A layout widget that subscribes with `autoComplete: false` has a length of its own and
 holds the alert until it calls `complete()`; one that completes on handler return has
@@ -243,7 +243,7 @@ digits). `limit` is 1 to 500 (default 50), and a value outside that is refused r
 clamped. `workflowId` narrows the log to the alerts one workflow run fired. `totalCount`
 counts every alert the query matches. The log is stored, not held in memory: it survives
 restarts, and it reaches back as far as db-proxy's cleanup keeps settled alerts (see
-[Analytics: retention](./analytics.md#retention)).
+[Analytics: retention](../db/analytics.md#retention)).
 
 `getAlertOverview(hourStart, windowHours?)` counts the log instead of paging it: totals by
 outcome over a window, and one bucket per hour. The window is `windowHours` whole hours (1

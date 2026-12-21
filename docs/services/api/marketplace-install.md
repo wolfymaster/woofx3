@@ -21,7 +21,7 @@ The types are in `shared/clients/typescript/api/api.ts`. The routes are in `api/
 
 The default host is the Cloudflare R2 account endpoint where the public marketplace presigns its downloads. A marketplace with a different `R2_ACCOUNT_ID` needs its own host here. Both values are checked at startup, so a malformed one stops the api from starting instead of failing the first install.
 
-A blank value never overrides a non-blank one from a lower source (see [Runtime](./runtime.md)). To turn installs off, set `WOOFX3_MARKETPLACE_URL` to blank and leave `marketplaceUrl` out of `.woofx3.json`.
+A blank value never overrides a non-blank one from a lower source (see [Runtime](../../libraries/runtime.md)). To turn installs off, set `WOOFX3_MARKETPLACE_URL` to blank and leave `marketplaceUrl` out of `.woofx3.json`.
 
 ## Buyer tokens
 
@@ -103,7 +103,7 @@ A new edition of a module is a new listing (`cozy-v2` is edition 2 of module `co
 
 For edition 1 the listing id and the module id are the same, so its keys are the ones it always had. A listing without a `moduleKey` uses its listing id.
 
-Installing edition 2 over edition 1 is an upgrade: the key differs, so the install proceeds, and barkloader replaces the installed module in place, as it does for any new version of a module. The module row keeps its id, the streamer's setting values are kept because settings are keyed by module id (see [Install-time registration](../barkloader/modules.md#install-time-registration)), resources the new manifest no longer declares are pruned, and functions it drops are archived. Installing the same edition and build again is caught by the already-installed check, because its key is unchanged.
+Installing edition 2 over edition 1 is an upgrade: the key differs, so the install proceeds, and barkloader replaces the installed module in place, as it does for any new version of a module. The module row keeps its id, the streamer's setting values are kept because settings are keyed by module id (see [Install-time registration](../../contracts/module-manifest/index.md#install-time-registration)), resources the new manifest no longer declares are pruned, and functions it drops are archived. Installing the same edition and build again is caught by the already-installed check, because its key is unchanged.
 
 Which listing and edition is installed is never read from the key. It is the module's marketplace provenance (`marketplaceListingId`, `marketplaceEdition` on the module), which every marketplace install sends, together with its license key, and which replaces the recorded values on an upgrade. An install that sends no provenance, such as a manual upload, keeps the recorded values.
 

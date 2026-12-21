@@ -145,7 +145,7 @@ is known, not by the registry: the strict registry accepts any well-formed
 kind that is not a host kind as the widget's own.
 
 The catalog's declared kinds (`widgets.behavior_kinds`, see
-[Widget entry](../barkloader/modules.md#declared-behavior-kinds)) reach each
+[Widget entry](../../contracts/module-manifest/index.md#declared-behavior-kinds)) reach each
 placement's meta as `behaviorKinds: { transitions: string[], effects:
 string[] }`, ids only. The overlay plans with them
 (`PlanOptions.declaredKinds` in @woofx3/scene's runtime/plan.ts): a behavior
@@ -208,7 +208,7 @@ bumped by every entry that changes that version's ops or meta, and the
    changed (null for one removed). Editors get the entry.
 4. Each overlay applies the ops to its copy and runs the same update plan a
    config uses, so a widget whose settings changed is patched in or swapped
-   for a fresh frame (see [Live settings](../barkloader/sdk.md#live-settings)).
+   for a fresh frame (see [Live settings](../../libraries/module-sdk.md#live-settings)).
 
 A save of a scene nobody has open does nothing: the next overlay or editor to
 open it loads it fresh. A save that lands while this process has document

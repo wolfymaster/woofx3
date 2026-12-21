@@ -338,7 +338,7 @@ createWorkflow(data: CreateWorkflowInput): Promise<WorkflowMutationResult>
 | `definition` | `Omit<WorkflowDefinition, "id">` | yes | Canonical definition — see [schema.md](./schema.md) for the full shape (`name`, `description?`, `trigger`, `tasks`, `options?`) |
 | `correlationKey` | string | no | Round-trips back on the `workflow.created` webhook so the caller can match the echo to its originating request |
 
-The definition is validated server-side against [`validateWorkflowDefinition`](../../api/src/workflow/validate-definition.ts) before the DB write. Validation requires
+The definition is validated server-side against [`validateWorkflowDefinition`](../../../api/src/workflow/validate-definition.ts) before the DB write. Validation requires
 a non-empty `name`, `trigger.type === "event"` with a non-empty `event` (or `"schedule"` with a
 valid cron expression), a non-empty
 `tasks[]` array with unique ids, and known operators/task types.
@@ -358,7 +358,7 @@ field to change that, so nothing someone is authoring goes live before they swit
 A caller that installs a ready-made workflow it wants running (a config bundle, a starter
 pack) creates it, then calls `setWorkflowEnabled(id, true)`. Workflows a module declares
 are registered by the module install instead and are created enabled; see
-[Workflow entry](../barkloader/modules.md#workflow-entry-workflows).
+[Workflow entry](../../contracts/module-manifest/index.md#workflow-entry-workflows).
 
 The full workflow snapshot (with timestamps) also fires as a `workflow.created` webhook
 to the registered callback URL.
@@ -627,7 +627,7 @@ The history reaches back as far as the engine's event detail retention:
 db-proxy's cleanup worker deletes runs that settled (`completed`, `failed`,
 `cancelled`) more than `EVENT_DETAIL_RETENTION_PERIOD` ago (default 7 days),
 with their steps. A pending or running run is never deleted. See
-[Analytics: retention](../services/analytics.md#retention).
+[Analytics: retention](../db/analytics.md#retention).
 
 **Parameters:**
 

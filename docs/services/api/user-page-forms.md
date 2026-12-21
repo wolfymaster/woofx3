@@ -106,7 +106,7 @@ Do not test `displayName`: a signed-in viewer can really be called `anonymous`.
   `id` and `name` included, is null. Use `trigger.data.viewer` for the name.
 
 `userpage.` is a reserved subject namespace
-([Engine integrity](./engine-integrity.md#reserved-subjects)), so only db-proxy
+([Engine integrity](../../contracts/engine-integrity.md#reserved-subjects)), so only db-proxy
 can assert a submission: `triggerEvent` and `simulateTwitchEvent` refuse it. To
 test a workflow, use `triggerWorkflowByName` with sample `triggerData`.
 

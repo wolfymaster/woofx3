@@ -5,7 +5,7 @@ This spec covers everything a UI needs to manage Twitch chat commands and the
 call, the request/response shapes, and the webhook callbacks to handle so the
 UI can stay in sync without polling. It does not cover the chat-runtime side
 (parsing, cooldown, templating) — see `connectors/src/chat/commands.ts` and
-`docs/workflow/expressions.md` for that.
+`docs/services/workflow/expressions.md` for that.
 
 All endpoints below are methods on `Woofx3EngineApi`
 (`shared/clients/typescript/api/api.ts`), implemented in
@@ -463,13 +463,13 @@ through the `runActions(input)` engine RPC.
 
 Anything connected to the message bus can publish the subjects the dispatcher
 reads, so it decides for itself what to believe. The full order of steps is in
-[Chat command dispatcher](./connectors.md#chat-command-dispatcher).
+[Chat command dispatcher](../connectors/index.md#chat-command-dispatcher).
 
 - **Its own lines are not commands.** The engine speaks with the broadcaster's
   token, so Twitch hands its lines back on `chat.message.posted` as the
   broadcaster's, with broadcaster badges. The Twitch adapter recognises the
   lines the engine said and marks them `fromEngine`
-  ([Own lines on the chat feed](./connectors.md#own-lines-on-the-chat-feed));
+  ([Own lines on the chat feed](../connectors/index.md#own-lines-on-the-chat-feed));
   the dispatcher drops such a line before group membership is synced and
   before any command is matched. Each recorded line answers for one echo, so
   the streamer typing a command from the broadcaster account is still read.
@@ -504,7 +504,7 @@ workflow that replies in chat to every message from triggering itself.
 - No bulk/batch endpoints — create/update/delete one command or group per
   call.
 - No command execution history/analytics endpoint. `AlertRecordedEvent`
-  and friends (`docs/services/*`) cover alert-log style history for a
+  and friends (`docs/contracts/cloudevents/index.md`) cover alert-log style history for a
   different feature; commands have nothing equivalent today.
 - No search/filter/pagination params on `listCommands()`/`listGroups()` —
   both return the full list for the current application; filter

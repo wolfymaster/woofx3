@@ -14,7 +14,7 @@ permanent tables and the raw detail pruned after a week (see
 
 **Not built:** the Convex table that stores summaries. This is
 the design [stream
-sessions](/services/stream-sessions#analytics-is-a-separate-subsystem) defers
+sessions](/services/db/stream-sessions#analytics-is-a-separate-subsystem) defers
 to, written down so the first person to need a total does not invent a
 different one.
 :::
@@ -116,7 +116,7 @@ maintained.
 
 Per-viewer values defined by a trigger and an aggregate rather than by a
 table, such as a viewer's total bits or the streams they chatted in, are
-[viewer facts](/services/viewer-facts). They are kept as they happen and read
+[viewer facts](/services/db/viewer-facts). They are kept as they happen and read
 one viewer at a time; this page's totals are read from the log.
 
 ### What was not stored
@@ -247,7 +247,7 @@ either logged or not, and the streamer decides.
 settings whenever the catalog or the selection changes, and the recorder
 rebinds its subjects to `enabled ∪ analytics types`. A simulated event (the
 envelope's `simulated` stamp, inferred for an engine that does not stamp; see
-[CloudEvents](./cloudevents.md#envelope-extensions)) is skipped.
+[CloudEvents](../../contracts/cloudevents/index.md#envelope-extensions)) is skipped.
 
 `listEvents` reads the log back a page at a time, so a dashboard feed merges
 history and live events by CloudEvent id. A page is not counted
@@ -267,8 +267,8 @@ pushed.
 follow, raid, redemption, sub, gift, resub, the gift-paid, prime-paid and
 pay-it-forward upgrades, and moderation actions) names its viewer, and its
 quantity where the rules give an `amount`, as the rules say
-([Event rules](./contracts.md#event-rules)). Every other event is attributed
-through its trigger's `emits` [identity annotations](../barkloader/modules.md#identity-fields),
+([Event rules](../../contracts/index.md#event-rules)). Every other event is attributed
+through its trigger's `emits` [identity annotations](../../contracts/module-manifest/index.md#identity-fields),
 read by the rules' `emitsActor`: the one `string` field marked
 `identity: "viewer"`, its `displayName`, and `anonymousWhen`. A trigger that
 marks none, marks several, or disagrees with another trigger of the same
@@ -315,7 +315,7 @@ refused, so "we looked and could not tell" never reads as "there were none".
 **Sampled in the engine, not by a module.** `StreamGaugeSampler`
 (`api/src/stream-gauge-sampler.ts`) ticks five seconds into every minute. It
 calls Helix with the broadcaster's token and writes a system table, neither of
-which module code may do ([engine integrity](./engine-integrity.md)), so
+which module code may do ([engine integrity](../../contracts/engine-integrity.md)), so
 it is not a module background task the way `timer_expiry` is. It sits in the
 api next to `getStreamStatus` and the session resolver, which already hold the
 token setting and open and close segments.
@@ -385,7 +385,7 @@ ever taken inside one and carry its id.
   totals read is the event rules' `sessionTotal` types, and a row is left out
   when its kind entry names a `metricUnless` path that holds true in its
   payload (`isGift` on `subscription.started`; see
-  [Event rules](./contracts.md#event-rules)). The extraction is spelled per
+  [Event rules](../../contracts/index.md#event-rules)). The extraction is spelled per
   dialect and runs only on rows of those types inside the window. The rules
   are compiled in, so an engine rolled back to a build with other rules reads
   the same stored rows by its own rules; no row is rewritten.
@@ -514,7 +514,7 @@ of what happened, for a week, and what a recap needs, for good.
   gifter's side, raids), with everything the log holds about them but their
   payload.
 - **Gauge samples** (the recap's viewer chart) and
-  [viewer facts](/services/viewer-facts).
+  [viewer facts](/services/db/viewer-facts).
 
 Both compact tables stay on the engine: they name viewers.
 
@@ -583,7 +583,7 @@ history); the UI repository owns their retention.
 **The stamped session id is not a stable key.** Splits move segments between
 sessions retroactively, so a reader aggregating events must not group on the
 stamp — see [Splits are
-retroactive](/services/stream-sessions#splits-are-retroactive-and-events-are-immutable).
+retroactive](/services/db/stream-sessions#splits-are-retroactive-and-events-are-immutable).
 The reads above resolve the session to its time window once per query instead.
 
 **Per-viewer rows are personal data.** A leaderboard of who spent what is the

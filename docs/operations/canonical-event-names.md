@@ -1,6 +1,6 @@
 # Event names in stored data
 
-Every event name follows one grammar (see [Event names](../services/cloudevents.md#event-names)). The engine publishes, subscribes to and stores those names only. An engine that is upgraded from a database that still holds the names used before the grammar is rewritten by a migration, once, as part of the upgrade.
+Every event name follows one grammar (see [Event names](../contracts/cloudevents/index.md#event-names)). The engine publishes, subscribes to and stores those names only. An engine that is upgraded from a database that still holds the names used before the grammar is rewritten by a migration, once, as part of the upgrade.
 
 ## Supported upgrade path
 

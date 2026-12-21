@@ -80,7 +80,7 @@ Content-Type: multipart/form-data
 1. Stream multipart upload to a temp directory (UUID-named)
 2. Detect file extension, decompress if ZIP or gzip
 3. Classify each extracted file: `.js`/`.lua` programs, `.json`/`.yaml` manifests, or **asset** (any other extension, stored as bytes)
-4. Select and parse the manifest (`manifest.json` / `manifest.yaml` preferred, legacy `module.*` accepted; see [Module format](./modules.md))
+4. Select and parse the manifest (`manifest.json` / `manifest.yaml` preferred, legacy `module.*` accepted; see [Module format](../../contracts/module-manifest/index.md))
 5. Run **install**: upload functions to `modules/{id}/functions/…`, widget/overlay assets, then (when `databaseProxyUrl` is set in `.woofx3.json`) Twirp `CreateModule` and `RegisterTrigger` per manifest `triggers`
 6. Log-only stubs for manifest `actions`, `commands`, and `workflows` until those services are wired
 7. Archive the original ZIP to `archives/{id}/{version}.zip`
@@ -428,10 +428,10 @@ The `result` field contains whatever JSON-serializable value the function return
 
 ## Storage API
 
-Module file storage is handled through the `Repository` trait, which abstracts the underlying backend (filesystem or S3). Both upload and registration use the same repository operations. See [Module Format -- Repository Backends](./modules.md#repository-backends) for details.
+Module file storage is handled through the `Repository` trait, which abstracts the underlying backend (filesystem or S3). Both upload and registration use the same repository operations. See [Module Format -- Repository Backends](../../contracts/module-manifest/index.md#repository-backends) for details.
 
 ### Module manifest and KV storage
 
-The **module manifest** processed by barkloader follows the woofx3-ui **module-improvements-spec** (see [Module format](./modules.md)). It does **not** include a `storage` / manifest-declared storage key map; module file assets use the `Repository` layout only.
+The **module manifest** processed by barkloader follows the woofx3-ui **module-improvements-spec** (see [Module format](../../contracts/module-manifest/index.md)). It does **not** include a `storage` / manifest-declared storage key map; module file assets use the `Repository` layout only.
 
 A separate in-process **StorageClient** (gRPC to the DB proxy) may exist for other features; it is **not** driven by the current manifest schema.

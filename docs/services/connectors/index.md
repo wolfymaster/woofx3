@@ -19,8 +19,8 @@ caller ── request (e.g. platform.gateway.api.execute) ──▶ served subje
 ```
 
 Code lives in `connectors/src/host/`; `server.ts` only wires it to the shared
-runtime (see [Runtime](./runtime.md)). The host also serves the
-[platform gateway](./platform-gateway.md) (`connectors/src/gateway/`), the
+runtime (see [Runtime](../../libraries/runtime.md)). The host also serves the
+[platform gateway](../../contracts/platform-gateway.md) (`connectors/src/gateway/`), the
 engine's platform-neutral way to post, announce and pin, which fans each
 request out to the platform adapters' egress handlers, and the
 [chat command dispatcher](#chat-command-dispatcher), which runs chat commands
@@ -50,7 +50,7 @@ For Twitch:
 
 The api writes both rows when Twitch is linked or unlinked, then publishes
 `setting.integration.enabled.updated` and `setting.integration.token.updated`
-(see [Twitch channel controls](./twitch-channel.md)).
+(see [Twitch channel controls](./twitch/channel-controls.md)).
 
 OBS has no integration and no enabled setting. What makes OBS wanted is a
 module that controls it, so its reader (`adapters/obs/link.ts`) reads the
@@ -216,7 +216,7 @@ awaited.
 
 `connectors/src/adapters/twitch/` holds the engine's Twitch integration:
 EventSub turned into bus events, and the Twitch API commands answered through
-Helix (see [Twitch channel controls](./twitch-channel.md)). `adapter.ts` wraps
+Helix (see [Twitch channel controls](./twitch/channel-controls.md)). `adapter.ts` wraps
 it for the host:
 
 - **When it runs.** While Twitch is linked and enabled (`desired` is
@@ -278,7 +278,7 @@ it for the host:
 
 ### Chat egress
 
-The Twitch adapter performs the [platform gateway](./platform-gateway.md)'s
+The Twitch adapter performs the [platform gateway](../../contracts/platform-gateway.md)'s
 chat and moderation actions (`egress.ts`), each as one Helix call made as the broadcaster
 through the same `helix` path the dashboard uses:
 
@@ -367,7 +367,7 @@ lockfiles together.
 ## The OBS adapter
 
 `connectors/src/adapters/obs/` holds the engine's one obs-websocket
-connection (see [OBS control](./obs.md)). It claims the OBS module's
+connection (see [OBS control](./obs/index.md)). It claims the OBS module's
 endpoint, `woofx3_obs/obs`, and asks the host's
 [companion gateway](#the-companion-gateway) for a route on every connect
 attempt.
@@ -383,7 +383,7 @@ attempt.
   registers it with `ctx.companion.onRouteChange(woofx3_obs/obs)`, and starts
   connecting. A change to the `woofx3_obs` module's settings, or a relay
   configuration change that moves OBS to another route, reaches the service
-  through the gateway's route watch (see [the companion gateway](./companion-gateway.md))
+  through the gateway's route watch (see [the companion gateway](./companion/gateway.md))
   and reconnects at once. Start resolves without waiting for OBS, so the adapter is `connected` while its
   loop runs, and a request while OBS is closed reaches the handler and is
   answered `OBS is not connected (retrying)` at once. The host's start signal
@@ -409,13 +409,13 @@ attempt.
   latched and accepted at once, whatever the adapter is doing, even while no
   OBS module is installed; the running adapter, or the next one to start,
   refreshes on the current or next OBS session, once per boot id. See
-  [Local endpoints → Overlay recovery](./local-endpoints.md#overlay-recovery).
+  [Local endpoints → Overlay recovery](./companion/local-endpoints.md#overlay-recovery).
 - **`/health` detail.** `state`, `failure`, `route` and `address`, as in
   `engine.obs_status.get`; never the password or a bridge ticket.
 
 ## The companion gateway
 
-The host builds one [companion gateway](./companion-gateway.md) before the
+The host builds one [companion gateway](./companion/gateway.md) before the
 supervisor and stops it after every adapter has stopped. It holds the claims
 every adapter manifest makes (`localEndpoints`), checked at startup, and hands
 each adapter a handle scoped to its own claims as `ctx.companion`. On the
@@ -425,7 +425,7 @@ changes, answers `engine.relay_config.set` as the one writer of
 which asks the dashboard for the bridge credential the gateway caches, and
 answers module code's requests to its own endpoints on
 `engine.companion_module.request` (see
-[Companion gateway → Module requests](./companion-gateway.md#module-requests)).
+[Companion gateway → Module requests](./companion/gateway.md#module-requests)).
 
 ### The stream session
 
@@ -438,7 +438,7 @@ still stamps the current session.
 
 `connectors/src/chat/` holds the platform-neutral chat command dispatcher: it
 reads every platform's chat lines, runs the commands they name, and replies
-through the [platform gateway](./platform-gateway.md) to the platform each
+through the [platform gateway](../../contracts/platform-gateway.md) to the platform each
 line came from. The host runs it (`connectors/src/host/chat-service.ts`) in a
 bus scope of its own that holds `CHAT_DISPATCHER_GRANTS` and nothing more. It
 starts once the platform gateway answers, because its replies go through the
@@ -530,7 +530,7 @@ includes `platform.gateway.api.execute` among its requests.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `WOOFX3_CONNECTORS_PORT` | required; the orchestrator resolves it (see [Service ports](./deployment.md#service-ports)) | Loopback port of `/health`. Worktree slots use their base port + 6. |
+| `WOOFX3_CONNECTORS_PORT` | required; the orchestrator resolves it (see [Service ports](../../operations/deployment.md#service-ports)) | Loopback port of `/health`. Worktree slots use their base port + 6. |
 | `WOOFX3_CONNECTORS_RECONCILE_INTERVAL_MS` | `60000` | Backstop: every link is read this often. |
 | `WOOFX3_CONNECTORS_BACKOFF_BASE_MS` | `1000` | First retry ceiling. |
 | `WOOFX3_CONNECTORS_BACKOFF_MAX_MS` | `300000` | Retry ceiling cap. |
@@ -544,7 +544,7 @@ includes `platform.gateway.api.execute` among its requests.
 | `WOOFX3_CONNECTORS_SHUTDOWN_DEADLINE_MS` | `15000` | Whole-process shutdown before exit code 1. Must exceed the db-proxy timeout plus the chat drain plus the larger of the stop deadline and the longest served budget, the platform gateway's included. |
 
 The platform gateway's own settings (`WOOFX3_CONNECTORS_GATEWAY_*`) are listed
-in [Platform gateway contract](./platform-gateway.md#configuration-and-health).
+in [Platform gateway contract](../../contracts/platform-gateway.md#configuration-and-health).
 
 The companion gateway reads:
 
@@ -565,7 +565,7 @@ The Twitch adapter reads:
 | `WOOFX3_TWITCH_MEMBERSHIP_ENRICHMENT_ENABLED` | `true` | Look up follower status and subscription tier for chatters. |
 | `WOOFX3_TWITCH_MEMBERSHIP_TTL_MS` | `600000` | How long a looked-up answer is kept. |
 | `WOOFX3_TWITCH_MEMBERSHIP_DEADLINE_MS` | `250` | How long a chat message waits on a lookup before it is published without it. |
-| `WOOFX3_TWITCH_TRANSPORT` | `direct` | Where EventSub notifications come from. `direct` holds the engine's own EventSub WebSocket to Twitch; `proxy` dials the PlatformProxy, which holds the subscriptions and delivers stamped events (it needs the two settings below); the rest (chat, chat notices, hype train and ad breaks) still comes over the engine's own EventSub WebSocket, which drops a chat notice's new sub, resub or gift sub, since the proxy delivers those from Twitch's own subscription events. Both splits are derived from the [event rules](./contracts.md#event-rules). Any other value stops startup. |
+| `WOOFX3_TWITCH_TRANSPORT` | `direct` | Where EventSub notifications come from. `direct` holds the engine's own EventSub WebSocket to Twitch; `proxy` dials the PlatformProxy, which holds the subscriptions and delivers stamped events (it needs the two settings below); the rest (chat, chat notices, hype train and ad breaks) still comes over the engine's own EventSub WebSocket, which drops a chat notice's new sub, resub or gift sub, since the proxy delivers those from Twitch's own subscription events. Both splits are derived from the [event rules](../../contracts/index.md#event-rules). Any other value stops startup. |
 | `WOOFX3_TWITCH_PROXY_URL` | unset | The proxy's engine socket (`ws://` or `wss://`). Set together with the token or not at all. |
 | `WOOFX3_TWITCH_PROXY_TOKEN` | unset | This engine's bearer token for the proxy, `<engineId>.<secret>`. Never logged. |
 | `WOOFX3_TWITCH_SEND_QUEUE_CAP` | `100` | How many platform gateway chat writes may wait behind the one being sent; one more is refused as rate limited. |
@@ -693,7 +693,7 @@ Adapters must still keep secrets out of `detail()`.
 `companion` lists every endpoint an adapter claims, from startup, with where
 its latest route resolution went and its latest failure, and under `modules`
 the sessions held for module requests and the requests answered; see
-[Companion gateway → Health](./companion-gateway.md#health). It is redacted
+[Companion gateway → Health](./companion/gateway.md#health). It is redacted
 the same way.
 
 Any other path or method answers `404` with

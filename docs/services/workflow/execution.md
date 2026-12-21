@@ -400,7 +400,7 @@ background task such as the timer expiry check — has no chain, and starts one.
 
 **A run is refused when the chain behind it holds 8 runs**, the
 `limits.maxWorkflowChainRuns` of the
-[platform gateway contract](../services/platform-gateway.md#one-contract-generated),
+[platform gateway contract](../../contracts/platform-gateway.md#one-contract-generated),
 which also bounds the chain a chat step hands the gateway.
 The refused run is recorded as failed, with an error naming the loop:
 `stopped a workflow loop: Counter changed keeps triggering itself (Counter changed →
@@ -479,7 +479,7 @@ a time (`WorkflowManager.loadMu`), each from its own read of the database. A rec
 pass that listed workflows just before a save therefore cannot apply that stale row over
 the lifecycle event for the save: whichever runs second read the database second.
 
-**Published events.** See [CloudEvents](../services/cloudevents.md#workflow-health).
+**Published events.** See [CloudEvents](../../contracts/cloudevents/index.md#workflow-health).
 
 - `workflow.health.reported`, once, when the first complete load finishes (the start-up
   load, or the first successful reconcile pass if that load failed). It lists every
