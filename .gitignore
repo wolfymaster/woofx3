@@ -39,7 +39,8 @@ db/migrate
 db/data/
 
 # docs
-docs/.vitepress
+docs/.vitepress/cache
+docs/.vitepress/dist
 docs/superpowers
 
 # pids
