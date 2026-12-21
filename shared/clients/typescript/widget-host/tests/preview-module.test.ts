@@ -51,7 +51,7 @@ describe("parsePreviewModule", () => {
     const read = parsePreviewModule({
       id: "mod",
       name: "My Module",
-      permissions: ["net:i.scdn.co", "twitch.channel"],
+      hosts: ["i.scdn.co"],
       widgets: [
         {
           id: "counter",

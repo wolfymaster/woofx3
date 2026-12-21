@@ -30,6 +30,16 @@ describe("manifestPermissions", () => {
       permissions: ["http", "obs.control"],
     },
     { name: "a list that is not one", manifest: { permissions: "http" }, permissions: [] },
+    {
+      name: "hosts after the permissions, as the net: permission each stands for",
+      manifest: { permissions: ["obs.control"], hosts: ["i.scdn.co", "", 3, "i.scdn.co"] },
+      permissions: ["obs.control", "net:i.scdn.co"],
+    },
+    {
+      name: "a host that is also a net: permission, once",
+      manifest: { permissions: ["net:i.scdn.co"], hosts: ["i.scdn.co"] },
+      permissions: ["net:i.scdn.co"],
+    },
     ...DECLARES_NOTHING.map(({ name, manifest }) => ({ name, manifest, permissions: [] })),
   ];
 

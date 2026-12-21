@@ -57,7 +57,7 @@ export const FRAME_DIRECTIVES: CspDirectives = {
  * through the engine's media proxy (the scene manager's media-proxy.ts).
  *
  * `declaredHosts` are the hosts the module's manifest says it expects to use
- * (`net:<host>` permissions, approved when the module is installed). They are
+ * (`hosts`, approved when the module is installed). They are
  * allowed for images, media and fonts only: loading from them leaks no more
  * than the widget can already send through a URL, and scripts, styles and
  * `connect-src` stay on the engine.
@@ -174,7 +174,7 @@ export interface FrameSource {
   resourceBaseUrl: string;
   /** The bucket asset requests redirect to; `null` when they do not redirect. */
   storageOrigin: string | null;
-  /** Hosts the module's manifest declares as `net:<host>`; bare DNS names, https only. */
+  /** The module's manifest `hosts`; bare DNS names, https only. */
   declaredHosts: string[];
   /** `null` for a widget that declares no theme contract. */
   theme: FrameTheme | null;

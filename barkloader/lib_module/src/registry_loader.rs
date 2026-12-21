@@ -492,11 +492,18 @@ fn eventbus_event_types(module: &ModuleRecord) -> HashMap<String, Option<String>
         .collect()
 }
 
-/// The permissions the module's stored manifest declares. A manifest that is
+/// The permissions the module's stored manifest declares, with each of its
+/// `hosts` as the `net:<host>` permission it stands for. A manifest that is
 /// missing or unreadable grants none, so its privileged calls are refused.
 fn declared_permissions(module: &ModuleRecord) -> HashSet<String> {
     stored_manifest(module)
-        .map(|manifest| manifest.permissions.into_iter().collect())
+        .map(|manifest| {
+            let hosts = manifest
+                .hosts
+                .iter()
+                .map(|host| format!("{}{host}", lib_sandbox::net::NET_PERMISSION_PREFIX));
+            manifest.permissions.iter().cloned().chain(hosts).collect()
+        })
         .unwrap_or_default()
 }
 
@@ -849,6 +856,18 @@ mod tests {
             ["twitch.moderation".to_string()].into_iter().collect()
         );
         assert!(declared_permissions(&module_with_manifest(None)).is_empty());
+    }
+
+    #[test]
+    fn a_declared_host_is_held_as_the_net_permission_it_stands_for() {
+        let manifest = r#"{ "id": "woofx3", "name": "woofx3",
+            "permissions": ["twitch.moderation"], "hosts": ["i.scdn.co"] }"#;
+        assert_eq!(
+            declared_permissions(&module_with_manifest(Some(manifest))),
+            ["twitch.moderation".to_string(), "net:i.scdn.co".to_string()]
+                .into_iter()
+                .collect()
+        );
     }
 
     #[test]

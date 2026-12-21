@@ -1253,6 +1253,12 @@ pub struct ModuleManifest {
     /// privileged function the module did not declare is refused.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub permissions: Vec<String>,
+    /// The hosts the module expects to use: DNS names, reached over `https`.
+    /// A host is granted to the module's `ctx.http` like a `net:<host>`
+    /// permission, shown for approval with the permissions, and allowed for
+    /// images, media and fonts in the module's widget frames.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hosts: Vec<String>,
     /// OAuth providers the module's code calls through `ctx.oauth`; the
     /// engine keeps their tokens (`lib_sandbox::oauth`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
