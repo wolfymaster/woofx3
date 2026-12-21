@@ -14,7 +14,7 @@ rules and the sessions it holds) is described in
 [Companion gateway → Module requests](../services/connectors/companion/gateway.md#module-requests).
 Barkloader sends it from the `ctx.local` host extension
 (`barkloader/lib_sandbox/src/extensions/local.rs`; see
-[Module format → Talking to a local endpoint](module-manifest/index.md#talking-to-a-local-endpoint-ctx-local)).
+[Module format → Talking to a local endpoint](./module-manifest/permissions-and-integrations.md#talking-to-a-local-endpoint-ctx-local)).
 
 ## One contract, generated
 

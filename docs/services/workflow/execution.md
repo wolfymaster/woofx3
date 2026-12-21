@@ -479,7 +479,7 @@ a time (`WorkflowManager.loadMu`), each from its own read of the database. A rec
 pass that listed workflows just before a save therefore cannot apply that stale row over
 the lifecycle event for the save: whichever runs second read the database second.
 
-**Published events.** See [CloudEvents](../../contracts/cloudevents/index.md#workflow-health).
+**Published events.** See [CloudEvents](../../contracts/cloudevents/engine-subjects.md#workflow-health).
 
 - `workflow.health.reported`, once, when the first complete load finishes (the start-up
   load, or the first successful reconcile pass if that load failed). It lists every

@@ -11,7 +11,7 @@ The manifest entries for overlay widgets and the data-only themes that restyle t
 | `description` | string | no | |
 | `entry` | string | no | HTML entry path in the ZIP. |
 | `assets` | string | no | Directory prefix in the ZIP for static assets (all files under this prefix are uploaded). |
-| `settingsSchema` | array | no | `ConfigField[]` describing the fields a user fills in when placing this widget on a scene; see [Field declarations](#field-declarations). Per-instance values reach the widget as `widgetHost.settings` and through its setting bindings, and edits reach it while it runs (see [Live settings](../../libraries/module-sdk.md#live-settings)). |
+| `settingsSchema` | array | no | `ConfigField[]` describing the fields a user fills in when placing this widget on a scene; see [Field declarations](./trigger-fields.md#field-declarations). Per-instance values reach the widget as `widgetHost.settings` and through its setting bindings, and edits reach it while it runs (see [Live settings](../../libraries/module-sdk.md#live-settings)). |
 | `surfaces` | string[] | no | Where the widget may be placed: `"scene"`, `"alert"` (inside an alert layout), or both. Defaults to `["scene"]`. |
 | `hostsSurface` | string | no | Bundled system module only. Marks a widget whose placements host a surface: the `"alert"` widget is the area of a scene where alert layouts play. The scene manager draws it, so it declares no `entry`, and it cannot be placed on the surface it hosts. |
 | `transitions` | object[] | no | Transition kinds the widget plays on its own content, each `{ id, label }`: `id` a lowercase token (`^[a-z][a-z0-9-]{0,31}$`) that is not one the overlay plays itself (`fade`, `slide`, `zoom`, `bounce`, `spin`, `pop`, `blur`), unique in the list, `label` 1 to 64 characters (trimmed). The overlay hands a transition of such a kind to the widget, whose CSS animates it (see [Transitions and effects](../../libraries/module-sdk.md#transitions-and-effects)). Not allowed on a widget that hosts a surface. |
@@ -118,7 +118,7 @@ A look that needs its own HTML or script is not a theme; ship it as its own widg
 
 Declare the defaults as the widget's current look, and write the widget's CSS with the same values as `var()` fallbacks (`text-shadow: var(--theme-shadow, 0 2px 8px #000)`). Adding a contract to a widget already on screen then changes nothing. The bundled Timer widget (`modules/woofx3`) is the reference.
 
-A widget with a contract gets a `theme` field appended to its settings (see [Field types](#field-types)); a widget without one never shows it, and may not use `theme` as one of its own field ids.
+A widget with a contract gets a `theme` field appended to its settings (see [Field types](./trigger-fields.md#field-types)); a widget without one never shows it, and may not use `theme` as one of its own field ids.
 
 #### Theme entries (`themes[]`) and `requires`
 

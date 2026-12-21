@@ -102,7 +102,7 @@ A definition that contains `${env.` anywhere is refused when it is saved
 and when the engine loads it, with the path of the offending value. An
 API key or token belongs in a module setting (a `secret` setting for
 credentials), which the module's own functions read; see
-[Module-level settings](../../contracts/module-manifest/index.md#module-level-settings-settings).
+[Module-level settings](../../contracts/module-manifest/resources-and-settings.md#module-level-settings-settings).
 
 A string that is exactly one `${…}` keeps the value's type, so a number
 stays a number; one inside a longer string becomes text.

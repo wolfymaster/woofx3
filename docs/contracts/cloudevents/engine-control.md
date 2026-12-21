@@ -18,7 +18,7 @@ request/reply CloudEvent on `engine.scene.apply`, answered by the scene
 manager with `{ "status": "ok" }` or `{ "status": "failed", "error": "<reason>" }`.
 Its `data` is
 `{ command: "set_placement_visibility", sceneId, placementId, visible }`
-(the `SceneCommand` schema of the [scene contract](#message-contracts)). A
+(the `SceneCommand` schema of the [scene contract](./message-contracts.md#message-contracts)). A
 request that does not fit the contract is answered `{ "status": "failed", "error" }` and
 changes nothing, and so is a message with no reply subject. The scene manager applies it as an op on the
 published scene, so it reaches overlays and editors like any other change

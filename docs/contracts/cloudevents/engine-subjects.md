@@ -110,7 +110,7 @@ when it starts and whenever its bus connection comes back. It serves the request
 
 ### Module resource-instance lifecycle
 
-Runtime-created instances of module-declared kinds (counters, future timers/polls/etc. — see [`docs/contracts/module-manifest/index.md` § Runtime resource instances](../module-manifest/index.md#runtime-resource-instances)). The db-proxy emits these on the standard `db.{entity_snake}.{operation}` outbox shape; the api/ service forwards them to the registered Convex webhook.
+Runtime-created instances of module-declared kinds (counters, future timers/polls/etc. — see [`docs/contracts/module-manifest/index.md` § Runtime resource instances](../../services/barkloader/resources.md#runtime-resource-instances)). The db-proxy emits these on the standard `db.{entity_snake}.{operation}` outbox shape; the api/ service forwards them to the registered Convex webhook.
 
 ```go
 // shared/common/golang/cloudevents/subjects.go

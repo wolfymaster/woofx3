@@ -318,7 +318,7 @@ All string values in task parameters, conditions, and workflow configs support t
 | `<taskId>` | Exported values from a completed task | `${check-amount.result}`, `${fetch-user.name}` |
 | `viewer` | Facts of the viewer the triggering event is about; see [Viewer facts](../db/viewer-facts.md#facts-in-workflows-viewer) | `${viewer.user.messages}`, `${viewer.name}` |
 
-There is no `env` source: a definition that references `${env.*}` is refused, with the path of the value, when it is saved and when the engine loads it. Keep API keys and tokens in [module settings](../../contracts/module-manifest/index.md#module-level-settings-settings), which the module's functions read.
+There is no `env` source: a definition that references `${env.*}` is refused, with the path of the value, when it is saved and when the engine loads it. Keep API keys and tokens in [module settings](../../contracts/module-manifest/resources-and-settings.md#module-level-settings-settings), which the module's functions read.
 
 ### Path Navigation
 

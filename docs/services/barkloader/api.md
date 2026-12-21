@@ -428,7 +428,7 @@ The `result` field contains whatever JSON-serializable value the function return
 
 ## Storage API
 
-Module file storage is handled through the `Repository` trait, which abstracts the underlying backend (filesystem or S3). Both upload and registration use the same repository operations. See [Module Format -- Repository Backends](../../contracts/module-manifest/index.md#repository-backends) for details.
+Module file storage is handled through the `Repository` trait, which abstracts the underlying backend (filesystem or S3). Both upload and registration use the same repository operations. See [Module Format -- Repository Backends](./storage-and-registry.md#repository-backends) for details.
 
 ### Module manifest and KV storage
 

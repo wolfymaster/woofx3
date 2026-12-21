@@ -52,7 +52,7 @@ Module code reaches only the destinations its module was granted
 
 - a `net:<host>` permission or a `hosts` entry, over `https` on port 443;
 - the origin (scheme, host and port) of a URL the streamer entered in a
-  [`url` setting](#module-level-settings-settings). Module code cannot write a
+  [`url` setting](./resources-and-settings.md#module-level-settings-settings). Module code cannot write a
   `url` setting (`ctx.module.setSetting` refuses it), and a manifest cannot
   give one a default.
 

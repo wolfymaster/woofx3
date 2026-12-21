@@ -12,7 +12,7 @@ A `resources[]` entry declares that this module is the **controller** for runtim
 | `name` | string | yes | Display name (singular). Shown in pickers and management UIs. |
 | `description` | string | no | Short description. |
 | `icon` | string | no | Optional asset canonical id for picker affordances. |
-| `schema` | array | no | `ConfigField[]` — the fields a user fills in to create an instance of this kind; see [Field declarations](#field-declarations). The engine never renders the form and never validates an instance's value against it. |
+| `schema` | array | no | `ConfigField[]` — the fields a user fills in to create an instance of this kind; see [Field declarations](./trigger-fields.md#field-declarations). The engine never renders the form and never validates an instance's value against it. |
 | `display.summary` | string | no | Where in an instance's value to look for the reading the dashboard shows beside its name: object keys and list indexes joined by `.` (`items`, `spin.item`, `entries.0`), each of `[A-Za-z0-9_-]`. A list reads as how many entries it holds, a number or text as itself. Left out, the whole value is read the same way, which suits a kind whose value is a number, text or a list; set it when the value is an object. |
 
 
@@ -54,7 +54,7 @@ is not installed or does not declare it.
 A `settings[]` entry declares an engine-typed, module-scoped configuration value —
 the mechanism a module uses for things like API credentials that its sandboxed
 functions need at runtime (a Spotify client secret, a webhook URL, a poll interval).
-It uses the same [field declaration](#field-declarations) shape as everything else —
+It uses the same [field declaration](./trigger-fields.md#field-declarations) shape as everything else —
 the difference from a widget's `settingsSchema` is **where the value is stored**, not
 how the field is described. A widget's values are per-placement and live UI-side,
 surfaced to browser-side widget code as `widgetHost.settings`; a module's values are a
@@ -70,10 +70,10 @@ types have nothing to bind to.
 | `id` | string | yes | Manifest-local setting key, e.g. `clientId`. Combined with the module id to key the `module_settings` row (`module_id` + `key`, unique). This is the key a function reads via `ctx.module.settings.<id>`. |
 | `label` | string | yes | Display label for the settings UI. |
 | `description` | string | no | Defaults to `""`. |
-| `type` | string | yes | A [field type](#field-types) — in practice `text`, `number`, `toggle`, `list` or `button` — or `secret` for a credential, or `url` for a URL the streamer enters, whose origin `ctx.http` may then reach (see [Where `ctx.http` may connect](#where-ctx-http-may-connect)). `secret` and `url` are valid only here, never on a trigger, action or widget field, and neither may declare `defaultValue`. Validated at install. |
+| `type` | string | yes | A [field type](./trigger-fields.md#field-types) — in practice `text`, `number`, `toggle`, `list` or `button` — or `secret` for a credential, or `url` for a URL the streamer enters, whose origin `ctx.http` may then reach (see [Where `ctx.http` may connect](./permissions-and-integrations.md#where-ctx-http-may-connect)). `secret` and `url` are valid only here, never on a trigger, action or widget field, and neither may declare `defaultValue`. Validated at install. |
 | `required` | boolean | no | Defaults to `false`. Descriptive only today — **not enforced** anywhere in the install or read path; a module function reading an unset required setting just sees the type's zero value. |
 | `defaultValue` | string | no | Stored as a string regardless of `type`. If omitted, the effective default is `"0"` for `type: "number"`, `"false"` for `type: "toggle"`, `"[]"` for `type: "list"`, and `""` otherwise. On a `list` it must be a JSON array, as text. Rejected on `type: "secret"`: the manifest would ship the secret. |
-| `itemFields` | array | no | Required for `type: "list"`, and only allowed there: the fields of one row, as on any other [`list` field](#field-types). See [List settings](#list-settings). |
+| `itemFields` | array | no | Required for `type: "list"`, and only allowed there: the fields of one row, as on any other [`list` field](./trigger-fields.md#field-types). See [List settings](#list-settings). |
 | `action` | object | no | Required for `type: "button"`. `{ kind: "internal", request: {...}, timeoutMs? }` or `{ kind: "integration", integration: "..." }`. Buttons store no value and are skipped by `RegisterModuleSettings`. |
 | `resourceKind` | string | no | Required for `type: "resource_ref"`, and only allowed there: the kind of resource instance the setting links to (`timer`, or `woofx3:timer`; see [Naming a kind](#naming-a-kind)). Its value is that instance's canonical id. A `resource_ref` setting takes no `defaultValue`. See [Linking a resource](#linking-a-resource). |
 | `create` | object | no | Only on a `resource_ref` setting: `{ instanceId, displayName, settings? }`, the instance install creates and links while the setting is empty. See [Linking a resource](#linking-a-resource). |

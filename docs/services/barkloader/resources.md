@@ -32,10 +32,10 @@ Available in both QuickJS and Lua function runtimes:
 |------|---------|-------|
 | `ctx.resources.create(kind, instanceId, displayName?, settings?)` | `{ canonical_id, module_name, kind, instance_id, display_name, settings }` | The owning module is implicit (taken from the function's canonical path). `settings` must be an object. |
 | `ctx.resources.get(canonicalId)` | the same shape, or `null` | How a function reads the settings of the instance it was asked to act on. `null` when nothing has the id — a workflow can name an instance deleted after it was configured. Throws for an instance another module owns, unless the streamer linked it to this module (see [Which instances a module reaches](#which-instances-a-module-reaches)). |
-| `ctx.resources.delete(canonicalId)` | `void` | Idempotent from the caller's perspective when the row exists; surfaces an error if it doesn't. Also cancels every [deadline](#deadlines-deadlines) entry keyed by `canonicalId`. Throws for an instance another module owns, linked or not. |
+| `ctx.resources.delete(canonicalId)` | `void` | Idempotent from the caller's perspective when the row exists; surfaces an error if it doesn't. Also cancels every [deadline](./../../contracts/module-manifest/tasks-and-deadlines.md#deadlines-deadlines) entry keyed by `canonicalId`. Throws for an instance another module owns, linked or not. |
 | `ctx.resources.list(kind)` | an array of the same shape | A bare `kind` returns the calling module's own instances of that kind; `module:kind` returns that module's instances the calling module may read: all of them for its own module, only the linked ones for another. |
 | `ctx.resources.run(canonicalId, verb, params?)` | what the action returns | Runs the providing module's `{kind}.{verb}` action on the instance — `ctx.resources.run(timer, "add", { seconds: 60 })` runs `woofx3:action:timer.add` with `target` set to `timer`. See below. |
-| `ctx.resources.compareAndSetSetting(canonicalId, key, expected, value)` | `{ swapped, current }` | Writes `settings[key] = value` on an instance this module owns, only while `settings[key]` still holds `expected`, compared by meaning (key order, `1` vs `1.0`, `[]` vs `{}`). `null`/`undefined` (`nil` in Lua) matches a key the instance does not hold, which is how a schema field the streamer never saved reads. `current` is the setting as it reads now, `null` when absent. A swap is announced as an instance update (`db.module.resource.instance.updated`), the same as a streamer's edit, so the dashboard and `resource:<canonicalId>` readers refresh. Throws for an instance another module owns, one that does not exist, or a value JSON cannot hold. See [List settings](#list-settings). |
+| `ctx.resources.compareAndSetSetting(canonicalId, key, expected, value)` | `{ swapped, current }` | Writes `settings[key] = value` on an instance this module owns, only while `settings[key]` still holds `expected`, compared by meaning (key order, `1` vs `1.0`, `[]` vs `{}`). `null`/`undefined` (`nil` in Lua) matches a key the instance does not hold, which is how a schema field the streamer never saved reads. `current` is the setting as it reads now, `null` when absent. A swap is announced as an instance update (`db.module.resource.instance.updated`), the same as a streamer's edit, so the dashboard and `resource:<canonicalId>` readers refresh. Throws for an instance another module owns, one that does not exist, or a value JSON cannot hold. See [List settings](./../../contracts/module-manifest/resources-and-settings.md#list-settings). |
 
 #### Which instances a module reaches
 
@@ -43,7 +43,7 @@ A module **writes** only the instances it owns: `delete` and
 `compareAndSetSetting` need the first segment of the canonical id to be the
 calling module. It **reads** (`get`, `list`, `run`) the instances it owns, and the
 ones the streamer linked to it: the value of one of its
-[`resource_ref` settings](#linking-a-resource). Module code cannot write a
+[`resource_ref` settings](./../../contracts/module-manifest/resources-and-settings.md#linking-a-resource). Module code cannot write a
 `resource_ref` setting (`ctx.module.setSetting` and `compareAndSetSetting` refuse
 it), and a canonical id held in any other setting is not a link, so at run time a
 link is either the streamer's pick or what the module's manifest `create` set at
@@ -57,7 +57,7 @@ engine checks that:
 
 - the instance belongs to the calling module, or one of the calling module's
   `resource_ref` settings holds its canonical id: the streamer
-  [linked it](#linking-a-resource);
+  [linked it](./../../contracts/module-manifest/resources-and-settings.md#linking-a-resource);
 - it exists and is of the kind its id names;
 - the providing module declares `{kind}.{verb}` as a `type: "function"` action;
 - the calling module declares every permission the providing module does, since the
@@ -89,10 +89,10 @@ workflow to one instance.
 | `counter.changed` | Any counter action moves the number. |
 | `timer.started` | A timer goes from standing still to counting down. |
 | `timer.paused` | Pause stops a timer that was counting down. |
-| `timer.ended` | A running timer reaches zero. Every change that leaves a timer running arms the module's `timer_end` [deadline](#deadlines-deadlines) for its `endsAt`, and the firing stops the timer and announces it. The `timer_reconcile` task (on load, then once a minute) ends any timer that ran out while the engine was down or whose deadline was not armed. Starting a timer from its ended workflow makes it repeat. |
+| `timer.ended` | A running timer reaches zero. Every change that leaves a timer running arms the module's `timer_end` [deadline](./../../contracts/module-manifest/tasks-and-deadlines.md#deadlines-deadlines) for its `endsAt`, and the firing stops the timer and announces it. The `timer_reconcile` task (on load, then once a minute) ends any timer that ran out while the engine was down or whose deadline was not armed. Starting a timer from its ended workflow makes it repeat. |
 | `queue.added` | An entry joins a queue, including by `queue.move`. |
 | `queue.advanced` | The entry at the front of a queue is taken. |
-| `schedule.fired` | A running schedule comes due. Starting a schedule arms the module's `schedule_due` [deadline](#deadlines-deadlines) one interval out, and each firing announces the run and arms the next one on the same grid, so a slow workflow never makes it drift. The `schedule_reconcile` task (on load, then once a minute) arms what a restart dropped and applies an edited interval. A run more than an interval late, such as one that came due while the engine was off, is skipped rather than announced, and so is a run while the stream is offline unless the schedule's `runWhileOffline` setting is on. Workflows on this trigger are how a schedule does anything: any action can run on its interval. |
+| `schedule.fired` | A running schedule comes due. Starting a schedule arms the module's `schedule_due` [deadline](./../../contracts/module-manifest/tasks-and-deadlines.md#deadlines-deadlines) one interval out, and each firing announces the run and arms the next one on the same grid, so a slow workflow never makes it drift. The `schedule_reconcile` task (on load, then once a minute) arms what a restart dropped and applies an edited interval. A run more than an interval late, such as one that came due while the engine was off, is skipped rather than announced, and so is a run while the stream is offline unless the schedule's `runWhileOffline` setting is on. Workflows on this trigger are how a schedule does anything: any action can run on its interval. |
 | `goal.reached` | A change carries a counter from below one of its goals to at or above it. Climbing further past that goal announces nothing more, and one change crossing several goals announces each. Reaching a goal again after dropping below it announces again only when the counter's `announceEveryTime` setting is on; `first` on the event says which crossing this was, and `goalName` carries the goal's name, or `""` when it has none. A counter with no goals announces none. |
 
 **Storage is per module.** Every key a function reads or writes belongs to its own module — the store addresses a value by module and key — so two modules using the same key hold two separate values. Update a value from its previous one with `ctx.storage.compareAndSet(key, expected, value, options?)`, which writes only if the key still holds `expected` (or nothing, for `null`) and otherwise returns `{ swapped: false, current }` to retry from. A `get` followed by a `set` loses one of two concurrent updates.

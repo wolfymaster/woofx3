@@ -16,11 +16,11 @@ Common fields:
 | `name` | string | yes | Display name. Presentation only. |
 | `description` | string | no | Human-readable summary. |
 | `type` | string | yes | `function` or `native`; any other value is refused at install. Determines which other top-level field is required. |
-| `schema` | array | no | `ConfigField[]` describing user-editable inputs the UI surfaces when wiring this action into a workflow step; see [Field declarations](#field-declarations). Forwarded to the DB as `params_schema`. |
-| `returns` | object | no | `DataShape` naming what this action's function hands back; see [Emits and returns](#emits-and-returns). Powers the workflow builder's `${stepId.field}` autocomplete: when a downstream step references `${action-1.next}`, the picker looks up `action-1`'s declared `returns` to know `next` exists. Forwarded to the DB as `returns`. |
+| `schema` | array | no | `ConfigField[]` describing user-editable inputs the UI surfaces when wiring this action into a workflow step; see [Field declarations](./trigger-fields.md#field-declarations). Forwarded to the DB as `params_schema`. |
+| `returns` | object | no | `DataShape` naming what this action's function hands back; see [Emits and returns](./triggers.md#emits-and-returns). Powers the workflow builder's `${stepId.field}` autocomplete: when a downstream step references `${action-1.next}`, the picker looks up `action-1`'s declared `returns` to know `next` exists. Forwarded to the DB as `returns`. |
 | `sentence` | string | no | One-line English template the UI renders for a configured step that runs this action, e.g. `"Add {step} to {target}"`; see [Action sentences](#action-sentences). Forwarded to the DB as `sentence` (`""` when absent). |
 | `systemOnly` | boolean | no | Bundled system modules only. When `true`, a module that is not a system module is refused at install if any of its workflow steps or command actions names this action. See [Engine integrity](../engine-integrity.md#system-only-actions). |
-| `taxonomy` | array of string | no | Open, multi-valued UI classification. The first entry places the action in the workflow builder's action picker; with none, the action is listed under its module. See [How the action picker reads an action's taxonomy](#how-the-action-picker-reads-an-action-s-taxonomy). |
+| `taxonomy` | array of string | no | Open, multi-valued UI classification. The first entry places the action in the workflow builder's action picker; with none, the action is listed under its module. See [How the action picker reads an action's taxonomy](./trigger-fields.md#how-the-action-picker-reads-an-action-s-taxonomy). |
 
 Type-specific fields:
 
@@ -71,7 +71,7 @@ A later workflow step can then reference `${increment.next}` (where `increment` 
 
 #### Action sentences
 
-An action's `sentence` is how the UI describes a configured step that runs it, so a collapsed step reads as one line of plain English. It uses the [trigger sentence](#trigger-sentences) grammar: each `{fieldId}` placeholder names a field in the action's own `schema`, and never a trigger field or an earlier step's output. For the increment action above, `"sentence": "Add {step} to {target}"` renders as "Add 5 to Deaths". The UI substitutes, in order of preference:
+An action's `sentence` is how the UI describes a configured step that runs it, so a collapsed step reads as one line of plain English. It uses the [trigger sentence](./triggers.md#trigger-sentences) grammar: each `{fieldId}` placeholder names a field in the action's own `schema`, and never a trigger field or an earlier step's output. For the increment action above, `"sentence": "Add {step} to {target}"` renders as "Add 5 to Deaths". The UI substitutes, in order of preference:
 
 - the value the user configured, or the option's label for a `select`
 - the field's short variable name when the value is taken from an earlier step or the trigger (`next` for `${increment.next}`)
@@ -214,6 +214,6 @@ that still calls `ctx.chat.sendMessage` throws a TypeError at runtime.
 | `name` | string | yes | Display name. Presentation only. |
 | `trigger` | string | yes | Reference to a trigger. Use a manifest-local id to point at a trigger declared in this same manifest, or a full canonical id (`other_module:trigger:foo`) to reference a trigger from another module. Resolved to canonical form at install. |
 | `steps[]` | array | yes | Ordered steps. Each step's `action` field references an action by manifest-local id (or full canonical id for cross-module references); resolved at install. |
-| `taxonomy` | array of string | no | Open, multi-valued UI classification. See [Taxonomy](#taxonomy). Set at install time only — not currently editable after creation. |
+| `taxonomy` | array of string | no | Open, multi-valued UI classification. See [Taxonomy](./trigger-fields.md#taxonomy). Set at install time only — not currently editable after creation. |
 
 A bundled workflow is created **enabled**: it is part of what installing the module means, so the module works as soon as it is installed. The manifest has no field to ship one disabled. Installing a new version of the module updates its workflows in place and leaves each one's enabled state alone, so a workflow the streamer switched off stays off.

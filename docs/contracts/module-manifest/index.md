@@ -183,25 +183,25 @@ After install, every persisted reference — entries in `module_resources`, edge
 | `name` | string | yes | Human-readable name. |
 | `version` | string | no | Semver (recommended). Used for archive naming (`archives/{id}/{version}.zip`) and as the `version` segment of `module_key`. Defaults to empty. |
 | `description` | string | no | Short description. |
-| `taxonomy` | array of string | no | Open, multi-valued UI classification for the module as a whole. **Legacy:** superseded by `category` (single string) on older manifests — see [Taxonomy](#taxonomy). |
+| `taxonomy` | array of string | no | Open, multi-valued UI classification for the module as a whole. **Legacy:** superseded by `category` (single string) on older manifests — see [Taxonomy](./trigger-fields.md#taxonomy). |
 | `category` | string | no | **Legacy.** UI catalog grouping for the module as a whole (e.g. `platform`, `automation`). Still accepted; folded into `taxonomy` at parse time when `taxonomy` is unset. New manifests should use `taxonomy` instead. |
-| `minEngineVersion` | string | no | The oldest engine release that runs this module version: one exact semver version such as `"0.88.0"` (no range, no `v` prefix). Absent means no requirement. See [Requiring an engine version](#requiring-an-engine-version). |
-| `eventNamespace` | string | no | The one event namespace this module claims. See [Declaring events](#declaring-events). |
+| `minEngineVersion` | string | no | The oldest engine release that runs this module version: one exact semver version such as `"0.88.0"` (no range, no `v` prefix). Absent means no requirement. See [Requiring an engine version](./triggers.md#requiring-an-engine-version). |
+| `eventNamespace` | string | no | The one event namespace this module claims. See [Declaring events](./triggers.md#declaring-events). |
 | `triggers` | array | no | Event sources; see below. |
-| `actions` | array | no | Module-contributed actions — implementations of the workflow engine's `action` step type. Each carries a `type` — `function` (a sandboxed module function) or `native` (an engine handler; bundled system modules only) — and that type's config (`function` or `handler`). See [Module actions vs. action handlers](#module-actions-vs-action-handlers). |
+| `actions` | array | no | Module-contributed actions — implementations of the workflow engine's `action` step type. Each carries a `type` — `function` (a sandboxed module function) or `native` (an engine handler; bundled system modules only) — and that type's config (`function` or `handler`). See [Module actions vs. action handlers](./actions-and-commands.md#module-actions-vs-action-handlers). |
 | `functions` | array | no | Callable assets (`runtime`, `path` relative to ZIP root). |
-| `commands` | array | no | Chat/bot commands (`pattern`, `type`: `prefix` \| `exact` \| `regex`, optional `actions` or `workflow`, `requiredRole`). See [Command entry](#command-entry-commands). |
+| `commands` | array | no | Chat/bot commands (`pattern`, `type`: `prefix` \| `exact` \| `regex`, optional `actions` or `workflow`, `requiredRole`). See [Command entry](./actions-and-commands.md#command-entry-commands). |
 | `workflows` | array | no | Bundled workflows (`trigger` reference + `steps`). |
 | `widgets` | array | no | Scene and alert widgets (`entry`, optional `assets` directory, `settingsSchema`, `surfaces`). |
-| `resources` | array | no | Runtime-instance kind declarations — the K8s CRD analog. Each entry says "this module is the controller for instances of kind `X`". See [Resource entry](#resource-entry-resources) and [Runtime resource instances](#runtime-resource-instances). |
-| `settings` | array | no | Module-level configuration values (API keys, tokens, etc.) registered into the `module_settings` table at install time and exposed to sandboxed functions as `ctx.module.settings`. Same `ConfigField[]` shape as every other declaration — see [Field declarations](#field-declarations) — but unlike a widget's `settingsSchema` the *values* are stored engine-side; see [Module-level settings](#module-level-settings-settings). |
-| `backgroundTasks` (alias: `background_tasks`) | array | no | Cron-scheduled functions barkloader fires for the lifetime of the module. See [Background tasks](#background-tasks-backgroundtasks). |
-| `deadlines` | array | no | One-shot, point-in-time invocations the module's own functions may schedule with `ctx.schedule.at`. See [Deadlines](#deadlines-deadlines). |
-| `requires` | object | no | Other modules this one needs installed: module id to a semver range, e.g. `{ "timerpro": "^1.2.0" }`. See [Themes](#themes). |
-| `themes` | array | no | Data-only appearance variants for widgets that declare a `theme` contract. See [Themes](#themes). |
-| `permissions` | array of string | no | Privileged host functions this module's code may call, e.g. `["twitch.moderation"]`. See [Permissions](#permissions-permissions). |
-| `oauth` | array of object | no | OAuth providers the module's code calls through `ctx.oauth`, with tokens the engine keeps. See [OAuth integrations](#oauth-integrations-oauth). |
-| `local` | array of object | no | Things on the streamer's own network the module reaches (OBS, lights), and which of its settings hold the address. See [Local endpoints](#local-endpoints-local). |
+| `resources` | array | no | Runtime-instance kind declarations — the K8s CRD analog. Each entry says "this module is the controller for instances of kind `X`". See [Resource entry](./resources-and-settings.md#resource-entry-resources) and [Runtime resource instances](./../../services/barkloader/resources.md#runtime-resource-instances). |
+| `settings` | array | no | Module-level configuration values (API keys, tokens, etc.) registered into the `module_settings` table at install time and exposed to sandboxed functions as `ctx.module.settings`. Same `ConfigField[]` shape as every other declaration — see [Field declarations](./trigger-fields.md#field-declarations) — but unlike a widget's `settingsSchema` the *values* are stored engine-side; see [Module-level settings](./resources-and-settings.md#module-level-settings-settings). |
+| `backgroundTasks` (alias: `background_tasks`) | array | no | Cron-scheduled functions barkloader fires for the lifetime of the module. See [Background tasks](./tasks-and-deadlines.md#background-tasks-backgroundtasks). |
+| `deadlines` | array | no | One-shot, point-in-time invocations the module's own functions may schedule with `ctx.schedule.at`. See [Deadlines](./tasks-and-deadlines.md#deadlines-deadlines). |
+| `requires` | object | no | Other modules this one needs installed: module id to a semver range, e.g. `{ "timerpro": "^1.2.0" }`. See [Themes](./widgets-and-themes.md#themes). |
+| `themes` | array | no | Data-only appearance variants for widgets that declare a `theme` contract. See [Themes](./widgets-and-themes.md#themes). |
+| `permissions` | array of string | no | Privileged host functions this module's code may call, e.g. `["twitch.moderation"]`. See [Permissions](./permissions-and-integrations.md#permissions-permissions). |
+| `oauth` | array of object | no | OAuth providers the module's code calls through `ctx.oauth`, with tokens the engine keeps. See [OAuth integrations](./permissions-and-integrations.md#oauth-integrations-oauth). |
+| `local` | array of object | no | Things on the streamer's own network the module reaches (OBS, lights), and which of its settings hold the address. See [Local endpoints](./permissions-and-integrations.md#local-endpoints-local). |
 
 How Barkloader installs a module and runs it is described in [Installing modules](../../services/barkloader/installing-modules.md), [Module resource instances](../../services/barkloader/resources.md) and [Writing functions](../../services/barkloader/functions.md).
 

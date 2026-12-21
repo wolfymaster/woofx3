@@ -463,13 +463,13 @@ through the `runActions(input)` engine RPC.
 
 Anything connected to the message bus can publish the subjects the dispatcher
 reads, so it decides for itself what to believe. The full order of steps is in
-[Chat command dispatcher](../connectors/index.md#chat-command-dispatcher).
+[Chat command dispatcher](../connectors/chat/chat-commands.md#chat-command-dispatcher).
 
 - **Its own lines are not commands.** The engine speaks with the broadcaster's
   token, so Twitch hands its lines back on `chat.message.posted` as the
   broadcaster's, with broadcaster badges. The Twitch adapter recognises the
   lines the engine said and marks them `fromEngine`
-  ([Own lines on the chat feed](../connectors/index.md#own-lines-on-the-chat-feed));
+  ([Own lines on the chat feed](../connectors/twitch/adapter.md#own-lines-on-the-chat-feed));
   the dispatcher drops such a line before group membership is synced and
   before any command is matched. Each recorded line answers for one echo, so
   the streamer typing a command from the broadcaster account is still read.

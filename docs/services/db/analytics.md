@@ -268,7 +268,7 @@ follow, raid, redemption, sub, gift, resub, the gift-paid, prime-paid and
 pay-it-forward upgrades, and moderation actions) names its viewer, and its
 quantity where the rules give an `amount`, as the rules say
 ([Event rules](../../contracts/index.md#event-rules)). Every other event is attributed
-through its trigger's `emits` [identity annotations](../../contracts/module-manifest/index.md#identity-fields),
+through its trigger's `emits` [identity annotations](../../contracts/module-manifest/triggers.md#identity-fields),
 read by the rules' `emitsActor`: the one `string` field marked
 `identity: "viewer"`, its `displayName`, and `anonymousWhen`. A trigger that
 marks none, marks several, or disagrees with another trigger of the same

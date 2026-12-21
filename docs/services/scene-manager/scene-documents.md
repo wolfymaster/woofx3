@@ -145,7 +145,7 @@ is known, not by the registry: the strict registry accepts any well-formed
 kind that is not a host kind as the widget's own.
 
 The catalog's declared kinds (`widgets.behavior_kinds`, see
-[Widget entry](../../contracts/module-manifest/index.md#declared-behavior-kinds)) reach each
+[Widget entry](../../contracts/module-manifest/widgets-and-themes.md#declared-behavior-kinds)) reach each
 placement's meta as `behaviorKinds: { transitions: string[], effects:
 string[] }`, ids only. The overlay plans with them
 (`PlanOptions.declaredKinds` in @woofx3/scene's runtime/plan.ts): a behavior
