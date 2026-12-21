@@ -1,6 +1,6 @@
 /**
  * Canonical workflow JSON schema — source of truth for workflow execution
- * definition. Mirrors woofx3/docs/workflow/schema.md. No UI concerns (no
+ * definition. Mirrors woofx3/docs/services/workflow/schema.md. No UI concerns (no
  * positions, no node types) — execution only.
  */
 

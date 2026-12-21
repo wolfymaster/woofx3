@@ -5,7 +5,7 @@ info:
   description: >
     Lifecycle announcements of the stream session, published by the api's
     resolver. Each operation path is the message's `type`, which is also the NATS
-    subject. See docs/services/stream-sessions.md.
+    subject. See docs/services/db/stream-sessions.md.
 paths:
   /session.started:
     post:

@@ -415,7 +415,7 @@ async fn build_registered_module<R: Repository>(
 /// from its stored manifest: what `ctx.resources.run` may run. A cross-module
 /// function reference is left out, since `run` runs only the code the
 /// providing module ships, and so is a `systemOnly` action, which module code
-/// may not reach by any route (see docs/services/engine-integrity.md).
+/// may not reach by any route (see docs/contracts/engine-integrity.md).
 fn function_actions(module: &ModuleRecord) -> HashMap<String, String> {
     stored_manifest(module)
         .map(|manifest| {

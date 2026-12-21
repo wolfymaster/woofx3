@@ -11,7 +11,7 @@ import (
 // the workflow's TriggerConfig and the incoming event — no engine
 // services touched. We exercise it through a minimal Engine value.
 //
-// Trigger conditions are documented in `docs/workflow/schema.md` under
+// Trigger conditions are documented in `docs/services/workflow/schema.md` under
 // `TriggerConfig.conditions`. They use the same `${trigger.data.X}`
 // expression syntax as step conditions.
 

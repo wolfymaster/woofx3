@@ -314,7 +314,7 @@ Events → Fact Updates → Rete Network → Rule Evaluation → Actions/Fire
 | `stream.started`, `stream.ended` | Stream state change |
 
 The full list lives in `shared/common/typescript/cloudevents/Twitch/events.ts`
-and [CloudEvents](docs/services/cloudevents.md).
+and [CloudEvents](docs/contracts/cloudevents/index.md).
 
 #### 3.5.2 Connectors chat dispatcher
 

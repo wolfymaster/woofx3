@@ -78,7 +78,7 @@ func moduleIDFromCreatedByRef(createdByRef string) string {
 
 // canonicalIDFor builds a `{moduleId}:{kind}:{resourceId}` string. Used
 // to reconstruct canonical ids in deregistration events from row data.
-// See `docs/barkloader/modules.md` for the format contract.
+// See `docs/contracts/module-manifest/index.md` for the format contract.
 func canonicalIDFor(moduleID, kind, resourceID string) string {
 	return moduleID + ":" + kind + ":" + resourceID
 }

@@ -8,13 +8,13 @@ import type { EngineHosting } from "./api";
  * A client asks for this list rather than comparing `getEngineInfo().version`
  * against the release that shipped a feature: a build from source reports
  * `dev`, and a list keeps clients from tracking which release shipped what.
- * The capability table in docs/services/engine-capabilities.md records each
+ * The capability table in docs/services/api/capabilities.md records each
  * id's first release (its Since column) only so a client knows when every
  * supported engine has the id and its check can be removed.
  *
  * An id is `<area>.<feature>` in camelCase and never changes meaning once
  * shipped: a behavior change that clients must tell apart gets a new id.
- * Every id must also be listed in docs/services/engine-capabilities.md.
+ * Every id must also be listed in docs/services/api/capabilities.md.
  */
 export const ENGINE_CAPABILITIES = {
   /**
@@ -85,7 +85,7 @@ export const ENGINE_CAPABILITIES = {
   /**
    * Stamped events: every event the engine publishes carries the `origin`,
    * `occurredat` and `dataschema` envelope extensions, and `simulated` and
-   * `platformeventid` where they apply. See docs/services/cloudevents.md.
+   * `platformeventid` where they apply. See docs/contracts/cloudevents/index.md.
    */
   eventsEnvelope: "events.envelope",
   /**

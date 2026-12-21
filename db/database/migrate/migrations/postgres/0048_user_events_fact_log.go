@@ -9,7 +9,7 @@ import (
 )
 
 // RebuildUserEventsAsFactLog replaces `user_events` with the append-only log of
-// platform events that Analytics reads (docs/services/analytics.md).
+// platform events that Analytics reads (docs/services/db/analytics.md).
 //
 // The table it replaces never had a writer, and its shape could not serve the
 // log: every row needed a `users` row, which an anonymous cheer does not have,

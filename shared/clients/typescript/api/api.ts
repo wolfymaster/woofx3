@@ -1855,7 +1855,7 @@ export interface StorageConfig {
 //
 // The dashboard's own data (layouts, notes, counters, macros) kept by the
 // engine, for a dashboard run without an account. Rules for revisions,
-// tombstones and conflicts: docs/services/local-ui-settings.md.
+// tombstones and conflicts: docs/services/api/local-ui-settings.md.
 
 /** A value a setting can hold: anything JSON can represent. */
 export type UISettingValue = null | boolean | number | string | UISettingValue[] | { [key: string]: UISettingValue };
@@ -1908,7 +1908,7 @@ export interface Woofx3EngineApi {
 
   /**
    * The capability ids this engine supports (see `ENGINE_CAPABILITIES` and
-   * docs/services/engine-capabilities.md). Clients gate features on these
+   * docs/services/api/capabilities.md). Clients gate features on these
    * ids rather than on the engine version, which is an image tag.
    */
   getEngineCapabilities(): Promise<EngineCapabilities>;
@@ -2188,7 +2188,7 @@ export interface Woofx3EngineApi {
    *
    * An instance's value lives in its owning module's storage at
    * `state:<canonicalId>` — the convention every resource kind follows (see
-   * docs/barkloader/modules.md), and the key a module updates.
+   * docs/contracts/module-manifest/index.md), and the key a module updates.
    */
   getResourceValues(canonicalIds: string[]): Promise<Record<string, unknown>>;
 
@@ -3032,7 +3032,7 @@ export interface Woofx3EngineApi {
    *  subscription.
    *
    *  Delivery is at most once, in order, with no replay; `seq` shows a gap.
-   *  See docs/services/engine-callbacks.md. */
+   *  See docs/services/api/engine-callbacks.md. */
   subscribeEngineEvents(callback: EngineEventSubscriber, options?: EngineEventSubscribeOptions): Promise<void>;
 
   /** Answer a request pushed on this session's engine event stream, by its
@@ -3103,7 +3103,7 @@ export interface Woofx3EngineApi {
 
   // ==================== Config bundles ====================
   // Backup, move and share a creator's configuration. Format and import rules:
-  // docs/services/config-bundles.md.
+  // docs/services/api/config-bundles.md.
 
   /**
    * The creator's workflows, chat commands, command groups and module

@@ -32,7 +32,7 @@ export interface StorageItem {
    * Drop this key when the stream *session* ends. Not the same as the stream
    * going offline: a session spans dropouts, so clearing when the broadcast
    * stops would wipe exactly the state a brief reconnect is meant to preserve.
-   * See docs/services/stream-sessions.md.
+   * See docs/services/db/stream-sessions.md.
    */
   clearOnSessionEnd: boolean;
 }

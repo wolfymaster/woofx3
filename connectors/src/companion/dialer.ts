@@ -2,7 +2,7 @@
 // straight to the address the route policy allows, or through the
 // companion's bridge when the dashboard routed that endpoint there. The
 // companion owns the actual address on the streamer's network, so the bridge
-// path names the endpoint, never a host. See docs/services/companion-gateway.md.
+// path names the endpoint, never a host. See docs/services/connectors/companion/gateway.md.
 
 import type { EngineHosting, RelayConfig } from "@woofx3/api";
 import { type RelayGrant, routesEndpoint } from "@woofx3/common/cloudevents/Relay/relay";

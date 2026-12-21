@@ -42,7 +42,7 @@ function parseImportOptions(options: unknown): ConfigImportOptions {
 
 /**
  * Back up, move and share a creator's configuration. See
- * docs/services/config-bundles.md for the format and the import rules.
+ * docs/services/api/config-bundles.md for the format and the import rules.
  */
 export const configBundlesRoutes = routeModule({
   async exportConfig(options?: ConfigExportOptions): Promise<ConfigBundle> {

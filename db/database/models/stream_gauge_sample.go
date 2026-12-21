@@ -8,7 +8,7 @@ import (
 
 // StreamGaugeSample is one minute of the levels a broadcast has -- viewer
 // count, follower total, subscriber total, sub points -- read from Helix while
-// the stream is live (docs/services/analytics.md).
+// the stream is live (docs/services/db/analytics.md).
 //
 // These are gauges, not sums, so they are sampled rather than derived from
 // user_events: Twitch sends no unfollow and no viewer count, and its totals

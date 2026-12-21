@@ -9,7 +9,7 @@ import (
 // UserEvent is one platform event a viewer caused: a cheer, a follow, a sub, a
 // raid. The table is an append-only fact log. Rows are never updated, so any
 // total derived from it can be recomputed, which is what a counter cannot do
-// (docs/services/analytics.md).
+// (docs/services/db/analytics.md).
 //
 // The viewer is identified by the platform's own id rather than a `users`
 // row, so recording a fact never has to create a user first. A nil

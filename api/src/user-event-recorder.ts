@@ -80,7 +80,7 @@ interface CloudEventEnvelope {
  * Writes the event types the streamer selected (`EventLogSelectionSource`)
  * and the `ALWAYS_RECORDED_EVENT_TYPES` to the `user_events` log: the history the
  * dashboard's event feed reads, and what Analytics aggregates
- * (docs/services/analytics.md).
+ * (docs/services/db/analytics.md).
  *
  * It sits on the bus rather than in each platform integration so there is one
  * writer for every platform and module, in the process that already holds the

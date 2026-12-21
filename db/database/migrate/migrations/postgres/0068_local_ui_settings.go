@@ -10,7 +10,7 @@ import (
 // AddLocalUISettings creates `local_ui_settings`, the dashboard's own data
 // (layouts, notes, counters, macros) for an engine run without an account,
 // and `local_ui_settings_revision`, the counter every write to it draws from
-// (docs/services/local-ui-settings.md).
+// (docs/services/api/local-ui-settings.md).
 //
 // Shape decisions the sync depends on:
 //

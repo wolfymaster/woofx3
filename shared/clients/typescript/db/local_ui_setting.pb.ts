@@ -292,7 +292,7 @@ export async function ListLocalUISettingChangesJSON(
 /**
  * The dashboard's own data (layouts, notes, counters, macros) for an engine
  * run without an account, stored as JSON values keyed by (namespace, key).
- * See docs/services/local-ui-settings.md.
+ * See docs/services/api/local-ui-settings.md.
  *
  * Every write, a set or a delete, takes the next value of one engine-wide
  * revision counter in the same transaction, so a revision is a cursor over

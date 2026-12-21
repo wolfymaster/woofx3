@@ -8,7 +8,7 @@ import (
 )
 
 // AddStreamGaugeSamples creates `stream_gauge_samples`, one row per minute of
-// Helix-read levels while the stream is live (docs/services/analytics.md).
+// Helix-read levels while the stream is live (docs/services/db/analytics.md).
 //
 // Shape decisions the readers depend on:
 //

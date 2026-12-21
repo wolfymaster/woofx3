@@ -1,7 +1,7 @@
 /**
  * A refusal a caller can act on without parsing the message: the dispatcher
  * sends `code` alongside the message in the api.execute refusal. Codes
- * are part of the api.execute contract (docs/services/twitch-channel.md).
+ * are part of the api.execute contract (docs/services/connectors/twitch/channel-controls.md).
  */
 export class TwitchApiError extends Error {
   constructor(

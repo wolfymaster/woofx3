@@ -1,7 +1,7 @@
 //! Two-pass manifest validation.
 //!
 //! Pass 1 builds per-kind symbol tables of canonical ids, enforcing the
-//! hard rules of the contract documented in `docs/barkloader/modules.md`:
+//! hard rules of the contract documented in `docs/contracts/module-manifest/index.md`:
 //!
 //!   - top-level `id` is required, non-empty, and a valid id segment
 //!   - every resource (`triggers`, `actions`, `functions`, `commands`,
@@ -181,7 +181,7 @@ impl From<InstallProvenance> for Provenance {
 ///
 /// A webhook handler may publish any event type its module declares, so
 /// declaring a reserved one would let an upload command the engine or forge
-/// a fact the engine asserts (see docs/services/engine-integrity.md). The
+/// a fact the engine asserts (see docs/contracts/engine-integrity.md). The
 /// event rules' `may_declare` decides; every namespace matches as a prefix.
 pub(crate) fn declared_event_reservation(
     event: &str,
@@ -234,7 +234,7 @@ impl SystemOnlyActions {
 /// Such an action does something the engine withholds from module code -- a
 /// timeout, a stream title change -- and a workflow a module ships runs with
 /// the module's say-so rather than the streamer's. See
-/// docs/services/engine-integrity.md.
+/// docs/contracts/engine-integrity.md.
 pub fn refuse_system_only_references(
     resolved: &ResolvedManifest,
     provenance: InstallProvenance,

@@ -9,7 +9,7 @@ import (
 
 // AddSessionCompaction creates the permanent per-session copies of what the
 // analytics reads need from user_events, so the raw log can be pruned once a
-// session has ended (docs/services/analytics.md).
+// session has ended (docs/services/db/analytics.md).
 //
 // Shape decisions the readers depend on:
 //

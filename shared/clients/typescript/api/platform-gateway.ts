@@ -3,7 +3,7 @@
  * shapes and parsers (platform-gateway.gen.ts, from
  * shared/common/contracts/platform-gateway.json) plus the outcome policy that
  * turns per-platform results into a reply's `ok`. See
- * docs/services/platform-gateway.md.
+ * docs/contracts/platform-gateway.md.
  */
 import type {
   ApiReplyCode,

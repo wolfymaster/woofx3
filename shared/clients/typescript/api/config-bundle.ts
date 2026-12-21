@@ -17,7 +17,7 @@
  * out unless the export asks for them with `includeMembers`, and import adds
  * them only with `applyMembers`.
  *
- * See docs/services/config-bundles.md.
+ * See docs/services/api/config-bundles.md.
  */
 import type { ActionStep, CommandVisibility } from "./api";
 import type { TaskDefinition, WorkflowDefinition } from "./workflow-definition";

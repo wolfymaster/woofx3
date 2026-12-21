@@ -17,7 +17,7 @@
 //   - Triggers ran one after another in the order they were stored, each
 //     finishing before the next was checked. Split, each sets `trigger.order`
 //     to its place, which the engine runs one at a time, lowest first (see
-//     docs/workflow/execution.md). That this was the order is only true of a
+//     docs/services/workflow/execution.md). That this was the order is only true of a
 //     workflow whose triggers' tasks are stored as consecutive blocks, each
 //     step depending on the one stored before it, so nothing else is split.
 //   - A paused trigger's condition was disabled, so it never matched. Split,
