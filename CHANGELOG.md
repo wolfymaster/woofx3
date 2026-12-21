@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.98.0](https://github.com/wolfymaster/woofx3/compare/v0.97.3...v0.98.0) (2026-12-21)
+
+### Features
+
+* **api:** send X-Engine-Hosting on licensed marketplace downloads ([eb5be37](https://github.com/wolfymaster/woofx3/commit/eb5be376d3652968a9a28352d31ae54fdcd12773))
+
 ## [0.97.3](https://github.com/wolfymaster/woofx3/compare/v0.97.2...v0.97.3) (2026-12-21)
 
 ### Bug Fixes
