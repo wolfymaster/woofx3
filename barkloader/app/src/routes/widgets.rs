@@ -13,6 +13,7 @@ use lib_module::db_proxy_client::{HttpDbProxyClient, ModuleDbProxy};
 use lib_module::module_layout::ModuleDirectory;
 use lib_module::module_manifest::ModuleManifest;
 use lib_module::theme::{self, InstalledModule, ResolvedTheme, SelectedTheme, ThemeListing};
+use lib_sandbox::net;
 
 #[derive(Serialize)]
 pub struct FrameResponse {
@@ -31,6 +32,11 @@ pub struct FrameResponse {
     /// manager serves to the frame.
     #[serde(rename = "fontSettings")]
     font_settings: Vec<String>,
+    /// The hosts the module's manifest declares as `net:<host>` permissions.
+    /// The frame's load policy allows them, since the module has said it
+    /// expects to use them.
+    #[serde(rename = "declaredHosts")]
+    declared_hosts: Vec<String>,
 }
 
 /// Frames are resolved once per installed version and served from here; see
@@ -227,6 +233,13 @@ async fn resolve_frame(
         })
         .unwrap_or_default();
 
+    let declared_hosts = record
+        .manifest_json
+        .as_deref()
+        .and_then(|json| serde_json::from_str::<ModuleManifest>(json).ok())
+        .map(|manifest| declared_hosts_of(&manifest))
+        .unwrap_or_default();
+
     let storage_origin = ctx.repository.current().read_origin().await.map_err(|e| {
         warn!("widget_frame: storage read origin unavailable: {}", e);
         FrameError::Internal
@@ -238,7 +251,18 @@ async fn resolve_frame(
         storage_origin,
         theme,
         font_settings,
+        declared_hosts,
     })
+}
+
+/// The hosts of a manifest's `net:<host>` permissions, in declaration order.
+fn declared_hosts_of(manifest: &ModuleManifest) -> Vec<String> {
+    manifest
+        .permissions
+        .iter()
+        .filter_map(|permission| net::net_permission_host(permission))
+        .map(str::to_string)
+        .collect()
 }
 
 fn version_dir_of(record: &ModuleRecord) -> Option<String> {
@@ -436,6 +460,19 @@ mod tests {
         assert_eq!(
             sanitize_entry("nested/entry.html").as_deref(),
             Some("nested/entry.html")
+        );
+    }
+
+    #[test]
+    fn declared_hosts_of_keeps_only_net_permissions() {
+        let manifest: ModuleManifest = serde_json::from_str(
+            r#"{"id":"m","name":"M","author":"a","version":"1.0.0","category":"platform",
+                "permissions":["net:i.scdn.co","twitch.channel","net:example.com"]}"#,
+        )
+        .expect("manifest parses");
+        assert_eq!(
+            declared_hosts_of(&manifest),
+            vec!["i.scdn.co".to_string(), "example.com".to_string()]
         );
     }
 }

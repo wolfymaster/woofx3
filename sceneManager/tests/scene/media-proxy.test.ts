@@ -465,6 +465,7 @@ describe("FrameCatalog — media proxy base", () => {
           storageOrigin: null,
           theme,
           fontSettings: [],
+          declaredHosts: [],
         }),
       },
       logger()

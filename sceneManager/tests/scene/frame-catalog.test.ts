@@ -36,6 +36,7 @@ const INFO: BarkloaderFrameInfo = {
   storageOrigin: null,
   theme: null,
   fontSettings: [],
+  declaredHosts: [],
 };
 
 describe("frameVersion", () => {

@@ -59,9 +59,14 @@ export interface PreviewModule {
   name: string;
   /** The widgets the preview can host: every one with an `entry`. */
   widgets: PreviewWidget[];
+  /** The hosts of the manifest's `net:<host>` permissions. */
+  declaredHosts: string[];
 }
 
 export type ModuleRead = { ok: true; module: PreviewModule } | { ok: false; error: string };
+
+/** Prefix of a manifest permission naming a host; must match `NET_PERMISSION_PREFIX` in barkloader/lib_sandbox/src/net.rs. */
+const NET_PERMISSION_PREFIX = "net:";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -128,7 +133,13 @@ export function parsePreviewModule(raw: unknown): ModuleRead {
     }
   }
   const name = typeof raw.name === "string" && raw.name.trim() !== "" ? raw.name : moduleId;
-  return { ok: true, module: { id: moduleId, name, widgets } };
+  const declaredHosts = (Array.isArray(raw.permissions) ? raw.permissions : [])
+    .filter(
+      (permission): permission is string =>
+        typeof permission === "string" && permission.startsWith(NET_PERMISSION_PREFIX)
+    )
+    .map((permission) => permission.slice(NET_PERMISSION_PREFIX.length));
+  return { ok: true, module: { id: moduleId, name, widgets, declaredHosts } };
 }
 
 type WidgetRead = { ok: true; widget: PreviewWidget | null } | { ok: false; error: string };

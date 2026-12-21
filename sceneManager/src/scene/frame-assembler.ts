@@ -80,6 +80,7 @@ export class HttpBarkloaderFrameClient implements BarkloaderFrameClient {
       storageOrigin?: unknown;
       theme?: unknown;
       fontSettings?: unknown;
+      declaredHosts?: unknown;
     };
     if (typeof body.entryHtml !== "string" || typeof body.resourceBaseUrl !== "string") {
       this.logger.warn("barkloader widget frame response missing entryHtml/resourceBaseUrl", {
@@ -95,14 +96,15 @@ export class HttpBarkloaderFrameClient implements BarkloaderFrameClient {
       resourceBaseUrl: body.resourceBaseUrl,
       storageOrigin: typeof body.storageOrigin === "string" ? body.storageOrigin : null,
       theme: parseFrameTheme(body.theme),
-      fontSettings: parseFontSettings(body.fontSettings),
+      fontSettings: parseStrings(body.fontSettings),
+      declaredHosts: parseStrings(body.declaredHosts),
     };
   }
 }
 
-/** An older barkloader sends no font settings; the widget's fonts are then used by name only. */
-function parseFontSettings(raw: unknown): string[] {
-  return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : [];
+/** A list of strings; an older barkloader omits the fields read this way, which then read as empty. */
+function parseStrings(raw: unknown): string[] {
+  return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string") : [];
 }
 
 /** What the shim needs to link a widget's fonts; absent for a widget without font settings. */

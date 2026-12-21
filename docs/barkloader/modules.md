@@ -1616,12 +1616,18 @@ if its manifest asks for them by permission id:
 |---|---|
 | `twitch.moderation` | `ctx.twitch.timeout`: time a chatter out |
 | `twitch.channel` | `ctx.twitch.updateStream`: change the stream title, category or tags |
-| `net:<host>` | `ctx.http` to `https://<host>` on port 443, e.g. `net:api.spotify.com` |
+| `net:<host>` | `ctx.http` to `https://<host>` on port 443, e.g. `net:api.spotify.com`; also lets the module's widget frames load images, media and fonts from the host |
 
 The ids are fixed by the engine (`barkloader/lib_sandbox/src/permissions.rs`),
 except `net:`, which names a host: an exact lowercase DNS name with no IP
 address, port or wildcard. Declaring a host does not declare its subdomains,
 so a module that calls `api.spotify.com` and `accounts.spotify.com` lists both.
+
+A `net:` host is the module's way of saying which URLs it expects to use. A
+widget's frame is otherwise limited to the engine's own origins, so a widget
+that shows an image from another host (album art from `i.scdn.co`) declares
+`net:i.scdn.co`. The frame may then load images, media and fonts from the host;
+scripts, styles and connections (`connect-src`) stay closed.
 
 An unknown id or one listed twice fails the install. At runtime barkloader
 reads the permissions from the installed manifest, and a call to a function

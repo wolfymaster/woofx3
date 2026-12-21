@@ -90,6 +90,7 @@ describe("HttpBarkloaderFrameClient — logging on failure", () => {
       storageOrigin: null,
       theme: null,
       fontSettings: [],
+      declaredHosts: [],
     });
     expect(warn).not.toHaveBeenCalled();
   });
@@ -119,6 +120,17 @@ describe("HttpBarkloaderFrameClient — logging on failure", () => {
     const result = await client.fetchWidgetFrame("mymod", "mywid");
     expect(result?.fontSettings).toEqual(["fontFamily"]);
   });
+
+  it("reads the hosts the module declares, ignoring anything that is not a string", async () => {
+    const logger = { debug: () => {}, info: () => {}, warn: () => {}, error: () => {} } as any;
+    const fetchFn = mock(async () =>
+      Response.json({ entryHtml: "<html></html>", resourceBaseUrl: "https://e/w/", declaredHosts: ["i.scdn.co", 3] })
+    ) as unknown as typeof fetch;
+    const client = new HttpBarkloaderFrameClient("http://barkloader.local", BARKLOADER_KEY, logger, fetchFn);
+
+    const result = await client.fetchWidgetFrame("mymod", "mywid");
+    expect(result?.declaredHosts).toEqual(["i.scdn.co"]);
+  });
 });
 
 describe("FrameAssembler.assembleDocument", () => {
@@ -128,6 +140,7 @@ describe("FrameAssembler.assembleDocument", () => {
     storageOrigin: null,
     theme: null,
     fontSettings: [],
+    declaredHosts: [],
   };
 
   it("frames the widget with no placement in the document", async () => {
@@ -235,6 +248,7 @@ async function assembleThemed(settings: Record<string, unknown>, theme: FrameThe
     storageOrigin: null,
     theme,
     fontSettings: [],
+    declaredHosts: [],
   }));
   const assembler = new FrameAssembler(fakeLogger(), {
     barkloader: { fetchWidgetFrame },
