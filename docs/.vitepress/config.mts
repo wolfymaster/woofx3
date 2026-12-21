@@ -107,6 +107,7 @@ export default defineConfig({
           items: [
             { text: "Releases", link: "/operations/releases" },
             { text: "Event names in stored data", link: "/operations/canonical-event-names" },
+            { text: "Docs site", link: "/operations/docs-site" },
           ],
         },
       ],
