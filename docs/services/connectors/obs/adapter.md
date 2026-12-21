@@ -5,7 +5,7 @@ What the `obs` adapter in the [connectors host](../index.md) holds and answers. 
 `connectors/src/adapters/obs/` holds the engine's one obs-websocket
 connection (see [OBS control](./index.md)). It claims the OBS module's
 endpoint, `woofx3_obs/obs`, and asks the host's
-[companion gateway](#the-companion-gateway) for a route on every connect
+[companion gateway](../index.md#the-companion-gateway) for a route on every connect
 attempt.
 
 - **When it runs.** While a module that controls OBS is installed and active,

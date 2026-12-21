@@ -4,7 +4,7 @@ The command envelope used for imperative Twitch API calls, and the commands it c
 
 ## Twitch API Commands
 
-`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the platform gateway's `platform.gateway.api.execute` NATS subject, which names the platform in the body; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike. The reply is one `platform.gateway.api.execute.result` CloudEvent (see [Twitch channel controls](../../services/connectors/twitch/channel-controls.md#the-same-commands-on-the-platform-gateway)).
+`TwitchApi` events use a command envelope rather than a CloudEvent. All commands publish to the platform gateway's `platform.gateway.api.execute` NATS subject, which names the platform in the body; the connectors Twitch adapter reads the bare envelope and a CloudEvent carrying it as `data` alike. The reply is one `platform.gateway.api.execute.result` CloudEvent (see [Twitch channel controls](../../services/connectors/twitch/channel-controls.md#the-api-execute-subject)).
 
 ```typescript
 // shared/common/typescript/cloudevents/Twitch/commands.ts

@@ -155,7 +155,7 @@ Neither stop can be caught by module code. QuickJS raises an uncatchable error, 
 
 ## Modules request, the engine acts
 
-Module functions never drive the engine. A function returns a value in a platform-defined shape and the engine decides what to do with it; [`ctx.response`](#ctxresponse) is the model. Read [Engine integrity](../../contracts/engine-integrity.md) before adding any host binding.
+Module functions never drive the engine. A function returns a value in a platform-defined shape and the engine decides what to do with it; [`ctx.response`](#ctx-response) is the model. Read [Engine integrity](../../contracts/engine-integrity.md) before adding any host binding.
 
 ## `ctx.crypto`
 

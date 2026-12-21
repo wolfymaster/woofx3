@@ -389,11 +389,11 @@ trigger event plus the run's workflow:
 | How a run causes an event | Where the chain is stamped |
 |---|---|
 | A `publish_event` step | the engine, on the published event |
-| A module function step that returns [`ctx.result`](../barkloader/sandbox.md#ctxresult) events | barkloader, on each announced event; the engine passes the chain with the invoke |
+| A module function step that returns [`ctx.result`](../barkloader/sandbox.md#ctx-result) events | barkloader, on each announced event; the engine passes the chain with the invoke |
 | A sub-workflow step | the engine, on the sub-workflow's trigger event |
 | The run's own `workflow.run.*` lifecycle events | the engine |
-| A [`chat.reply`](./tasks.md#chatreply) or [`chat.pin`](./tasks.md#chatpin) step's posted line, echoed on the chat feed | the engine passes the chain to the platform gateway; the platform adapter stamps the `chat.message.posted` echo of the line |
-| A [`chat.announce`](./tasks.md#chatannounce) step's announcement | the engine passes the chain to the platform gateway, but Twitch echoes an announcement as a chat notification, not a `chat.message.posted`, so it comes back with no chain and the loop guard cannot follow it |
+| A [`chat.reply`](./tasks.md#chat-reply) or [`chat.pin`](./tasks.md#chat-pin) step's posted line, echoed on the chat feed | the engine passes the chain to the platform gateway; the platform adapter stamps the `chat.message.posted` echo of the line |
+| A [`chat.announce`](./tasks.md#chat-announce) step's announcement | the engine passes the chain to the platform gateway, but Twitch echoes an announcement as a chat notification, not a `chat.message.posted`, so it comes back with no chain and the loop guard cannot follow it |
 
 An event nothing in a workflow caused — a platform event, a dashboard request, a
 background task such as the timer expiry check — has no chain, and starts one.

@@ -159,7 +159,7 @@ ones.
 
 Each action's output is available to the actions after it as
 `${<id>.<field>}`. `song_request` returns a
-[`ctx.response`](../../services/barkloader/sandbox.md#ctxresponse), and the `chat.reply` after it posts
+[`ctx.response`](../../services/barkloader/sandbox.md#ctx-response), and the `chat.reply` after it posts
 that response's `message`.
 
 #### `ctx.event` for a chat-command-triggered function
@@ -192,7 +192,7 @@ worked example.
 
 To reply to the chat command, `return ctx.success(message)` and put a "Send chat
 message" (`chat.reply`) action after the function's step that reads
-`${<id>.message}` — see [`ctx.success` and `ctx.failure`](../../services/barkloader/sandbox.md#ctxsuccess-and-ctxfailure).
+`${<id>.message}` — see [`ctx.success` and `ctx.failure`](../../services/barkloader/sandbox.md#ctx-success-and-ctx-failure).
 
 **Migrating from `ctx.chat`.** Functions can no longer post to chat themselves:
 `ctx.chat.sendMessage(text)` no longer exists, and calling it throws because
@@ -202,7 +202,7 @@ a "Send chat message" step after the function's step that posts
 reply in the workflow. Guard the step on `${<stepId>.success}` if failures should
 stay silent, otherwise a `ctx.failure(message)` posts its text to chat. Modules that
 must also run on older engines, where `ctx.success` is missing, use the feature-detect
-fallback in [`ctx.success` and `ctx.failure`](../../services/barkloader/sandbox.md#ctxsuccess-and-ctxfailure).
+fallback in [`ctx.success` and `ctx.failure`](../../services/barkloader/sandbox.md#ctx-success-and-ctx-failure).
 Publish the migrated module releases before upgrading the engine: a published module
 that still calls `ctx.chat.sendMessage` throws a TypeError at runtime.
 

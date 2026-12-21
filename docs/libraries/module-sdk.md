@@ -73,10 +73,10 @@ v0.1.0):
 |---|---|
 | `ctx.event` | the triggering CloudEvent (opaque) |
 | `ctx.user` | user context (opaque) |
-| `ctx.response` | `(success, message)` — see [Sandbox → `ctx.response`](../services/barkloader/sandbox.md#ctxresponse) |
-| `ctx.success` / `ctx.failure` | `(message, fields?)` — see [Sandbox → `ctx.success` and `ctx.failure`](../services/barkloader/sandbox.md#ctxsuccess-and-ctxfailure) |
-| `ctx.result` | `(value, events?)` — see [Sandbox → `ctx.result`](../services/barkloader/sandbox.md#ctxresult) |
-| `ctx.crypto` | `hmac(algorithm, key, data, encoding?)`, `verifyEd25519(publicKey, signature, message, encoding?)`, `timingSafeEqual(a, b)` — see [Sandbox → `ctx.crypto`](../services/barkloader/sandbox.md#ctxcrypto) |
+| `ctx.response` | `(success, message)` — see [Sandbox → `ctx.response`](../services/barkloader/sandbox.md#ctx-response) |
+| `ctx.success` / `ctx.failure` | `(message, fields?)` — see [Sandbox → `ctx.success` and `ctx.failure`](../services/barkloader/sandbox.md#ctx-success-and-ctx-failure) |
+| `ctx.result` | `(value, events?)` — see [Sandbox → `ctx.result`](../services/barkloader/sandbox.md#ctx-result) |
+| `ctx.crypto` | `hmac(algorithm, key, data, encoding?)`, `verifyEd25519(publicKey, signature, message, encoding?)`, `timingSafeEqual(a, b)` — see [Sandbox → `ctx.crypto`](../services/barkloader/sandbox.md#ctx-crypto) |
 | `ctx.storage` | `get(key)`, `set(key, value, options?)` |
 | `ctx.http` | `request(url, method, opts?)` — only to hosts the module declares (`net:<host>` permissions) or URLs the streamer entered in `url` settings; see [Module format → Where `ctx.http` may connect](../contracts/module-manifest/permissions-and-integrations.md#where-ctx-http-may-connect) |
 | `ctx.resources` | `create(kind, instanceId, displayName?, settings?)`, `get(canonicalId)`, `delete(canonicalId)`, `list(kind)`, `run(canonicalId, verb, params?)`, `compareAndSetSetting(canonicalId, key, expected, value)` |

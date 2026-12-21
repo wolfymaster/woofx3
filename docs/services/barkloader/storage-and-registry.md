@@ -48,7 +48,7 @@ The `ModuleRegistry` (`lib_sandbox`) holds registered modules for **invocation**
 
 ### Invocation
 
-WebSocket invoke uses `module_id/function_id`-style paths (see [API](./api.md#websocket-invoke)); resolution uses the registry built from stored `.lua` / `.js` files.
+WebSocket invoke uses `module_id/function_id`-style paths (see [API](./api.md#invoke-a-function)); resolution uses the registry built from stored `.lua` / `.js` files.
 
 ### Registry API
 

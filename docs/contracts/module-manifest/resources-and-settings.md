@@ -125,7 +125,7 @@ A module that works on a resource another module provides — a subathon board
 adding time to a timer — links it with a `resource_ref` setting. The streamer
 picks the instance in the module's settings, and the module's functions read its
 canonical id from `ctx.module.settings` and drive it with
-[`ctx.resources.run`](#ctxresources-surface).
+[`ctx.resources.run`](../../services/barkloader/resources.md#ctx-resources-surface).
 
 ```json
 {
@@ -274,7 +274,7 @@ Module code cannot read the engine's environment: it holds the engine's own
 credentials, and module code is end-user code. Per-install configuration belongs in
 `ctx.module.settings`.
 
-See [Sandbox runtime → `ctx.module`](../../services/barkloader/sandbox.md#ctxmodule) for the full sandbox-side
+See [Sandbox runtime → `ctx.module`](../../services/barkloader/sandbox.md#ctx-module) for the full sandbox-side
 contract, and [Module settings: the UI contract](../../services/api/module-settings.md)
 for how a streamer's UI reads and writes these values after install.
 

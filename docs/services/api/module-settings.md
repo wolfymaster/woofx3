@@ -6,7 +6,7 @@ Every module can declare a set of module-level configuration values in its manif
 Barkloader registers these into the `module_settings` table at install time with
 empty/default values; a streamer fills them in afterward through the RPC methods on
 this page. Sandboxed module functions read the resolved values back as
-`ctx.module.settings` (see [Sandbox → `ctx.module`](../barkloader/sandbox.md#ctxmodule)).
+`ctx.module.settings` (see [Sandbox → `ctx.module`](../barkloader/sandbox.md#ctx-module)).
 
 This is a **different system from widget `settingsSchema`** (per-widget-instance,
 surfaced to browser-side widget code as `widgetHost.settings`) — module settings are

@@ -79,7 +79,7 @@ The bundled `woofx3` module's kinds store these values, which is what a widget o
 | `schedule` | `{ "running": true, "nextAt": <epoch ms>, "intervalMs": <ms>, "lastFiredAt": <epoch ms or null> }` while running; `{ "running": false, "lastFiredAt": <epoch ms or null> }` while stopped. A running schedule is only rewritten when it runs or its interval is edited. | Stopped, never run. |
 
 Each kind also declares eventbus triggers, announced by its functions through
-[`ctx.result`](./sandbox.md#ctxresult), so a workflow — and the dashboard's resource
+[`ctx.result`](./sandbox.md#ctx-result), so a workflow — and the dashboard's resource
 pages, which edit those workflows — can act on a change however it was made. Every
 trigger carries a `resource_ref` field bound to the event's `target`, which narrows a
 workflow to one instance.

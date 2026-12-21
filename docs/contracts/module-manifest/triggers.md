@@ -85,7 +85,7 @@ and names the function that handles requests to it:
 - **The handler runs in the request path.** `ctx.event.data` is the request,
   `{ method, headers, query, body, rawBody }`, and the function returns
   `{ status, headers?, body?, events? }`. See [Module SDK → Webhook handlers](../../libraries/module-sdk.md#webhook-handlers).
-- **The handler verifies the request itself**, with [`ctx.crypto`](../../services/barkloader/sandbox.md#ctxcrypto) and
+- **The handler verifies the request itself**, with [`ctx.crypto`](../../services/barkloader/sandbox.md#ctx-crypto) and
   a key from module code or a [`secret` setting](./resources-and-settings.md#module-level-settings-settings).
 - **The engine acts on the result.** It checks the result, then publishes each returned
   event before the provider gets its response. An event's `type` must be the `event` of an
