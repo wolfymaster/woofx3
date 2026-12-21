@@ -22,7 +22,7 @@ Every event, command and request/reply subject on the bus has one name, built fr
 - **Module namespaces.** A module may publish and declare events under `module.<its id>.` only. The roots the engine owns (the namespaces in `shared/common/contracts/event-rules.json`) are reserved: a module's manifest may not declare an event under them, and a module's functions may not publish them. See [Engine integrity](../engine-integrity.md#reserved-subjects).
 - **Not events.** Bus plumbing (`db.ack.<id>`, `_HEALTH.<app>.ping`, `_INBOX.*`) is outside the grammar.
 
-Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar and its allowed participles and imperatives are in the rules file; [Event rules](../index.md#event-rules) describes the library that reads it. [Event names in stored data](../../operations/canonical-event-names.md) covers how a database written under earlier names is brought up to date.
+Payload fields, `${trigger.data.*}` paths, conditions and `emits` do not depend on the event name. The grammar and its allowed participles and imperatives are in the rules file; [Event rules](../event-rules.md) describes the library that reads it. [Event names in stored data](../../operations/canonical-event-names.md) covers how a database written under earlier names is brought up to date.
 
 ## Base Event Structure
 
