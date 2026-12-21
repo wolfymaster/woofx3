@@ -1,0 +1,13 @@
+name = "woofx3-docs-engine"
+compatibility_date = "2026-08-15"
+
+# Reached only through the docs router's `ENGINE` service binding (docs-router/ in woofx3-maintenance), which names this
+# Worker: the two must match. No route, no workers.dev address.
+workers_dev = false
+
+# The site is built with base "/engine/", and the router strips that prefix before it calls this Worker, so the built
+# files sit at the root of the output and are looked up without it.
+[assets]
+directory = ".vitepress/dist"
+# VitePress writes a 404.html; this serves it with status 404 instead of falling back to the home page.
+not_found_handling = "404-page"
