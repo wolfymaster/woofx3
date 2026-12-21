@@ -277,7 +277,7 @@ the example in `api/tests/event-rules-contract.test.ts`.
 | Workflow messages (`workflow.run.start`, `workflow.run.*`, `workflow.health.*` and the rest) | `woofx3` | `shared/contracts/workflow/openapi.yaml` | [Message contracts](/services/cloudevents#message-contracts) |
 | Maintenance API | `woofx3-maintenance` | route definitions, `openapi/maintenance.json` | the repository's `CLAUDE.md` |
 | Operators' billing API | `woofx3-maintenance` | route definitions, `openapi/billing.json` | the repository's `CLAUDE.md` |
-| Ops API | `woofx3-ui` | `convex/lib/ops/contract.ts`, `openapi/ops.json` | the UI's `docs/patterns/ops-api.md` |
+| Ops API | `woofx3-ui` | `convex/lib/ops/contract.ts`, `openapi/ops.json` | the UI's `docs/developers/patterns/ops-api.md` |
 | Marketplace API | `woofx3-marketplace-api` | `openapi/marketplace.yaml`, embedded and checked against every request | the repository's `CLAUDE.md` |
 
 A repository that consumes another's contract vendors its document (`openapi/ops.json`,
