@@ -7,7 +7,7 @@ The shared TypeScript client builds every event described in the [CloudEvents co
 `EventFactory` is the entry point for creating events. Instantiate it once per service, passing the service's identifier as `source`.
 
 ```typescript
-// shared/clients/typescript/cloudevents/EventFactory.ts
+// shared/common/typescript/cloudevents/EventFactory.ts
 import EventFactory from '@woofx3/cloudevents';
 
 const factory = new EventFactory({ source: 'my-service' });
@@ -48,7 +48,7 @@ nats.publish(subject, payload);
 ## Utility Functions
 
 ```typescript
-// shared/clients/typescript/cloudevents/utils.ts
+// shared/common/typescript/cloudevents/utils.ts
 
 // Encode a CloudEvent to Uint8Array for NATS publish
 function encode(event: any): Uint8Array

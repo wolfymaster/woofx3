@@ -13,6 +13,7 @@ and it listens on `$PORT` (default `8080`):
 |---|---|
 | `/api`, `/api/*` | the api (capnweb HTTP batch and WebSocket) |
 | `/health`, `/ready` | the api |
+| `/logs/*` | the api (the log stream and export) |
 | everything else | sceneManager (overlays, the `/events` SSE stream, assets, the upload relay) |
 
 Responses are proxied unbuffered, so SSE events and capnweb frames arrive as

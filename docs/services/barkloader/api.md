@@ -16,7 +16,7 @@ except the public ones below requires all of:
 - No `Origin` header, and no `Sec-Fetch-Site` of `cross-site` or `same-site`.
   A request from a browser context is answered `403`.
 - A `Host` header naming barkloader: `127.0.0.1:<port>`, `localhost:<port>` or
-  `[::1]:<port>`, where `<port>` is `BARKLOADER_PORT`, plus one more host set
+  `[::1]:<port>`, where `<port>` is `WOOFX3_BARKLOADER_PORT`, plus one more host set
   with `barkloaderAllowedHost` (`WOOFX3_BARKLOADER_ALLOWED_HOST`) for a
   deployment whose services reach barkloader by another name. Any other Host
   is answered `403`. `X-Forwarded-Host` and `Forwarded` are ignored.

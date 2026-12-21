@@ -80,7 +80,7 @@ All configuration is via environment variables. Ports have no defaults: a missin
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `BARKLOADER_PORT` | required, no default | HTTP/WebSocket server port |
+| `WOOFX3_BARKLOADER_PORT` | required, no default | HTTP/WebSocket server port (the orchestrator sets it; the bare `BARKLOADER_PORT` is read first when set) |
 | `WOOFX3_BARKLOADER_KEY` | required | Engine secret; callers send it as `Authorization: Bearer` (see [API -- Authentication](./api.md#authentication)) |
 | `WOOFX3_BARKLOADER_ALLOWED_HOST` | unset | One more `Host` value accepted besides loopback, as `host` or `host:port` |
 | `MODULES_DIR` | `modules` | Directory for stored module files |
