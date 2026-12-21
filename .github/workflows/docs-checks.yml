@@ -1,0 +1,50 @@
+name: docs checks
+
+# Builds the engine docs site with VitePress's dead-link check on, so a broken
+# link or a page missing from the config fails here rather than after a deploy.
+#
+# docs/ has its own lockfile and is not part of the root workspace, so its
+# dependencies are installed there and not by the other bun workflows.
+
+on:
+  push:
+    branches: [main, master, release]
+    paths:
+      - "docs/**"
+      - ".bun-version"
+      - ".github/workflows/docs-checks.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - ".bun-version"
+      - ".github/workflows/docs-checks.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Cache bun install cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-docs-${{ hashFiles('docs/bun.lock') }}
+          restore-keys: |
+            bun-${{ runner.os }}-docs-
+
+      - name: Install docs dependencies
+        working-directory: docs
+        run: bun install --frozen-lockfile
+
+      - name: Build docs
+        working-directory: docs
+        run: bun run docs:build
