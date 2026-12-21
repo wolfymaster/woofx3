@@ -453,7 +453,7 @@ The event type is the subject the event goes out on, so a workflow could otherwi
 - when the workflow is saved (api) or registered (engine), if `eventType` is written out;
 - when the step runs, once an `eventType` built from an expression has resolved.
 
-Reserved names are the namespaces of `shared/common/contracts/event-rules.json` a workflow is not a publisher in (see [Event rules](../../contracts/index.md#event-rules)). A prefix ending in `.` holds that whole namespace; any other holds exactly that name.
+Reserved names are the namespaces of `shared/common/contracts/event-rules.json` a workflow is not a publisher in (see [Event rules](../../contracts/event-rules.md)). A prefix ending in `.` holds that whole namespace; any other holds exactly that name.
 
 - **Commands** (also refused as events declared by an uploaded module): `webhook.`, `db.`, `engine.`, `platform.gateway.`, `platform.capabilities.`, `platform.field_options.`, `connectors.`, `workflow.run.start`, `workflow.run.replay`, `workflow.run.cancel`, `workflow.command.execute`, `workflow.action.`.
 - **Engine events**: `MESSAGEBUS_INIT`, `barkloader.`, `chat.`, `follow.`, `bits.`, `subscription.`, `raid.`, `hype_train.`, `reward.`, `charity.`, `watch_streak.`, `ad_break.`, `shared.`, `command.`, `database.`, `module.`, `session.`, `setting.`, `service.`, `bus.`, `stream.started`, `stream.ended`, `stream.status.`, `userpage.`, `viewer.`, `workflow.health.`, `workflow.run.`.

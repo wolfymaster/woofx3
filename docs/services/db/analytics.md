@@ -267,7 +267,7 @@ pushed.
 follow, raid, redemption, sub, gift, resub, the gift-paid, prime-paid and
 pay-it-forward upgrades, and moderation actions) names its viewer, and its
 quantity where the rules give an `amount`, as the rules say
-([Event rules](../../contracts/index.md#event-rules)). Every other event is attributed
+([Event rules](../../contracts/event-rules.md)). Every other event is attributed
 through its trigger's `emits` [identity annotations](../../contracts/module-manifest/triggers.md#identity-fields),
 read by the rules' `emitsActor`: the one `string` field marked
 `identity: "viewer"`, its `displayName`, and `anonymousWhen`. A trigger that
@@ -385,7 +385,7 @@ ever taken inside one and carry its id.
   totals read is the event rules' `sessionTotal` types, and a row is left out
   when its kind entry names a `metricUnless` path that holds true in its
   payload (`isGift` on `subscription.started`; see
-  [Event rules](../../contracts/index.md#event-rules)). The extraction is spelled per
+  [Event rules](../../contracts/event-rules.md)). The extraction is spelled per
   dialect and runs only on rows of those types inside the window. The rules
   are compiled in, so an engine rolled back to a build with other rules reads
   the same stored rows by its own rules; no row is rewritten.

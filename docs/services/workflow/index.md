@@ -2,6 +2,24 @@
 
 Event-driven workflow execution engine inspired by Cadence/Temporal. Supports both code-defined workflows and dynamic workflows provided via JSON or YAML configuration. Workflows have **Triggers** that start them and **Tasks** that run sequentially until completion.
 
+## Features and contracts
+
+| Page | What it covers |
+| --- | --- |
+| [Workflow schema](./schema.md) | Every property of a workflow definition |
+| [Execution model](./execution.md) | How workflows are executed at run time |
+| [Task types](./tasks.md) | The task types and their parameters |
+| [Expression resolution](./expressions.md) | The `${...}` expressions resolved before a step runs |
+| [Workflow API](./api.md) | Workflow CRUD and execution through db-proxy and the api |
+| [Examples](./examples.md) | Worked workflow definitions |
+
+| Contract | Page |
+| --- | --- |
+| Workflow messages (`workflow.run.*`, `workflow.health.*`) | [Message contracts](../../contracts/cloudevents/message-contracts.md) |
+| Events that start a workflow, and the names it may publish | [Event rules](../../contracts/event-rules.md) |
+| Posting to a streaming platform | [Platform gateway](../../contracts/platform-gateway.md) |
+| Module functions it invokes | [Barkloader API](../barkloader/api.md) |
+
 ## Overview
 
 The workflow service is a Go microservice that:

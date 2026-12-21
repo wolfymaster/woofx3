@@ -4,6 +4,26 @@ Module and plugin system for woofx3. Users upload modules as ZIP archives contai
 
 Barkloader is a Rust service built on Actix-web. It manages the full module lifecycle: upload, extraction, manifest parsing, storage, and sandboxed code execution. Other services invoke module functions over WebSocket.
 
+## Features and contracts
+
+| Page | What it covers |
+| --- | --- |
+| [Installing modules](./installing-modules.md) | What an uploaded archive must hold and how an install, upgrade and cleanup are processed |
+| [Module resource instances](./resources.md) | The runtime instances of module-declared resource kinds |
+| [Writing functions](./functions.md) | How a module's function files run and what trust they get |
+| [Sandbox and runtimes](./sandbox.md) | The isolated execution of module functions, its runtimes and limits |
+| [Module storage and the registry](./storage-and-registry.md) | Where module files are kept after an install and how they are registered and invoked |
+| [API](./api.md) | The HTTP and WebSocket endpoints other services call |
+
+| Contract | Page |
+| --- | --- |
+| The manifest every module ships | [Module manifest](../../contracts/module-manifest/index.md) |
+| Modules request, the engine acts | [Engine integrity](../../contracts/engine-integrity.md) |
+| Module code reaching a streamer's local endpoints | [Companion module requests](../../contracts/companion-module-requests.md) |
+| Field options and other messages it answers | [Message contracts](../../contracts/cloudevents/message-contracts.md) |
+| Classifying the events a module declares | [Event rules](../../contracts/event-rules.md) |
+| The module author's side of the sandbox | [Module SDK](../../libraries/module-sdk.md) |
+
 ## Architecture
 
 ```
