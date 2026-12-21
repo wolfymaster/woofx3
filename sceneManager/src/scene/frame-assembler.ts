@@ -102,7 +102,7 @@ export class HttpBarkloaderFrameClient implements BarkloaderFrameClient {
   }
 }
 
-/** A list of strings; an older barkloader omits the fields read this way, which then read as empty. */
+/** The strings in a list field; a missing or non-list value, and any non-string item, reads as empty. */
 function parseStrings(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.filter((item): item is string => typeof item === "string") : [];
 }
