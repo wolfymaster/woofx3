@@ -104,7 +104,7 @@ Behind the `moderation.config` [engine capability](../../api/capabilities.md):
 ## Twitch
 
 The Twitch adapter performs the four actions with the broadcaster's token; see
-[Chat egress](../index.md#chat-egress). Delete needs
+[Chat egress](../twitch/adapter.md#chat-egress). Delete needs
 `moderator:manage:chat_messages`, timeout and ban `moderator:manage:banned_users`,
 and warn `moderator:manage:warnings`, which links made before it was requested
 lack until the streamer reconnects Twitch.

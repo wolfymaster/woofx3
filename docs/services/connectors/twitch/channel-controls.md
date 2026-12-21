@@ -114,7 +114,7 @@ so a bad tag never lets the title through on its own.
 ## Field options
 
 A manifest field can list options from the connectors Twitch adapter with an
-[`internal` source](../../../contracts/module-manifest/index.md#dynamic-source-select-fields-source-kind),
+[`internal` source](../../../contracts/module-manifest/trigger-fields.md#dynamic-source-select-fields-source-kind),
 as `reward.redeemed`'s reward picker does with
 `listChannelPointRewards`. The descriptor's `payload` is static: it is sent
 as written, and nothing the streamer types reaches it. That rules out
@@ -127,7 +127,7 @@ themselves.
 ## Chatbot built-ins
 
 The chat command dispatcher in connectors registers these commands itself
-(see [Connectors](../index.md#chat-command-dispatcher)). Each waits for the Twitch
+(see [Connectors](../chat/chat-commands.md#chat-command-dispatcher)). Each waits for the Twitch
 adapter's answer and says the outcome in chat. When nothing answers in time
 the reply says the outcome is unknown, not that it failed: the change may
 still land.
@@ -178,7 +178,7 @@ on the channel and its chatters, so the module has to declare the permission
 in its manifest (`"permissions": ["twitch.moderation", "twitch.channel"]`).
 Permissions are declared by the module and enforced by the engine, and shown
 on the module install page (woofx3-ui feat/module-permissions-review); see
-[Module format → Permissions](../../../contracts/module-manifest/index.md#permissions-permissions).
+[Module format → Permissions](../../../contracts/module-manifest/permissions-and-integrations.md#permissions-permissions).
 A workflow step or command that names another module's action runs that
 module's code with that module's permissions, so an uploaded module doing so
 must declare every permission the other module declares, or it does not

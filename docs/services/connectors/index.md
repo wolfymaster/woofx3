@@ -6,8 +6,8 @@ third-party platforms and local apps. Each connection is an **adapter**. The
 linked and enabled, runs the adapter only while it should run, and answers the
 request subjects adapters serve even while they are down.
 
-It ships with two adapters, `twitch` (see [The Twitch adapter](#the-twitch-adapter))
-and `obs` (see [The OBS adapter](#the-obs-adapter)), and runs in every packaged engine (`build/config/services.json`), where the
+It ships with two adapters, `twitch` (see [The Twitch adapter](./twitch/adapter.md#the-twitch-adapter))
+and `obs` (see [The OBS adapter](./obs/adapter.md#the-obs-adapter)), and runs in every packaged engine (`build/config/services.json`), where the
 orchestrator checks its `/health` before reporting the engine ready.
 
 ```
@@ -23,7 +23,7 @@ runtime (see [Runtime](../../libraries/runtime.md)). The host also serves the
 [platform gateway](../../contracts/platform-gateway.md) (`connectors/src/gateway/`), the
 engine's platform-neutral way to post, announce and pin, which fans each
 request out to the platform adapters' egress handlers, and the
-[chat command dispatcher](#chat-command-dispatcher), which runs chat commands
+[chat command dispatcher](./chat/chat-commands.md#chat-command-dispatcher), which runs chat commands
 for every platform.
 
 ## Linked and enabled
@@ -212,207 +212,6 @@ throws is logged and counted and does not end the subscription. When an adapter
 stops, every subscription it made is closed and its running handlers are
 awaited.
 
-## The Twitch adapter
-
-`connectors/src/adapters/twitch/` holds the engine's Twitch integration:
-EventSub turned into bus events, and the Twitch API commands answered through
-Helix (see [Twitch channel controls](./twitch/channel-controls.md)). `adapter.ts` wraps
-it for the host:
-
-- **When it runs.** While Twitch is linked and enabled (`desired` is
-  `connected && enabled`). Unlinking or disabling stops it, and linking or
-  enabling starts it, with no restart.
-- **Start.** Each start builds a fresh `TwitchApplication` from the adapter's
-  scoped bus, the host's db-proxy client and the Twitch settings. It listens
-  for `setting.integration.token.updated` (a relink while running swaps the
-  token in place), then connects. A start that finds no token stored after all
-  rejects, so the adapter goes `degraded` and is retried. When the host aborts
-  a start, the connect gives up at its next step (reading the token, looking
-  up the broadcaster, or waiting for EventSub to confirm) and closes whatever
-  it had built.
-- **Unlink.** An unlink clears the token and publishes the same
-  `setting.integration.token.updated` as a relink. The running adapter ignores
-  an update that leaves no token stored (debug log) and keeps its connection
-  until the host reads the link as disconnected and stops it.
-- **Token renewal.** Who renews the stored token depends on where it came
-  from (`selectStrategy` and `publicClientIdOf` in
-  `shared/clients/typescript/twitch/token-strategy.ts` decide, for every
-  service alike):
-
-  | Token from | Renewed by | How the adapter gets a new one |
-  |---|---|---|
-  | A dashboard's Twitch app | The dashboard, which keeps the refresh token and app secret | Asks the api service on `platform.gateway.token.get` |
-  | The engine's public Twitch app (a device login) | The api service alone, since its refresh tokens are single-use | Asks the api service on `platform.gateway.token.get` |
-  | The engine's confidential app (`WOOFX3_TWITCH_CLIENT_ID` and `_SECRET`) | Each service holding the token, with the app's credentials | Refreshes it and writes it back to `twitch_token`, unless a relink replaced the stored token meanwhile |
-
-  A renewal that fails (Twitch refuses the refresh, or the api service is
-  unreachable or refuses) is logged and reported as a fault, reason
-  `Twitch token renewal failed (<provider>): <error>`: the adapter goes
-  `degraded`, its restart reads the stored token afresh, and repeated failures
-  park it until Twitch is relinked or re-enabled. The reason shows under the
-  adapter's status in `/health`. A failure from a connection already closed
-  (by stop or a relink) is ignored.
-- **Stop.** Aborts a connect or relink still in progress, stops the ad
-  heads-up scheduler, disconnects EventSub, closes the Twitch client, and
-  waits for event publishes still in flight, all within the host's stop
-  deadline. Nothing from a stopped run survives into the next start, so
-  enable, disable and re-enable cycles leave one EventSub connection. A
-  publish the bus refuses, or an event that does not fit its contract, is
-  logged with its subject and dropped. The host
-  then closes the adapter's subscriptions.
-- **Manifest.** Publishes every Twitch event subject
-  (`@woofx3/common/cloudevents/Twitch/events`), subscribes to
-  `setting.integration.token.updated`, requests `platform.gateway.token.get` and
-  `engine.shoutout.enqueue` from the api, and serves `platform.gateway.api.execute`
-  with a 9_000 ms budget (`TWITCHAPI_SERVED_BUDGET_MS`): below the 10_000 ms the
-  api, the sandbox's `ctx.twitch` and the chat dispatcher's built-in commands wait,
-  and above a Helix call's own 8_000 ms deadline. A served `helix` call gets
-  the smaller of that deadline and the time left in the budget.
-- **While it is down**, the host answers every `platform.gateway.api.execute` request as `ok: false` coded `not_linked` when no account is linked, else
-  `integration_unavailable` (turned off, still connecting, or parked). The api
-  reports the second as `unavailable`.
-- **`/health` detail.** `broadcasterId` and `eventSub`
-  `{established, expected, ready}`: how many EventSub subscriptions Twitch has
-  confirmed. A subscription Twitch refused delivers no events at all, so a
-  shortfall here is worth investigating even while the adapter is `connected`.
-
-### Chat egress
-
-The Twitch adapter performs the [platform gateway](../../contracts/platform-gateway.md)'s
-chat and moderation actions (`egress.ts`), each as one Helix call made as the broadcaster
-through the same `helix` path the dashboard uses:
-
-| Action | Helix call | Delivered when |
-|---|---|---|
-| `chat.send` | Send Chat Message, with `reply_parent_message_id` from `replyToMessageId` | Twitch posts the line; the outcome carries its `messageId`. A line Twitch did not post (AutoMod, a blocked term, a chat mode) is `dropped` with Twitch's reason. |
-| `chat.announce` | Send Chat Announcement | Twitch answers 2xx (it sends 204). `options.twitch` is `{ color? }`, one of `primary`, `blue`, `green`, `orange` or `purple`; `primary` when absent. Any other key or colour fails the request for Twitch as `invalid`. |
-| `chat.pin` | Pin Chat Message for `{ messageId }`; Send Chat Message then Pin Chat Message for `{ message, durationSeconds? }`, with `durationSeconds` as `duration` | Twitch pins the line. A line posted but not pinned is `failed` with the message "posted but not pinned: ..." and still carries its `messageId`, so a caller can pin it again instead of posting it twice. |
-| `chat.delete` | Delete Chat Messages with `message_id` (scope `moderator:manage:chat_messages`) | Twitch removes the line (204). A blank id is refused before the call, since Twitch clears the whole chat without one. A line Twitch will not delete, older than 6 hours, already gone (404) or the broadcaster's or another moderator's (400), is `invalid`. |
-| `moderation.warn` | Warn Chat User with `user_id` and `reason` (scope `moderator:manage:warnings`) | Twitch records the warning, which the viewer must acknowledge before chatting again. A 409 (another change to the viewer's warning state raced it) is tried once more, then `upstream`. A reason over 500 characters is `invalid` before the call. A link without the scope gets 401, so `forbidden`. |
-| `moderation.timeout` | Ban User with `user_id` and `duration` (scope `moderator:manage:banned_users`) | Twitch times the viewer out. 1 second to 2 weeks; a reason up to 500 characters. |
-| `moderation.ban` | Ban User with `user_id` and no `duration` | Twitch bans the viewer. |
-
-The moderation actions refuse the broadcaster as `invalid` without a call:
-the adapter acts with the broadcaster's own token, and no rule may punish the
-channel's owner. Only the adapter knows its broadcaster's id, so this check is
-here rather than in the gateway.
-
-Every line goes through `guardChatLine`: a line that starts with the command
-prefix (`!`, from `connectors/src/chat/command-prefix.ts`) gets a zero-width
-space in front, so the engine's own line, which comes back on the chat feed as
-the broadcaster's, never runs a command. The `helix` chat
-operations get the same guard, since both paths build the request in one place.
-
-Twitch's error statuses map to failure codes in one table:
-
-| Helix status | Failure code |
-|---|---|
-| 400, 422 | `invalid` |
-| 401, 403 | `forbidden` |
-| 429 | `rate_limited` |
-| anything else | `upstream` |
-
-A call that gets no answer is `unconfirmed` if the request had left for
-Twitch (Twitch may have acted, so it is never resent), else `failed`/`upstream`
-"did not reach Twitch before the deadline". Each call gets the smaller of
-Helix's 8 s deadline and the time left in the gateway's budget.
-
-All gateway chat writes wait their turn in one send queue, which runs them one at a time
-in arrival order, so gateway lines reach chat in the order they were sent. The queue
-lives as long as the adapter, so its order holds across a restart. A write
-still waiting when its request's deadline passes is dropped without being
-sent. Once `WOOFX3_TWITCH_SEND_QUEUE_CAP` writes are waiting, the next is
-`failed`/`rate_limited` at once. Nothing is retried, a 429 included. A write
-whose turn comes while the adapter is stopped or reconnecting after a relink
-is `unavailable` with `stopped` or `starting`.
-
-### Own lines on the chat feed
-
-The engine speaks with the broadcaster's token, so every line it says comes
-back on EventSub's chat feed as the broadcaster's. The adapter tells those
-lines apart from the streamer typing and marks them on the `chat.message.posted`
-event (`lib/self-sent.ts`):
-
-- Every Send Chat Message call is recorded just before the request leaves,
-  whether it comes from the platform gateway's `send` or its `api.execute`
-  `helix` command, along with the gateway request's `workflowChain` when
-  there is one. Twitch's answer settles the record: a posted line is kept
-  under its message id, and a refused or dropped line is forgotten. A call
-  with no answer keeps the record, because Twitch may have posted the line.
-- A chat message is the engine's when its id matches a recorded line. An echo
-  that arrives before Twitch has answered the send matches by its text
-  instead, ignoring whitespace and the guard's zero-width space, and only
-  when the broadcaster sent it. A command the engine said behind the guard is
-  not matched by an echo that starts with a bare `!`, since that is the
-  streamer running the command. Each record answers for one echo only, so the
-  streamer typing the same words afterwards is still the streamer.
-- A matched message is published with `fromEngine: true`, and its CloudEvent
-  carries the sending run's `workflowChain`, which is how the workflow loop
-  guard sees a workflow answering its own line. Every other message has
-  `fromEngine: false` and no chain. Lines sent through the `api.execute`
-  `helix` command are marked `fromEngine` but never carry a chain.
-
-Records expire after `WOOFX3_TWITCH_SELF_SENT_TTL_MS`, and at most
-`WOOFX3_TWITCH_SELF_SENT_CAPACITY` are held, the oldest forgotten first. They
-live as long as the adapter, so a line said just before a restart is still
-known when it echoes after it; `/health` shows how many are waiting as
-`ownLinesAwaitingEcho`. Announcements are not recorded: Twitch hands them
-back as chat notifications, not chat messages.
-
-connectors pins its `@twurple/*` packages to the release
-`shared/clients/typescript/twitch` resolves. TypeScript only treats the two
-copies' classes as one type when name and version match, so upgrade both
-lockfiles together.
-
-## The OBS adapter
-
-`connectors/src/adapters/obs/` holds the engine's one obs-websocket
-connection (see [OBS control](./obs/index.md)). It claims the OBS module's
-endpoint, `woofx3_obs/obs`, and asks the host's
-[companion gateway](#the-companion-gateway) for a route on every connect
-attempt.
-
-- **When it runs.** While a module that controls OBS is installed and active,
-  or `WOOFX3_OBS_HOST` is set (see [Linked and enabled](#linked-and-enabled)).
-  Installing such a module starts the adapter and removing it stops it, with
-  no restart. While it runs, OBS being closed is not a reason to stop: the
-  connection retries in the background with the shared capped, full-jitter
-  backoff (`createBackoff` from `@woofx3/runtime`), from
-  `WOOFX3_OBS_BACKOFF_INITIAL_MS` up to `WOOFX3_OBS_BACKOFF_MAX_MS`.
-- **Start.** Each start builds a fresh OBS service over `ctx.companion`,
-  registers it with `ctx.companion.onRouteChange(woofx3_obs/obs)`, and starts
-  connecting. A change to the `woofx3_obs` module's settings, or a relay
-  configuration change that moves OBS to another route, reaches the service
-  through the gateway's route watch (see [the companion gateway](./companion/gateway.md))
-  and reconnects at once. Start resolves without waiting for OBS, so the adapter is `connected` while its
-  loop runs, and a request while OBS is closed reaches the handler and is
-  answered `OBS is not connected (retrying)` at once. The host's start signal
-  stays live for the whole run; when it aborts, the connection stops dialing
-  as a stop does.
-- **Stop.** Closes the OBS session, cancels any pending retry and ends the
-  open deadline and OBS connect timer of an attempt in flight, abandoning a
-  route resolution in flight, and a session that opens after the stop is
-  closed at once. The service also removes its route-change listener.
-- **Manifest.** Publishes, subscribes to and requests nothing (the companion gateway
-  asks the api for bridge credentials), claims `woofx3_obs/obs`, and serves:
-
-| Subject | Budget | While the adapter is not running |
-|---|---|---|
-| `engine.obs.execute` | 4_500 ms, below barkloader `ctx.obs`'s 5_000 | `{ok: false, error: "OBS is turned off in this engine"}`, or `"OBS is starting"` |
-| `engine.obs_options.get` | 4_500 ms | `{error: ...}` with the same messages |
-| `engine.obs_status.get` | 2_500 ms, below the api's 3_000 | `{state: "stopped", failure: null, address: null}` |
-| `engine.browser_source.refresh` | 1_500 ms, below sceneManager's 2_000 request timeout | answered in every state (below) |
-
-- **Overlay refresh.** `engine.browser_source.refresh` has availability
-  `always`. The adapter module's host state is a refresh latch: the newest
-  request and the last 16 boot ids already refreshed. A valid request is
-  latched and accepted at once, whatever the adapter is doing, even while no
-  OBS module is installed; the running adapter, or the next one to start,
-  refreshes on the current or next OBS session, once per boot id. See
-  [Local endpoints → Overlay recovery](./companion/local-endpoints.md#overlay-recovery).
-- **`/health` detail.** `state`, `failure`, `route` and `address`, as in
-  `engine.obs_status.get`; never the password or a bridge ticket.
-
 ## The companion gateway
 
 The host builds one [companion gateway](./companion/gateway.md) before the
@@ -433,98 +232,6 @@ Every event is stamped with the current stream session, which is held per
 process. The host, not each adapter run, subscribes to `session.started` for
 the life of the process, so an adapter that starts after a session change
 still stamps the current session.
-
-## Chat command dispatcher
-
-`connectors/src/chat/` holds the platform-neutral chat command dispatcher: it
-reads every platform's chat lines, runs the commands they name, and replies
-through the [platform gateway](../../contracts/platform-gateway.md) to the platform each
-line came from. The host runs it (`connectors/src/host/chat-service.ts`) in a
-bus scope of its own that holds `CHAT_DISPATCHER_GRANTS` and nothing more. It
-starts once the platform gateway answers, because its replies go through the
-gateway, and before the first link settings are read. If the first command
-listing fails, the host does not start. No other
-service runs chat commands, and the dispatcher announces `command.<slug>.invoked` with the event `source`
-`connectors`.
-
-Each `chat.message.posted` goes through these steps in order:
-
-1. **Trust.** A line the engine said itself (`fromEngine: true`, see
-   [Own lines on the chat feed](#own-lines-on-the-chat-feed)) is dropped. A
-   line with no known `platform` attribute or no speaker id is refused. A
-   line is trusted only when its CloudEvent `source` is its platform
-   adapter's (`twitch` for Twitch), and a trusted line with no speaker login
-   is refused. An untrusted line, such as one the api's event simulator
-   published, runs public commands only. Its badges count as unknown, so it
-   writes no groups. A line said
-   in a partner channel during a shared chat session never counts as the
-   broadcaster or a moderator, and writes no groups either.
-2. **Groups.** A trusted line from the channel itself updates the built-in
-   derived groups (subscriber, vip, moderator, broadcaster, the tiers,
-   follower), writing only what changed since that viewer's last line.
-3. **Match.** `!name rest` names a command. Built-in commands win over a
-   stored command with the same name, and a built-in can be limited to some
-   platforms.
-4. **Authorise.** A public command runs for anyone. Any other command
-   needs a trusted line: an untrusted line's login and badges are whatever
-   its publisher wrote, so it is refused without a lookup, as built-in
-   commands refuse it. On a trusted line, a command that allows roles runs
-   for a speaker the platform reported in one, and anyone else needs a grant
-   on `command/<name>`, looked up by the line's login. A refused speaker is
-   told so.
-5. **Cooldown.** The cooldown is per command. A line inside it is dropped
-   completely and is not announced.
-6. **Handler.** The invocation is announced on `command.<slug>.invoked`
-   (source `connectors`, `platform` set to the line's platform), and then the
-   command runs: a stored command runs its workflow or its actions.
-
-A non-empty reply is a `chat.send` to the `origin` target. For a trusted line
-it is threaded under that line. Its idempotency key is
-`dispatcher:<line id>:<command name>`, where the line id is the platform's id
-for the message, or the CloudEvent id for an untrusted line, and it is
-`requestedBy` `dispatcher`. A reply longer than 500 characters is cut.
-Nothing is retried; an undelivered reply is logged.
-
-**Who a viewer is.** In-memory state is keyed by the platform and that
-platform's user id, never by a display name. The memory of written groups
-is keyed this way, and the permission cache by that and the login, so two
-accounts that show the same name never share a decision.
-Permission and group rows in db-proxy are keyed by the speaker's login,
-lowercased: db-proxy keys permission and group rows by login.
-
-**Stored commands** are read from db-proxy, the owner of the data.
-`db.command.created`, `db.command.updated` and `db.command.deleted` only trigger a
-reload, and the snapshot they carry is never applied. Reloads wait
-`WOOFX3_CONNECTORS_DISPATCHER_RELOAD_DEBOUNCE_MS` for more events. Then one
-listing is read and applied by command id, so a renamed command stops
-answering to its old name. Reloads run one at a time, in order. A failed
-reload keeps the last good table, and a backstop reloads every
-`WOOFX3_CONNECTORS_DISPATCHER_RELOAD_BACKSTOP_MS` even with no event. A
-command's cooldown keeps running when the command is reloaded. Starting the
-dispatcher fails if its first listing fails.
-
-**Built-in commands** (`connectors/src/chat/builtins.ts`) are handed to the
-dispatcher as its `builtins`. Each runs only for a line from the platform
-itself: a simulated line is ignored and logged.
-
-| Command | Platforms | Who | What it does |
-|---|---|---|---|
-| `!grantcommands <login>` | all | a grant on the command | Gives the login the moderator role on every command. |
-| `!revokecommands <login>` | all | a grant on the command | Takes it back. |
-| `!vanish` | Twitch | a grant on the command | Times the speaker out for 1 to 600 seconds. A broadcaster or moderator is spared. |
-| `!permit <login>` | all | broadcaster, moderator, or a grant | Lets the login post links past chat moderation's links rule for that rule's permit time. Answers that links are not filtered when the rule is off; a permit for oneself is ignored. Permits are in memory and end with a restart. |
-| `!title <text>` | Twitch | broadcaster, moderator, or a grant | Sets the stream title. |
-| `!category <name>` | Twitch | broadcaster, moderator, or a grant | Sets the stream category. |
-| `!marker [text]` | Twitch | broadcaster, moderator, or a grant | Places a stream marker and says its position. |
-
-The login of a grant command must match `^[a-z0-9_]{1,25}$` after the `@` is
-dropped and case is folded; anything else gets a usage line and changes
-nothing. The Twitch commands call the Twitch adapter on the platform gateway's
-`api.execute` subject and wait `WOOFX3_CONNECTORS_DISPATCHER_TWITCH_API_TIMEOUT_MS`. A
-failure becomes a chat line: no answer in time is reported as unknown (Twitch
-may still apply the change), a Twitch adapter that is off or not linked says
-so, and any other refusal gives Twitch's reason. `CHAT_DISPATCHER_GRANTS`
-includes `platform.gateway.api.execute` among its requests.
 
 ## Configuration
 
@@ -715,3 +422,11 @@ wait are abandoned and logged. The host refuses to start when the shutdown
 deadline does not cover all three steps. A second signal, or
 `WOOFX3_CONNECTORS_SHUTDOWN_DEADLINE_MS`
 elapsing, exits with code 1.
+
+## Adapters and features
+
+These pages cover what the host runs.
+
+- [The Twitch adapter](./twitch/adapter.md): chat egress and the chat feed
+- [The OBS adapter](./obs/adapter.md): the one OBS connection
+- [Chat command dispatcher](./chat/chat-commands.md): running chat commands for every platform
