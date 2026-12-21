@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.97.2](https://github.com/wolfymaster/woofx3/compare/v0.97.1...v0.97.2) (2026-12-21)
+
+### Bug Fixes
+
+* **barkloader:** enforce where module files are placed ([227e8b7](https://github.com/wolfymaster/woofx3/commit/227e8b787f40666a3246ae7c6328202cf73f3d0c))
+* **barkloader:** refuse module function sources on the public asset route ([c974c42](https://github.com/wolfymaster/woofx3/commit/c974c42d1fd5a4777af5a843b42e265b37998ccf))
+
 ## [0.97.1](https://github.com/wolfymaster/woofx3/compare/v0.97.0...v0.97.1) (2026-12-18)
 
 ### Bug Fixes
