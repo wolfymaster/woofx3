@@ -3,7 +3,7 @@
  * each perform one Helix call with the linked broadcaster's token and answer
  * with what Twitch answered. They mirror the calls a dashboard makes straight
  * to Helix, so a dashboard that switches to them reads the same bodies with
- * the same parsers. See docs/services/twitch-channel.md.
+ * the same parsers. See docs/services/connectors/twitch/channel-controls.md.
  */
 
 /**

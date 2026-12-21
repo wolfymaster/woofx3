@@ -7,7 +7,7 @@ Grafana dashboards for the telemetry every engine sends (`service.namespace` is 
 | Fleet overview | Which engines are up, receiving events and processing alerts, and which are failing or quiet |
 | Engine detail | One engine: dependencies, platform connection, events and lag, alerts, workflows, module functions, delivery to the dashboard, database and message handling, logs |
 
-They use the metrics listed in `docs/services/runtime.md` and the engine's logs in Loki. Traces are not on them: trace context does not cross services yet, so there is no end-to-end trace to show.
+They use the metrics listed in `docs/libraries/runtime.md` and the engine's logs in Loki. Traces are not on them: trace context does not cross services yet, so there is no end-to-end trace to show.
 
 The dashboards pick their data sources from variables, so they work on any stack with a Prometheus and a Loki data source.
 

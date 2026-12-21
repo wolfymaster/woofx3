@@ -55,7 +55,7 @@ export interface BaseEvent<T> {
    *
    * Not a stable key: a session can be split or merged afterwards, so a reader
    * aggregating events resolves this to a canonical session rather than
-   * grouping on it directly. See docs/services/stream-sessions.md.
+   * grouping on it directly. See docs/services/db/stream-sessions.md.
    *
    * Absent when the publishing process does not yet know a session -- before
    * the first `session.started` reaches it, or if it was never wired up.

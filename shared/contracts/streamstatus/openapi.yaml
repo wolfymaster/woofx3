@@ -6,7 +6,7 @@ info:
     Whether a platform's stream is live now, as a state rather than the
     `stream.started` and `stream.ended` occurrences. Each operation path is the
     message's `type`, which is also the NATS subject. See
-    docs/services/stream-sessions.md.
+    docs/services/db/stream-sessions.md.
 paths:
   /stream.status.observed:
     post:

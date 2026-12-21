@@ -7,7 +7,7 @@
 //! editing the rules. This file is the hand-written runtime. The Go and
 //! TypeScript runtimes expose the same functions and pass the same vectors in
 //! `shared/common/contracts/testdata/event-rules`. See
-//! `docs/services/contracts.md`.
+//! `docs/contracts/event-rules.md`.
 //!
 //! ```
 //! use woofx3_eventrules::{Catalog, Envelope, Publisher, classify, is_fresh, may_publish, metric};

@@ -336,7 +336,7 @@ export async function ListStreamSessionsJSON(
  *
  * The extend-or-split policy lives in the engine
  * (`api/src/stream-session-policy.ts`); this service only persists what that
- * policy decides. See docs/services/stream-sessions.md.
+ * policy decides. See docs/services/db/stream-sessions.md.
  */
 export interface StreamSessionService<Context = unknown> {
   /**

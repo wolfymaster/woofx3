@@ -172,14 +172,14 @@ adapted at the edges and republished onto the bus as CloudEvents.
 | Service | Path | Language | Role |
 | ------- | ---- | -------- | ---- |
 | **db** | [`db/`](db) | Go | Database proxy. Owns Postgres/SQLite for system data and a separate SQLite file for module key/value storage. Enforces permissions. Exposes Twirp services generated from protobuf. |
-| **workflow** | [`workflow/`](workflow) | Go | Event-driven workflow engine with triggers, conditional branching, event aggregation, sub-workflows, and Rete-based rules. Docs: [`docs/workflow/`](docs/workflow/index.md). |
+| **workflow** | [`workflow/`](workflow) | Go | Event-driven workflow engine with triggers, conditional branching, event aggregation, sub-workflows, and Rete-based rules. Docs: [`docs/services/workflow/`](docs/services/workflow/index.md). |
 | **services/nats** | [`services/nats/`](services/nats) | Go | Embedded local NATS server that backs the message bus during development and self-hosted deployments. |
 
 ### Integrations
 
 | Service | Path | Language | Role |
 | ------- | ---- | -------- | ---- |
-| **connectors** | [`connectors/`](connectors) | TypeScript (Bun) | Runs the engine's platform connections and its chat commands. Its Twitch adapter turns EventSub into CloudEvents on the bus and answers Twitch commands (`platform.gateway.api.execute`) through the Helix API, while Twitch is linked and enabled. Its chat command dispatcher matches chat lines from any platform against stored and built-in commands and replies through the platform gateway. Docs: [`docs/services/connectors.md`](docs/services/connectors.md). |
+| **connectors** | [`connectors/`](connectors) | TypeScript (Bun) | Runs the engine's platform connections and its chat commands. Its Twitch adapter turns EventSub into CloudEvents on the bus and answers Twitch commands (`platform.gateway.api.execute`) through the Helix API, while Twitch is linked and enabled. Its chat command dispatcher matches chat lines from any platform against stored and built-in commands and replies through the platform gateway. Docs: [`docs/services/connectors/index.md`](docs/services/connectors/index.md). |
 | **treats** | [`treats/`](treats) | _planned_ | Viewer-engagement currency / treats system. Not yet implemented. |
 | **irl/srt-live-server** | [`irl/srt-live-server/`](irl/srt-live-server) | C++ (vendored) | SRT relay used for IRL streaming setups. |
 
@@ -187,7 +187,7 @@ adapted at the edges and republished onto the bus as CloudEvents.
 
 | System | Path | Language | Role |
 | ------ | ---- | -------- | ---- |
-| **barkloader** | [`barkloader/`](barkloader) | Rust | Module / plugin runtime. Accepts user-uploaded module bundles (manifest + code + workflows + assets) and executes them inside sandboxed Lua and QuickJS interpreters. See [Module System](#module-system-barkloader) below for the full picture, or [`docs/barkloader/`](docs/barkloader/index.md) for reference docs. |
+| **barkloader** | [`barkloader/`](barkloader) | Rust | Module / plugin runtime. Accepts user-uploaded module bundles (manifest + code + workflows + assets) and executes them inside sandboxed Lua and QuickJS interpreters. See [Module System](#module-system-barkloader) below for the full picture, or [`docs/services/barkloader/`](docs/services/barkloader/index.md) for reference docs. |
 
 ### Shared Libraries
 
@@ -199,8 +199,8 @@ layout.
 | ---- | ------- |
 | [`shared/clients/{golang,rust,typescript}/db/`](shared/clients) | Generated Twirp/Protobuf clients for `db`. |
 | [`shared/clients/{golang,rust,typescript}/barkloader/`](shared/clients) | Hand-written clients for the `barkloader` HTTP API. |
-| [`shared/common/{golang,rust,typescript}/cloudevents/`](shared/common) | Typed CloudEvent factories and event definitions. See [`docs/services/cloudevents.md`](docs/services/cloudevents.md). |
-| [`shared/common/{golang,rust,typescript}/runtime/`](shared/common) | Shared service lifecycle, config loading, and health-monitoring scaffolding. See [`docs/services/runtime.md`](docs/services/runtime.md). |
+| [`shared/common/{golang,rust,typescript}/cloudevents/`](shared/common) | Typed CloudEvent factories and event definitions. See [`docs/contracts/cloudevents/index.md`](docs/contracts/cloudevents/index.md). |
+| [`shared/common/{golang,rust,typescript}/runtime/`](shared/common) | Shared service lifecycle, config loading, and health-monitoring scaffolding. See [`docs/libraries/runtime.md`](docs/libraries/runtime.md). |
 
 ## Module System (Barkloader)
 
@@ -212,7 +212,7 @@ assets) installed at runtime over an HTTP API and executed on demand over
 WebSocket. Even much of the "built-in" Twitch behavior is delivered as a
 module ([`modules/woofx3/`](modules/woofx3)).
 
-The full reference lives under [`docs/barkloader/`](docs/barkloader/index.md);
+The full reference lives under [`docs/services/barkloader/`](docs/services/barkloader/index.md);
 this section is the orientation.
 
 ### What a Module Can Contribute
@@ -274,7 +274,7 @@ A minimal manifest:
 }
 ```
 
-Full schema in [`docs/barkloader/modules.md`](docs/barkloader/modules.md).
+Full schema in [`docs/contracts/module-manifest/index.md`](docs/contracts/module-manifest/index.md).
 Manifest keys are camelCase JSON; YAML works equivalently.
 
 ### Sandboxed Runtimes
@@ -335,7 +335,7 @@ version (`POST /functions/{name}/rollback?version=...`).
 
 The repository backend is pluggable: local filesystem by default,
 S3-compatible (MinIO/LocalStack) when `REPOSITORY_TYPE=s3`. Full HTTP and
-WebSocket reference: [`docs/barkloader/api.md`](docs/barkloader/api.md).
+WebSocket reference: [`docs/services/barkloader/api.md`](docs/services/barkloader/api.md).
 
 ### How Modules Connect to the Rest of WoofX3
 
@@ -356,9 +356,9 @@ a DB proxy URL is configured.
 
 ### Where to Go Next
 
-- **[Module Format](docs/barkloader/modules.md)** — every manifest field, supported file types, and the full processing pipeline.
-- **[Sandbox & Runtimes](docs/barkloader/sandbox.md)** — adapter contracts, error categories, JSON ↔ Lua / JS type mappings.
-- **[Barkloader API](docs/barkloader/api.md)** — full HTTP and WebSocket protocol reference.
+- **[Module Format](docs/contracts/module-manifest/index.md)** — every manifest field, supported file types, and the full processing pipeline.
+- **[Sandbox & Runtimes](docs/services/barkloader/sandbox.md)** — adapter contracts, error categories, JSON ↔ Lua / JS type mappings.
+- **[Barkloader API](docs/services/barkloader/api.md)** — full HTTP and WebSocket protocol reference.
 - **Example module** — [`modules/woofx3/`](modules/woofx3) is the bundled system module; it declares the engine's built-in actions, triggers and widgets through the same install path as any other module.
 
 ## Repository Layout
@@ -489,20 +489,20 @@ documented as a VitePress site under [`docs/`](docs/). Start at
 
 Direct entry points by topic:
 
-- **Workflow engine** — [`docs/workflow/`](docs/workflow/index.md)
-  ([schema](docs/workflow/schema.md) ·
-  [execution](docs/workflow/execution.md) ·
-  [tasks](docs/workflow/tasks.md) ·
-  [API](docs/workflow/api.md) ·
-  [examples](docs/workflow/examples.md))
-- **Barkloader** — [`docs/barkloader/`](docs/barkloader/index.md)
-  ([modules](docs/barkloader/modules.md) ·
-  [sandbox](docs/barkloader/sandbox.md) ·
-  [API](docs/barkloader/api.md))
-- **Connectors** — [`docs/services/connectors.md`](docs/services/connectors.md)
+- **Workflow engine** — [`docs/services/workflow/`](docs/services/workflow/index.md)
+  ([schema](docs/services/workflow/schema.md) ·
+  [execution](docs/services/workflow/execution.md) ·
+  [tasks](docs/services/workflow/tasks.md) ·
+  [API](docs/services/workflow/api.md) ·
+  [examples](docs/services/workflow/examples.md))
+- **Barkloader** — [`docs/services/barkloader/`](docs/services/barkloader/index.md)
+  ([modules](docs/contracts/module-manifest/index.md) ·
+  [sandbox](docs/services/barkloader/sandbox.md) ·
+  [API](docs/services/barkloader/api.md))
+- **Connectors** — [`docs/services/connectors/index.md`](docs/services/connectors/index.md)
   (host, Twitch adapter, chat command dispatcher)
-- **Shared services** — [CloudEvents](docs/services/cloudevents.md) ·
-  [Runtime](docs/services/runtime.md)
+- **Shared services** — [CloudEvents](docs/contracts/cloudevents/index.md) ·
+  [Runtime](docs/libraries/runtime.md)
 
 To run the docs site locally:
 

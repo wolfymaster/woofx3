@@ -1614,7 +1614,7 @@ pub async fn run_install_with_provenance<R: Repository>(
 
     // Validate the manifest and resolve every intra-manifest reference
     // before any side effect runs. Validation enforces the canonical-id
-    // contract documented in `docs/barkloader/modules.md`: required ids,
+    // contract documented in `docs/contracts/module-manifest/index.md`: required ids,
     // valid characters, per-kind uniqueness, resolvable references. Any
     // failure here aborts the install with no DB or filesystem state
     // touched.

@@ -120,7 +120,7 @@ rules:
   ANY-API-007:
     notes: >
       Module-reachable capabilities are the ctx.* table in
-      docs/services/engine-integrity.md, enforced in
+      docs/contracts/engine-integrity.md, enforced in
       barkloader/lib_sandbox/src/permissions.rs. A new module-reachable
       workflow action needs an explicit systemOnly decision.
   ANY-ERR-003:

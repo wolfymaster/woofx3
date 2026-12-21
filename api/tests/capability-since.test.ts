@@ -112,7 +112,7 @@ describe("parseTable", () => {
     test(name, () => {
       const doc = `| Id | Since | Feature |\n|---|---|---|\n${line}\n`;
       if (error !== undefined) {
-        expect(() => parseTable(doc)).toThrow(`engine-capabilities.md:3: the x.a row`);
+        expect(() => parseTable(doc)).toThrow(`capabilities.md:3: the x.a row`);
         expect(() => parseTable(doc)).toThrow(error);
         return;
       }

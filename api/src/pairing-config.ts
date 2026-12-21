@@ -1,5 +1,5 @@
 /**
- * The limits on browser pairing (see pairing.ts and docs/services/pairing.md).
+ * The limits on browser pairing (see pairing.ts and docs/services/api/pairing.md).
  * Each one bounds what an unauthenticated caller can make the engine hold or
  * do, so none can be switched off.
  */

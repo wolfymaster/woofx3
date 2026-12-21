@@ -4,7 +4,7 @@
 //! ran out — returns `ctx.result(value, events)`. The function never touches
 //! the bus: the engine checks each event against the triggers the module
 //! declares and publishes them itself, then hands only `value` back to the
-//! caller as the function's result. See `docs/services/engine-integrity.md`.
+//! caller as the function's result. See `docs/contracts/engine-integrity.md`.
 //!
 //! The rules match the inbound webhook handler's `events` in
 //! `api/src/inbound-webhook-result.ts`, so a module sees one contract for both.

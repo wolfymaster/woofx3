@@ -128,7 +128,7 @@ func (s *workflowService) CreateWorkflow(ctx context.Context, req *client.Create
 	}
 
 	// A workflow someone is authoring is inert at create time. The
-	// contract documented in `docs/workflow/api.md` (and relied on by
+	// contract documented in `docs/services/workflow/api.md` (and relied on by
 	// the UI) is "always false on create; enable via
 	// setWorkflowEnabled" — the request's `enabled` field is ignored so
 	// callers can't accidentally ship a workflow live before they

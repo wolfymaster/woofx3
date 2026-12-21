@@ -44,12 +44,12 @@ const METRICS: readonly Metric[] = ["viewers", "followers", "subscriptions"];
 
 /**
  * Records viewer count, follower total and subscriber totals once a minute
- * while the stream is live (docs/services/analytics.md).
+ * while the stream is live (docs/services/db/analytics.md).
  *
  * It runs in the api, next to `getStreamStatus`, rather than as a module
  * background task: it calls Helix with the broadcaster's token and writes a
  * system table, and module code may do neither
- * (docs/services/engine-integrity.md). The api already holds the db-proxy
+ * (docs/contracts/engine-integrity.md). The api already holds the db-proxy
  * client and the token setting, and runs the session resolver that opens and
  * closes segments.
  *

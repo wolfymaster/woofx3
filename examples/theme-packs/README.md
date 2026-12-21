@@ -2,7 +2,7 @@
 
 A **theme pack** is a module whose manifest carries only `themes` (plus
 metadata and `requires`). It reskins a widget that declares a
-[theme contract](../../docs/barkloader/modules.md#themes) and carries no code
+[theme contract](../../docs/contracts/module-manifest/widgets-and-themes.md#themes) and carries no code
 of any kind: a theme entry rejects any property beyond the documented ones, so
 there is nowhere to put a function, a script or markup.
 

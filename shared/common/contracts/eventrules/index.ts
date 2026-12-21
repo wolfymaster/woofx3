@@ -6,7 +6,7 @@
  * rules.gen.ts is generated from shared/common/contracts/event-rules.json;
  * this file is the hand-written runtime. The Go and Rust runtimes expose the
  * same functions and pass the same vectors in
- * shared/common/contracts/testdata/event-rules. See docs/services/contracts.md.
+ * shared/common/contracts/testdata/event-rules. See docs/contracts/event-rules.md.
  */
 import {
   type Actor,

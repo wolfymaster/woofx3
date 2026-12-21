@@ -31,7 +31,7 @@ const _ = twirp.TwirpPackageMinVersion_8_1_0
 // rewritten, so every total derived from it can be recomputed.
 //
 // The engine records each event where it enters the engine, so a fact does not
-// depend on anything reacting to it. See docs/services/analytics.md.
+// depend on anything reacting to it. See docs/services/db/analytics.md.
 type UserEventService interface {
 	// Records one event. Idempotent on (source, event_id), the CloudEvent's
 	// identity: recording the same event again leaves the stored row untouched

@@ -1,7 +1,7 @@
 /**
  * Browser pairing: how a web app that talks to a local or self-hosted engine
  * directly obtains its own client credentials, without a secret baked into
- * its bundle. See docs/services/pairing.md.
+ * its bundle. See docs/services/api/pairing.md.
  *
  * 1. The browser makes a verifier (`newPairingVerifier`), keeps it in memory,
  *    and calls `startPairing` on the unauthenticated gateway with a

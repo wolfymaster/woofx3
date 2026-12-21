@@ -83,9 +83,9 @@ func TestDocsListTheContractColours(t *testing.T) {
 	list := strings.Join(quoted[:len(quoted)-1], ", ") + " or " + quoted[len(quoted)-1]
 
 	for _, page := range []string{
-		filepath.Join("docs", "workflow", "tasks.md"),
-		filepath.Join("docs", "services", "connectors.md"),
-		filepath.Join("docs", "services", "platform-gateway.md"),
+		filepath.Join("docs", "services", "workflow", "tasks.md"),
+		filepath.Join("docs", "services", "connectors", "twitch", "adapter.md"),
+		filepath.Join("docs", "contracts", "platform-gateway.md"),
 	} {
 		t.Run(page, func(t *testing.T) {
 			raw, err := os.ReadFile(filepath.Join(repoRoot, page))

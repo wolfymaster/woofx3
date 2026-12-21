@@ -17,7 +17,7 @@ export const TRUSTED_LINE_SOURCES: Readonly<Record<PlatformId, string>> = {
 export interface ChatLine {
   platform: PlatformId;
   viewer: ViewerKey;
-  /** The account name permission and group rows are keyed by; see docs/services/connectors.md. */
+  /** The account name permission and group rows are keyed by; see docs/services/connectors/chat/chat-commands.md. */
   chatterLogin: string;
   /** What chat shows for the speaker; for replies only, never for identity. */
   chatterName: string;

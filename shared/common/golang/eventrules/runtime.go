@@ -10,7 +10,7 @@
 // shared/common/contracts/testdata/event-rules. A repository that keeps its
 // own copy of this package generates it with `gen event-rules-go`, which
 // copies this file with only its package clause changed. See
-// docs/services/contracts.md.
+// docs/contracts/event-rules.md.
 package eventrules
 
 import (

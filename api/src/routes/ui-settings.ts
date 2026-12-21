@@ -5,7 +5,7 @@ import { timestampToIso } from "./helpers";
 
 /**
  * The dashboard's own data, kept by db-proxy in `local_ui_settings`
- * (docs/services/local-ui-settings.md). db-proxy owns the rules: the length
+ * (docs/services/api/local-ui-settings.md). db-proxy owns the rules: the length
  * limits, the value cap and the revision checks. This layer only turns the
  * caller's arguments into its request and its rows into `UISetting`s, and
  * refuses what cannot be sent at all.

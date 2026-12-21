@@ -9,7 +9,7 @@ import { BODY_LIMITS, invalidSession, jsonError, jsonOk, NO_STORE, readJsonBody 
 
 // The composition preview: the page the dashboard's alert editor embeds to
 // play the composition being edited with the real runtime and widget frames
-// (see docs/services/composition-preview.md).
+// (see docs/services/scene-manager/composition-preview.md).
 //
 // An alert never has an overlay page or an overlay token: it is played inside
 // a scene's alert area. This page is not an overlay either. It shows nothing

@@ -18,7 +18,7 @@
 //!     the controller. Used for `resource_ref` ConfigField values and
 //!     for the `module_resource_instances` ledger.
 //!
-//! See `docs/barkloader/modules.md` for the full contract. This module is
+//! See `docs/contracts/module-manifest/index.md` for the full contract. This module is
 //! the single source of truth for the format and validation rules — any
 //! code that produces or parses canonical ids should go through these
 //! types.
@@ -146,7 +146,7 @@ pub fn validate_segment(value: &str, label: &str) -> Result<()> {
 /// paths. Kept for tests and possible future tooling.
 #[allow(dead_code)]
 ///
-/// Rule (matches `docs/barkloader/modules.md#slug-rule-slugname`):
+/// Rule (matches `docs/contracts/module-manifest/index.md#canonical-ids-and-references`):
 ///   1. ASCII uppercase letters become lowercase, prefixed with `_` when
 ///      the previous char was an ASCII lowercase letter or digit. This
 ///      gives `"ChannelCheer"` → `"channel_cheer"`.

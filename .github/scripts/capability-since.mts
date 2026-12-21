@@ -1,5 +1,5 @@
 // Fills in the Since column of the capability table in
-// docs/services/engine-capabilities.md: the first release whose engine
+// docs/services/api/capabilities.md: the first release whose engine
 // advertised each id. Convex retires a capability check once every supported
 // engine is at least that version, so the value has to be right, and it is
 // only known once the release is cut. Nobody writes it by hand.
@@ -31,7 +31,7 @@ import path from "node:path";
 export const CAPABILITIES = "shared/clients/typescript/api/capabilities.ts";
 // Also named by .releaserc.json's git assets and release.yml's check of the
 // release commit; the three must match.
-export const DOC = "docs/services/engine-capabilities.md";
+export const DOC = "docs/services/api/capabilities.md";
 export const UNRELEASED = "unreleased";
 
 const VERSION = String.raw`v\d+\.\d+\.\d+`;
