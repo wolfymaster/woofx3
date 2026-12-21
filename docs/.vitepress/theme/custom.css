@@ -1,0 +1,128 @@
+/*
+ * The docs sites wear the product site's palette: pure black, coral calls to action, purple accents.
+ * Keep in step with woofx3-marketing `client/src/index.css` and `design_guidelines.md`, and with the twin of this
+ * file in the other docs repo (woofx3-ui `docs/.vitepress/theme/custom.css` and woofx3 `docs/.vitepress/theme/custom.css`).
+ * The config forces dark, so only the dark variables are set.
+ */
+
+/* Fonts are the dashboard's self-hosted builds (SIL OFL; licences beside the files). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-wght.woff2") format("woff2");
+}
+
+/* Arial scaled to Inter's metrics, so text keeps its layout while Inter loads. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 107.06%;
+  ascent-override: 90.49%;
+  descent-override: 22.56%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-wght.woff2") format("woff2");
+}
+
+html.dark {
+  --vp-font-family-base: Inter, "Inter Fallback", system-ui, sans-serif;
+  --vp-font-family-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --vp-c-bg: #000;
+  --vp-c-bg-alt: #08080d;
+  --vp-c-bg-elv: #111119;
+  --vp-c-bg-soft: #111119;
+  --vp-c-border: #262636;
+  --vp-c-divider: #262636;
+  --vp-c-gutter: #000;
+
+  --vp-c-text-1: #f5f5ff;
+  --vp-c-text-2: #a6a6bf;
+  --vp-c-text-3: #8b8ba6;
+
+  /* Brand purple is too dark for small text on black, so links use the lighter tint. */
+  --vp-c-brand-1: #b48cff;
+  --vp-c-brand-2: #a570ff;
+  --vp-c-brand-3: #9146ff;
+  --vp-c-brand-soft: rgba(145, 70, 255, 0.14);
+
+  /* Coral buttons carry black text: white on coral fails contrast. */
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #000;
+  --vp-button-brand-bg: #ec6758;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #000;
+  --vp-button-brand-hover-bg: #f28b7f;
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: #000;
+  --vp-button-brand-active-bg: #f6a096;
+  --vp-button-alt-border: #262636;
+  --vp-button-alt-text: #f5f5ff;
+  --vp-button-alt-bg: #111119;
+  --vp-button-alt-hover-border: #3a2f5c;
+  --vp-button-alt-hover-bg: #1a1a26;
+
+  --vp-nav-bg-color: rgba(0, 0, 0, 0.9);
+  --vp-sidebar-bg-color: #08080d;
+
+  --vp-code-block-bg: #0b0b11;
+  --vp-code-block-divider-color: #262636;
+  --vp-code-bg: #111119;
+}
+
+/* The page wash from the product site's hero, fixed behind the top of every page. */
+html.dark body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 520px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 90% at 12% 0%, rgba(145, 70, 255, 0.2), rgba(145, 70, 255, 0) 70%),
+    radial-gradient(45% 70% at 92% 15%, rgba(236, 103, 88, 0.14), rgba(236, 103, 88, 0) 70%);
+}
+
+html.dark :focus-visible {
+  outline: 2px solid #9146ff;
+  outline-offset: 2px;
+}
+
+html.dark .vp-doc h1,
+html.dark .vp-doc h2,
+html.dark .vp-doc h3 {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.docs-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.docs-wordmark .woof {
+  color: #ec6758;
+}
+
+.docs-wordmark .x3 {
+  color: #fff;
+}
+
+.docs-wordmark .label {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--vp-c-text-2);
+}
