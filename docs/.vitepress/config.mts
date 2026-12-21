@@ -10,12 +10,13 @@ if (!base.startsWith("/") || !base.endsWith("/")) {
 // VitePress does not add the base to the sitemap hostname, so it is appended here.
 const origin = (process.env.DOCS_ORIGIN ?? "https://docs.woofx3.tv").replace(/\/+$/, "");
 
-// One sidebar group per service or section; its header links to the first page.
-function group(text: string, items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem[] {
-  return [{ text, link: items[0]?.link, items }];
+// One sidebar group per service or section; its header links to the section's index page.
+function group(text: string, link: string, items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem[] {
+  return [{ text, link, items }];
 }
 
 const apiItems: DefaultTheme.SidebarItem[] = [
+  { text: "api", link: "/services/api/" },
   { text: "Chat commands & groups: the UI contract", link: "/services/api/chat-commands" },
   { text: "Config bundles", link: "/services/api/config-bundles" },
   { text: "Engine capabilities", link: "/services/api/capabilities" },
@@ -50,8 +51,8 @@ export default defineConfig({
         text: "Engine",
         items: [
           { text: "Overview", link: "/" },
-          { text: "Services", link: "/services/barkloader/", activeMatch: "^/services/" },
-          { text: "Libraries", link: "/libraries/runtime", activeMatch: "^/libraries/" },
+          { text: "Services", link: "/services/", activeMatch: "^/services/" },
+          { text: "Libraries", link: "/libraries/", activeMatch: "^/libraries/" },
           { text: "Contracts", link: "/contracts/", activeMatch: "^/contracts/" },
           { text: "Operations", link: "/operations/deployment", activeMatch: "^/operations/" },
         ],
@@ -62,8 +63,8 @@ export default defineConfig({
     socialLinks: [{ icon: "github", link: "https://github.com/wolfymaster/woofx3" }],
     search: { provider: "local" },
     sidebar: {
-      "/services/api/": group("API", apiItems),
-      "/services/barkloader/": group("Barkloader", [
+      "/services/api/": group("API", "/services/api/", apiItems),
+      "/services/barkloader/": group("Barkloader", "/services/barkloader/", [
         { text: "Barkloader", link: "/services/barkloader/" },
         { text: "Sandbox & Runtimes", link: "/services/barkloader/sandbox" },
         { text: "API", link: "/services/barkloader/api" },
@@ -72,7 +73,7 @@ export default defineConfig({
         { text: "Writing functions", link: "/services/barkloader/functions" },
         { text: "Module storage and the registry", link: "/services/barkloader/storage-and-registry" },
       ]),
-      "/services/connectors/": group("Connectors", [
+      "/services/connectors/": group("Connectors", "/services/connectors/", [
         { text: "Connectors host", link: "/services/connectors/" },
         { text: "The Twitch adapter", link: "/services/connectors/twitch/adapter" },
         { text: "Twitch channel controls", link: "/services/connectors/twitch/channel-controls" },
@@ -84,19 +85,28 @@ export default defineConfig({
         { text: "Local endpoints and the companion bridge", link: "/services/connectors/companion/local-endpoints" },
         { text: "Adding a platform integration", link: "/services/connectors/adding-a-platform" },
       ]),
-      "/services/db/": group("Database proxy", [
+      "/services/db/": group("Database proxy", "/services/db/", [
+        { text: "Overview", link: "/services/db/" },
         { text: "Analytics", link: "/services/db/analytics" },
         { text: "Stream sessions", link: "/services/db/stream-sessions" },
         { text: "Viewer facts", link: "/services/db/viewer-facts" },
       ]),
-      "/services/scene-manager/": group("Scene manager", [
+      "/services/scene-manager/": group("Scene manager", "/services/scene-manager/", [
+        { text: "Overview", link: "/services/scene-manager/" },
         { text: "Scene documents", link: "/services/scene-manager/scene-documents" },
         { text: "Composition preview", link: "/services/scene-manager/composition-preview" },
         { text: "Widget status reports", link: "/services/scene-manager/widget-events" },
         { text: "Widget storage", link: "/services/scene-manager/widget-storage" },
         { text: "Asset delivery", link: "/services/scene-manager/asset-delivery" },
       ]),
-      "/services/workflow/": group("Workflow engine", [
+      "/services/message-bus/": group("Message bus", "/services/message-bus/", [
+        { text: "Message bus", link: "/services/message-bus/" },
+      ]),
+      "/services/edge/": group("Edge", "/services/edge/", [{ text: "Edge", link: "/services/edge/" }]),
+      "/services/orchestrator/": group("Orchestrator", "/services/orchestrator/", [
+        { text: "Orchestrator", link: "/services/orchestrator/" },
+      ]),
+      "/services/workflow/": group("Workflow engine", "/services/workflow/", [
         { text: "Workflow Engine", link: "/services/workflow/" },
         { text: "Workflow Schema", link: "/services/workflow/schema" },
         { text: "Execution Model", link: "/services/workflow/execution" },
@@ -108,18 +118,28 @@ export default defineConfig({
       "/libraries/": [
         {
           text: "Libraries",
+          link: "/libraries/",
           items: [
+            { text: "Overview", link: "/libraries/" },
             { text: "Runtime", link: "/libraries/runtime" },
-            { text: "Module SDK", link: "/libraries/module-sdk" },
+            { text: "Logging", link: "/libraries/logging" },
+            { text: "Configuration", link: "/libraries/configuration" },
             { text: "CloudEvents client", link: "/libraries/cloudevents" },
+            { text: "Clients", link: "/libraries/clients" },
+            { text: "Module SDK", link: "/libraries/module-sdk" },
+            { text: "Widget host", link: "/libraries/widget-host" },
+            { text: "Contract runtimes", link: "/libraries/contract-runtimes" },
+            { text: "Common utilities", link: "/libraries/common-utilities" },
           ],
         },
       ],
       "/contracts/": [
         {
           text: "Contracts",
+          link: "/contracts/",
           items: [
-            { text: "Contracts", link: "/contracts/" },
+            { text: "Overview", link: "/contracts/" },
+            { text: "The contract standard", link: "/contracts/standard" },
             { text: "CloudEvents", link: "/contracts/cloudevents/" },
             { text: "Message contracts", link: "/contracts/cloudevents/message-contracts" },
             { text: "Streaming platform events", link: "/contracts/cloudevents/platform-events" },
@@ -127,6 +147,7 @@ export default defineConfig({
             { text: "Twitch API commands", link: "/contracts/cloudevents/twitch-api-commands" },
             { text: "Engine control subjects", link: "/contracts/cloudevents/engine-control" },
             { text: "Engine-internal subjects", link: "/contracts/cloudevents/engine-subjects" },
+            { text: "Event rules", link: "/contracts/event-rules" },
             { text: "Platform gateway contract", link: "/contracts/platform-gateway" },
             { text: "Companion gateway module requests", link: "/contracts/companion-module-requests" },
             { text: "Module Format", link: "/contracts/module-manifest/" },
