@@ -36,11 +36,13 @@ service only has to be a valid CloudEvents envelope.
    because the producer deploys first and adds fields before its consumers
    know them; it never tolerates a missing or mistyped one. Both sides use the
    same schema that types the call, never a second hand-written one.
-5. **A copy of another repository's source is pinned and compared.** A
-   consumer that must hold a copy of a contract owned elsewhere records the
-   commit and SHA-256 it was taken from, and CI compares the copy with the
-   owner's default branch. A difference fails the consumer's build, so a change
-   to the contract reaches every consumer instead of waiting to be noticed.
+5. **A copy of another repository's source is regenerated, not edited.** A
+   consumer that must hold a copy of a contract owned elsewhere keeps it as a
+   vendored copy of the owner's document, refreshed from the owner's source by
+   hand and never edited, and generates its types from the copy. Nothing
+   compares the copy with the owner's repository: when the owner has moved
+   ahead, the consumer's run-time check of answers (rule 4) fails with the
+   route named.
 6. **Every contract is documented where its owner's documentation lives.** The
    page says where the source is, what is generated from it, how CI checks it
    and where the run-time check is. It describes how the contract works today.
@@ -281,5 +283,5 @@ the example in `api/tests/event-rules-contract.test.ts`.
 | Marketplace API | `woofx3-marketplace-api` | `openapi/marketplace.yaml`, embedded and checked against every request | the repository's `CLAUDE.md` |
 
 A repository that consumes another's contract vendors its document (`openapi/ops.json`,
-`openapi/marketplace.yaml`) with a manifest naming the commit and SHA-256 it came from, generates its types from
+`openapi/marketplace.yaml`) as a copy of the owner's spec, generates its types from
 the copy, and checks every answer against it at run time with the one shared checker.
