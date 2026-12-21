@@ -7,6 +7,7 @@ use tracing::{info, warn};
 
 use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
+use super::module_layout::ModuleDirectory;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -981,10 +982,11 @@ impl ManifestTheme {
         rel_path: &str,
     ) -> Result<String> {
         let rel = normalize_rel_path(rel_path)?;
-        Ok(format!(
-            "modules/{module_key}/{version_dir}/themes/{}/{rel}",
-            self.id
-        ))
+        ModuleDirectory::Themes.repository_key(
+            module_key,
+            version_dir,
+            &format!("{}/{rel}", self.id),
+        )
     }
 
     pub async fn upload_files<R: Repository>(
@@ -1415,6 +1417,8 @@ impl ManifestFunction {
         // Manifest paths are relative to the module root (e.g.
         // `functions/sendChatMessage.js`). Do not prepend another
         // `functions/` segment — that produced `functions/functions/...`.
+        ModuleDirectory::Functions
+            .require_path_inside(&self.path, &format!("function {}: `path`", self.id))?;
         let rel_in_module = normalize_rel_path(&self.path)?;
         let repo_key = format!("modules/{module_key}/{version_dir}/{rel_in_module}");
         let ext = extension_for_path(&self.path);
@@ -1448,6 +1452,8 @@ impl ManifestAsset {
                 self.path
             )
         })?;
+        ModuleDirectory::Assets
+            .require_path_inside(&self.path, &format!("asset {}: `path`", self.id))?;
         let rel_in_module = normalize_rel_path(&self.path)?;
         let repo_key = format!("modules/{module_key}/{version_dir}/{rel_in_module}");
         let ext = extension_for_path(&self.path);
@@ -1733,10 +1739,11 @@ impl ModuleWidget {
         repository: &R,
     ) -> Result<String> {
         let rel = normalize_rel_path(rel_under_widget)?;
-        let repo_key = format!(
-            "modules/{module_key}/{version_dir}/widgets/{}/{rel}",
-            self.id
-        );
+        let repo_key = ModuleDirectory::Widgets.repository_key(
+            module_key,
+            version_dir,
+            &format!("{}/{rel}", self.id),
+        )?;
         let ext = extension_for_path(&file.name);
         upload_content_addressed(repository, &repo_key, &file.contents, ext).await?;
         Ok(repo_key)

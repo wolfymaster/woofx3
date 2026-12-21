@@ -20,6 +20,18 @@ the required `WOOFX3_SCENE_MANAGER_URL` (see
   own directory: upgrading a module never overwrites a previous version's
   bytes, and a key never changes content. The bundled `woofx3` widgets are
   an ordinary module under this prefix.
+  Only what a browser renders is served: files under `widgets/`, `themes/`
+  and `assets/` inside the version directory. Every other key, the
+  server-side function sources (`functions/...`) and the manifest included,
+  is refused like an unknown prefix. Widget, theme and asset files are public
+  and carry no per-viewer capability: anyone holding an overlay URL can read
+  them, as the engine's operator already can on a self-hosted install.
+  Install enforces the split instead of trusting authors: a function must
+  live under `functions/`, an asset under `assets/`, a widget's `assets`
+  directory under `widgets/`, and a theme file under `themes/` or `assets/`,
+  or the manifest is rejected. Files keep their path inside that directory, so
+  relative URLs between a widget's files still resolve, but no declaration can
+  move function source into a served directory.
 - **`user/`** holds generic user uploads — photos, video, audio a
   streamer stores through the control plane. Each resource occupies its
   own directory, so a derived thumbnail (`.../{resourceId}/thumbnail.png`)

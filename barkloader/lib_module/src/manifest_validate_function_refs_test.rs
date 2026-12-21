@@ -43,7 +43,7 @@ fn calls_function(module_id: &str, site: Site, parameters: serde_json::Value) ->
         "id": module_id,
         "name": "Caller",
         "version": "1.0.0",
-        "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "f.js" }],
+        "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "functions/f.js" }],
     });
     match site {
         Site::Workflow => {
@@ -70,7 +70,7 @@ fn declares_function_action(module_id: &str, function: &str) -> ModuleManifest {
         "id": module_id,
         "name": "Caller",
         "version": "1.0.0",
-        "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "f.js" }],
+        "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "functions/f.js" }],
         "actions": [{ "id": "x", "name": "X", "type": "function", "function": function }],
         "triggers": [
             { "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }
@@ -316,7 +316,7 @@ fn test_function_action_targets_finds_declared_function_actions() {
 fn test_function_action_targets_ignores_other_actions() {
     let manifest: ModuleManifest = serde_json::from_value(serde_json::json!({
         "id": "caller", "name": "Caller", "version": "1.0.0",
-        "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "f.js" }],
+        "functions": [{ "id": "greet", "name": "Greet", "runtime": "js", "path": "functions/f.js" }],
         "actions": [{ "id": "function", "name": "Mine", "type": "function", "function": "greet" }],
         "commands": [{ "id": "c1", "name": "C1", "pattern": "!c", "type": "prefix", "actions": [
             { "action": "function", "parameters": { "function": "woofx3_twitch:function:timeout" } },
