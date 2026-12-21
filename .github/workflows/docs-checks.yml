@@ -45,6 +45,10 @@ jobs:
         working-directory: docs
         run: bun install --frozen-lockfile
 
+      - name: Test the docs checks
+        working-directory: docs
+        run: bun run docs:test
+
       - name: Build docs
         working-directory: docs
         run: bun run docs:build

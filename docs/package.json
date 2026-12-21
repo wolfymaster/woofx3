@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "docs": "vitepress dev",
-    "docs:build": "vitepress build",
+    "docs:check": "bun .vitepress/check-anchors.mts",
+    "docs:test": "bun test ./.vitepress",
+    "docs:build": "bun run docs:check && vitepress build",
     "docs:preview": "vitepress preview"
   },
   "devDependencies": {
