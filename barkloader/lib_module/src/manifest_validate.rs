@@ -30,6 +30,7 @@ use super::canonical_id::{
 };
 use super::db_proxy_client::ModuleDbProxy;
 use super::local_endpoint::LocalDiscover;
+use super::module_layout::ModuleDirectory;
 use super::module_manifest::{
     COMPARISON_OPERATORS, CONFIG_FIELD_TYPES, DATA_SHAPE_DETAILS_MAX, DATA_SHAPE_FIELD_TYPES,
     DATA_SHAPE_IDENTITIES, DATA_SHAPE_IDENTITY_FIELD_TYPES, DATA_SHAPE_OPTION_FIELD_TYPES,
@@ -431,7 +432,9 @@ pub fn validate_with_provenance(
     )?;
     validate_no_overlays(manifest)?;
     validate_no_accepted_events(&manifest.widgets)?;
+    validate_function_paths(&manifest.functions)?;
     validate_asset_paths(&manifest.assets)?;
+    validate_theme_file_paths(&manifest.themes)?;
     validate_widget_entries(&manifest.widgets)?;
     validate_widget_surfaces(&manifest.widgets, provenance)?;
     validate_widget_behavior_kinds(&manifest.widgets)?;
@@ -2016,7 +2019,9 @@ fn validate_widget_entries(widgets: &[ModuleWidget]) -> Result<()> {
             reject_traversal(entry, &format!("widget #{i}: `entry`"))?;
         }
         if let Some(assets) = &w.assets {
-            reject_traversal(assets, &format!("widget #{i}: `assets`"))?;
+            let ctx = format!("widget #{i}: `assets`");
+            reject_traversal(assets, &ctx)?;
+            ModuleDirectory::Widgets.require_path_inside(assets, &ctx)?;
         }
         w.entry_relative_to_assets()
             .map_err(|e| anyhow!("widget #{i}: {e}"))?;
@@ -3174,7 +3179,40 @@ fn validate_asset_paths(assets: &[ManifestAsset]) -> Result<()> {
                 a.id
             ));
         }
-        reject_traversal(&a.path, &format!("asset #{i} ({}): `path`", a.id))?;
+        let ctx = format!("asset #{i} ({}): `path`", a.id);
+        reject_traversal(&a.path, &ctx)?;
+        ModuleDirectory::Assets.require_path_inside(&a.path, &ctx)?;
+    }
+    Ok(())
+}
+
+/// A theme file is copied into the served `themes/` tree, so it may only come
+/// from a directory that is already public: its own `themes/` or `assets/`.
+/// Naming a function source would publish it.
+fn validate_theme_file_paths(themes: &[ManifestTheme]) -> Result<()> {
+    for (i, t) in themes.iter().enumerate() {
+        for file in t.files() {
+            let ctx = format!("theme #{i} ({}): file", t.id);
+            reject_traversal(file, &ctx)?;
+            if ModuleDirectory::Themes
+                .require_path_inside(file, &ctx)
+                .is_err()
+            {
+                ModuleDirectory::Assets.require_path_inside(file, &ctx)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// A function's source is stored where its manifest path says, and only
+/// `functions/` is kept off the public asset route, so a path elsewhere
+/// would publish the source.
+fn validate_function_paths(functions: &[ManifestFunction]) -> Result<()> {
+    for (i, f) in functions.iter().enumerate() {
+        let ctx = format!("function #{i} ({}): `path`", f.id);
+        reject_traversal(&f.path, &ctx)?;
+        ModuleDirectory::Functions.require_path_inside(&f.path, &ctx)?;
     }
     Ok(())
 }
@@ -3700,7 +3738,7 @@ mod tests {
     fn with_webhook_function(trigger: &str, extra: &str) -> ModuleManifest {
         minimal(&format!(
             r#", "triggers": [{trigger}],
-            "functions": [{{ "id": "handle_order", "name": "Handle", "runtime": "js", "path": "h.js" }}]{extra}"#
+            "functions": [{{ "id": "handle_order", "name": "Handle", "runtime": "js", "path": "functions/h.js" }}]{extra}"#
         ))
     }
 
@@ -4003,7 +4041,7 @@ mod tests {
     fn action_with_field_source(event: &str, payload: &str) -> ModuleManifest {
         parse(&format!(
             r#"{{"id": "mod", "name": "Mod", "version": "1.0.0",
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}],
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}],
             "actions": [{{ "id": "a", "name": "A", "type": "function", "function": "f",
                 "schema": [{{ "id": "pick", "label": "Pick", "type": "select",
                     "source": {{ "kind": "internal", "request": {{ "event": "{event}", "payload": {payload} }} }} }}] }}]}}"#
@@ -4122,7 +4160,7 @@ mod tests {
             r#"{{"id": "mod", "name": "Mod", "version": "1.0.0",
             "actions": [{{ "id": "a", "name": "A", "type": "function", "function": "f",
                 "schema": [{{ "id": "pick", "label": "Pick", "type": "select", "source": {descriptor} }}] }}],
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}]}}"#
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}]}}"#
         ))
     }
 
@@ -4131,7 +4169,7 @@ mod tests {
             r#"{{"id": "mod", "name": "Mod", "version": "1.0.0",
             "actions": [{{ "id": "a", "name": "A", "type": "function", "function": "f",
                 "schema": [{{ "id": "platform", "label": "Platform", "type": "select", {select_extras} }}] }}],
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}]}}"#
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}]}}"#
         )
         .replace("$SUBJECT", &field_options_subject()))
     }
@@ -4230,7 +4268,7 @@ mod tests {
     fn action_with_list_row(row_field: &str) -> ModuleManifest {
         parse(&format!(
             r#"{{"id": "mod", "name": "Mod", "version": "1.0.0",
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}],
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}],
             "actions": [{{ "id": "a", "name": "A", "type": "function", "function": "f",
                 "schema": [{{ "id": "rows", "label": "Rows", "type": "list",
                     "itemFields": [{row_field}] }}] }}]}}"#
@@ -4273,7 +4311,7 @@ mod tests {
     fn action_with_database_fields(fields: &str) -> ModuleManifest {
         parse(&format!(
             r#"{{"id": "mod", "name": "Mod", "version": "1.0.0",
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}],
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}],
             "actions": [{{ "id": "a", "name": "A", "type": "function", "function": "f",
                 "schema": [{fields}] }}]}}"#
         ))
@@ -4630,7 +4668,7 @@ mod tests {
             minimal(&format!(
                 r#", "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "schema": [{{ "id": "layout", "label": "Layout", "type": "layout"{surface} }}] }}],
-                "functions": [{{ "id": "f1", "name": "F1", "runtime": "js", "path": "f.js" }}]"#
+                "functions": [{{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f.js" }}]"#
             ))
         };
         validate(&with_layout(r#", "surface": "alert""#)).expect("validate ok");
@@ -4695,7 +4733,7 @@ mod tests {
             r#",
             "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
                 "schema": [{ "id": "minBits", "label": "Minimum bits", "type": "number", "min": 1 }] }],
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "schema": [{ "id": "target", "label": "Counter", "type": "resource_ref", "resourceKind": "counter" }] }],
             "widgets": [{ "id": "w1", "name": "W1",
@@ -4811,7 +4849,7 @@ mod tests {
     fn rejects_a_resource_ref_without_a_resource_kind() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "schema": [{ "id": "t", "label": "T", "type": "resource_ref" }] }]"#,
         );
@@ -5219,7 +5257,7 @@ mod tests {
                     { "path": "bits", "type": "number", "description": "Bits cheered.", "example": 1000 },
                     { "path": "channel.title", "type": "string" }
                 ] } }],
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "returns": { "fields": [{ "path": "next", "type": "number" }] } }]"#,
         );
@@ -5268,7 +5306,7 @@ mod tests {
         let m = minimal(
             r#",
             "triggers": [{ "id": "t1", "name": "T1", "type": "webhook", "handler": "f1", "platform": "kofi" }],
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }]"#,
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }]"#,
         );
         let msg = validate(&m).expect_err("must fail").to_string();
         assert!(msg.contains("cannot declare `platform`"), "{msg}");
@@ -5326,7 +5364,7 @@ mod tests {
     fn rejects_a_bad_returns_on_an_action() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "returns": { "fields": [{ "path": "next", "type": "int" }] } }]"#,
         );
@@ -5343,7 +5381,7 @@ mod tests {
     fn accepts_a_dotted_taxonomy_on_an_action() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "taxonomy": ["platform.obs", "function.scene-control", "alert"] }]"#,
         );
@@ -5362,7 +5400,7 @@ mod tests {
         ] {
             let m = minimal(&format!(
                 r#",
-                "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }}],
+                "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                     "taxonomy": ["{entry}"] }}]"#
             ));
@@ -5380,7 +5418,7 @@ mod tests {
     fn rejects_a_repeated_taxonomy_entry_on_an_action() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "taxonomy": ["platform.obs", "platform.obs"] }]"#,
         );
@@ -5419,7 +5457,7 @@ mod tests {
     fn accepts_options_on_returns() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "returns": { "fields": [{ "path": "status", "type": "string",
                     "options": [{ "value": "added", "label": "Added" }] }] } }]"#,
@@ -5601,7 +5639,7 @@ mod tests {
     fn rejects_an_identity_on_returns() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                 "returns": { "fields": [
                     { "path": "userId", "type": "string", "identity": "viewer" }
@@ -5711,7 +5749,7 @@ mod tests {
         for (key, value) in [("summary", r#""{next}""#), ("details", r#"["{next}"]"#)] {
             let m = minimal(&format!(
                 r#",
-                "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }}],
+                "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1",
                     "returns": {{ "{key}": {value},
                         "fields": [{{ "path": "next", "type": "number" }}] }} }}]"#
@@ -5890,7 +5928,7 @@ mod tests {
     fn action_with_sentence(sentence: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}],
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}],
             "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f",
                 "sentence": {sentence},
                 "schema": [
@@ -5915,7 +5953,7 @@ mod tests {
     fn action_field(extra: &str) -> ModuleManifest {
         minimal(&format!(
             r#",
-            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "f.js" }}],
+            "functions": [{{ "id": "f", "name": "F", "runtime": "js", "path": "functions/f.js" }}],
             "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f",
                 "sentence": "Add {{amount}}",
                 "schema": [{{ "id": "amount", "label": "Amount", "type": "number"{extra} }}] }}]"#
@@ -6091,7 +6129,7 @@ mod tests {
         let m = minimal(
             r#",
             "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "action": "a1" }] }],
             "commands": [{ "id": "c1", "name": "C1", "pattern": "!c1", "type": "prefix", "workflow": "w1" }]"#,
@@ -6460,7 +6498,7 @@ mod tests {
         let m = minimal(
             r#",
             "triggers": [{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received" }],
-            "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "f.js" }],
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "js", "path": "functions/f.js" }],
             "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
             "workflows": [{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{ "action": "a1" }] }]"#,
         );
@@ -7061,7 +7099,7 @@ mod tests {
         let m = minimal(
             r#",
             "triggers": [{ "id": "play_alert", "name": "T", "type": "eventbus", "event": "follow.received" }],
-            "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "play_alert", "name": "A", "type": "function", "function": "play_alert" }]"#,
         );
         let r = validate(&m).expect("ok");
@@ -7079,7 +7117,7 @@ mod tests {
     fn resolves_function_action_to_canonical_function() {
         let m = minimal(
             r#",
-            "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "play.alert", "name": "A", "type": "function", "function": "play_alert" }]"#,
         );
         let r = validate(&m).expect("ok");
@@ -7158,7 +7196,7 @@ mod tests {
         let m = minimal(
             r#",
             "triggers": [{ "id": "channel_subscribe", "name": "T", "type": "eventbus", "event": "follow.received" }],
-            "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "f.lua" }],
+            "functions": [{ "id": "play_alert", "name": "F", "runtime": "lua", "path": "functions/f.lua" }],
             "actions": [{ "id": "play_alert", "name": "A", "type": "function", "function": "play_alert" }],
             "workflows": [{
                 "id": "on_subscribe",
@@ -7696,5 +7734,75 @@ mod tests {
             .await
             .expect("plans");
         assert!(!db_proxy.calls().contains(&"list_modules".to_string()));
+    }
+}
+
+#[cfg(test)]
+mod placement_tests {
+    use super::*;
+    use serde_json::json;
+
+    fn function(path: &str) -> ManifestFunction {
+        serde_json::from_value(json!({ "id": "f", "name": "F", "runtime": "lua", "path": path }))
+            .expect("function")
+    }
+
+    fn asset(path: &str) -> ManifestAsset {
+        serde_json::from_value(json!({ "id": "a", "name": "A", "type": "audio", "path": path }))
+            .expect("asset")
+    }
+
+    fn theme(stylesheet: &str) -> ManifestTheme {
+        serde_json::from_value(json!({
+            "id": "t", "name": "T", "target": "m:widget:w", "contractVersion": 1,
+            "stylesheet": stylesheet
+        }))
+        .expect("theme")
+    }
+
+    #[test]
+    fn test_function_path_must_be_under_functions() {
+        let cases = [
+            ("functions/f.lua", true),
+            ("assets/f.lua", false),
+            ("widgets/w/f.lua", false),
+            ("f.lua", false),
+        ];
+        for (path, ok) in cases {
+            assert_eq!(
+                validate_function_paths(&[function(path)]).is_ok(),
+                ok,
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_asset_path_must_be_under_assets() {
+        let cases = [
+            ("assets/bell.mp3", true),
+            ("functions/f.lua", false),
+            ("bell.mp3", false),
+        ];
+        for (path, ok) in cases {
+            assert_eq!(validate_asset_paths(&[asset(path)]).is_ok(), ok, "{path}");
+        }
+    }
+
+    #[test]
+    fn test_theme_files_cannot_come_from_functions() {
+        let cases = [
+            ("themes/neon.css", true),
+            ("assets/neon.css", true),
+            ("functions/f.lua", false),
+            ("neon.css", false),
+        ];
+        for (path, ok) in cases {
+            assert_eq!(
+                validate_theme_file_paths(&[theme(path)]).is_ok(),
+                ok,
+                "{path}"
+            );
+        }
     }
 }

@@ -5,6 +5,8 @@ use actix_web::{HttpResponse, HttpResponseBuilder, get};
 use lib_repository::{ReadEndpoint, Repository, RepositoryImpl};
 use tracing::warn;
 
+use lib_module::module_layout::is_browser_served_module_key;
+
 use crate::routes::resources::CUSTOM_MODULE_PREFIX;
 use crate::types::SharedRepository;
 
@@ -23,12 +25,6 @@ const REDIRECT_CACHE_CONTROL: &str = "public, max-age=3600";
 /// including the thumbnails derived from them, except the module archives
 /// under `CUSTOM_MODULE_PREFIX`, which are never served.
 const ALLOWED_TOP_LEVEL_PREFIXES: &[&str] = &["modules/", "user/"];
-
-/// Directories of an installed module (`modules/{module_key}/{version_dir}/`)
-/// that a browser renders. Everything else in a module, notably the
-/// server-side function sources, is never served. The scene manager relays
-/// all of `/assets/modules/` and relies on this list for the refusal.
-const PUBLIC_MODULE_DIRECTORIES: &[&str] = &["widgets", "themes", "assets"];
 
 /// Sent with every html, svg and xml asset: `sandbox` gives the document an
 /// opaque origin with scripts, forms and navigation off, and `default-src
@@ -209,15 +205,10 @@ fn sanitize_asset_key(raw: &str) -> Option<String> {
     Some(key)
 }
 
-/// Non-`modules/` keys pass; a `modules/` key must be a file inside one of
-/// `PUBLIC_MODULE_DIRECTORIES` beneath its version directory.
+/// Non-`modules/` keys pass; a `modules/` key must be a file in a
+/// browser-served module directory (see `ModuleDirectory`).
 fn is_public_module_key(key: &str) -> bool {
-    let Some(rest) = key.strip_prefix("modules/") else {
-        return true;
-    };
-    let mut segments = rest.split('/');
-    let directory = segments.nth(2);
-    directory.is_some_and(|d| PUBLIC_MODULE_DIRECTORIES.contains(&d)) && segments.next().is_some()
+    !key.starts_with("modules/") || is_browser_served_module_key(key)
 }
 
 /// Whether a canonical key names something in the module archive directory.

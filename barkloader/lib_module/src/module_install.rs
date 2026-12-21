@@ -3093,8 +3093,8 @@ mod tests {
             "widgets": [{
                 "id": "w1",
                 "name": "W",
-                "entry": "w/index.html",
-                "assets": "w/"
+                "entry": "widgets/w/index.html",
+                "assets": "widgets/w/"
             }]
         }"#;
 
@@ -3105,12 +3105,12 @@ mod tests {
                 manifest_json.to_vec(),
             ),
             ModuleFile::new(
-                "w/index.html".into(),
+                "widgets/w/index.html".into(),
                 ModuleFileKind::ASSET("html".into()),
                 b"<!doctype html>".to_vec(),
             ),
             ModuleFile::new(
-                "w/static/theme.css".into(),
+                "widgets/w/static/theme.css".into(),
                 ModuleFileKind::ASSET("css".into()),
                 b"body{}".to_vec(),
             ),
@@ -3333,7 +3333,7 @@ mod tests {
                 "id": "w1",
                 "name": "W",
                 "entry": "elsewhere/index.html",
-                "assets": "w/"
+                "assets": "widgets/w/"
             }]
         }"#;
 
@@ -3387,8 +3387,8 @@ mod tests {
             "widgets": [{
                 "id": "w1",
                 "name": "W",
-                "entry": "w/index.html",
-                "assets": "w/"
+                "entry": "widgets/w/index.html",
+                "assets": "widgets/w/"
             }]
         }"#;
 
@@ -3399,14 +3399,14 @@ mod tests {
                 manifest_json.to_vec(),
             ),
             ModuleFile::new(
-                "w/index.html".into(),
+                "widgets/w/index.html".into(),
                 ModuleFileKind::ASSET("html".into()),
                 b"<!doctype html>".to_vec(),
             ),
-            // Malicious zip member: starts with the "w/" assets prefix, but
+            // Malicious zip member: starts with the "widgets/w/" assets prefix, but
             // strips down to a `..`-containing relative path.
             ModuleFile::new(
-                "w/../../../evil.js".into(),
+                "widgets/w/../../../evil.js".into(),
                 ModuleFileKind::ASSET("js".into()),
                 b"pwned".to_vec(),
             ),

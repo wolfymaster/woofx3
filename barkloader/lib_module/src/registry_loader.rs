@@ -762,7 +762,7 @@ mod tests {
     #[test]
     fn runnable_actions_are_the_modules_own_function_actions_but_not_system_only_ones() {
         let manifest = r#"{ "id": "woofx3", "name": "woofx3",
-            "functions": [{ "id": "timer.add", "name": "Add", "runtime": "js", "path": "f.js" }],
+            "functions": [{ "id": "timer.add", "name": "Add", "runtime": "js", "path": "functions/f.js" }],
             "actions": [
                 { "id": "timer.add", "name": "Add", "type": "function", "function": "timer.add" },
                 { "id": "danger", "name": "Danger", "type": "function", "function": "timer.add", "systemOnly": true },

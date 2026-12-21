@@ -11,6 +11,7 @@ pub mod manifest_validate;
 pub mod module_delete;
 mod module_file;
 mod module_install;
+pub mod module_layout;
 pub mod module_manifest;
 mod module_service;
 pub mod registry_loader;
