@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.97.3](https://github.com/wolfymaster/woofx3/compare/v0.97.2...v0.97.3) (2026-12-21)
+
+### Bug Fixes
+
+* **scene:** describe what parseStrings reads, not barkloader history ([4a58b05](https://github.com/wolfymaster/woofx3/commit/4a58b0538b0d685c8b4c8d243719a3cc5605873e))
+* **scene:** let a module's declared hosts load into its widget frames ([c87b5db](https://github.com/wolfymaster/woofx3/commit/c87b5db5d1d763c5e18893668d43e3805fe9c570))
+
 ## [0.97.2](https://github.com/wolfymaster/woofx3/compare/v0.97.1...v0.97.2) (2026-12-21)
 
 ### Bug Fixes
