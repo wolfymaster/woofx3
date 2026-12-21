@@ -38,9 +38,10 @@ use super::module_manifest::{
     DEADLINES_MAX_PENDING_CAP, HOST_EFFECT_KINDS, HOST_TRANSITION_KINDS, LIST_ITEM_FIELD_TYPES,
     ManifestAction, ManifestActionImpl, ManifestAsset, ManifestCommand, ManifestConfigField,
     ManifestDataShape, ManifestDataShapeField, ManifestFunction, ManifestResourceKind,
-    ManifestSetting, ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind, ManifestWorkflow,
-    ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE, THEME_FIELD_TYPE, URL_SETTING_TYPE,
-    WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE, WIDGET_BEHAVIOR_LABEL_MAX, WIDGET_SURFACES,
+    ManifestSetting, ManifestStepKind, ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind,
+    ManifestWorkflow, ManifestWorkflowStep, ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE,
+    THEME_FIELD_TYPE, URL_SETTING_TYPE, WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE,
+    WIDGET_BEHAVIOR_LABEL_MAX, WIDGET_SURFACES,
 };
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
@@ -82,7 +83,7 @@ pub struct ResolvedCommand {
     pub canonical_id: CanonicalId,
     pub workflow: Option<CanonicalId>,
     /// The action each of the command's `actions` names, index for index.
-    pub step_actions: Vec<CanonicalId>,
+    pub step_actions: Vec<Option<CanonicalId>>,
 }
 
 /// What a workflow binds to, and therefore whether it creates a dependency.
@@ -116,7 +117,7 @@ impl WorkflowTriggerRef {
 pub struct ResolvedWorkflow {
     pub canonical_id: CanonicalId,
     pub trigger: WorkflowTriggerRef,
-    pub step_actions: Vec<CanonicalId>,
+    pub step_actions: Vec<Option<CanonicalId>>,
 }
 
 #[derive(Debug, Clone)]
@@ -244,22 +245,25 @@ pub fn refuse_system_only_references(
         return Ok(());
     }
     let workflow_refs = resolved.workflows.iter().flat_map(|wf| {
-        wf.step_actions.iter().enumerate().map(move |(si, action)| {
-            (
-                format!("workflow '{}' step #{si}", wf.canonical_id.resource_id()),
-                action,
-            )
-        })
+        wf.step_actions
+            .iter()
+            .enumerate()
+            .filter_map(move |(si, action)| {
+                Some((
+                    format!("workflow '{}' step #{si}", wf.canonical_id.resource_id()),
+                    action.as_ref()?,
+                ))
+            })
     });
     let command_refs = resolved.commands.iter().flat_map(|cmd| {
         cmd.step_actions
             .iter()
             .enumerate()
-            .map(move |(si, action)| {
-                (
+            .filter_map(move |(si, action)| {
+                Some((
                     format!("command '{}' action #{si}", cmd.canonical_id.resource_id()),
-                    action,
-                )
+                    action.as_ref()?,
+                ))
             })
     });
     for (label, action) in workflow_refs.chain(command_refs) {
@@ -267,6 +271,49 @@ pub fn refuse_system_only_references(
             return Err(anyhow!(
                 "{label}: action '{action}' is reserved for system modules; an uploaded module cannot use it"
             ));
+        }
+    }
+    Ok(())
+}
+
+/// Step ids are the names an author's own `${id.field}` references,
+/// `dependsOn`, `onTrue` and `onFalse` resolve against. A duplicate makes a
+/// reference ambiguous and a dangling one makes the graph unsatisfiable --
+/// both of which otherwise surface as a step that quietly does nothing.
+fn validate_step_references(label: &str, steps: &[ManifestWorkflowStep]) -> Result<()> {
+    let mut declared: HashSet<&str> = HashSet::new();
+    for (si, step) in steps.iter().enumerate() {
+        let Some(id) = step.id.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
+            continue;
+        };
+        if !declared.insert(id) {
+            return Err(anyhow!("{label} #{si}: duplicate step id {id:?}"));
+        }
+    }
+    for (si, step) in steps.iter().enumerate() {
+        let (on_true, on_false): (&[String], &[String]) = match &step.kind {
+            ManifestStepKind::Condition {
+                on_true, on_false, ..
+            } => (on_true, on_false),
+            ManifestStepKind::Action { .. } => (&[], &[]),
+        };
+        for (field, targets) in [
+            ("dependsOn", step.depends_on.as_slice()),
+            ("onTrue", on_true),
+            ("onFalse", on_false),
+        ] {
+            // Not trimmed: the engine matches these against ids verbatim.
+            for target in targets {
+                if !declared.contains(target.as_str()) {
+                    return Err(anyhow!(
+                        "{label} #{si}: {field} {target:?} names no step here. \
+                         Only steps with an explicit `id` can be named."
+                    ));
+                }
+                if step.id.as_deref() == Some(target.as_str()) {
+                    return Err(anyhow!("{label} #{si}: {field} names the step itself"));
+                }
+            }
         }
     }
     Ok(())
@@ -351,35 +398,17 @@ pub fn validate_with_provenance(
     validate_oauth(manifest)?;
     validate_local(manifest)?;
 
-    // Step ids are the names an author's own `${id.field}` references and
-    // `dependsOn` entries resolve against. A duplicate makes a reference
-    // ambiguous and a dangling `dependsOn` makes the graph unsatisfiable --
-    // both of which otherwise surface as a step that quietly does nothing.
     for (wi, workflow) in manifest.workflows.iter().enumerate() {
-        let mut declared: HashSet<&str> = HashSet::new();
-        for (si, step) in workflow.steps.iter().enumerate() {
-            let Some(id) = step.id.as_deref().map(str::trim).filter(|s| !s.is_empty()) else {
-                continue;
-            };
-            if !declared.insert(id) {
-                return Err(anyhow!(
-                    "workflow #{wi} ({}) step #{si}: duplicate step id {id:?}",
-                    workflow.id
-                ));
-            }
-        }
-        for (si, step) in workflow.steps.iter().enumerate() {
-            for dep in &step.depends_on {
-                let dep = dep.trim();
-                if !declared.contains(dep) {
-                    return Err(anyhow!(
-                        "workflow #{wi} ({}) step #{si}: dependsOn {dep:?} names no step in this workflow. \
-                         Only steps with an explicit `id` can be depended on.",
-                        workflow.id
-                    ));
-                }
-            }
-        }
+        validate_step_references(
+            &format!("workflow #{wi} ({}) step", workflow.id),
+            &workflow.steps,
+        )?;
+    }
+    for (ci, command) in manifest.commands.iter().enumerate() {
+        validate_step_references(
+            &format!("command #{ci} ({}) action", command.id),
+            &command.actions,
+        )?;
     }
 
     // Pass 1: build per-kind canonical id lookup tables.
@@ -1609,6 +1638,9 @@ async fn validate_cross_module_refs(
 
     for wf in &resolved.workflows {
         for (si, action_canonical) in wf.step_actions.iter().enumerate() {
+            let Some(action_canonical) = action_canonical else {
+                continue;
+            };
             if !is_external(action_canonical) || !checked.insert(action_canonical.to_string()) {
                 continue;
             }
@@ -1629,6 +1661,9 @@ async fn validate_cross_module_refs(
 
     for cmd in &resolved.commands {
         for (si, action_canonical) in cmd.step_actions.iter().enumerate() {
+            let Some(action_canonical) = action_canonical else {
+                continue;
+            };
             if !is_external(action_canonical) || !checked.insert(action_canonical.to_string()) {
                 continue;
             }
@@ -1684,6 +1719,9 @@ async fn validate_cross_module_permissions(
     let mut references: Vec<(String, &CanonicalId)> = Vec::new();
     for wf in &resolved.workflows {
         for (si, action) in wf.step_actions.iter().enumerate() {
+            let Some(action) = action else {
+                continue;
+            };
             references.push((
                 format!("workflow '{}' step #{si}", wf.canonical_id.resource_id()),
                 action,
@@ -1692,6 +1730,9 @@ async fn validate_cross_module_permissions(
     }
     for cmd in &resolved.commands {
         for (si, action) in cmd.step_actions.iter().enumerate() {
+            let Some(action) = action else {
+                continue;
+            };
             references.push((
                 format!("command '{}' action #{si}", cmd.canonical_id.resource_id()),
                 action,
@@ -1832,10 +1873,14 @@ fn function_action_targets(
         .chain(command_steps)
         // Step actions are resolved as action ids, so module and resource id
         // identify the bundled function action.
-        .filter(|(_, _, action)| {
-            action.module_id() == SYSTEM_MODULE_ID && action.resource_id() == FUNCTION_ACTION_ID
-        })
-        .map(|(at, step, _)| (at, parse_function_target(&step.parameters)));
+        .filter_map(|(at, step, action)| {
+            let action = action.as_ref()?;
+            let ManifestStepKind::Action { parameters, .. } = &step.kind else {
+                return None;
+            };
+            (action.module_id() == SYSTEM_MODULE_ID && action.resource_id() == FUNCTION_ACTION_ID)
+                .then(|| (at, parse_function_target(parameters)))
+        });
     let declared_targets =
         resolved
             .actions
@@ -3391,12 +3436,18 @@ fn resolve_commands(
         }
         let mut step_actions = Vec::with_capacity(command.actions.len());
         for (si, step) in command.actions.iter().enumerate() {
-            step_actions.push(resolve_local_or_canonical(
-                step.action.trim(),
-                ResourceKind::Action,
-                actions_table,
-                &format!("command #{i} ({}) action #{si}", command.id),
-            )?);
+            step_actions.push(
+                step.action()
+                    .map(|action| {
+                        resolve_local_or_canonical(
+                            action.trim(),
+                            ResourceKind::Action,
+                            actions_table,
+                            &format!("command #{i} ({}) action #{si}", command.id),
+                        )
+                    })
+                    .transpose()?,
+            );
         }
         out.push(ResolvedCommand {
             canonical_id: entry.canonical_id.clone(),
@@ -3426,12 +3477,17 @@ fn resolve_workflows(
         )?;
         let mut step_actions = Vec::with_capacity(workflow.steps.len());
         for (si, step) in workflow.steps.iter().enumerate() {
-            let action_canonical = resolve_local_or_canonical(
-                step.action.trim(),
-                ResourceKind::Action,
-                actions_table,
-                &format!("workflow #{i} ({}) step #{si} action", workflow.id),
-            )?;
+            let action_canonical = step
+                .action()
+                .map(|action| {
+                    resolve_local_or_canonical(
+                        action.trim(),
+                        ResourceKind::Action,
+                        actions_table,
+                        &format!("workflow #{i} ({}) step #{si} action", workflow.id),
+                    )
+                })
+                .transpose()?;
             step_actions.push(action_canonical);
         }
         out.push(ResolvedWorkflow {
@@ -7023,6 +7079,26 @@ mod tests {
     }
 
     #[test]
+    fn test_validate_step_references_must_name_another_step() {
+        let condition =
+            r#""type": "condition", "conditions": [{ "field": "x", "operator": "exists" }]"#;
+        for (field, target) in [
+            ("onTrue", "nope"),
+            ("onFalse", "nope"),
+            ("dependsOn", "nope"),
+            ("onTrue", "c"),
+        ] {
+            let m = minimal(&format!(
+                r#", "workflows": [{{ "id": "w1", "name": "W1", "trigger": "a.b", "steps": [
+                    {{ "id": "c", {condition}, "{field}": ["{target}"] }}
+                ]}}]"#
+            ));
+            let err = validate(&m).expect_err("must be rejected").to_string();
+            assert!(err.contains(field), "{field} {target}: {err}");
+        }
+    }
+
+    #[test]
     fn duplicate_step_ids_are_rejected() {
         let m = minimal(
             r#",
@@ -7259,7 +7335,8 @@ mod tests {
             "test_mod:trigger:channel_subscribe"
         );
         assert_eq!(wf.step_actions.len(), 1);
-        assert_eq!(wf.step_actions[0].to_string(), "test_mod:action:play_alert");
+        let first = wf.step_actions[0].as_ref().expect("action step");
+        assert_eq!(first.to_string(), "test_mod:action:play_alert");
     }
 
     // ---------------------------------------------------------------
@@ -7399,6 +7476,7 @@ mod tests {
         let actions: Vec<String> = r.commands[0]
             .step_actions
             .iter()
+            .flatten()
             .map(|a| a.to_string())
             .collect();
         assert_eq!(actions, ["test_mod:action:a1", "other_mod:action:say"]);

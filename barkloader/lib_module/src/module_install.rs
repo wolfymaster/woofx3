@@ -1359,11 +1359,15 @@ impl<'a, R: Repository> SagaState<'a, R> {
     async fn resolve_steps(
         &self,
         owner: &str,
-        step_actions: &[CanonicalId],
+        step_actions: &[Option<CanonicalId>],
         db_proxy: &dyn ModuleDbProxy,
-    ) -> Result<Vec<ResolvedWorkflowStep>> {
-        let mut resolved_steps: Vec<ResolvedWorkflowStep> = Vec::with_capacity(step_actions.len());
+    ) -> Result<Vec<Option<ResolvedWorkflowStep>>> {
+        let mut resolved_steps = Vec::with_capacity(step_actions.len());
         for (si, action_canonical) in step_actions.iter().enumerate() {
+            let Some(action_canonical) = action_canonical else {
+                resolved_steps.push(None);
+                continue;
+            };
             // (engine_action, function_call) — engine_action is
             // the workflow handler name (function / alert / …);
             // function_call is set only when engine_action is
@@ -1409,11 +1413,11 @@ impl<'a, R: Repository> SagaState<'a, R> {
                     })?;
                 (resolved_ref.action_type, resolved_ref.function_call)
             };
-            resolved_steps.push(ResolvedWorkflowStep {
+            resolved_steps.push(Some(ResolvedWorkflowStep {
                 action_ref: action_canonical.to_string(),
                 engine_action,
                 function_call,
-            });
+            }));
         }
         Ok(resolved_steps)
     }
@@ -2878,6 +2882,63 @@ mod tests {
                 "$ref": "cmd-actions:action:a1",
             }])
         );
+    }
+
+    #[tokio::test]
+    async fn test_install_workflow_with_a_condition_step() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = FileRepository::new(FileRepositoryConfig {
+            destination: dir.path().to_path_buf(),
+        });
+        repo.setup().expect("setup");
+
+        let manifest_json = br#"{
+            "id": "branching",
+            "name": "Branching",
+            "version": "1.0.0",
+            "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
+            "actions": [{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }],
+            "workflows": [{ "id": "w1", "name": "W1", "trigger": "chat.message.posted", "steps": [
+                { "id": "has-text", "type": "condition",
+                  "conditions": [{ "field": "${trigger.data.message}", "operator": "ne", "value": "" }],
+                  "onTrue": ["say"] },
+                { "id": "say", "type": "action", "dependsOn": ["has-text"], "action": "a1" }
+            ]}]
+        }"#;
+        let files = vec![
+            ModuleFile::new(
+                "module.json".into(),
+                ModuleFileKind::MANIFEST(ModuleValidManifestKind::Json),
+                manifest_json.to_vec(),
+            ),
+            ModuleFile::new(
+                "functions/f1.lua".into(),
+                ModuleFileKind::PROGRAM(ModuleValidProgramKind::Lua),
+                b"function main(ctx) return {} end".to_vec(),
+            ),
+        ];
+        let manifest: ModuleManifest = serde_json::from_slice(manifest_json).expect("manifest");
+        let mid = manifest.compute_module_key(manifest_json);
+
+        let db_proxy = FakeDbProxyClient::new();
+        run_install(
+            &manifest,
+            &files,
+            &repo,
+            "archives/branching.zip",
+            Some(&db_proxy as &dyn ModuleDbProxy),
+            &mid,
+            "",
+        )
+        .await
+        .expect("install should succeed");
+
+        let registered = db_proxy.registered_workflows();
+        let tasks: serde_json::Value =
+            serde_json::from_str(&registered[0].steps_json).expect("steps_json is JSON");
+        assert_eq!(tasks[0]["type"], "condition");
+        assert_eq!(tasks[0]["onTrue"], serde_json::json!(["say"]));
+        assert_eq!(tasks[1]["function"], "branching:function:f1");
     }
 
     #[tokio::test]

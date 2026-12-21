@@ -1,0 +1,406 @@
+[
+  {
+    "id": "woofx3_giveaways",
+    "name": "Giveaways",
+    "version": "0.1.4",
+    "functions": [
+      {
+        "id": "f",
+        "name": "F",
+        "runtime": "lua",
+        "path": "functions/f.lua"
+      }
+    ],
+    "actions": [
+      {
+        "id": "handle_chat_message",
+        "name": "handle_chat_message",
+        "type": "function",
+        "function": "f"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "giveaway-chat",
+        "name": "Giveaways: check chat",
+        "trigger": "chat.message.posted",
+        "steps": [
+          {
+            "id": "giveaway",
+            "type": "action",
+            "action": "handle_chat_message"
+          },
+          {
+            "id": "has-reply",
+            "type": "condition",
+            "dependsOn": [
+              "giveaway"
+            ],
+            "conditions": [
+              {
+                "field": "${giveaway.message}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-reply"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${giveaway.message}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "woofx3_points",
+    "name": "Loyalty Points",
+    "version": "0.1.5",
+    "functions": [
+      {
+        "id": "f",
+        "name": "F",
+        "runtime": "lua",
+        "path": "functions/f.lua"
+      }
+    ],
+    "actions": [
+      {
+        "id": "points.handle_chat",
+        "name": "points.handle_chat",
+        "type": "function",
+        "function": "f"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "points-from-chat",
+        "name": "Points from chat",
+        "trigger": "chat.message.posted",
+        "steps": [
+          {
+            "id": "points",
+            "action": "points.handle_chat"
+          },
+          {
+            "id": "has-reply",
+            "type": "condition",
+            "dependsOn": [
+              "points"
+            ],
+            "conditions": [
+              {
+                "field": "${points.message}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-reply"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${points.message}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "woofx3_hype_board",
+    "name": "Hype Board",
+    "version": "0.2.4",
+    "functions": [
+      {
+        "id": "f",
+        "name": "F",
+        "runtime": "lua",
+        "path": "functions/f.lua"
+      }
+    ],
+    "actions": [
+      {
+        "id": "handle_chat",
+        "name": "handle_chat",
+        "type": "function",
+        "function": "f"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "chat-commands",
+        "name": "Hype Board: chat commands",
+        "trigger": "chat.message.posted",
+        "steps": [
+          {
+            "id": "chat",
+            "action": "handle_chat"
+          },
+          {
+            "id": "has-reply",
+            "type": "condition",
+            "dependsOn": [
+              "chat"
+            ],
+            "conditions": [
+              {
+                "field": "${chat.message}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-reply"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${chat.message}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "woofx3_spam_battle",
+    "name": "Spam Battle",
+    "version": "0.1.5",
+    "functions": [
+      {
+        "id": "f",
+        "name": "F",
+        "runtime": "lua",
+        "path": "functions/f.lua"
+      }
+    ],
+    "actions": [
+      {
+        "id": "handle_chat",
+        "name": "handle_chat",
+        "type": "function",
+        "function": "f"
+      },
+      {
+        "id": "sync_timer",
+        "name": "sync_timer",
+        "type": "function",
+        "function": "f"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "count-votes",
+        "name": "Spam Battle: count votes",
+        "trigger": "chat.message.posted",
+        "steps": [
+          {
+            "id": "chat",
+            "action": "handle_chat"
+          },
+          {
+            "id": "has-reply",
+            "type": "condition",
+            "dependsOn": [
+              "chat"
+            ],
+            "conditions": [
+              {
+                "field": "${chat.message}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-reply"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${chat.message}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "timer-started",
+        "name": "Spam Battle: timer started",
+        "trigger": "timer.started",
+        "steps": [
+          {
+            "id": "follow",
+            "action": "sync_timer"
+          },
+          {
+            "id": "has-reply",
+            "type": "condition",
+            "dependsOn": [
+              "follow"
+            ],
+            "conditions": [
+              {
+                "field": "${follow.message}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-reply"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${follow.message}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "woofx3_stream_credits",
+    "name": "Stream Credits",
+    "version": "0.1.3",
+    "functions": [
+      {
+        "id": "f",
+        "name": "F",
+        "runtime": "lua",
+        "path": "functions/f.lua"
+      }
+    ],
+    "actions": [
+      {
+        "id": "handle_chat",
+        "name": "handle_chat",
+        "type": "function",
+        "function": "f"
+      }
+    ],
+    "workflows": [
+      {
+        "id": "credit-chatters",
+        "name": "Stream Credits: chatters",
+        "trigger": "chat.message.posted",
+        "steps": [
+          {
+            "id": "chat",
+            "action": "handle_chat"
+          },
+          {
+            "id": "has-reply",
+            "type": "condition",
+            "dependsOn": [
+              "chat"
+            ],
+            "conditions": [
+              {
+                "field": "${chat.message}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-reply"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${chat.message}"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "woofx3_wheel_spin",
+    "name": "Wheel Spin",
+    "version": "0.4.3",
+    "functions": [
+      {
+        "id": "f",
+        "name": "F",
+        "runtime": "lua",
+        "path": "functions/f.lua"
+      }
+    ],
+    "actions": [],
+    "workflows": [
+      {
+        "id": "announce-landing",
+        "name": "Wheel Spin: announce the winner",
+        "trigger": "wheel_spin.landed",
+        "steps": [
+          {
+            "id": "has-announcement",
+            "type": "condition",
+            "conditions": [
+              {
+                "field": "${trigger.data.announcement}",
+                "operator": "ne",
+                "value": ""
+              }
+            ],
+            "onTrue": [
+              "reply"
+            ]
+          },
+          {
+            "id": "reply",
+            "type": "action",
+            "dependsOn": [
+              "has-announcement"
+            ],
+            "action": "woofx3:action:chat.reply",
+            "parameters": {
+              "message": "${trigger.data.announcement}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
