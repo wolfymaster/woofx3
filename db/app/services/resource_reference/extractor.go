@@ -4,7 +4,7 @@
 // source. Callers are responsible for writing the edges via the repository.
 //
 // Edges are keyed by **canonical id** strings (`{moduleId}:{kind}:{resourceId}`,
-// see `docs/barkloader/modules.md`). For workflows the canonical references
+// see `docs/contracts/module-manifest/index.md`). For workflows the canonical references
 // live in the persisted JSON under `$ref` keys (trigger and per-step) and
 // the `call` key (function the step invokes); the engine's execution
 // fields (`eventType`, `parameters`) are not consulted by this extractor.

@@ -3,7 +3,7 @@
 // companion gateway stores it and holds the bridge credential; the api, the
 // engine's one connection to its dashboard, forwards the dashboard's
 // configuration and asks the dashboard for credentials on the gateway's
-// behalf. See docs/services/local-endpoints.md.
+// behalf. See docs/services/connectors/companion/local-endpoints.md.
 
 import type { RelayConfig, RelayEndpoint } from "@woofx3/api";
 import type { RelayCredentialRequestedResponse } from "@woofx3/api/webhooks";

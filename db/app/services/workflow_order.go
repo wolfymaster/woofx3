@@ -21,7 +21,7 @@ const eventTriggerType = "event"
 // withModuleWorkflowOrder returns triggerJSON holding the order a module's
 // workflow runs in among the workflows on its event, so everything listed
 // under one trigger runs top to bottom and a failure in one module's steps
-// leaves the next module's alone (docs/workflow/execution.md).
+// leaves the next module's alone (docs/services/workflow/execution.md).
 //
 // A workflow already stored keeps its order: an upgrade must not undo where the
 // streamer put it. A new one goes last. Two installs racing can take the same

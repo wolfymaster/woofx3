@@ -62,7 +62,7 @@ pub struct BaseEvent<T> {
     /// Not a stable key: a session can be split or merged afterwards, so a
     /// reader aggregating events resolves this to a canonical session rather
     /// than grouping on it directly. Absent when the publishing process does
-    /// not know a session. See docs/services/stream-sessions.md.
+    /// not know a session. See docs/services/db/stream-sessions.md.
     #[serde(rename = "sessionId", skip_serializing_if = "Option::is_none")]
     pub session_id: Option<String>,
     /// Extension attribute naming the workflow runs that led to the event,

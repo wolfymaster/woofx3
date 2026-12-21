@@ -308,7 +308,7 @@ export function createHttpServer(deps: HttpDeps) {
 
       // Before any route, the editor's WebSocket upgrade and the SSE stream
       // included; see "Host and Origin checks" in
-      // docs/services/deployment.md for what OBS and widget frames send.
+      // docs/operations/deployment.md for what OBS and widget frames send.
       const rejected = requestGuard.reject(req);
       if (rejected) {
         ctx.logger.warn("Request refused by host/origin guard", {

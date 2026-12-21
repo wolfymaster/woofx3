@@ -77,7 +77,7 @@ impl ModuleRegistry {
     /// Resolve a function by its canonical id
     /// (`{moduleId}:function:{manifest_id}`). The middle segment must
     /// be the literal `function` keyword — this matches the canonical
-    /// id format documented in `docs/barkloader/modules.md`. Modules
+    /// id format documented in `docs/contracts/module-manifest/index.md`. Modules
     /// are keyed in the in-memory registry by `moduleId`; functions
     /// within a module are keyed by their manifest_id.
     pub fn get_function(&self, path: &str) -> Result<Function, Error> {

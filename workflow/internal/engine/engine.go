@@ -239,7 +239,7 @@ func validatePublishSteps(def *types.WorkflowDefinition) error {
 // validatePublishedEventType refuses an event type a workflow may not publish.
 // The event type is the NATS subject it goes out on, so a reserved one would
 // let any workflow — a creator's or one a module installed — command the
-// engine or forge the events it acts on (docs/services/engine-integrity.md).
+// engine or forge the events it acts on (docs/contracts/engine-integrity.md).
 func validatePublishedEventType(eventType string) error {
 	err := eventrules.MayPublish(eventrules.PublisherWorkflow, eventType)
 	var refusal *eventrules.Refusal

@@ -2,7 +2,7 @@
 // streamer's network. It knows which endpoints the host adapters claim, how
 // to reach each one (directly or through the companion's relay bridge), and
 // who may ask; it knows no device protocol. Always on, for the life of the
-// host. See docs/services/companion-gateway.md.
+// host. See docs/services/connectors/companion/gateway.md.
 
 import { COMPANION_DASHBOARD_CREDENTIAL_SUBJECT } from "@woofx3/common/cloudevents/Relay/relay";
 import type { CompanionConfig } from "../config/companion";

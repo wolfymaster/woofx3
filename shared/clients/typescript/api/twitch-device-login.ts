@@ -3,7 +3,7 @@
  * the engine's public Twitch app, for an engine with no dashboard to run
  * OAuth for it (local mode). The engine starts the login and polls Twitch;
  * a client only shows the streamer the code and where to type it, then reads
- * the outcome. See docs/services/twitch-channel.md.
+ * the outcome. See docs/services/connectors/twitch/channel-controls.md.
  */
 
 /** A device login the engine has started. */

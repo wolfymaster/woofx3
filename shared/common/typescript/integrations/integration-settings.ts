@@ -1,7 +1,7 @@
 // Whether an account-backed integration should run, recorded apart from
 // whether it is linked. "Connected" is a non-empty credential; "enabled" is
 // the setting below. The api writes it, the connectors host reads it, and an
-// adapter runs while it is connected AND enabled. See docs/services/twitch-channel.md.
+// adapter runs while it is connected AND enabled. See docs/services/connectors/twitch/channel-controls.md.
 
 /** Integrations backed by account credentials. Local adapters such as obs are not integrations and never appear here. */
 export const INTEGRATION_IDS = ["twitch"] as const;

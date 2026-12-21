@@ -4,6 +4,6 @@
  * raw reply connectors sends back. Everything here is generated
  * (module-request.gen.ts, from shared/common/contracts/companion-gateway.json);
  * barkloader reads the same contract through its generated Rust. See
- * docs/services/companion-gateway.md.
+ * docs/services/connectors/companion/gateway.md.
  */
 export * from "./module-request.gen";

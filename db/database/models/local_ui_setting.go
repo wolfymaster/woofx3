@@ -3,7 +3,7 @@ package models
 import "time"
 
 // LocalUISetting is one value of the dashboard's own data, kept by the
-// engine when it runs without an account (docs/services/local-ui-settings.md).
+// engine when it runs without an account (docs/services/api/local-ui-settings.md).
 //
 // A row is never removed: a delete turns it into a tombstone (Deleted, Value
 // nil) with a new Revision, so a reader of changes since a revision sees it.

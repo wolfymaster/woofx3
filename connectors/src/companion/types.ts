@@ -1,6 +1,6 @@
 // The companion gateway's contract: how a host adapter asks for a dialable
 // route to a local endpoint on the streamer's network, and what it gets back.
-// See docs/services/companion-gateway.md.
+// See docs/services/connectors/companion/gateway.md.
 
 import type { EngineHosting } from "@woofx3/api";
 import type { AdapterId } from "../host/adapter-ids";

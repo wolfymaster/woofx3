@@ -2,7 +2,7 @@
  * Readers for a module manifest's declarations, as `getModuleManifest`
  * answers it (the manifest barkloader stored at install) or as a module
  * archive carries it. The manifest format is barkloader's
- * (docs/barkloader/modules.md); these read the parts a client shows about a
+ * (docs/contracts/module-manifest/index.md); these read the parts a client shows about a
  * module before or after it is installed.
  *
  * Every reader takes the manifest as `unknown` and is lenient: a missing or

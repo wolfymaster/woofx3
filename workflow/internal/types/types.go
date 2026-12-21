@@ -112,7 +112,7 @@ type TaskDefinition struct {
 	// Disabled switches the task off without removing it from the workflow. A
 	// disabled `condition` settles as false without evaluating, so its onTrue
 	// branch is skipped and `${id.result}` reads false; any other disabled
-	// task is skipped. See docs/workflow/tasks.md.
+	// task is skipped. See docs/services/workflow/tasks.md.
 	Disabled bool `json:"disabled,omitempty" yaml:"disabled,omitempty"`
 }
 
@@ -207,7 +207,7 @@ type Event struct {
 	// Not a stable key: a session can be split or merged after the fact, so a
 	// reader aggregating over it resolves to a canonical session rather than
 	// grouping on this directly. Empty when the publishing process did not
-	// know a session. See docs/services/stream-sessions.md.
+	// know a session. See docs/services/db/stream-sessions.md.
 	SessionID string `json:"sessionId,omitempty"`
 	// TriggerID is the CloudEvents extension attribute correlating this event
 	// with whoever asked for it. A caller that wants to know what its event

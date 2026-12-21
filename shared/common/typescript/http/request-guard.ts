@@ -30,7 +30,7 @@
  *   sandboxed frames never call narrows that back with
  *   `rejectOpaqueOrigin`.
  *
- * Matching rules (documented in docs/services/deployment.md):
+ * Matching rules (documented in docs/operations/deployment.md):
  * - Host entries are `name` or `name:port`, compared case-insensitively.
  *   A bare name matches it on any port; with a port, only that port. A
  *   browser leaves a default port out of Host, so `name:80` and `name:443`

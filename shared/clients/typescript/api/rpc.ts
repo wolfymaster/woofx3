@@ -51,7 +51,7 @@ export interface GatewayPingResponse {
  * `WOOFX3_REGISTRATION_TOKEN` set (every managed engine is): without it
  * anyone who reaches the engine first could register and claim it. An
  * engine deployed without one ignores it. `WOOFX3_REGISTRATION_MODE` can
- * change that; see "Client registration" in docs/services/deployment.md.
+ * change that; see "Client registration" in docs/operations/deployment.md.
  */
 export interface RegisterClientOptions {
   callbackUrl?: string;

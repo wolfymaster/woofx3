@@ -9,5 +9,5 @@
 // contract. The TypeScript side is @woofx3/api/platform-gateway, generated
 // from the same file, and both validators are tested against the shared
 // fixtures in shared/common/contracts/testdata/platform-gateway.
-// See docs/services/platform-gateway.md.
+// See docs/contracts/platform-gateway.md.
 package platformgateway

@@ -81,7 +81,7 @@ Without one, a service counts as healthy as soon as it has started.
 configuration the services read: the ports the orchestrator resolved, then the
 environment, then `.env`, then `.woofx3.json`. The shipped endpoints name the
 port variables with no default, so each follows the port its service was
-handed, pinned or picked (see `docs/services/deployment.md`, Service ports).
+handed, pinned or picked (see `docs/operations/deployment.md`, Service ports).
 The orchestrator refuses to start
 when an enabled service's endpoint names a variable that is unset and has no
 default, or does not expand to an absolute `http`/`https` URL.
@@ -170,7 +170,7 @@ rustup target add x86_64-pc-windows-gnu
 1. Extract the appropriate archive on your target system
 2. Edit `.woofx3.json` if needed. The engine's secrets are not in it: the
    orchestrator generates them on first run and keeps them under the data
-   directory (see [Engine secrets](../docs/services/deployment.md#engine-secrets)
+   directory (see [Engine secrets](../docs/operations/deployment.md#engine-secrets)
    for where, and how to supply your own)
 3. Run `./start.sh` (Linux) or `start.bat` (Windows) from the package directory
 4. The orchestrator will migrate the database, then start and manage all enabled services
