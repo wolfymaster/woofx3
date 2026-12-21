@@ -26,6 +26,28 @@ request out to the platform adapters' egress handlers, and the
 [chat command dispatcher](./chat/chat-commands.md#chat-command-dispatcher), which runs chat commands
 for every platform.
 
+## Features and contracts
+
+| Page | What it covers |
+| --- | --- |
+| [The Twitch adapter](./twitch/adapter.md) | Chat egress and the chat feed |
+| [Twitch channel controls](./twitch/channel-controls.md) | The Twitch API commands and what modules reach through `ctx.twitch` |
+| [The OBS adapter](./obs/adapter.md) | The one OBS connection |
+| [OBS control](./obs/index.md) | `ctx.obs` and the `engine.obs.execute` request and reply |
+| [Chat command dispatcher](./chat/chat-commands.md) | Running chat commands for every platform |
+| [Chat moderation](./chat/moderation.md) | Bot-style chat filters on every platform |
+| [Companion gateway](./companion/gateway.md) | Finding a route to an endpoint on the streamer's network |
+| [Local endpoints and the companion bridge](./companion/local-endpoints.md) | How the engine reaches a module's local endpoints |
+| [Adding a platform integration](./adding-a-platform.md) | Mapping a platform's subscriptions to events |
+
+| Contract | Page |
+| --- | --- |
+| Posting, announcing and pinning on any platform | [Platform gateway](../../contracts/platform-gateway.md) |
+| Module requests to local endpoints | [Companion module requests](../../contracts/companion-module-requests.md) |
+| Platform events it publishes | [Streaming platform events](../../contracts/cloudevents/platform-events.md) |
+| Twitch commands it carries out | [Twitch API commands](../../contracts/cloudevents/twitch-api-commands.md) |
+| Which events it subscribes to | [Event rules](../../contracts/event-rules.md) |
+
 ## Linked and enabled
 
 An adapter decides whether it should run from a **link state**,
@@ -422,11 +444,3 @@ wait are abandoned and logged. The host refuses to start when the shutdown
 deadline does not cover all three steps. A second signal, or
 `WOOFX3_CONNECTORS_SHUTDOWN_DEADLINE_MS`
 elapsing, exits with code 1.
-
-## Adapters and features
-
-These pages cover what the host runs.
-
-- [The Twitch adapter](./twitch/adapter.md): chat egress and the chat feed
-- [The OBS adapter](./obs/adapter.md): the one OBS connection
-- [Chat command dispatcher](./chat/chat-commands.md): running chat commands for every platform
