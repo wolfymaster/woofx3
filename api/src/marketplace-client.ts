@@ -1,4 +1,9 @@
-import type { MarketplaceAuthorQuery, MarketplaceCatalogQuery, MarketplacePurchaseIntent } from "@woofx3/api";
+import type {
+  EngineHosting,
+  MarketplaceAuthorQuery,
+  MarketplaceCatalogQuery,
+  MarketplacePurchaseIntent,
+} from "@woofx3/api";
 import {
   DEFAULT_GUARDED_DOWNLOAD_CONFIG,
   type DownloadExpectation,
@@ -284,6 +289,12 @@ export interface MarketplaceClientOptions {
    * filters nothing for it. Absent sends no parameter.
    */
   engineVersion?: string;
+  /**
+   * How this engine is run, sent as `X-Engine-Hosting` on licensed downloads.
+   * The marketplace records it against the entitlement, and a refund reads it
+   * to tell a hosted engine from a self-run one. Absent sends no header.
+   */
+  hosting?: EngineHosting | null;
 }
 
 function asObject(value: unknown): Record<string, unknown> {
@@ -298,6 +309,7 @@ export class MarketplaceClient {
   readonly baseUrl: string;
   private readonly requestTimeoutMs: number;
   private readonly engineVersion: string | undefined;
+  private readonly hosting: EngineHosting | null;
   private readonly downloader: GuardedDownloader;
 
   constructor(options: MarketplaceClientOptions) {
@@ -308,6 +320,7 @@ export class MarketplaceClient {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
     this.requestTimeoutMs = options.requestTimeoutMs ?? MARKETPLACE_REQUEST_TIMEOUT_MS;
     this.engineVersion = options.engineVersion === "" ? undefined : options.engineVersion;
+    this.hosting = options.hosting ?? null;
     this.downloader = new GuardedDownloader({
       // Late-bound so the global fetch is resolved per call, not captured here.
       fetch: options.downloadFetch ?? ((url, init) => fetch(url, init)),
@@ -447,7 +460,7 @@ export class MarketplaceClient {
         withQuery(`/modules/${encodeURIComponent(listingId)}/download`, this.withEngineVersion()),
         {
           bearer: credentials.buyerToken,
-          headers: licenseHeaders(listingId, credentials),
+          headers: licenseHeaders(listingId, credentials, this.hosting),
         }
       )
     );
@@ -478,7 +491,7 @@ export class MarketplaceClient {
   async getBundle(listingId: string, credentials: MarketplaceDownloadCredentials): Promise<Record<string, unknown>> {
     const payload = await this.request("GET", `/catalog/${encodeURIComponent(listingId)}/bundle`, {
       bearer: credentials.buyerToken,
-      headers: licenseHeaders(listingId, credentials),
+      headers: licenseHeaders(listingId, credentials, this.hosting),
     });
     const bundle = asObject(payload).bundle;
     if (!bundle || typeof bundle !== "object" || Array.isArray(bundle)) {
@@ -567,12 +580,17 @@ export class MarketplaceClient {
 }
 
 /** The license headers of a download made with `credentials`, refusing a blank key or install id. */
-function licenseHeaders(listingId: string, credentials: MarketplaceDownloadCredentials): Record<string, string> {
+function licenseHeaders(
+  listingId: string,
+  credentials: MarketplaceDownloadCredentials,
+  hosting: EngineHosting | null
+): Record<string, string> {
   const { key, installId } = credentials.license;
   if (key === "" || installId === "") {
     throw new Error(`A licensed download of ${listingId} needs both a license key and an install id`);
   }
-  return { "X-License-Key": key, "X-Install-Id": installId };
+  const headers = { "X-License-Key": key, "X-Install-Id": installId };
+  return hosting === null ? headers : { ...headers, "X-Engine-Hosting": hosting };
 }
 
 /** A non-2xx answer as an error, reading the marketplace's JSON error envelope when there is one. */
