@@ -9,7 +9,7 @@ name: Release
 #   - the release's entry in CHANGELOG.md, committed to master; the tag points
 #     at that commit, whose parent is the commit the artifacts were built from.
 #     The same commit records the release as the Since of each engine
-#     capability id it ships, in docs/services/engine-capabilities.md
+#     capability id it ships, in docs/services/api/capabilities.md
 #     (.github/scripts/capability-since.mts, run by .releaserc.json)
 #
 # The version is settled before anything is built, since every package reports
@@ -302,7 +302,7 @@ jobs:
       # registry by digest alone. The tag is on the CHANGELOG.md commit, which
       # must sit directly on the commit the artifacts were built from and
       # change no file but CHANGELOG.md and the capability table
-      # (docs/services/engine-capabilities.md), whose Since values it records.
+      # (docs/services/api/capabilities.md), whose Since values it records.
       - name: Check the release exists
         id: check
         env:
@@ -326,7 +326,7 @@ jobs:
           # The capability table's path must match .releaserc.json's git
           # assets and DOC in .github/scripts/capability-since.mts.
           grep -qx CHANGELOG.md changed
-          if grep -vx -e CHANGELOG.md -e docs/services/engine-capabilities.md changed; then
+          if grep -vx -e CHANGELOG.md -e docs/services/api/capabilities.md changed; then
             echo "::error::The release commit changes more than CHANGELOG.md and the capability table."
             exit 1
           fi

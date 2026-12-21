@@ -93,7 +93,7 @@ login, and end with a restart.
 
 ## API
 
-Behind the `moderation.config` [engine capability](../../engine-capabilities.md):
+Behind the `moderation.config` [engine capability](../../api/capabilities.md):
 
 | Method | Does |
 |---|---|

@@ -18,7 +18,7 @@ function group(text: string, items: DefaultTheme.SidebarItem[]): DefaultTheme.Si
 const apiItems: DefaultTheme.SidebarItem[] = [
   { text: "Chat commands & groups: the UI contract", link: "/services/api/chat-commands" },
   { text: "Config bundles", link: "/services/api/config-bundles" },
-  { text: "Engine capabilities", link: "/services/engine-capabilities" },
+  { text: "Engine capabilities", link: "/services/api/capabilities" },
   { text: "Engine callbacks: webhooks and the event stream", link: "/services/api/engine-callbacks" },
   { text: "Engine logs", link: "/services/api/engine-logs" },
   { text: "Engine settings the UI configures", link: "/services/api/engine-settings" },
@@ -98,9 +98,6 @@ export default defineConfig({
         { text: "Workflow API", link: "/services/workflow/api" },
         { text: "Examples", link: "/services/workflow/examples" },
       ]),
-      // engine-capabilities.md still sits at the top of services/ (the release tooling reads it), so its URL is not under
-      // /services/api/ and needs its own key to show the API sidebar.
-      "/services/engine-capabilities": group("API", apiItems),
       "/libraries/": [
         {
           text: "Libraries",

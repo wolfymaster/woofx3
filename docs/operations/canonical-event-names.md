@@ -4,7 +4,7 @@ Every event name follows one grammar (see [Event names](../contracts/cloudevents
 
 ## Supported upgrade path
 
-An engine at v0.78.0 upgrades straight to the latest release, skipping every release in between. Everything that upgrade needs happens in the database migrations, so no other release has to run first. `events.canonicalNames` (see [Engine capabilities](../services/engine-capabilities.md)) says the engine publishes and stores the grammar's names; a client that depends on them gates on it.
+An engine at v0.78.0 upgrades straight to the latest release, skipping every release in between. Everything that upgrade needs happens in the database migrations, so no other release has to run first. `events.canonicalNames` (see [Engine capabilities](../services/api/capabilities.md)) says the engine publishes and stores the grammar's names; a client that depends on them gates on it.
 
 ## The stored-name migration
 

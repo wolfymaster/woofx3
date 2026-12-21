@@ -947,7 +947,7 @@ holds only descriptive facts that are safe for anyone to read:
   when upgrading a fleet.
 - `capabilities` — the feature ids this build supports, sorted: the same list
   `getEngineCapabilities` returns (see
-  [engine-capabilities.md](../services/engine-capabilities.md)), readable without a
+  [capabilities.md](../services/api/capabilities.md)), readable without a
   registered client. `schema` is `ENGINE_CAPABILITIES_SCHEMA`. The example
   is a self-hosted engine: it includes the hosting ids for `WOOFX3_HOSTING`,
   as below.

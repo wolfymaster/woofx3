@@ -10,7 +10,7 @@ WoofX3 is a unified streaming control plane consisting of various services that 
 ## Cross-cutting
 
 - **[Engine integrity](/contracts/engine-integrity)** - Modules request, the engine acts: module code never drives the bus directly
-- **[Engine capabilities](/services/engine-capabilities)** - How the UI detects which features a connected engine supports, and the rule for adding capability ids
+- **[Engine capabilities](/services/api/capabilities)** - How the UI detects which features a connected engine supports, and the rule for adding capability ids
 - **[Engine callbacks](/services/api/engine-callbacks)** - How the engine reaches its clients: webhooks to a callback URL and the event stream over the capnweb session, the requests it asks, and which client and transport each goes to
 - **[CloudEvents](/contracts/cloudevents/)** - Inter-service messaging format and the canonical NATS subject list
 - **[Widget status reports](/services/scene-manager/widget-events)** - How widgets report status, and the `widgetHost` API contract
