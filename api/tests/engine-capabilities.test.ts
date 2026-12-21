@@ -14,7 +14,7 @@ import { SINCE } from "../../.github/scripts/capability-since.mjs";
 import { RPC_METHODS } from "../src/api-session";
 import { engineRoutes } from "../src/routes/engine";
 
-const DOC_PATH = join(import.meta.dir, "../../docs/services/engine-capabilities.md");
+const DOC_PATH = join(import.meta.dir, "../../docs/services/api/capabilities.md");
 
 /** The route reads only `hosting` from its host. */
 function getEngineCapabilities(hosting: EngineHosting | null = null): Promise<EngineCapabilities> {
@@ -119,7 +119,7 @@ describe("ENGINE_CAPABILITIES", () => {
     }
   });
 
-  test("documents every id in docs/services/engine-capabilities.md, with its first release", () => {
+  test("documents every id in docs/services/api/capabilities.md, with its first release", () => {
     const doc = readFileSync(DOC_PATH, "utf8");
     for (const id of Object.values(ENGINE_CAPABILITIES)) {
       const row = doc.split("\n").find((line) => line.startsWith(`| \`${id}\` |`));

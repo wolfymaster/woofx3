@@ -1,4 +1,4 @@
-import { defineConfig } from "vitepress";
+import { type DefaultTheme, defineConfig } from "vitepress";
 
 // Served at docs.woofx3.tv/engine/ behind the docs router, which strips the prefix. A base that does not start and end
 // with "/" would emit asset URLs the router cannot map, so it fails the build instead.
@@ -9,6 +9,26 @@ if (!base.startsWith("/") || !base.endsWith("/")) {
 
 // VitePress does not add the base to the sitemap hostname, so it is appended here.
 const origin = (process.env.DOCS_ORIGIN ?? "https://docs.woofx3.tv").replace(/\/+$/, "");
+
+// One sidebar group per service or section; its header links to the first page.
+function group(text: string, items: DefaultTheme.SidebarItem[]): DefaultTheme.SidebarItem[] {
+  return [{ text, link: items[0]?.link, items }];
+}
+
+const apiItems: DefaultTheme.SidebarItem[] = [
+  { text: "Chat commands & groups: the UI contract", link: "/services/api/chat-commands" },
+  { text: "Config bundles", link: "/services/api/config-bundles" },
+  { text: "Engine capabilities", link: "/services/api/capabilities" },
+  { text: "Engine callbacks: webhooks and the event stream", link: "/services/api/engine-callbacks" },
+  { text: "Engine logs", link: "/services/api/engine-logs" },
+  { text: "Engine settings the UI configures", link: "/services/api/engine-settings" },
+  { text: "Local UI settings", link: "/services/api/local-ui-settings" },
+  { text: "Marketplace catalog", link: "/services/api/marketplace-catalog" },
+  { text: "Marketplace installs", link: "/services/api/marketplace-install" },
+  { text: "Module settings: the UI contract", link: "/services/api/module-settings" },
+  { text: "Browser pairing", link: "/services/api/pairing" },
+  { text: "User page forms", link: "/services/api/user-page-forms" },
+];
 
 export default defineConfig({
   title: "WoofX3 Engine",
@@ -21,86 +41,82 @@ export default defineConfig({
   themeConfig: {
     // The wordmark in the theme's nav title slot replaces the text title.
     siteTitle: false,
-    // The same nav lives in the UI repo's docs/.vitepress/config.mts; keep the two identical.
+    // Guide, Developers, woofx3.tv and GitHub are the same links in the UI repo's docs/.vitepress/config.mts; keep those
+    // four identical. Engine is a link there and a menu of this site's sections here.
     nav: [
       { text: "Guide", link: "https://docs.woofx3.tv/" },
       { text: "Developers", link: "https://docs.woofx3.tv/developers/" },
-      { text: "Engine", link: "/" },
+      {
+        text: "Engine",
+        items: [
+          { text: "Overview", link: "/" },
+          { text: "Services", link: "/services/barkloader/", activeMatch: "^/services/" },
+          { text: "Libraries", link: "/libraries/runtime", activeMatch: "^/libraries/" },
+          { text: "Contracts", link: "/contracts/", activeMatch: "^/contracts/" },
+          { text: "Operations", link: "/operations/deployment", activeMatch: "^/operations/" },
+        ],
+      },
       { text: "woofx3.tv", link: "https://woofx3.tv" },
       { text: "GitHub", link: "https://github.com/wolfymaster/woofx3" },
     ],
     socialLinks: [{ icon: "github", link: "https://github.com/wolfymaster/woofx3" }],
     search: { provider: "local" },
     sidebar: {
-      "/services/": [
+      "/services/api/": group("API", apiItems),
+      "/services/barkloader/": group("Barkloader", [
+        { text: "Barkloader", link: "/services/barkloader/" },
+        { text: "Sandbox & Runtimes", link: "/services/barkloader/sandbox" },
+        { text: "API", link: "/services/barkloader/api" },
+      ]),
+      "/services/connectors/": group("Connectors", [
+        { text: "Connectors host", link: "/services/connectors/" },
+        { text: "Twitch channel controls", link: "/services/connectors/twitch/channel-controls" },
+        { text: "OBS control", link: "/services/connectors/obs/" },
+        { text: "Chat moderation", link: "/services/connectors/chat/moderation" },
+        { text: "Companion gateway", link: "/services/connectors/companion/gateway" },
+        { text: "Local endpoints and the companion bridge", link: "/services/connectors/companion/local-endpoints" },
+        { text: "Adding a platform integration", link: "/services/connectors/adding-a-platform" },
+      ]),
+      "/services/db/": group("Database proxy", [
+        { text: "Analytics", link: "/services/db/analytics" },
+        { text: "Stream sessions", link: "/services/db/stream-sessions" },
+        { text: "Viewer facts", link: "/services/db/viewer-facts" },
+      ]),
+      "/services/scene-manager/": group("Scene manager", [
+        { text: "Scene documents", link: "/services/scene-manager/scene-documents" },
+        { text: "Composition preview", link: "/services/scene-manager/composition-preview" },
+        { text: "Widget status reports", link: "/services/scene-manager/widget-events" },
+        { text: "Widget storage", link: "/services/scene-manager/widget-storage" },
+        { text: "Asset delivery", link: "/services/scene-manager/asset-delivery" },
+      ]),
+      "/services/workflow/": group("Workflow engine", [
+        { text: "Workflow Engine", link: "/services/workflow/" },
+        { text: "Workflow Schema", link: "/services/workflow/schema" },
+        { text: "Execution Model", link: "/services/workflow/execution" },
+        { text: "Task Types", link: "/services/workflow/tasks" },
+        { text: "Expression Resolution", link: "/services/workflow/expressions" },
+        { text: "Workflow API", link: "/services/workflow/api" },
+        { text: "Examples", link: "/services/workflow/examples" },
+      ]),
+      "/libraries/": [
         {
-          text: "Running the engine",
+          text: "Libraries",
           items: [
-            { text: "Deploying the engine", link: "/services/deployment" },
-            { text: "Runtime", link: "/services/runtime" },
-            { text: "Engine logs", link: "/services/engine-logs" },
-            { text: "Browser pairing", link: "/services/pairing" },
-          ],
-        },
-        {
-          text: "Cross-cutting",
-          items: [
-            { text: "Engine integrity", link: "/services/engine-integrity" },
-            { text: "Engine capabilities", link: "/services/engine-capabilities" },
-            { text: "Engine callbacks", link: "/services/engine-callbacks" },
-            { text: "CloudEvents", link: "/services/cloudevents" },
-            { text: "Widget status reports", link: "/services/widget-events" },
-            { text: "Widget storage", link: "/services/widget-storage" },
-            { text: "Asset delivery", link: "/services/asset-delivery" },
-            { text: "Engine settings the UI configures", link: "/services/engine-settings-ui" },
-            { text: "Chat commands & groups: the UI contract", link: "/services/commands-ui" },
-            { text: "Contracts", link: "/services/contracts" },
-            { text: "Adding a platform integration", link: "/services/platform-integrations" },
-            { text: "Platform gateway contract", link: "/services/platform-gateway" },
-            { text: "Chat moderation", link: "/services/moderation" },
-            { text: "Twitch channel controls", link: "/services/twitch-channel" },
-            { text: "Module settings: the UI contract", link: "/services/module-settings-ui" },
-            { text: "Config bundles", link: "/services/config-bundles" },
-            { text: "Scene documents", link: "/services/scene-documents" },
-            { text: "Composition preview", link: "/services/composition-preview" },
-            { text: "Stream sessions", link: "/services/stream-sessions" },
-            { text: "Marketplace installs", link: "/services/marketplace-install" },
-            { text: "Marketplace catalog", link: "/services/marketplace-catalog" },
-            { text: "Connectors host", link: "/services/connectors" },
-            { text: "Companion gateway", link: "/services/companion-gateway" },
-            { text: "Companion gateway module requests", link: "/services/companion-module-requests" },
-            { text: "Local endpoints and the companion bridge", link: "/services/local-endpoints" },
-            { text: "OBS control", link: "/services/obs" },
-            { text: "Analytics", link: "/services/analytics" },
-            { text: "User page forms", link: "/services/user-page-forms" },
-            { text: "Viewer facts", link: "/services/viewer-facts" },
-            { text: "Local UI settings", link: "/services/local-ui-settings" },
-          ],
-        },
-      ],
-      "/workflow/": [
-        {
-          text: "Workflow engine",
-          items: [
-            { text: "Overview", link: "/workflow/" },
-            { text: "Workflow schema", link: "/workflow/schema" },
-            { text: "Task types", link: "/workflow/tasks" },
-            { text: "Expression resolution", link: "/workflow/expressions" },
-            { text: "Execution model", link: "/workflow/execution" },
-            { text: "Workflow API", link: "/workflow/api" },
-            { text: "Examples", link: "/workflow/examples" },
+            { text: "Runtime", link: "/libraries/runtime" },
+            { text: "Module SDK", link: "/libraries/module-sdk" },
           ],
         },
       ],
-      "/barkloader/": [
+      "/contracts/": [
         {
-          text: "Barkloader",
+          text: "Contracts",
           items: [
-            { text: "Overview", link: "/barkloader/" },
-            { text: "Module format", link: "/barkloader/modules" },
-            { text: "Sandbox & runtimes", link: "/barkloader/sandbox" },
-            { text: "Module SDK", link: "/barkloader/sdk" },
-            { text: "API", link: "/barkloader/api" },
+            { text: "Contracts", link: "/contracts/" },
+            { text: "CloudEvents", link: "/contracts/cloudevents/" },
+            { text: "Platform gateway contract", link: "/contracts/platform-gateway" },
+            { text: "Companion gateway module requests", link: "/contracts/companion-module-requests" },
+            { text: "Module Format", link: "/contracts/module-manifest/" },
+            { text: "Engine integrity: modules request, the engine acts", link: "/contracts/engine-integrity" },
           ],
         },
       ],
@@ -108,6 +124,7 @@ export default defineConfig({
         {
           text: "Operations",
           items: [
+            { text: "Deploying the engine", link: "/operations/deployment" },
             { text: "Releases", link: "/operations/releases" },
             { text: "Event names in stored data", link: "/operations/canonical-event-names" },
             { text: "Docs site", link: "/operations/docs-site" },

@@ -1,10 +1,10 @@
 # Event names in stored data
 
-Every event name follows one grammar (see [Event names](../services/cloudevents.md#event-names)). The engine publishes, subscribes to and stores those names only. An engine that is upgraded from a database that still holds the names used before the grammar is rewritten by a migration, once, as part of the upgrade.
+Every event name follows one grammar (see [Event names](../contracts/cloudevents/index.md#event-names)). The engine publishes, subscribes to and stores those names only. An engine that is upgraded from a database that still holds the names used before the grammar is rewritten by a migration, once, as part of the upgrade.
 
 ## Supported upgrade path
 
-An engine at v0.78.0 upgrades straight to the latest release, skipping every release in between. Everything that upgrade needs happens in the database migrations, so no other release has to run first. `events.canonicalNames` (see [Engine capabilities](../services/engine-capabilities.md)) says the engine publishes and stores the grammar's names; a client that depends on them gates on it.
+An engine at v0.78.0 upgrades straight to the latest release, skipping every release in between. Everything that upgrade needs happens in the database migrations, so no other release has to run first. `events.canonicalNames` (see [Engine capabilities](../services/api/capabilities.md)) says the engine publishes and stores the grammar's names; a client that depends on them gates on it.
 
 ## The stored-name migration
 

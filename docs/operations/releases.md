@@ -35,7 +35,7 @@ variables, Actions, Variables):
 
 Every release package ships it, as `twitchPublicClientId` in its
 `.woofx3.json`, so an engine can link Twitch itself with a
-[device login](../services/twitch-channel.md#device-login). It is a client id
+[device login](../services/connectors/twitch/channel-controls.md#device-login). It is a client id
 with no secret, which is why it is a variable and not a secret. The workflow
 stops before building anything when it is unset or is not letters and digits.
 
