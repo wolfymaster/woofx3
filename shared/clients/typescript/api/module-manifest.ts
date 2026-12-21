@@ -19,13 +19,16 @@ import { type ConfigField, LIST_ITEM_FIELD_TYPES, parseFieldEntries } from "./ui
 export type { ManifestResourceKind } from "./api";
 
 /**
- * The permission ids the manifest declares (`permissions[]`), in declaration
- * order and without duplicates. The engine enforces them; a client shows them
- * for the streamer to approve.
+ * The permission ids the manifest declares (`permissions[]`), then each of its
+ * `hosts[]` as the `net:<host>` permission it stands for, in declaration order
+ * and without duplicates. The engine enforces them; a client shows them for the
+ * streamer to approve.
  */
 export function manifestPermissions(manifest: unknown): string[] {
   const seen = new Set<string>();
-  for (const entry of listOf(recordOf(manifest)?.permissions)) {
+  const record = recordOf(manifest);
+  const hosts = listOf(record?.hosts).map((host) => (typeof host === "string" && host !== "" ? `net:${host}` : ""));
+  for (const entry of [...listOf(record?.permissions), ...hosts]) {
     if (typeof entry === "string" && entry !== "") {
       seen.add(entry);
     }

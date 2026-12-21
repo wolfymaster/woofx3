@@ -59,6 +59,8 @@ export interface PreviewModule {
   name: string;
   /** The widgets the preview can host: every one with an `entry`. */
   widgets: PreviewWidget[];
+  /** The manifest's `hosts`. */
+  declaredHosts: string[];
 }
 
 export type ModuleRead = { ok: true; module: PreviewModule } | { ok: false; error: string };
@@ -128,7 +130,10 @@ export function parsePreviewModule(raw: unknown): ModuleRead {
     }
   }
   const name = typeof raw.name === "string" && raw.name.trim() !== "" ? raw.name : moduleId;
-  return { ok: true, module: { id: moduleId, name, widgets } };
+  const declaredHosts = (Array.isArray(raw.hosts) ? raw.hosts : []).filter(
+    (host): host is string => typeof host === "string"
+  );
+  return { ok: true, module: { id: moduleId, name, widgets, declaredHosts } };
 }
 
 type WidgetRead = { ok: true; widget: PreviewWidget | null } | { ok: false; error: string };

@@ -347,6 +347,7 @@ pub fn validate_with_provenance(
 
     validate_deadlines(manifest)?;
     validate_permissions(manifest)?;
+    validate_hosts(manifest)?;
     validate_oauth(manifest)?;
     validate_local(manifest)?;
 
@@ -1033,6 +1034,23 @@ fn validate_permissions(manifest: &ModuleManifest) -> Result<()> {
         }
         if !seen.insert(permission.as_str()) {
             return Err(anyhow!("permissions[{i}]: {permission:?} is listed twice"));
+        }
+    }
+    Ok(())
+}
+
+/// `hosts[]`: each is a DNS name `ctx.http` and a widget frame may reach, in
+/// the form a `net:<host>` permission takes.
+fn validate_hosts(manifest: &ModuleManifest) -> Result<()> {
+    let mut seen: HashSet<&str> = HashSet::new();
+    for (i, host) in manifest.hosts.iter().enumerate() {
+        if !lib_sandbox::net::is_valid_net_host(host) {
+            return Err(anyhow!(
+                "hosts[{i}]: {host:?} is not a host; use a lowercase DNS name with no scheme, port, path or wildcard, such as \"i.scdn.co\""
+            ));
+        }
+        if !seen.insert(host.as_str()) {
+            return Err(anyhow!("hosts[{i}]: {host:?} is listed twice"));
         }
     }
     Ok(())
@@ -6619,6 +6637,28 @@ mod tests {
         let m = minimal(r#", "permissions": ["twitch.moderation", "twitch.channel"]"#);
         validate(&m).expect("known permissions must install");
         assert_eq!(m.permissions, vec!["twitch.moderation", "twitch.channel"]);
+    }
+
+    #[test]
+    fn declared_hosts_install() {
+        let m = minimal(r#", "hosts": ["i.scdn.co", "example.com"]"#);
+        validate(&m).expect("valid hosts must install");
+        assert_eq!(m.hosts, vec!["i.scdn.co", "example.com"]);
+    }
+
+    #[test]
+    fn an_invalid_or_repeated_host_fails_the_install() {
+        for (hosts, expected) in [
+            (r#"["https://i.scdn.co"]"#, "hosts[0]"),
+            (r#"["i.scdn.co:443"]"#, "hosts[0]"),
+            (r#"["*.scdn.co"]"#, "hosts[0]"),
+            (r#"["localhost"]"#, "hosts[0]"),
+            (r#"["i.scdn.co", "i.scdn.co"]"#, "listed twice"),
+        ] {
+            let m = minimal(&format!(r#", "hosts": {hosts}"#));
+            let err = validate(&m).unwrap_err().to_string();
+            assert!(err.contains(expected), "{hosts}: {err}");
+        }
     }
 
     #[test]

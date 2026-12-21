@@ -31,6 +31,10 @@ pub struct FrameResponse {
     /// manager serves to the frame.
     #[serde(rename = "fontSettings")]
     font_settings: Vec<String>,
+    /// The hosts the module's manifest declares (`hosts`). The frame's load
+    /// policy allows them, since the module has said it expects to use them.
+    #[serde(rename = "declaredHosts")]
+    declared_hosts: Vec<String>,
 }
 
 /// Frames are resolved once per installed version and served from here; see
@@ -227,6 +231,13 @@ async fn resolve_frame(
         })
         .unwrap_or_default();
 
+    let declared_hosts = record
+        .manifest_json
+        .as_deref()
+        .and_then(|json| serde_json::from_str::<ModuleManifest>(json).ok())
+        .map(|manifest| manifest.hosts)
+        .unwrap_or_default();
+
     let storage_origin = ctx.repository.current().read_origin().await.map_err(|e| {
         warn!("widget_frame: storage read origin unavailable: {}", e);
         FrameError::Internal
@@ -238,6 +249,7 @@ async fn resolve_frame(
         storage_origin,
         theme,
         font_settings,
+        declared_hosts,
     })
 }
 

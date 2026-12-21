@@ -51,6 +51,7 @@ describe("parsePreviewModule", () => {
     const read = parsePreviewModule({
       id: "mod",
       name: "My Module",
+      hosts: ["i.scdn.co"],
       widgets: [
         {
           id: "counter",
@@ -72,6 +73,7 @@ describe("parsePreviewModule", () => {
       module: {
         id: "mod",
         name: "My Module",
+        declaredHosts: ["i.scdn.co"],
         widgets: [
           {
             id: "counter",
@@ -104,7 +106,7 @@ describe("parsePreviewModule", () => {
       id: "mod",
       widgets: [{ id: "alert", name: "Alert area", hostsSurface: "alert" }],
     });
-    expect(read).toEqual({ ok: true, module: { id: "mod", name: "mod", widgets: [] } });
+    expect(read).toEqual({ ok: true, module: { id: "mod", name: "mod", widgets: [], declaredHosts: [] } });
   });
 
   it.each([

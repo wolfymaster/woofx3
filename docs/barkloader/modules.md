@@ -1630,12 +1630,27 @@ sent, with `code` `permission_denied`. Permissions are declared by the module
 and enforced by the engine, and shown on the module install page (woofx3-ui
 feat/module-permissions-review).
 
+#### Declaring the hosts a module uses
+
+`hosts` lists the hosts the module expects to use: exact lowercase DNS names,
+with no scheme, port, path or wildcard, each listed once.
+
+```json
+"hosts": ["i.scdn.co"]
+```
+
+A host here is granted to `ctx.http` like the matching `net:<host>` permission
+and shown for approval with the permissions. It also opens the host to the
+module's widget frames, which are otherwise limited to the engine's own
+origins: a frame may load images, media and fonts from it (album art from
+`i.scdn.co`). Scripts, styles and connections (`connect-src`) stay closed.
+
 #### Where `ctx.http` may connect
 
 Module code reaches only the destinations its module was granted
 (`barkloader/lib_sandbox/src/net.rs`):
 
-- a `net:<host>` permission, over `https` on port 443;
+- a `net:<host>` permission or a `hosts` entry, over `https` on port 443;
 - the origin (scheme, host and port) of a URL the streamer entered in a
   [`url` setting](#module-level-settings-settings). Module code cannot write a
   `url` setting (`ctx.module.setSetting` refuses it), and a manifest cannot

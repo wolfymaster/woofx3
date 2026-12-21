@@ -100,6 +100,7 @@ describe("frameDocument", () => {
     entryHtml: "<html><head></head><body></body></html>",
     resourceBaseUrl: "https://cdn.example.com/mod/w/",
     storageOrigin: null,
+    declaredHosts: [],
   };
 
   it("loads only from the engine, with connections closed, whatever the frame holds", () => {
@@ -129,6 +130,22 @@ describe("frameDocument", () => {
     }
     for (const name of ["script-src", "style-src", "connect-src", "default-src"]) {
       expect(directives.get(name)).not.toContain("https://bucket.storage.example.com");
+    }
+  });
+
+  it("allows the hosts a module declares for images, media and fonts, and nothing else", () => {
+    const { headers } = frameDocument({ ...source, declaredHosts: ["i.scdn.co"], theme: null }, minimalBoot());
+    const directives = new Map(
+      headers["Content-Security-Policy"].split("; ").map((directive) => {
+        const [name, ...sources] = directive.split(" ");
+        return [name, sources] as const;
+      })
+    );
+    for (const name of ["font-src", "img-src", "media-src"]) {
+      expect(directives.get(name)).toContain("https://i.scdn.co");
+    }
+    for (const name of ["script-src", "style-src", "connect-src", "default-src"]) {
+      expect(directives.get(name)).not.toContain("https://i.scdn.co");
     }
   });
 

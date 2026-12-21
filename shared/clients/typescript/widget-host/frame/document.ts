@@ -56,6 +56,12 @@ export const FRAME_DIRECTIVES: CspDirectives = {
  * public origin. External media a placement's settings name reaches the frame
  * through the engine's media proxy (the scene manager's media-proxy.ts).
  *
+ * `declaredHosts` are the hosts the module's manifest says it expects to use
+ * (`hosts`, approved when the module is installed). They are
+ * allowed for images, media and fonts only: loading from them leaks no more
+ * than the widget can already send through a URL, and scripts, styles and
+ * `connect-src` stay on the engine.
+ *
  * `storageOrigin` is the engine's bucket, where an uploaded file's URL on the
  * engine redirects to; a browser checks the policy again on a redirect. Whatever
  * a URL carries lands in the engine's own storage, and the origin is unique to
@@ -72,15 +78,20 @@ export const FRAME_DIRECTIVES: CspDirectives = {
  * own inline code. `'unsafe-eval'` is for libraries that compile at runtime,
  * such as Lottie's expressions; neither opens a host.
  */
-export function frameLoadDirectives(engineOrigins: string[], storageOrigin: string | null): CspDirectives {
+export function frameLoadDirectives(
+  engineOrigins: string[],
+  storageOrigin: string | null,
+  declaredHosts: string[]
+): CspDirectives {
+  const declared = declaredHosts.map((host) => `https://${host}`);
   const origins = ["'self'", ...new Set(engineOrigins.filter((o) => o !== "" && o !== "null"))];
   const storage = storageOrigin === null ? [] : [storageOrigin];
   return {
     "script-src": [...origins, "'unsafe-inline'", "'unsafe-eval'"],
     "style-src": [...origins, "'unsafe-inline'"],
-    "font-src": [...origins, ...storage, "data:"],
-    "img-src": [...origins, ...storage, TWITCH_IMAGE_CDN, "data:", "blob:"],
-    "media-src": [...origins, ...storage, "data:", "blob:"],
+    "font-src": [...origins, ...storage, ...declared, "data:"],
+    "img-src": [...origins, ...storage, ...declared, TWITCH_IMAGE_CDN, "data:", "blob:"],
+    "media-src": [...origins, ...storage, ...declared, "data:", "blob:"],
   };
 }
 
@@ -163,6 +174,8 @@ export interface FrameSource {
   resourceBaseUrl: string;
   /** The bucket asset requests redirect to; `null` when they do not redirect. */
   storageOrigin: string | null;
+  /** The module's manifest `hosts`; bare DNS names, https only. */
+  declaredHosts: string[];
   /** `null` for a widget that declares no theme contract. */
   theme: FrameTheme | null;
 }
@@ -180,7 +193,8 @@ export function frameDocument(source: FrameSource, boot: WidgetBootPayload | Wid
   let html = injectFrameScaffold(source.entryHtml, scaffold);
   const loadDirectives = frameLoadDirectives(
     [originOf(source.resourceBaseUrl), ...(theme?.stylesheetUrl ? [originOf(theme.stylesheetUrl)] : [])],
-    source.storageOrigin
+    source.storageOrigin,
+    source.declaredHosts
   );
   if (theme?.stylesheetUrl) {
     html = injectThemeStylesheet(html, theme.stylesheetUrl);
