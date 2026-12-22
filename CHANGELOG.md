@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.98.1](https://github.com/wolfymaster/woofx3/compare/v0.98.0...v0.98.1) (2026-12-22)
+
+### Bug Fixes
+
+* **barkloader:** install bundled workflows with condition steps ([e79f716](https://github.com/wolfymaster/woofx3/commit/e79f716e9cd23df0ec21d230771a76fbe86fae52))
+
 ## [0.98.0](https://github.com/wolfymaster/woofx3/compare/v0.97.3...v0.98.0) (2026-12-21)
 
 ### Features
