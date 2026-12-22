@@ -171,9 +171,11 @@ async fn upload_handler(
             "Upload form fields: client_id={:?} module_key={:?} origin={:?}",
             metadata.client_id, metadata.module_key, origin
         );
+        // The caller's key from the start: a failure before the manifest is
+        // read has no computed key, and the caller matches the event on it.
         Some(db_proxy::RequestContext {
             client_id,
-            module_key: String::new(),
+            module_key: expected_module_key.clone(),
         })
     };
 
@@ -402,10 +404,6 @@ async fn upload_handler(
                 expected_module_key, computed_module_key
             );
             error!("{}", err_msg);
-            // Inject module_key into request context for the notification
-            if let Some(ref mut rc) = request_context {
-                rc.module_key = expected_module_key.clone();
-            }
             notify_install(
                 db_proxy_ref,
                 module_name,
