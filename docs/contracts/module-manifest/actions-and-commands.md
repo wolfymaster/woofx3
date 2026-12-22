@@ -109,6 +109,36 @@ The word `action` shows up at three layers in the system. Authors and reviewers 
 
 A module's `actions[]` list is not "things modules add to the engine." It's "configured ways to use the engine's existing handlers, surfaced in the UI as building blocks for workflows."
 
+
+### Workflow steps
+
+A step is an action (the default) or a condition. Any other `type` refuses the
+manifest.
+
+| Field | Step type | Required | Description |
+|-------|-----------|----------|-------------|
+| `id` | both | no | Name other steps and `${id.field}` references use. Unique within the workflow. |
+| `type` | both | no | `action` (default) or `condition`. |
+| `dependsOn` | both | no | Ids of steps that must run first. |
+| `action` | action | yes | An action by manifest-local id, or full canonical id for another module's; resolved at install. |
+| `parameters` | action | no | Values handed to the action. |
+| `conditions` | condition | yes | Non-empty list of `{ "field", "operator", "value" }`; `value` is omitted for `exists` and `not_exists`. See [condition tasks](../../services/workflow/tasks.md). |
+| `conditionLogic` | condition | no | `and` (default) or `or`. |
+| `onTrue` / `onFalse` | condition | no | Ids of the steps that run only on that outcome. |
+
+`dependsOn`, `onTrue` and `onFalse` must name other steps in the same list.
+
+```json
+"steps": [
+  { "id": "points", "action": "points.handle_chat" },
+  { "id": "has-reply", "type": "condition", "dependsOn": ["points"],
+    "conditions": [{ "field": "${points.message}", "operator": "ne", "value": "" }],
+    "onTrue": ["reply"] },
+  { "id": "reply", "dependsOn": ["has-reply"], "action": "woofx3:action:chat.reply",
+    "parameters": { "message": "${points.message}" } }
+]
+```
+
 ### Command entry (`commands[]`)
 
 | Field | Type | Required | Description |
@@ -117,7 +147,7 @@ A module's `actions[]` list is not "things modules add to the engine." It's "con
 | `name` | string | yes | Display name. Presentation only. |
 | `pattern` | string | yes | The matching pattern (e.g. `!clip`). |
 | `type` | string | yes | One of `prefix`, `exact`, `regex`. |
-| `actions` | array | no | The actions the command runs, in order. Each entry has the same shape as a workflow step (`id`, `action`, `parameters`, `dependsOn`); `action` names an action in the same manifest by `id`, or another module's by canonical id. Stored as the command's actions exactly as declared. Mutually exclusive with `workflow`. |
+| `actions` | array | no | The actions the command runs, in order. Each entry is a [workflow step](#workflow-steps); `action` names an action in the same manifest by `id`, or another module's by canonical id. Stored as the command's actions exactly as declared. Mutually exclusive with `workflow`. |
 | `workflow` | string | no | Reference to a workflow the command runs as its one action (use the workflow's `id`; resolved to its canonical id at install). Mutually exclusive with `actions`. |
 | `requiredRole` | string | no | The least chat role that may invoke the command: `broadcaster`, `moderator`, `vip`, `subscriber`, `follower` or `everyone` (`mod` and `public` are accepted as spellings of `moderator` and `everyone`). Any other value refuses the manifest. Without it the command is open to everyone. |
 
@@ -213,7 +243,7 @@ that still calls `ctx.chat.sendMessage` throws a TypeError at runtime.
 | `id` | string | yes | Manifest-local workflow id. Forms the canonical id `{moduleId}:workflow:{id}`. Must match `[A-Za-z0-9._-]+`. |
 | `name` | string | yes | Display name. Presentation only. |
 | `trigger` | string | yes | Reference to a trigger. Use a manifest-local id to point at a trigger declared in this same manifest, or a full canonical id (`other_module:trigger:foo`) to reference a trigger from another module. Resolved to canonical form at install. |
-| `steps[]` | array | yes | Ordered steps. Each step's `action` field references an action by manifest-local id (or full canonical id for cross-module references); resolved at install. |
+| `steps[]` | array | yes | Ordered [workflow steps](#workflow-steps). |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification. See [Taxonomy](./trigger-fields.md#taxonomy). Set at install time only — not currently editable after creation. |
 
 A bundled workflow is created **enabled**: it is part of what installing the module means, so the module works as soon as it is installed. The manifest has no field to ship one disabled. Installing a new version of the module updates its workflows in place and leaves each one's enabled state alone, so a workflow the streamer switched off stays off.

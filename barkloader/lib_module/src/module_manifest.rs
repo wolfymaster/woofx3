@@ -640,33 +640,144 @@ impl RequiredRole {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(try_from = "RawWorkflowStep", rename_all = "camelCase")]
 pub struct ManifestWorkflowStep {
     /// Optional explicit step id. When omitted, install generates
     /// `{moduleId}-{workflowId}-{index}`.
-    #[serde(default)]
     pub id: Option<String>,
-    /// Workflow engine step type — defaults to `"action"` since that is
-    /// the only step type a manifest can declare today. Future manifest
-    /// support for `wait` / `condition` / etc. would surface here.
-    #[serde(rename = "type", default = "default_step_type")]
-    pub step_type: String,
-    /// Manifest-local action id (or full canonical id for cross-module
-    /// references). Resolved at install.
-    pub action: String,
-    /// Per-invocation parameters — author-supplied values that flow to
-    /// the action handler at runtime. Schema is action-handler defined.
-    #[serde(default)]
-    pub parameters: serde_json::Value,
     /// Step ids this step must run after. Without it the engine is free to
     /// run adjacent steps concurrently, so a step that needs another's
     /// output has to say so rather than rely on array order.
-    #[serde(default)]
     pub depends_on: Vec<String>,
+    #[serde(flatten)]
+    pub kind: ManifestStepKind,
 }
 
-fn default_step_type() -> String {
-    "action".to_string()
+/// The step types a manifest can declare. Field names are the ones the
+/// workflow engine reads (`types.TaskDefinition`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum ManifestStepKind {
+    Action {
+        /// Manifest-local action id (or full canonical id for cross-module
+        /// references). Resolved at install.
+        action: String,
+        /// Author-supplied values that flow to the action handler at
+        /// runtime. Schema is action-handler defined.
+        parameters: serde_json::Value,
+    },
+    #[serde(rename_all = "camelCase")]
+    Condition {
+        conditions: Vec<ManifestCondition>,
+        condition_logic: ConditionLogic,
+        on_true: Vec<String>,
+        on_false: Vec<String>,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ManifestCondition {
+    pub field: String,
+    /// Passed through; the accepted spellings are owned by
+    /// shared/common/golang/conditions.
+    pub operator: String,
+    /// Absent for `exists` and `not_exists`.
+    #[serde(default)]
+    pub value: serde_json::Value,
+}
+
+/// How a condition step combines its `conditions`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ConditionLogic {
+    #[default]
+    And,
+    Or,
+}
+
+impl ManifestWorkflowStep {
+    /// The action reference of an action step; `None` for other step types.
+    pub fn action(&self) -> Option<&str> {
+        match &self.kind {
+            ManifestStepKind::Action { action, .. } => Some(action),
+            ManifestStepKind::Condition { .. } => None,
+        }
+    }
+}
+
+/// A step as written, before its fields are checked against its `type`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawWorkflowStep {
+    id: Option<String>,
+    #[serde(rename = "type")]
+    step_type: Option<String>,
+    #[serde(default)]
+    depends_on: Vec<String>,
+    action: Option<String>,
+    #[serde(default)]
+    parameters: serde_json::Value,
+    conditions: Option<Vec<ManifestCondition>>,
+    condition_logic: Option<ConditionLogic>,
+    on_true: Option<Vec<String>>,
+    on_false: Option<Vec<String>>,
+}
+
+impl TryFrom<RawWorkflowStep> for ManifestWorkflowStep {
+    type Error = String;
+
+    fn try_from(raw: RawWorkflowStep) -> std::result::Result<Self, String> {
+        let label = match &raw.id {
+            Some(id) => format!("step {id:?}"),
+            None => "step without an id".to_string(),
+        };
+        let kind = match raw.step_type.as_deref().unwrap_or("action") {
+            "action" => {
+                if raw.conditions.is_some()
+                    || raw.condition_logic.is_some()
+                    || raw.on_true.is_some()
+                    || raw.on_false.is_some()
+                {
+                    return Err(format!(
+                        "{label}: `conditions`, `conditionLogic`, `onTrue` and `onFalse` belong on a step of type \"condition\""
+                    ));
+                }
+                ManifestStepKind::Action {
+                    action: raw
+                        .action
+                        .ok_or_else(|| format!("{label}: an action step needs `action`"))?,
+                    parameters: raw.parameters,
+                }
+            }
+            "condition" => {
+                if raw.action.is_some() || !raw.parameters.is_null() {
+                    return Err(format!(
+                        "{label}: a condition step takes no `action` or `parameters`"
+                    ));
+                }
+                let conditions = raw.conditions.unwrap_or_default();
+                if conditions.is_empty() {
+                    return Err(format!("{label}: a condition step needs `conditions`"));
+                }
+                ManifestStepKind::Condition {
+                    conditions,
+                    condition_logic: raw.condition_logic.unwrap_or_default(),
+                    on_true: raw.on_true.unwrap_or_default(),
+                    on_false: raw.on_false.unwrap_or_default(),
+                }
+            }
+            other => {
+                return Err(format!(
+                    "{label}: unknown step type {other:?} (a manifest step is \"action\" or \"condition\")"
+                ));
+            }
+        };
+        Ok(Self {
+            id: raw.id,
+            depends_on: raw.depends_on,
+            kind,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1880,7 +1991,7 @@ impl ManifestCommand {
         module_name: &str,
         db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
         resolved_workflow: Option<&str>,
-        resolved_steps: &[ResolvedWorkflowStep],
+        resolved_steps: &[Option<ResolvedWorkflowStep>],
         asset_repo_keys: &HashMap<String, String>,
     ) -> Result<()> {
         if resolved_steps.len() != self.actions.len() {
@@ -1910,7 +2021,7 @@ impl ManifestCommand {
                             &step_id_prefix,
                             i,
                             step,
-                            &resolved_steps[i],
+                            resolved_steps[i].as_ref(),
                             asset_repo_keys,
                         )
                     })
@@ -1956,29 +2067,6 @@ pub struct ResolvedWorkflowStep {
     pub function_call: Option<String>,
 }
 
-/// Build the JSON for a single bundled workflow step. Output shape
-/// matches `types.TaskDefinition` (workflow/internal/types/types.go):
-///
-/// ```json
-/// {
-///   "id": "...",
-///   "type": "action",
-///   "action": "function",                                    // engine handler
-///   "function": "twitch_platform:function:play_alert",        // canonical fn id
-///   "parameters": { ...author-supplied... },
-///   "$ref": "twitch_platform:action:play_alert"               // graph metadata
-/// }
-/// ```
-///
-/// `function` lives at the top level (next to `action`) — the same
-/// pattern as `wait` / `workflow` configs on other step types. The
-/// resource_reference extractor reads `$ref` (action) and `function`
-/// (function); no separate `call` field is needed.
-///
-/// Today only `type: "action"` steps are emitted from the manifest
-/// (`ManifestWorkflowStep` has no type discriminator). When the manifest
-/// gains support for wait / condition / log / sub-workflow steps, this
-/// helper grows a branch.
 /// Prefix an author writes inside a workflow step's `parameters` to
 /// reference one of this module's own declared assets, e.g.
 /// `${asset:pleasure_sound}` where `pleasure_sound` matches an
@@ -2062,14 +2150,33 @@ fn rewrite_asset_markers(s: &str, asset_repo_keys: &HashMap<String, String>) -> 
     Ok(result)
 }
 
+/// Build the JSON for a single bundled workflow step. Output shape matches
+/// `types.TaskDefinition` (workflow/internal/types/types.go). An action step:
+///
+/// ```json
+/// {
+///   "id": "...",
+///   "type": "action",
+///   "action": "function",                                    // engine handler
+///   "function": "twitch_platform:function:play_alert",        // canonical fn id
+///   "parameters": { ...author-supplied... },
+///   "$ref": "twitch_platform:action:play_alert"               // graph metadata
+/// }
+/// ```
+///
+/// `function` lives at the top level (next to `action`), the same pattern as
+/// `wait` / `workflow` configs on other step types. The resource_reference
+/// extractor reads `$ref` (action) and `function` (function).
+///
+/// A condition step carries `conditions`, `conditionLogic`, `onTrue` and
+/// `onFalse` as declared, and has nothing to resolve.
 fn step_to_task_json(
     step_id_prefix: &str,
     step_index: usize,
     step: &ManifestWorkflowStep,
-    resolved: &ResolvedWorkflowStep,
+    resolved: Option<&ResolvedWorkflowStep>,
     asset_repo_keys: &HashMap<String, String>,
 ) -> Result<serde_json::Value> {
-    let mut task = serde_json::Map::new();
     // A declared id is what the author's own `${id.field}` references name, so
     // overwriting it silently breaks every cross-step reference in the
     // workflow. Generate one only when none was given.
@@ -2077,40 +2184,41 @@ fn step_to_task_json(
         Some(declared) => declared.to_string(),
         None => format!("{step_id_prefix}{step_index}"),
     };
-    task.insert("id".to_string(), serde_json::Value::String(step_id));
-    task.insert(
-        "type".to_string(),
-        serde_json::Value::String("action".to_string()),
-    );
+
+    // Serializing the kind yields `type` and the declared fields under the
+    // names the engine reads.
+    let serde_json::Value::Object(mut task) = serde_json::to_value(&step.kind)? else {
+        return Err(anyhow!(
+            "step {step_id}: kind did not serialize to an object"
+        ));
+    };
+    match (&step.kind, resolved) {
+        (ManifestStepKind::Action { parameters, .. }, Some(resolved)) => {
+            task.insert("action".to_string(), resolved.engine_action.clone().into());
+            if let Some(function) = &resolved.function_call {
+                task.insert("function".to_string(), function.clone().into());
+            }
+            task.insert(
+                "parameters".to_string(),
+                encode_asset_url_markers(parameters, asset_repo_keys)?,
+            );
+            task.insert("$ref".to_string(), resolved.action_ref.clone().into());
+        }
+        (ManifestStepKind::Condition { .. }, None) => {
+            if let Some(conditions) = task.get_mut("conditions") {
+                *conditions = encode_asset_url_markers(conditions, asset_repo_keys)?;
+            }
+        }
+        _ => {
+            return Err(anyhow!(
+                "step {step_id}: action resolution does not match the step type"
+            ));
+        }
+    }
+    task.insert("id".to_string(), step_id.into());
     if !step.depends_on.is_empty() {
-        task.insert(
-            "dependsOn".to_string(),
-            serde_json::Value::Array(
-                step.depends_on
-                    .iter()
-                    .map(|d| serde_json::Value::String(d.clone()))
-                    .collect(),
-            ),
-        );
+        task.insert("dependsOn".to_string(), step.depends_on.clone().into());
     }
-    task.insert(
-        "action".to_string(),
-        serde_json::Value::String(resolved.engine_action.clone()),
-    );
-    if let Some(function) = &resolved.function_call {
-        task.insert(
-            "function".to_string(),
-            serde_json::Value::String(function.clone()),
-        );
-    }
-    task.insert(
-        "parameters".to_string(),
-        encode_asset_url_markers(&step.parameters, asset_repo_keys)?,
-    );
-    task.insert(
-        "$ref".to_string(),
-        serde_json::Value::String(resolved.action_ref.clone()),
-    );
     Ok(serde_json::Value::Object(task))
 }
 
@@ -2138,7 +2246,7 @@ impl ManifestWorkflow {
         module_name: &str,
         db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
         resolved_trigger: &ResolvedWorkflowTrigger,
-        resolved_steps: &[ResolvedWorkflowStep],
+        resolved_steps: &[Option<ResolvedWorkflowStep>],
         asset_repo_keys: &HashMap<String, String>,
     ) -> Result<()> {
         if resolved_steps.len() != self.steps.len() {
@@ -2165,7 +2273,13 @@ impl ManifestWorkflow {
             .iter()
             .enumerate()
             .map(|(i, s)| {
-                step_to_task_json(&step_id_prefix, i, s, &resolved_steps[i], asset_repo_keys)
+                step_to_task_json(
+                    &step_id_prefix,
+                    i,
+                    s,
+                    resolved_steps[i].as_ref(),
+                    asset_repo_keys,
+                )
             })
             .collect::<Result<Vec<_>>>()?;
 
@@ -2251,6 +2365,7 @@ impl ManifestWorkflow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::db_proxy_client::FakeDbProxyClient;
 
     fn eventbus_trigger(id: &str, event: &str) -> ManifestTrigger {
         serde_json::from_value(serde_json::json!({
@@ -3139,13 +3254,16 @@ mod tests {
         assert_eq!(m.settings[1].id, "clientId");
         assert_eq!(m.settings[1].setting_type, "text");
         assert!(m.settings[1].action.is_null());
-        assert_eq!(m.commands[0].actions[0].action, "song_request");
+        assert_eq!(m.commands[0].actions[0].action(), Some("song_request"));
         assert!(m.commands[0].workflow.is_none());
 
         let resolved =
             super::super::manifest_validate::validate(&m).expect("validate spotify fixture");
         assert_eq!(
-            resolved.commands[0].step_actions[0].to_string(),
+            resolved.commands[0].step_actions[0]
+                .as_ref()
+                .expect("action step")
+                .to_string(),
             "woofx3_spotify:action:song_request"
         );
 
@@ -3284,5 +3402,101 @@ mod tests {
                 ("vanish".to_string(), CommandAccess::Public),
             ]
         );
+    }
+
+    /// The condition-step shapes published modules ship, reduced to the
+    /// workflows that carry one.
+    #[tokio::test]
+    async fn test_register_published_condition_step_manifests_as_written() {
+        let fixtures: Vec<serde_json::Value> =
+            serde_json::from_str(include_str!("../fixtures/condition_step_manifests.json"))
+                .expect("fixtures");
+        assert_eq!(fixtures.len(), 6);
+        for fixture in fixtures {
+            let manifest: ModuleManifest =
+                serde_json::from_value(fixture.clone()).expect("manifest parses");
+            let resolved =
+                crate::manifest_validate::validate(&manifest).expect("manifest is valid");
+            // The stored manifest is this serialization, and is read back.
+            let stored = serde_json::to_string(&manifest).expect("serializes");
+            serde_json::from_str::<ModuleManifest>(&stored).expect("stored manifest parses");
+
+            let db_proxy = FakeDbProxyClient::new();
+            for (workflow, resolved_workflow) in manifest.workflows.iter().zip(&resolved.workflows)
+            {
+                let steps: Vec<Option<ResolvedWorkflowStep>> = resolved_workflow
+                    .step_actions
+                    .iter()
+                    .map(|action| {
+                        action.as_ref().map(|action| ResolvedWorkflowStep {
+                            action_ref: action.to_string(),
+                            engine_action: "function".to_string(),
+                            function_call: None,
+                        })
+                    })
+                    .collect();
+                let trigger = ResolvedWorkflowTrigger {
+                    trigger_ref: workflow.trigger.clone(),
+                    event_subject: workflow.trigger.clone(),
+                };
+                workflow
+                    .register(&manifest.id, &db_proxy, &trigger, &steps, &HashMap::new())
+                    .await
+                    .expect("registers");
+            }
+
+            let registered = db_proxy.registered_workflows();
+            for (i, request) in registered.iter().enumerate() {
+                let tasks: Vec<serde_json::Value> =
+                    serde_json::from_str(&request.steps_json).expect("steps_json");
+                let written = fixture["workflows"][i]["steps"].as_array().expect("steps");
+                assert_eq!(tasks.len(), written.len());
+                for (task, step) in tasks.iter().zip(written) {
+                    assert_eq!(task["id"], step["id"]);
+                    assert_eq!(task["dependsOn"], step["dependsOn"]);
+                    if step["type"] == "condition" {
+                        assert_eq!(task["type"], "condition");
+                        assert_eq!(task["conditions"], step["conditions"]);
+                        assert_eq!(task["conditionLogic"], "and");
+                        assert_eq!(task["onTrue"], step["onTrue"]);
+                        assert!(task.get("action").is_none());
+                    } else {
+                        assert_eq!(task["type"], "action");
+                        assert_eq!(task["action"], "function");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_step_parse_rejects_malformed_steps_with_the_reason() {
+        for (step, reason) in [
+            (
+                serde_json::json!({ "id": "s", "type": "loop" }),
+                "unknown step type \"loop\"",
+            ),
+            (serde_json::json!({ "id": "s" }), "needs `action`"),
+            (
+                serde_json::json!({ "id": "s", "type": "condition" }),
+                "needs `conditions`",
+            ),
+            (
+                serde_json::json!({ "id": "s", "type": "condition", "conditions": [] }),
+                "needs `conditions`",
+            ),
+            (
+                serde_json::json!({ "id": "s", "type": "condition", "action": "a" }),
+                "takes no `action`",
+            ),
+            (
+                serde_json::json!({ "id": "s", "action": "a", "onTrue": ["x"] }),
+                "belong on a step of type",
+            ),
+        ] {
+            let err = serde_json::from_value::<ManifestWorkflowStep>(step.clone())
+                .expect_err("must not parse");
+            assert!(err.to_string().contains(reason), "{step}: {err}");
+        }
     }
 }
