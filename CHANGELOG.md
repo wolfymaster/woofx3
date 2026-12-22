@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.98.2](https://github.com/wolfymaster/woofx3/compare/v0.98.1...v0.98.2) (2026-12-22)
+
+### Bug Fixes
+
+* **barkloader:** name the module when an install fails before its manifest is read ([420a6cd](https://github.com/wolfymaster/woofx3/commit/420a6cdcad1ae32804ac73f40db91a3773a307f0))
+
 ## [0.98.1](https://github.com/wolfymaster/woofx3/compare/v0.98.0...v0.98.1) (2026-12-22)
 
 ### Bug Fixes
