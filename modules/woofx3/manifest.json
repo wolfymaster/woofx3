@@ -2670,7 +2670,7 @@
     {
       "id": "subscription_received",
       "name": "Someone subscribes on any platform",
-      "description": "Someone subscribes, resubscribes, uses a Prime sub or gifts subs. A gift counts once, with how many subs were in it. Use this on its own: a platform's own sub triggers fire for the same subs.",
+      "description": "Someone subscribes, resubscribes, uses a Prime sub, upgrades to a paid sub or gifts subs. A gift counts once, with how many subs were in it. Use this on its own: a platform's own sub triggers fire for the same subs.",
       "type": "eventbus",
       "event": "subscription.received",
       "sentence": "Someone brings in {minAmount}",
@@ -2709,7 +2709,7 @@
           {
             "path": "tier",
             "type": "string",
-            "description": "Tier 1, 2 or 3, as 1000, 2000 or 3000. A platform with one kind of sub always says 1000.",
+            "description": "Tier 1, 2 or 3, as 1000, 2000 or 3000. A platform with one kind of sub always says 1000. Empty when someone keeps a sub they were gifted.",
             "example": "1000"
           },
           {
@@ -2725,7 +2725,7 @@
           {
             "path": "months",
             "type": "number",
-            "description": "Total months subscribed. 1 for a new sub. Empty for a gift.",
+            "description": "Total months subscribed. 1 for a new sub. Empty for a gift or an upgrade.",
             "example": 1
           }
         ]
