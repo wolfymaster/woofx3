@@ -8,7 +8,7 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 11;
+export const RULES_VERSION = 12;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
@@ -304,7 +304,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     domain: "monetization",
     kind: "fact",
     audience: "self",
-    unit: "count",
+    unit: "subs",
     origin: "platform",
     lifecycle: null,
     tallyPlatform: null,
@@ -319,7 +319,7 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     domain: "monetization",
     kind: "fact",
     audience: "self",
-    unit: "count",
+    unit: "subs",
     origin: "platform",
     lifecycle: null,
     tallyPlatform: null,
