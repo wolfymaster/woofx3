@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.100.0](https://github.com/wolfymaster/woofx3/compare/v0.99.0...v0.100.0) (2026-12-25)
+
+### Features
+
+* **analytics:** take the sub types from the event rules ([772c1d3](https://github.com/wolfymaster/woofx3/commit/772c1d3ae7c275f45d72c5218be2174fc2e18a69))
+* **contracts:** count sub upgrades in session totals ([1792ffd](https://github.com/wolfymaster/woofx3/commit/1792ffd597f178201340b616d92640b5f0625499))
+
 ## [0.99.0](https://github.com/wolfymaster/woofx3/compare/v0.98.2...v0.99.0) (2026-12-25)
 
 ### Features
