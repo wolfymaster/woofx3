@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.99.0](https://github.com/wolfymaster/woofx3/compare/v0.98.2...v0.99.0) (2026-12-25)
+
+### Features
+
+* **connectors:** count sub upgrades in subscription.received ([3e8951a](https://github.com/wolfymaster/woofx3/commit/3e8951a7982a53f90a8b468e3f3a5e6cf8c412c9))
+* **connectors:** publish subscription.received from Twitch chat notices ([a7ad294](https://github.com/wolfymaster/woofx3/commit/a7ad29490f4476ab17ee319378c5c38a6ea442eb))
+* **contracts:** add the subscription.received rollup event ([63939b3](https://github.com/wolfymaster/woofx3/commit/63939b35139f1ffb61c749b3cae532c7b73fb13d))
+* **contracts:** let subscription.received carry an upgrade ([9a48138](https://github.com/wolfymaster/woofx3/commit/9a48138bcbbeb15b963fe685c91c98abfbf6a88f))
+* **modules:** add the any-platform subscription trigger to woofx3 ([b093ff4](https://github.com/wolfymaster/woofx3/commit/b093ff46e107bc9b448a1cd7e25089704b81ccf1))
+* **modules:** describe upgrades on the any-platform subscription trigger ([8bbaf74](https://github.com/wolfymaster/woofx3/commit/8bbaf74713cef897dc571adce9b59319f492b738))
+
 ## [0.98.2](https://github.com/wolfymaster/woofx3/compare/v0.98.1...v0.98.2) (2026-12-22)
 
 ### Bug Fixes
