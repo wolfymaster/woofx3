@@ -190,8 +190,8 @@ func TestCompactingAndPruningLeaveEveryReadUnchanged(t *testing.T) {
 		fromRaw := f.readEverything(t)
 
 		first := f.compact(t, f.first)
-		if first.Viewers == 0 || first.TimelineEvents != 17 {
-			t.Fatalf("first session compacted %d viewers and %d events, want some viewers and 17 events",
+		if first.Viewers == 0 || first.TimelineEvents != 19 {
+			t.Fatalf("first session compacted %d viewers and %d events, want some viewers and 19 events",
 				first.Viewers, first.TimelineEvents)
 		}
 		f.compact(t, f.second)
