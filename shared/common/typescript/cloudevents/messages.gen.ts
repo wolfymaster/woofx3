@@ -311,6 +311,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/subscription.received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Published by connectors on subscription.received. */
+        post: operations["channelSubscriptionReceived"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscription.renewed": {
         parameters: {
             query?: never;
@@ -1871,6 +1888,43 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelResub"];
         };
+        /** @description The `subscription.received` CloudEvent as the connectors publish it. */
+        ChannelSubscriptionReceivedEvent: {
+            specversion: components["schemas"]["EventSpecVersion"];
+            id: components["schemas"]["EventId"];
+            /** @enum {string} */
+            type: ChannelSubscriptionReceivedEventType;
+            source: components["schemas"]["EventSource"];
+            time: components["schemas"]["EventTime"];
+            traceparent?: components["schemas"]["Traceparent"];
+            tracestate?: components["schemas"]["Tracestate"];
+            platform: components["schemas"]["PlatformId"];
+            /** @description The stream session the event happened during; absent before the publisher knows one. */
+            sessionId?: components["schemas"]["EntityId"];
+            origin?: components["schemas"]["EventOrigin"];
+            simulated?: components["schemas"]["EventSimulated"];
+            /** @description When the event happened at its source; `time` is publish time. */
+            occurredat?: components["schemas"]["EventTime"];
+            platformeventid?: components["schemas"]["PlatformEventId"];
+            dataschema?: components["schemas"]["EventDataSchema"];
+            data: components["schemas"]["ChannelSubscriptionReceived"];
+        };
+        /** @description Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, a gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount. */
+        ChannelSubscriptionReceived: {
+            /** @description Who subscribed, or who gifted when `isGift`. */
+            userId: string;
+            userName: string;
+            /** @description True when the platform hides who it was; the user fields then name nobody. */
+            isAnonymous: boolean;
+            /** @description How many subscriptions; 1 unless a gift was for more. */
+            amount: number;
+            tier: string;
+            isGift: boolean;
+            /** @description True for a sub paid for with Prime; false on a platform that has no such thing. */
+            isPrime: boolean;
+            /** @description Total months subscribed, this one included; 1 for a new sub, null for a gift. */
+            months: number | null;
+        };
         /** @description The `subscription.gifted` CloudEvent as the connectors publish it. */
         ChannelSubscriptionGiftEvent: {
             specversion: components["schemas"]["EventSpecVersion"];
@@ -2535,6 +2589,8 @@ export type SchemaChannelUnraid = components['schemas']['ChannelUnraid'];
 export type SchemaChannelPrimePaidUpgradeEvent = components['schemas']['ChannelPrimePaidUpgradeEvent'];
 export type SchemaChannelGiftPaidUpgradeEvent = components['schemas']['ChannelGiftPaidUpgradeEvent'];
 export type SchemaChannelResubEvent = components['schemas']['ChannelResubEvent'];
+export type SchemaChannelSubscriptionReceivedEvent = components['schemas']['ChannelSubscriptionReceivedEvent'];
+export type SchemaChannelSubscriptionReceived = components['schemas']['ChannelSubscriptionReceived'];
 export type SchemaChannelSubscriptionGiftEvent = components['schemas']['ChannelSubscriptionGiftEvent'];
 export type SchemaChannelSubscriptionGift = components['schemas']['ChannelSubscriptionGift'];
 export type SchemaChannelSubscribeEvent = components['schemas']['ChannelSubscribeEvent'];
@@ -2971,6 +3027,28 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ChannelSubscriptionGiftEvent"];
+            };
+        };
+        responses: {
+            /** @description Published without a reply; the bus sends none. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    channelSubscriptionReceived: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelSubscriptionReceivedEvent"];
             };
         };
         responses: {
@@ -3851,6 +3929,9 @@ export enum ChannelGiftPaidUpgradeEventType {
 }
 export enum ChannelResubEventType {
     subscription_renewed = "subscription.renewed"
+}
+export enum ChannelSubscriptionReceivedEventType {
+    subscription_received = "subscription.received"
 }
 export enum ChannelSubscriptionGiftEventType {
     subscription_gifted = "subscription.gifted"

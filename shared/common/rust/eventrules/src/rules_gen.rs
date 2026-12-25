@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 10;
+pub const RULES_VERSION: u32 = 11;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -69,11 +69,13 @@ impl std::str::FromStr for Domain {
     }
 }
 
-/// A Kind says what an event is: a fact, a lifecycle step, a state change or a command.
+/// A Kind says what an event is: a fact, a rollup restating facts, a lifecycle step, a state change or a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     #[serde(rename = "fact")]
     Fact,
+    #[serde(rename = "rollup")]
+    Rollup,
     #[serde(rename = "lifecycle")]
     Lifecycle,
     #[serde(rename = "state")]
@@ -86,6 +88,7 @@ impl std::fmt::Display for Kind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Kind::Fact => "fact",
+            Kind::Rollup => "rollup",
             Kind::Lifecycle => "lifecycle",
             Kind::State => "state",
             Kind::Command => "command",
@@ -99,6 +102,7 @@ impl std::str::FromStr for Kind {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "fact" => Ok(Kind::Fact),
+            "rollup" => Ok(Kind::Rollup),
             "lifecycle" => Ok(Kind::Lifecycle),
             "state" => Ok(Kind::State),
             "command" => Ok(Kind::Command),
@@ -642,6 +646,27 @@ fn static_entries() -> Vec<KindEntry> {
             retention: RetentionClass::Log,
         },
         KindEntry {
+            r#type: "subscription.received".to_string(),
+            domain: Domain::Monetization,
+            kind: Kind::Rollup,
+            audience: Audience::SelfAudience,
+            unit: Unit::Subs,
+            origin: Origin::Platform,
+            lifecycle: None,
+            tally_platform: None,
+            actor: Some(ActorPaths {
+                id: "userId".to_string(),
+                login: Some("userName".to_string()),
+                anonymous_when: Some("isAnonymous".to_string()),
+            }),
+            amount: Some(AmountPath {
+                path: "amount".to_string(),
+            }),
+            metric_unless: None,
+            high_volume: false,
+            retention: RetentionClass::Log,
+        },
+        KindEntry {
             r#type: "subscription.renewed".to_string(),
             domain: Domain::Monetization,
             kind: Kind::Fact,
@@ -1038,6 +1063,11 @@ const EVENT_SOURCES: &[EventSource] = &[
         r#type: "subscription.gifted",
         platform: "twitch",
         natives: &["channel.subscription.gift", "channel.chat.notification"],
+    },
+    EventSource {
+        r#type: "subscription.received",
+        platform: "twitch",
+        natives: &["channel.chat.notification"],
     },
     EventSource {
         r#type: "subscription.renewed",
@@ -1555,8 +1585,9 @@ pub fn log_withheld(f: &Facts) -> bool {
         return false;
     };
     let p1 = e.high_volume;
-    let p2 = e.audience == Audience::OtherChannel;
-    p1 || p2
+    let p2 = e.kind == Kind::Rollup;
+    let p3 = e.audience == Audience::OtherChannel;
+    p1 || p2 || p3
 }
 
 /// Whether the event counts toward a metric: viewer activity totals add it up.
