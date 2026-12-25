@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 10,
+  "rulesVersion": 11,
   "cases": [
     {
       "name": "chat.message.posted",
@@ -536,6 +536,48 @@
         "proxySubscription": true,
         "sessionTotal": true,
         "streamTally": true,
+        "wakesEngine": false
+      },
+      "retention": {
+        "class": "log",
+        "maxAgeMs": 604800000
+      },
+      "fresh": true
+    },
+    {
+      "name": "subscription.received",
+      "envelope": {
+        "type": "subscription.received",
+        "source": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "1001",
+          "userName": "wolfy_fan",
+          "amount": 100,
+          "isAnonymous": false,
+          "fromBroadcasterUserId": "2002",
+          "fromBroadcasterUserName": "raider",
+          "viewers": 42,
+          "rewardCost": 500,
+          "gifterId": "3003",
+          "gifterName": "gifter",
+          "chatterId": "4004",
+          "chatterName": "chatter",
+          "chatterIsAnonymous": false,
+          "viewer": "5005",
+          "chatterLogin": "modded"
+        },
+        "platform": "twitch"
+      },
+      "nowMs": 1767323045000,
+      "policies": {
+        "alwaysLogged": false,
+        "browserDefault": false,
+        "logWithheld": true,
+        "metric": false,
+        "proxySubscription": false,
+        "sessionTotal": false,
+        "streamTally": false,
         "wakesEngine": false
       },
       "retention": {
@@ -2326,6 +2368,7 @@
     ],
     "logWithheld": [
       "chat.message.posted",
+      "subscription.received",
       "shared.subscription.started",
       "shared.subscription.gifted",
       "shared.raid.received",
@@ -2399,6 +2442,7 @@
       "want": [
         "subscription.started",
         "subscription.gifted",
+        "subscription.received",
         "subscription.renewed",
         "subscription.gift_upgraded",
         "subscription.prime_upgraded",
