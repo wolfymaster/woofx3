@@ -2,7 +2,7 @@
   "id": "woofx3",
   "name": "woofx3",
   "author": "WolfyMaster LLC",
-  "version": "0.49.0",
+  "version": "0.50.0",
   "category": "system",
   "description": "Chat commands, alerts, counters, timers, queues, schedules, forms, databases and scene widgets, ready to use.",
   "resources": [
@@ -2666,6 +2666,92 @@
           }
         ]
       }
+    },
+    {
+      "id": "subscription_received",
+      "name": "Someone subscribes on any platform",
+      "description": "Someone subscribes, resubscribes, uses a Prime sub, upgrades to a paid sub or gifts subs. A gift counts once, with how many subs were in it. Use this on its own: a platform's own sub triggers fire for the same subs.",
+      "type": "eventbus",
+      "event": "subscription.received",
+      "sentence": "Someone brings in {minAmount}",
+      "taxonomy": [
+        "platform.any",
+        "alert.subscription"
+      ],
+      "emits": {
+        "summary": "{amount} × sub from {userName}",
+        "fields": [
+          {
+            "path": "userId",
+            "type": "string",
+            "description": "The platform ID of who subscribed. For a gift, who gifted.",
+            "identity": "viewer",
+            "anonymousWhen": "isAnonymous",
+            "displayName": "userName"
+          },
+          {
+            "path": "userName",
+            "type": "string",
+            "description": "Who subscribed. For a gift, who gifted."
+          },
+          {
+            "path": "isAnonymous",
+            "type": "boolean",
+            "description": "True if they hid their name.",
+            "example": false
+          },
+          {
+            "path": "amount",
+            "type": "number",
+            "description": "How many subs. 1 unless it was a gift of more.",
+            "example": 5
+          },
+          {
+            "path": "tier",
+            "type": "string",
+            "description": "Tier 1, 2 or 3, as 1000, 2000 or 3000. A platform with one kind of sub always says 1000. Empty when someone keeps a sub they were gifted.",
+            "example": "1000"
+          },
+          {
+            "path": "isGift",
+            "type": "boolean",
+            "description": "True if the subs were gifted."
+          },
+          {
+            "path": "isPrime",
+            "type": "boolean",
+            "description": "True if it's a Prime sub. Always false on platforms other than Twitch."
+          },
+          {
+            "path": "months",
+            "type": "number",
+            "description": "Total months subscribed. 1 for a new sub. Empty for a gift or an upgrade.",
+            "example": 1
+          }
+        ]
+      },
+      "allowVariants": true,
+      "schema": [
+        {
+          "id": "minAmount",
+          "label": "How many subs",
+          "type": "number",
+          "unit": "subs",
+          "required": true,
+          "min": 1,
+          "defaultValue": 1,
+          "placeholder": "e.g. 5",
+          "eventPath": "amount",
+          "operator": "gte",
+          "operators": [
+            "gte",
+            "eq"
+          ],
+          "anyText": "any number of subs",
+          "missingText": "a number of subs",
+          "description": "Only fire for at least, or exactly, this many subs at once."
+        }
+      ]
     }
   ],
   "widgets": [

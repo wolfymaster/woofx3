@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 10
+const RulesVersion = 11
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -33,11 +33,12 @@ func (v Domain) Valid() bool {
 	return false
 }
 
-// Kind says what an event is: a fact, a lifecycle step, a state change or a command.
+// Kind says what an event is: a fact, a rollup restating facts, a lifecycle step, a state change or a command.
 type Kind string
 
 const (
 	KindFact      Kind = "fact"
+	KindRollup    Kind = "rollup"
 	KindLifecycle Kind = "lifecycle"
 	KindState     Kind = "state"
 	KindCommand   Kind = "command"
@@ -46,7 +47,7 @@ const (
 // Valid reports whether v is one of the Kind values.
 func (v Kind) Valid() bool {
 	switch v {
-	case KindFact, KindLifecycle, KindState, KindCommand:
+	case KindFact, KindRollup, KindLifecycle, KindState, KindCommand:
 		return true
 	}
 	return false
@@ -364,6 +365,17 @@ func staticEntries() []KindEntry {
 			Retention:     RetentionClassLog,
 		},
 		{
+			Type:      "subscription.received",
+			Domain:    DomainMonetization,
+			Kind:      KindRollup,
+			Audience:  AudienceSelf,
+			Unit:      UnitSubs,
+			Origin:    OriginPlatform,
+			Actor:     &ActorPaths{ID: "userId", Login: "userName", AnonymousWhen: "isAnonymous"},
+			Amount:    &AmountPath{Path: "amount"},
+			Retention: RetentionClassLog,
+		},
+		{
 			Type:      "subscription.renewed",
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
@@ -582,6 +594,7 @@ func eventSources() []eventSource {
 		{Type: "stream.ended", Platform: "twitch", Natives: []string{"stream.offline"}},
 		{Type: "subscription.started", Platform: "twitch", Natives: []string{"channel.subscribe", "channel.chat.notification"}},
 		{Type: "subscription.gifted", Platform: "twitch", Natives: []string{"channel.subscription.gift", "channel.chat.notification"}},
+		{Type: "subscription.received", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
 		{Type: "subscription.renewed", Platform: "twitch", Natives: []string{"channel.subscription.message", "channel.chat.notification"}},
 		{Type: "subscription.gift_upgraded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
 		{Type: "subscription.prime_upgraded", Platform: "twitch", Natives: []string{"channel.chat.notification"}},
@@ -992,8 +1005,9 @@ func LogWithheld(f Facts) bool {
 	}
 	e := f.Entry
 	p1 := e.HighVolume
-	p2 := e.Audience == AudienceOtherChannel
-	return p1 || p2
+	p2 := e.Kind == KindRollup
+	p3 := e.Audience == AudienceOtherChannel
+	return p1 || p2 || p3
 }
 
 // Metric reports whether the event counts toward a metric: viewer activity totals add it up.

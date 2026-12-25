@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 10,
+  "rulesVersion": 11,
   "cases": [
     {
       "name": "cheer names its viewer and bits",
@@ -202,6 +202,30 @@
         "platform": "twitch",
         "simulated": false,
         "actor": null,
+        "amount": 5,
+        "timeMs": 1767323045000
+      }
+    },
+    {
+      "name": "received subscription names its viewer and count",
+      "envelope": {
+        "type": "subscription.received",
+        "source": "twitch",
+        "platform": "twitch",
+        "time": "2026-01-02T03:04:05Z",
+        "data": {
+          "userId": "3003",
+          "userName": "gifter",
+          "amount": 5,
+          "isAnonymous": false
+        }
+      },
+      "facts": {
+        "known": true,
+        "type": "subscription.received",
+        "platform": "twitch",
+        "simulated": false,
+        "actor": { "id": "3003", "login": "gifter" },
         "amount": 5,
         "timeMs": 1767323045000
       }

@@ -125,6 +125,7 @@ describe("deliveredByProxy", () => {
     { eventType: "subscription.renewed", delivered: true },
     { eventType: "follow.received", delivered: true },
     { eventType: "stream.started", delivered: true },
+    { eventType: "subscription.received", delivered: false },
     { eventType: "subscription.gift_upgraded", delivered: false },
     { eventType: "subscription.prime_upgraded", delivered: false },
     { eventType: "subscription.gift_forwarded", delivered: false },

@@ -199,7 +199,7 @@ describe("EventSub callbacks when the bus refuses the publish", () => {
 describe("EventSub callbacks when the event fails to build", () => {
   const cases: Array<[name: string, factory: (ctx: Context, l: EventSubWsListener) => unknown, event: unknown]> = [
     ["chat message", onChannelChatMessage, chatMessage],
-    ["chat notification", onChannelChatNotification, { type: "sub", chatterId: "u1", tier: "1000" }],
+    ["chat notification", onChannelChatNotification, { type: "announcement", chatterId: "u1" }],
     ["cheer", onChannelCheer, { bits: 5, isAnonymous: false, userDisplayName: "Pup", userId: "u1", message: "" }],
     ["follow", onChannelFollow, { userDisplayName: "Pup", userId: "u1" }],
     ["hype train begin", onChannelHypeTrainBegin, { id: "h1" }],

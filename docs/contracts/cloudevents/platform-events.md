@@ -18,6 +18,7 @@ read them there.
 | `reward.redeemed` | `ChannelPointsRedeemEvent` | `ChannelPointsRedeem` |
 | `stream.started`, `stream.ended` | `StreamOnlineEvent`, `StreamOfflineEvent` | `StreamOnline`, `StreamOffline` |
 | `subscription.started`, `subscription.gifted`, `subscription.renewed`, `subscription.gift_upgraded`, `subscription.prime_upgraded`, `raid.cancelled`, `subscription.gift_forwarded`, `chat.announcement.posted`, `charity.donation.received`, `bits.badge_tier.reached`, `watch_streak.shared` | `Channel<Name>Event` | `Channel<Name>` |
+| `subscription.received` (see [Rollup events](#rollup-events)) | `ChannelSubscriptionReceivedEvent` | `ChannelSubscriptionReceived` |
 | `shared.*` (see [Shared chat](#shared-chat)) | `ChannelShared<Name>Event` | the plain event's payload, except `Subscribe`, `SubscriptionGift` and `Raid`, whose shared payloads add the chat notification fields |
 | `ad_break.scheduled`, `.started`, `.ended` | `ChannelAdBreak<Name>Event` | `ChannelAdBreak<Name>` (see [Twitch ad breaks](/services/connectors/twitch/channel-controls)); `end` is synthesized by the adapter, not sent by Twitch |
 
@@ -48,6 +49,33 @@ Every payload must also be a plain object. `TwitchEvents` throws when given a
 class instance (anywhere in the payload), so a platform SDK event, whose data
 sits behind getters and whose API client is an own property, can never be
 serialized onto the bus by accident.
+
+### Rollup events
+
+Platforms report one kind of thing in many shapes: Twitch has separate events for a new sub, a resub and a community
+gift, plus one for each person who received a gift. A rollup event stands for all of them, so a workflow needs one
+trigger, on every platform. Its rules:
+
+- **One occurrence, one event.** A community gift of five is one event with `amount: 5`.
+- **One shape, no platform.** The payload has only what every platform can fill in. The `platform` attribute says where
+  it came from.
+- **The adapter publishes it, beside the platform's own events.** Only the adapter sees the native notification. The
+  detailed events cannot be added up afterwards: over the PlatformProxy, a gifted `subscription.started` does not say
+  whether it belongs to a community gift.
+- **It is never counted or logged.** Its entry in the [event rules](../event-rules.md) has the kind `rollup`, which
+  keeps it out of totals, tallies and the event log, where the events it restates already are.
+- **Its trigger belongs to the bundled `woofx3` module**, under the `platform.any` taxonomy.
+
+| Rollup | What counts on Twitch (chat notice) | `amount` |
+|--------|-------------------------------------|----------|
+| `subscription.received` | `sub`, Prime included; `resub`, unless its sub was a gift | 1 |
+| | `sub_gift` outside a community gift | 1, from the gifter |
+| | `community_sub_gift` | the size of the gift |
+| | `prime_paid_upgrade`, `gift_paid_upgrade` | 1 |
+
+The other sub notices are left out: a community gift's recipients, a resub message on a gifted sub and a pay-it-forward
+each follow a gift that was already counted. A renewal the viewer
+does not share in chat is not reported.
 
 ### Shared chat
 

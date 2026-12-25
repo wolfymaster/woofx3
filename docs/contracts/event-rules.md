@@ -83,6 +83,12 @@ not a data shape is an error.
   platform adapter's, not the catalog's. [Adding a platform integration](../services/connectors/adding-a-platform.md)
   describes how the connectors host derives its subscriptions from `sources`. Its origin is the
   origin of its namespace. Platform ids are read from `platform-gateway.json`.
+- A kind entry whose `kind` is `rollup` restates facts the platform also
+  published, once per occurrence and in one shape for every platform:
+  `subscription.received` stands for a new sub, a shared renewal or a whole
+  gift. It is for triggers. No total or tally counts it and the event log does
+  not offer it, because the facts beside it are already counted and logged. See
+  [Rollup events](./cloudevents/platform-events.md#rollup-events).
 - `policies`: named predicates over facts, never over event types or platforms.
   The language is closed: `all`, `any`, `not`, `eq`, `in`, a policy name and a
   boolean fact (`simulated`, `tallied`, `highVolume`, and `exempt`, true when the
@@ -115,8 +121,9 @@ old hand-kept lists did:
 
 - Which events the streamer is offered for the event log. `logWithheld` is true
   for an event that fires at chat rate (`chat.message.posted`, the only
-  `highVolume` entry, which has its own channel) or that happened in another
-  channel (the `otherChannel` audience: every `shared.*` event). Every other
+  `highVolume` entry, which has its own channel), that restates events already
+  offered (a `rollup`) or that happened in another channel (the `otherChannel`
+  audience: every `shared.*` event). Every other
   subject is offered, including every event a module declares, since an event
   with no kind entry is never withheld. A wildcard pattern is not an event and is
   left out with `isPattern`.

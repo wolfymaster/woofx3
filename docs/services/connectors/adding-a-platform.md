@@ -83,6 +83,10 @@ subscription.
    and `TWITCH_DESIRED_SUBSCRIPTIONS` in
    `connectors/src/adapters/twitch/lib/twitchEventBus.ts`). Each handler builds
    bus events and publishes them through the adapter's publish function.
+   A native notification that is one of the things a
+   [rollup event](../../contracts/cloudevents/platform-events.md#rollup-events) stands for also publishes the rollup,
+   once per occurrence, and is listed in that entry's `sources`. Without it, a streamer's any-platform triggers stay
+   silent for the new platform.
 4. **Split through the shared functions.** `directSubscriptions(desired,
    transport, platform, EVENT_RULES)` and `deliveredByProxy(platform, EVENT_RULES)` in
    `connectors/src/adapters/twitch/lib/transport/event-sources.ts` take the

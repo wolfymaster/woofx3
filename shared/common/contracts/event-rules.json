@@ -1,8 +1,8 @@
 {
-  "rulesVersion": 10,
+  "rulesVersion": 11,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
-    "kind": ["fact", "lifecycle", "state", "command"],
+    "kind": ["fact", "rollup", "lifecycle", "state", "command"],
     "audience": ["self", "otherChannel"],
     "unit": ["bits", "subs", "viewers", "points", "money", "count", "none"],
     "origin": ["platform", "module", "engine"],
@@ -366,6 +366,16 @@
       "sources": { "twitch": ["channel.subscription.gift", "channel.chat.notification"] }
     },
     {
+      "type": "subscription.received",
+      "domain": "monetization",
+      "kind": "rollup",
+      "audience": "self",
+      "unit": "subs",
+      "actor": { "id": "userId", "login": "userName", "anonymousWhen": "isAnonymous" },
+      "amount": { "path": "amount" },
+      "sources": { "twitch": ["channel.chat.notification"] }
+    },
+    {
       "type": "subscription.renewed",
       "domain": "monetization",
       "kind": "fact",
@@ -619,6 +629,9 @@
     "logWithheld": {
       "any": [
         "highVolume",
+        {
+          "eq": ["kind", "rollup"]
+        },
         {
           "eq": ["audience", "otherChannel"]
         }

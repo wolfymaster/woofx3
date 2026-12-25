@@ -6,6 +6,7 @@ The basics every stream needs, built in and ready to use: chat commands, alerts,
 
 - Reply to chat: send a message, post an announcement or pin a message, on one platform or all of them
 - Run a chat command's steps from anywhere, or react when a viewer uses a command
+- React to every sub in one place: new subs, resubs, Prime subs and gifts, from any platform, with how many
 - Play an alert on stream with text, images, video, sound and animations
 - Show or hide a widget on a scene
 - Count things: deaths, wins, hugs. Add to it, take away, set or reset it, and cheer when it reaches a goal

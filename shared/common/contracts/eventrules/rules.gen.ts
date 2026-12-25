@@ -8,14 +8,14 @@
  * the rules they were built with; a consumer generated from a newer version
  * than an engine is supported.
  */
-export const RULES_VERSION = 10;
+export const RULES_VERSION = 11;
 
 /** A Domain is the area of the product an event belongs to. */
 export const DOMAINS = ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"] as const;
 export type Domain = (typeof DOMAINS)[number];
 
-/** A Kind says what an event is: a fact, a lifecycle step, a state change or a command. */
-export const KINDS = ["fact", "lifecycle", "state", "command"] as const;
+/** A Kind says what an event is: a fact, a rollup restating facts, a lifecycle step, a state change or a command. */
+export const KINDS = ["fact", "rollup", "lifecycle", "state", "command"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** A Audience says whose channel an event happened on. */
@@ -264,6 +264,21 @@ export const STATIC_ENTRIES: readonly KindEntry[] = [
     lifecycle: null,
     tallyPlatform: "twitch",
     actor: { id: "gifterId", login: "gifterName", anonymousWhen: "isAnonymous" },
+    amount: { path: "amount" },
+    metricUnless: null,
+    highVolume: false,
+    retention: "log",
+  },
+  {
+    type: "subscription.received",
+    domain: "monetization",
+    kind: "rollup",
+    audience: "self",
+    unit: "subs",
+    origin: "platform",
+    lifecycle: null,
+    tallyPlatform: null,
+    actor: { id: "userId", login: "userName", anonymousWhen: "isAnonymous" },
     amount: { path: "amount" },
     metricUnless: null,
     highVolume: false,
@@ -605,6 +620,7 @@ export const EVENT_SOURCES: readonly EventSource[] = [
   { type: "stream.ended", platform: "twitch", natives: ["stream.offline"] },
   { type: "subscription.started", platform: "twitch", natives: ["channel.subscribe", "channel.chat.notification"] },
   { type: "subscription.gifted", platform: "twitch", natives: ["channel.subscription.gift", "channel.chat.notification"] },
+  { type: "subscription.received", platform: "twitch", natives: ["channel.chat.notification"] },
   { type: "subscription.renewed", platform: "twitch", natives: ["channel.subscription.message", "channel.chat.notification"] },
   { type: "subscription.gift_upgraded", platform: "twitch", natives: ["channel.chat.notification"] },
   { type: "subscription.prime_upgraded", platform: "twitch", natives: ["channel.chat.notification"] },
@@ -1041,8 +1057,9 @@ export function logWithheld(f: Facts): boolean {
     return false;
   }
   const p1 = e.highVolume;
-  const p2 = e.audience === "otherChannel";
-  return p1 || p2;
+  const p2 = e.kind === "rollup";
+  const p3 = e.audience === "otherChannel";
+  return p1 || p2 || p3;
 }
 
 /** Whether the event counts toward a metric: viewer activity totals add it up. False for a type the catalog does not hold. */

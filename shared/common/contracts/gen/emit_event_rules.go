@@ -87,7 +87,7 @@ func (r eventRules) enums() []rulesEnum {
 	}
 	return []rulesEnum{
 		rulesEnumOf("Domain", "is the area of the product an event belongs to.", "DOMAINS", r.Axes.Domain),
-		rulesEnumOf("Kind", "says what an event is: a fact, a lifecycle step, a state change or a command.", "KINDS", r.Axes.Kind),
+		rulesEnumOf("Kind", "says what an event is: a fact, a rollup restating facts, a lifecycle step, a state change or a command.", "KINDS", r.Axes.Kind),
 		rulesEnumOf("Audience", "says whose channel an event happened on.", "AUDIENCES", r.Axes.Audience),
 		rulesEnumOf("Unit", "is what an event's amount counts.", "UNITS", r.Axes.Unit),
 		rulesEnumOf("Origin", "says who asserts an event: a platform, a module or the engine.", "ORIGINS", r.Axes.Origin),
