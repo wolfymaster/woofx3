@@ -1909,7 +1909,7 @@ export interface components {
             dataschema?: components["schemas"]["EventDataSchema"];
             data: components["schemas"]["ChannelSubscriptionReceived"];
         };
-        /** @description Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, a gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount. */
+        /** @description Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, an upgrade to a paid one, a gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount. */
         ChannelSubscriptionReceived: {
             /** @description Who subscribed, or who gifted when `isGift`. */
             userId: string;
@@ -1918,11 +1918,12 @@ export interface components {
             isAnonymous: boolean;
             /** @description How many subscriptions; 1 unless a gift was for more. */
             amount: number;
-            tier: string;
+            /** @description Null when the platform does not say, as for a gifted sub the viewer now pays for. */
+            tier: string | null;
             isGift: boolean;
             /** @description True for a sub paid for with Prime; false on a platform that has no such thing. */
             isPrime: boolean;
-            /** @description Total months subscribed, this one included; 1 for a new sub, null for a gift. */
+            /** @description Total months subscribed, this one included; 1 for a new sub, null for a gift or an upgrade. */
             months: number | null;
         };
         /** @description The `subscription.gifted` CloudEvent as the connectors publish it. */
