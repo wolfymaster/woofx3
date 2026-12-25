@@ -71,9 +71,10 @@ trigger, on every platform. Its rules:
 | `subscription.received` | `sub`, Prime included; `resub`, unless its sub was a gift | 1 |
 | | `sub_gift` outside a community gift | 1, from the gifter |
 | | `community_sub_gift` | the size of the gift |
+| | `prime_paid_upgrade`, `gift_paid_upgrade` | 1 |
 
 The other sub notices are left out: a community gift's recipients, a resub message on a gifted sub and a pay-it-forward
-each follow a gift that was already counted, and an upgrade changes how a running sub is paid for. A renewal the viewer
+each follow a gift that was already counted. A renewal the viewer
 does not share in chat is not reported.
 
 ### Shared chat
