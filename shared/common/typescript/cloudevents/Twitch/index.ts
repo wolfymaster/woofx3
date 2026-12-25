@@ -25,6 +25,7 @@ import {
   validateChannelSharedSubscriptionGiftEvent,
   validateChannelSubscribeEvent,
   validateChannelSubscriptionGiftEvent,
+  validateChannelSubscriptionReceivedEvent,
   validateChannelUnraidEvent,
   validateChannelWatchStreakEvent,
   validateStreamOfflineEvent,
@@ -50,6 +51,7 @@ export interface TwitchEventPayloads {
   [TwitchEvent.EventType.StreamOffline]: TwitchEvent.StreamOffline;
   [TwitchEvent.EventType.Subscribe]: TwitchEvent.Subscribe;
   [TwitchEvent.EventType.SubscriptionGift]: TwitchEvent.SubscriptionGift;
+  [TwitchEvent.EventType.SubscriptionReceived]: TwitchEvent.SubscriptionReceived;
   [TwitchEvent.EventType.Resub]: TwitchEvent.Resub;
   [TwitchEvent.EventType.GiftPaidUpgrade]: TwitchEvent.GiftPaidUpgrade;
   [TwitchEvent.EventType.PrimePaidUpgrade]: TwitchEvent.PrimePaidUpgrade;
@@ -86,6 +88,7 @@ const VALIDATORS: Record<TwitchEvent.EventType, EventValidator> = {
   [TwitchEvent.EventType.StreamOffline]: validateStreamOfflineEvent,
   [TwitchEvent.EventType.Subscribe]: validateChannelSubscribeEvent,
   [TwitchEvent.EventType.SubscriptionGift]: validateChannelSubscriptionGiftEvent,
+  [TwitchEvent.EventType.SubscriptionReceived]: validateChannelSubscriptionReceivedEvent,
   [TwitchEvent.EventType.Resub]: validateChannelResubEvent,
   [TwitchEvent.EventType.GiftPaidUpgrade]: validateChannelGiftPaidUpgradeEvent,
   [TwitchEvent.EventType.PrimePaidUpgrade]: validateChannelPrimePaidUpgradeEvent,
@@ -235,6 +238,10 @@ export default class TwitchEvents {
 
   resub(event: TwitchEvent.Resub): EventTuple {
     return this.encodeEvent(TwitchEvent.EventType.Resub, event);
+  }
+
+  subscriptionReceived(event: TwitchEvent.SubscriptionReceived): EventTuple {
+    return this.encodeEvent(TwitchEvent.EventType.SubscriptionReceived, event);
   }
 
   giftPaidUpgrade(event: TwitchEvent.GiftPaidUpgrade): EventTuple {

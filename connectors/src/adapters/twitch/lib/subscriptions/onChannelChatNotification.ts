@@ -4,6 +4,7 @@ import type {
   EventSubSubscription,
 } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
+import type { SubscriptionReceived } from "@woofx3/common/cloudevents/Twitch";
 import type { Context } from "../../types";
 import { type EventTuple, publishEvent } from "../publishEvent";
 import { receivedStamp } from "../receivedStamp";
@@ -33,8 +34,55 @@ export default function onChannelChatNotification(ctx: Context, listener: EventS
         return;
       }
       await publishEvent(ctx, () => notificationEvent(ctx, event));
+      const received = subscriptionReceived(event);
+      if (received !== null) {
+        await publishEvent(ctx, () => ctx.events.Twitch(receivedStamp(ctx)).subscriptionReceived(received));
+      }
     }
   );
+}
+
+/**
+ * The one `subscription.received` a notice stands for, or null when it brings
+ * no subscription that another notice does not already count: each recipient
+ * of a community gift, a resub message shared on a gifted sub, and a gift paid
+ * forward all follow a gift notice of their own. An upgrade changes how a
+ * running subscription is paid for and adds none.
+ */
+function subscriptionReceived(event: EventSubChannelChatNotificationEvent): SubscriptionReceived | null {
+  const user = {
+    userId: event.chatterId,
+    userName: event.chatterDisplayName,
+    isAnonymous: event.chatterIsAnonymous,
+  };
+  switch (event.type) {
+    case "sub": {
+      return { ...user, amount: 1, tier: event.tier, isGift: false, isPrime: event.isPrime, months: 1 };
+    }
+    case "resub": {
+      return event.isGift
+        ? null
+        : {
+            ...user,
+            amount: 1,
+            tier: event.tier,
+            isGift: false,
+            isPrime: event.isPrime,
+            months: event.cumulativeMonths,
+          };
+    }
+    case "sub_gift": {
+      return event.communityGiftId === null
+        ? { ...user, amount: 1, tier: event.tier, isGift: true, isPrime: false, months: null }
+        : null;
+    }
+    case "community_sub_gift": {
+      return { ...user, amount: event.amount, tier: event.tier, isGift: true, isPrime: false, months: null };
+    }
+    default: {
+      return null;
+    }
+  }
 }
 
 /** The bus event for one chat notification other than a raid in this channel. */

@@ -238,7 +238,7 @@ describe("TwitchApplication", () => {
         sourceBroadcasterId: null,
         sourceBroadcasterDisplayName: null,
       };
-      await onNotice?.({ ...noticeFields, type: "sub", tier: "1000" });
+      await onNotice?.({ ...noticeFields, type: "sub", tier: "1000", isPrime: false });
       await onNotice?.({ ...noticeFields, type: "announcement", announcementColor: "PRIMARY" });
       await onNotice?.({
         ...noticeFields,
@@ -251,6 +251,7 @@ describe("TwitchApplication", () => {
       // A gift upgrade reaches the engine only as a chat notice, so the proxy never has it.
       expect(ctx.bus.publish).toHaveBeenCalledWith("subscription.gift_upgraded", expect.any(Uint8Array));
       expect(ctx.bus.publish).not.toHaveBeenCalledWith("subscription.started", expect.any(Uint8Array));
+      expect(ctx.bus.publish).toHaveBeenCalledWith("subscription.received", expect.any(Uint8Array));
 
       const envelope = {
         id: "msg-1",

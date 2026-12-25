@@ -58,22 +58,91 @@ describe("onChannelChatNotification", () => {
   });
 
   const publishedTopics = () => publish.mock.calls.map((call) => call[0]);
+  const publishedData = (type: EventType) =>
+    publish.mock.calls
+      .filter((call) => call[0] === type)
+      .map((call) => JSON.parse(new TextDecoder().decode(call[1] as Uint8Array)).data);
+
+  const viewer = { userId: "chatter-1", userName: "Viewer", isAnonymous: false, tier: "1000" };
+  const recipient = { tier: "1000", recipientId: "r-1", recipientDisplayName: "R" };
+  const communityRecipient = notice("sub_gift", null, { ...recipient, communityGiftId: "community-1" });
+  const resub = { tier: "1000", isPrime: true, durationMonths: 1, cumulativeMonths: 3, streakMonths: null };
+  const noGifter = { isGifterAnonymous: null, gifterId: null, gifterDisplayName: null };
+  const gifter = { isGifterAnonymous: false, gifterId: "g-1", gifterDisplayName: "G" };
+
+  test.each<{ name: string; notices: EventSubChannelChatNotificationEvent[]; received: object[] }>([
+    {
+      name: "a new sub is 1",
+      notices: [notice("sub", null, { tier: "1000", isPrime: false })],
+      received: [{ ...viewer, amount: 1, isGift: false, isPrime: false, months: 1 }],
+    },
+    {
+      name: "a new Prime sub says so",
+      notices: [notice("sub", null, { tier: "1000", isPrime: true })],
+      received: [{ ...viewer, amount: 1, isGift: false, isPrime: true, months: 1 }],
+    },
+    {
+      name: "a resub is 1",
+      notices: [notice("resub", null, { ...resub, ...noGifter, isGift: false })],
+      received: [{ ...viewer, amount: 1, isGift: false, isPrime: true, months: 3 }],
+    },
+    {
+      name: "a gift to one viewer is 1, from the gifter",
+      notices: [notice("sub_gift", null, { ...recipient, communityGiftId: null })],
+      received: [{ ...viewer, amount: 1, isGift: true, isPrime: false, months: null }],
+    },
+    {
+      name: "a community gift is one event for the whole gift, not one per recipient",
+      notices: [
+        notice("community_sub_gift", null, { amount: 3, tier: "1000" }),
+        communityRecipient,
+        communityRecipient,
+        communityRecipient,
+      ],
+      received: [{ ...viewer, amount: 3, isGift: true, isPrime: false, months: null }],
+    },
+    {
+      name: "an anonymous community gift says so",
+      notices: [notice("community_sub_gift", null, { amount: 5, tier: "1000", chatterIsAnonymous: true })],
+      received: [{ ...viewer, isAnonymous: true, amount: 5, isGift: true, isPrime: false, months: null }],
+    },
+    {
+      name: "a resub shared on a gifted sub was counted with the gift",
+      notices: [notice("resub", null, { ...resub, ...gifter, isGift: true })],
+      received: [],
+    },
+    {
+      name: "upgrades and pay-it-forwards add no subscription",
+      notices: [
+        notice("gift_paid_upgrade", null, gifter),
+        notice("prime_paid_upgrade", null, { tier: "1000" }),
+        notice("pay_it_forward", null, gifter),
+      ],
+      received: [],
+    },
+    {
+      name: "a sub in a partner's channel during shared chat is not this channel's",
+      notices: [notice("shared_chat_sub", PARTNER, { tier: "1000" })],
+      received: [],
+    },
+  ])("subscription.received: $name", async ({ notices, received }) => {
+    for (const event of notices) {
+      await handler(event);
+    }
+    expect(publishedData(EventType.SubscriptionReceived)).toEqual(received);
+  });
 
   test("a sub in this channel is published as this channel's subscribe", async () => {
-    await handler(notice("sub", null, { tier: "1000" }));
-    expect(publishedTopics()).toEqual([EventType.Subscribe]);
+    await handler(notice("sub", null, { tier: "1000", isPrime: false }));
+    expect(publishedTopics()).toEqual([EventType.Subscribe, EventType.SubscriptionReceived]);
   });
 
   test("a gifted sub says whether it is one of a community gift", async () => {
-    const recipient = { tier: "1000", recipientId: "r-1", recipientDisplayName: "R" };
-    await handler(notice("sub_gift", null, { ...recipient, communityGiftId: "community-1" }));
+    await handler(communityRecipient);
     await handler(notice("sub_gift", null, { ...recipient, communityGiftId: null }));
-    await handler(notice("sub", null, { tier: "1000" }));
+    await handler(notice("sub", null, { tier: "1000", isPrime: false }));
 
-    const published = publish.mock.calls.map(
-      (call) => JSON.parse(new TextDecoder().decode(call[1] as Uint8Array)).data
-    );
-    expect(published.map((data) => [data.isGift, data.isCommunityGift])).toEqual([
+    expect(publishedData(EventType.Subscribe).map((data) => [data.isGift, data.isCommunityGift])).toEqual([
       [true, true],
       [true, false],
       [false, false],
@@ -112,7 +181,7 @@ describe("onChannelChatNotification", () => {
 
 describe("onChannelChatNotification beside the proxy", () => {
   const NOTICES = [
-    notice("sub", null, { tier: "1000" }),
+    notice("sub", null, { tier: "1000", isPrime: false }),
     notice("resub", null, {
       tier: "1000",
       isPrime: false,
@@ -183,8 +252,11 @@ describe("onChannelChatNotification beside the proxy", () => {
     {
       transport: "proxy",
       deliveredElsewhere: deliveredByProxy(TWITCH_PLATFORM, EVENT_RULES),
-      // Gift and prime upgrades and pay-it-forwards reach the engine only as chat notices, so it publishes them.
+      // Upgrades, pay-it-forwards and subscription.received come only from chat notices, so the engine publishes them.
       published: [
+        EventType.SubscriptionReceived,
+        EventType.SubscriptionReceived,
+        EventType.SubscriptionReceived,
         EventType.GiftPaidUpgrade,
         EventType.PrimePaidUpgrade,
         EventType.PayItForward,
@@ -200,8 +272,11 @@ describe("onChannelChatNotification beside the proxy", () => {
       deliveredElsewhere: undefined,
       published: [
         EventType.Subscribe,
+        EventType.SubscriptionReceived,
         EventType.Resub,
+        EventType.SubscriptionReceived,
         EventType.SubscriptionGift,
+        EventType.SubscriptionReceived,
         EventType.GiftPaidUpgrade,
         EventType.PrimePaidUpgrade,
         EventType.PayItForward,

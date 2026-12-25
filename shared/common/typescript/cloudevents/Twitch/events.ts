@@ -20,6 +20,7 @@ export enum EventType {
   StreamOffline = "stream.ended",
   Subscribe = "subscription.started",
   SubscriptionGift = "subscription.gifted",
+  SubscriptionReceived = "subscription.received",
   Resub = "subscription.renewed",
   GiftPaidUpgrade = "subscription.gift_upgraded",
   PrimePaidUpgrade = "subscription.prime_upgraded",
@@ -57,6 +58,7 @@ export type StreamOnline = Stream.SchemaStreamOnline;
 export type StreamOffline = Stream.SchemaStreamOffline;
 export type Subscribe = Stream.SchemaChannelSubscribe;
 export type SubscriptionGift = Stream.SchemaChannelSubscriptionGift;
+export type SubscriptionReceived = Stream.SchemaChannelSubscriptionReceived;
 export type Resub = Stream.SchemaChannelResub;
 export type GiftPaidUpgrade = Stream.SchemaChannelGiftPaidUpgrade;
 export type PrimePaidUpgrade = Stream.SchemaChannelPrimePaidUpgrade;
