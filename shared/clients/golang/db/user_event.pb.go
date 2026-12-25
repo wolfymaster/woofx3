@@ -476,8 +476,8 @@ type StreamSessionEventTotals struct {
 	// Bits cheered, anonymous cheers included.
 	Bits   int64 `protobuf:"varint,1,opt,name=bits,proto3" json:"bits,omitempty"`
 	Cheers int64 `protobuf:"varint,2,opt,name=cheers,proto3" json:"cheers,omitempty"`
-	// Subscriptions viewers took out or renewed themselves: new subs that were
-	// not gifted, plus resubs. Gifted subs are in `gifted_subs` only, so the two
+	// Subscriptions viewers pay for themselves: new subs that were not gifted,
+	// resubs, and upgrades from Prime or from a gift. Gifted subs are in `gifted_subs` only, so the two
 	// add up without counting a gift twice.
 	Subs int64 `protobuf:"varint,3,opt,name=subs,proto3" json:"subs,omitempty"`
 	// Subs gifted, counted from the gifter's side (the gift's `amount`), not

@@ -378,8 +378,10 @@ ever taken inside one and carry its id.
 
 **What counts as what.**
 
-- *Subs* are subscriptions viewers took out or renewed themselves: new subs
-  not paid for by a gift, plus resubs. *Gifted subs* are counted from the
+- *Subs* are subscriptions viewers pay for themselves: new subs not paid for
+  by a gift, resubs shared in chat, and upgrades from Prime or from a gift.
+  They are the `sessionTotal` types with the unit `subs` and no `amount`, so
+  the event rules alone decide what counts. *Gifted subs* are counted from the
   gifter's side, the gift's `amount`. The gifted `Subscribe` rows are left out
   of subs, so the two add up without counting a gift twice. Which rows the
   totals read is the event rules' `sessionTotal` types, and a row is left out
@@ -431,7 +433,7 @@ interface SessionSummaryEvent {
 type SessionSummaryTotals = {
   bits: number;
   cheers: number;
-  subs: number;               // self-paid new subs + resubs; excludes gifted
+  subs: number;               // self-paid new subs, resubs, upgrades; excludes gifted
   giftedSubs: number;         // counted from the gifter's side
   follows: number;
   raids: number;

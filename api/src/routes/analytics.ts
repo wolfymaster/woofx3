@@ -12,6 +12,7 @@ import type {
   ViewerTotals,
   ViewerTotalsQuery,
 } from "@woofx3/api";
+import { sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import type { DbClient } from "../db-client";
@@ -24,14 +25,18 @@ const MAX_LEADERBOARD_LIMIT = 100;
 const DEFAULT_SESSION_EVENTS_LIMIT = 500;
 const MAX_SESSION_EVENTS_LIMIT = 1000;
 
+/** The types that are each one sub the viewer pays for. Must match selfPaidSubTypes in db/database/repository/user_event_repository.go. */
+const SELF_PAID_SUB_TYPES = staticTypes(
+  (facts) => sessionTotal(facts) && facts.entry?.unit === "subs" && facts.entry.amount === null
+);
+
 // Keyed by event name. The keys are the types the session total policy holds for,
 // and a test fails when the two drift. A type outside this map is a contract
 // break, not an event to skip.
 export const SESSION_EVENT_KINDS: Readonly<Record<string, StreamSessionEventKind>> = {
   "bits.cheered": "cheer",
   "follow.received": "follow",
-  "subscription.started": "sub",
-  "subscription.renewed": "sub",
+  ...Object.fromEntries(SELF_PAID_SUB_TYPES.map((type) => [type, "sub" as const])),
   "subscription.gifted": "giftedSubs",
   "raid.received": "raid",
 };

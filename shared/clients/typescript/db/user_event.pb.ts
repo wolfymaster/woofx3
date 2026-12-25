@@ -130,8 +130,8 @@ export interface StreamSessionEventTotals {
   bits: bigint;
   cheers: bigint;
   /**
-   * Subscriptions viewers took out or renewed themselves: new subs that were
-   * not gifted, plus resubs. Gifted subs are in `gifted_subs` only, so the two
+   * Subscriptions viewers pay for themselves: new subs that were not gifted,
+   * resubs, and upgrades from Prime or from a gift. Gifted subs are in `gifted_subs` only, so the two
    * add up without counting a gift twice.
    */
   subs: bigint;
@@ -411,8 +411,8 @@ export async function ListRecentUserEvents(
 
 /**
  * The events a session's totals count, oldest first, for placing them on
- * the session's timeline: cheers, follows, raids, gifts, resubs and the subs
- * viewers took out themselves. A gifted sub's recipient row is left out, as
+ * the session's timeline: cheers, follows, raids, gifts, and the subs
+ * viewers took out, renewed or upgraded themselves. A gifted sub's recipient row is left out, as
  * the totals leave it out, so each gift appears once. `not_found` for an
  * unknown session.
  */
@@ -543,8 +543,8 @@ export async function ListRecentUserEventsJSON(
 
 /**
  * The events a session's totals count, oldest first, for placing them on
- * the session's timeline: cheers, follows, raids, gifts, resubs and the subs
- * viewers took out themselves. A gifted sub's recipient row is left out, as
+ * the session's timeline: cheers, follows, raids, gifts, and the subs
+ * viewers took out, renewed or upgraded themselves. A gifted sub's recipient row is left out, as
  * the totals leave it out, so each gift appears once. `not_found` for an
  * unknown session.
  */
@@ -644,8 +644,8 @@ export interface UserEventService<Context = unknown> {
   ) => Promise<ListRecentUserEventsResponse> | ListRecentUserEventsResponse;
   /**
    * The events a session's totals count, oldest first, for placing them on
-   * the session's timeline: cheers, follows, raids, gifts, resubs and the subs
-   * viewers took out themselves. A gifted sub's recipient row is left out, as
+   * the session's timeline: cheers, follows, raids, gifts, and the subs
+   * viewers took out, renewed or upgraded themselves. A gifted sub's recipient row is left out, as
    * the totals leave it out, so each gift appears once. `not_found` for an
    * unknown session.
    */

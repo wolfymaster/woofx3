@@ -105,6 +105,8 @@ func (f *aggregateFixture) seedTwoSessions(t *testing.T) {
 		{eventType: models.UserEventTypeSubscribe, user: "2003", value: `{"isGift":true}`, at: in, stamp: f.first},
 		{eventType: models.UserEventTypeSubscribe, user: "2004", value: `{"isGift":false}`, at: in, stamp: f.first},
 		{eventType: models.UserEventTypeResub, user: "2005", at: in, stamp: f.first},
+		{eventType: "subscription.prime_upgraded", user: "2007", at: in, stamp: f.first},
+		{eventType: "subscription.gift_upgraded", user: "2008", at: in, stamp: f.first},
 		{eventType: models.UserEventTypeFollow, user: "2006", at: in, stamp: f.first},
 		{eventType: models.UserEventTypeRaid, user: "3001", amount: 25, at: in, stamp: f.first},
 		// An anonymous gift counts for the channel and for nobody.
@@ -138,7 +140,7 @@ func TestSessionTotalsCountWhatHappenedInTheSessionsTime(t *testing.T) {
 			t.Fatalf("GetStreamSessionEventTotals: %v", err)
 		}
 		want := &client.StreamSessionEventTotals{
-			Bits: 167, Cheers: 4, Subs: 2, GiftedSubs: 8, Follows: 1, Raids: 1, Raiders: 25,
+			Bits: 167, Cheers: 4, Subs: 4, GiftedSubs: 8, Follows: 1, Raids: 1, Raiders: 25,
 		}
 		assertSessionTotals(t, resp.Totals, want)
 
@@ -343,8 +345,8 @@ func TestRecentEventsAreTheNewestInTheSpan(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListRecentUserEvents: %v", err)
 		}
-		if resp.Total != 17 || len(resp.Events) != 1 {
-			t.Fatalf("total = %d with %d events, want 17 with 1", resp.Total, len(resp.Events))
+		if resp.Total != 19 || len(resp.Events) != 1 {
+			t.Fatalf("total = %d with %d events, want 19 with 1", resp.Total, len(resp.Events))
 		}
 	})
 }
@@ -423,8 +425,8 @@ func TestRecentEventsSkipTheCountWhenAsked(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListRecentUserEvents: %v", err)
 		}
-		if counted.Total != 17 || skipped.Total != 0 {
-			t.Fatalf("total = %d counted, %d skipped; want 17 and 0", counted.Total, skipped.Total)
+		if counted.Total != 19 || skipped.Total != 0 {
+			t.Fatalf("total = %d counted, %d skipped; want 19 and 0", counted.Total, skipped.Total)
 		}
 		if !skipped.More || len(skipped.Events) != 2 || skipped.Events[0].Id != counted.Events[0].Id ||
 			skipped.Events[1].Id != counted.Events[1].Id {
@@ -449,7 +451,7 @@ func TestTotalsIgnoreEventTypesTheyDoNotName(t *testing.T) {
 			t.Fatalf("GetStreamSessionEventTotals: %v", err)
 		}
 		assertSessionTotals(t, resp.Totals, &client.StreamSessionEventTotals{
-			Bits: 167, Cheers: 4, Subs: 2, GiftedSubs: 8, Follows: 1, Raids: 1, Raiders: 25,
+			Bits: 167, Cheers: 4, Subs: 4, GiftedSubs: 8, Follows: 1, Raids: 1, Raiders: 25,
 		})
 
 		viewer, err := f.svc.GetViewerEventTotals(ctx, &client.GetViewerEventTotalsRequest{Platform: "twitch", PlatformUserId: "1001"})
@@ -498,8 +500,8 @@ func TestSessionEventsAreTheCountedOnesInTimeOrder(t *testing.T) {
 		}
 		// The first session's facts less the three gifted subs' recipient rows
 		// and the redemption, plus the cheer a millisecond before the split.
-		if resp.Total != 10 || len(resp.Events) != 10 {
-			t.Fatalf("total = %d with %d events, want 10 with 10", resp.Total, len(resp.Events))
+		if resp.Total != 12 || len(resp.Events) != 12 {
+			t.Fatalf("total = %d with %d events, want 12 with 12", resp.Total, len(resp.Events))
 		}
 		counts := map[string]int{}
 		for i, event := range resp.Events {
@@ -513,6 +515,8 @@ func TestSessionEventsAreTheCountedOnesInTimeOrder(t *testing.T) {
 			models.UserEventTypeSubscriptionGift: 2,
 			models.UserEventTypeSubscribe:        1,
 			models.UserEventTypeResub:            1,
+			"subscription.prime_upgraded":        1,
+			"subscription.gift_upgraded":         1,
 			models.UserEventTypeFollow:           1,
 			models.UserEventTypeRaid:             1,
 		}
@@ -544,8 +548,8 @@ func TestSessionEventsAreTheCountedOnesInTimeOrder(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListStreamSessionUserEvents: %v", err)
 		}
-		if resp.Total != 10 || len(resp.Events) != 1 {
-			t.Fatalf("total = %d with %d events, want 10 with 1", resp.Total, len(resp.Events))
+		if resp.Total != 12 || len(resp.Events) != 1 {
+			t.Fatalf("total = %d with %d events, want 12 with 1", resp.Total, len(resp.Events))
 		}
 	})
 }

@@ -6,7 +6,7 @@
 /// The rulesVersion of the rules this file was generated from. Engines apply
 /// the rules they were built with; a consumer generated from a newer version
 /// than an engine is supported.
-pub const RULES_VERSION: u32 = 11;
+pub const RULES_VERSION: u32 = 12;
 
 /// A Domain is the area of the product an event belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -690,7 +690,7 @@ fn static_entries() -> Vec<KindEntry> {
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
-            unit: Unit::Count,
+            unit: Unit::Subs,
             origin: Origin::Platform,
             lifecycle: None,
             tally_platform: None,
@@ -709,7 +709,7 @@ fn static_entries() -> Vec<KindEntry> {
             domain: Domain::Monetization,
             kind: Kind::Fact,
             audience: Audience::SelfAudience,
-            unit: Unit::Count,
+            unit: Unit::Subs,
             origin: Origin::Platform,
             lifecycle: None,
             tally_platform: None,

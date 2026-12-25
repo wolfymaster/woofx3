@@ -142,7 +142,7 @@ func (r *UserEventRepository) Compact(ctx context.Context, sessionID uuid.UUID, 
 					COUNT(CASE WHEN e.event_type IN @cheer THEN 1 END) AS cheers,
 					CAST(COALESCE(SUM(CASE WHEN e.event_type IN @gift THEN e.amount END), 0) AS BIGINT) AS gifted_subs,
 					COUNT(CASE WHEN e.event_type IN @gift THEN 1 END) AS gifts,
-					COUNT(CASE WHEN (e.event_type IN @resub OR e.event_type IN @subscribe)
+					COUNT(CASE WHEN e.event_type IN @subs
 						AND NOT COALESCE(%s, FALSE) THEN 1 END) AS subs
 				FROM user_events e
 				JOIN stream_session_compactions c
@@ -258,7 +258,7 @@ func (r *UserEventRepository) CompactedTotals(ctx context.Context, sessionID uui
 	err := r.db.WithContext(ctx).Raw(`SELECT
 		CAST(COALESCE(SUM(CASE WHEN event_type IN @cheer THEN amount END), 0) AS BIGINT) AS bits,
 		COUNT(CASE WHEN event_type IN @cheer THEN 1 END) AS cheers,
-		COUNT(CASE WHEN event_type IN @resub OR event_type IN @subscribe THEN 1 END) AS subs,
+		COUNT(CASE WHEN event_type IN @subs THEN 1 END) AS subs,
 		CAST(COALESCE(SUM(CASE WHEN event_type IN @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
 		COUNT(CASE WHEN event_type IN @follow THEN 1 END) AS follows,
 		COUNT(CASE WHEN event_type IN @raid THEN 1 END) AS raids,

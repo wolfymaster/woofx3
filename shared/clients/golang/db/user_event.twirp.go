@@ -58,8 +58,8 @@ type UserEventService interface {
 	ListRecentUserEvents(context.Context, *ListRecentUserEventsRequest) (*ListRecentUserEventsResponse, error)
 
 	// The events a session's totals count, oldest first, for placing them on
-	// the session's timeline: cheers, follows, raids, gifts, resubs and the subs
-	// viewers took out themselves. A gifted sub's recipient row is left out, as
+	// the session's timeline: cheers, follows, raids, gifts, and the subs
+	// viewers took out, renewed or upgraded themselves. A gifted sub's recipient row is left out, as
 	// the totals leave it out, so each gift appears once. `not_found` for an
 	// unknown session.
 	ListStreamSessionUserEvents(context.Context, *ListStreamSessionUserEventsRequest) (*ListStreamSessionUserEventsResponse, error)

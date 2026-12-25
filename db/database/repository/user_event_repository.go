@@ -95,7 +95,7 @@ type LeaderboardEntry struct {
 
 // Totals adds up the events that occurred in the window.
 //
-// Subs counts only subscriptions a viewer took out or renewed themselves.
+// Subs counts only subscriptions a viewer took out, renewed or upgraded themselves.
 // Twitch sends a gift as one SubscriptionGift for the gifter and one gifted
 // Subscribe per recipient, and both are in the log; the gift side is
 // GiftedSubs, so the recipients' rows are left out here.
@@ -109,7 +109,7 @@ func (r *UserEventRepository) Totals(ctx context.Context, window EventWindow) (*
 	query := fmt.Sprintf(`SELECT
 		CAST(COALESCE(SUM(CASE WHEN event_type IN @cheer THEN amount END), 0) AS BIGINT) AS bits,
 		COUNT(CASE WHEN event_type IN @cheer THEN 1 END) AS cheers,
-		COUNT(CASE WHEN event_type IN @resub OR event_type IN @subscribe THEN 1 END) AS subs,
+		COUNT(CASE WHEN event_type IN @subs THEN 1 END) AS subs,
 		CAST(COALESCE(SUM(CASE WHEN event_type IN @gift THEN amount END), 0) AS BIGINT) AS gifted_subs,
 		COUNT(CASE WHEN event_type IN @follow THEN 1 END) AS follows,
 		COUNT(CASE WHEN event_type IN @raid THEN 1 END) AS raids,
@@ -459,14 +459,23 @@ func sessionTotalTypes() []string {
 	return eventrules.StaticTypes(eventrules.SessionTotal)
 }
 
+// selfPaidSubTypes are the session total types that are each one sub the viewer
+// pays for: those counted in subs whose kind entry names no amount, which only
+// a gift has. A new kind of sub is counted by its entry in the event rules.
+func selfPaidSubTypes() []string {
+	return eventrules.StaticTypes(func(f eventrules.Facts) bool {
+		return eventrules.SessionTotal(f) && f.Entry.Unit == eventrules.UnitSubs && f.Entry.Amount == nil
+	})
+}
+
 func eventTypeArgs() map[string]interface{} {
+	// stylegate:ignore GO-ABS-002 reason="gorm named arguments: callers add their own to the map before binding it"
 	return map[string]interface{}{
-		"cheer":     []string{models.UserEventTypeCheer},
-		"resub":     []string{models.UserEventTypeResub},
-		"subscribe": []string{models.UserEventTypeSubscribe},
-		"gift":      []string{models.UserEventTypeSubscriptionGift},
-		"follow":    []string{models.UserEventTypeFollow},
-		"raid":      []string{models.UserEventTypeRaid},
+		"cheer":  []string{models.UserEventTypeCheer},
+		"subs":   selfPaidSubTypes(),
+		"gift":   []string{models.UserEventTypeSubscriptionGift},
+		"follow": []string{models.UserEventTypeFollow},
+		"raid":   []string{models.UserEventTypeRaid},
 	}
 }
 

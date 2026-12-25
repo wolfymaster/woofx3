@@ -355,4 +355,14 @@ describe("SESSION_EVENT_KINDS", () => {
   test("names exactly the types the session total policy holds for", () => {
     expect(Object.keys(SESSION_EVENT_KINDS).sort()).toEqual(staticTypes(sessionTotal).sort());
   });
+
+  test("a sub is one the viewer pays for: new, renewed or upgraded", () => {
+    const subs = Object.keys(SESSION_EVENT_KINDS).filter((type) => SESSION_EVENT_KINDS[type] === "sub");
+    expect(subs.sort()).toEqual([
+      "subscription.gift_upgraded",
+      "subscription.prime_upgraded",
+      "subscription.renewed",
+      "subscription.started",
+    ]);
+  });
 });

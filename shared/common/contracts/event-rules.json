@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 11,
+  "rulesVersion": 12,
   "axes": {
     "domain": ["activity", "monetization", "chat", "stream", "moderation", "resource", "run", "module", "data"],
     "kind": ["fact", "rollup", "lifecycle", "state", "command"],
@@ -389,7 +389,7 @@
       "domain": "monetization",
       "kind": "fact",
       "audience": "self",
-      "unit": "count",
+      "unit": "subs",
       "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" },
       "sources": { "twitch": ["channel.chat.notification"] }
     },
@@ -398,7 +398,7 @@
       "domain": "monetization",
       "kind": "fact",
       "audience": "self",
-      "unit": "count",
+      "unit": "subs",
       "actor": { "id": "chatterId", "login": "chatterName", "anonymousWhen": "chatterIsAnonymous" },
       "sources": { "twitch": ["channel.chat.notification"] }
     },

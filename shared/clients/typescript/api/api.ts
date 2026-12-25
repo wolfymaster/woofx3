@@ -1523,8 +1523,8 @@ export interface StreamSessionTotals {
   bits: number;
   cheers: number;
   /**
-   * Subscriptions viewers took out or renewed themselves: new subs that were
-   * not gifted, plus resubs. Gifted subs are only in `giftedSubs`, so the two
+   * Subscriptions viewers pay for themselves: new subs that were not gifted,
+   * resubs, and upgrades from Prime or from a gift. Gifted subs are only in `giftedSubs`, so the two
    * add up without counting a gift twice.
    */
   subs: number;
@@ -1617,7 +1617,7 @@ export interface StreamGaugeSample {
 
 /**
  * What a session event was, in the terms the session totals count it:
- * `sub` is a sub a viewer took out or renewed themselves, and `giftedSubs` is
+ * `sub` is a sub a viewer took out, renewed or upgraded themselves, and `giftedSubs` is
  * one gift from the gifter's side, however many subs it held.
  */
 export type StreamSessionEventKind = "cheer" | "follow" | "sub" | "giftedSubs" | "raid";

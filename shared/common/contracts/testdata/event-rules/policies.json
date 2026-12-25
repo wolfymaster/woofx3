@@ -1,5 +1,5 @@
 {
-  "rulesVersion": 11,
+  "rulesVersion": 12,
   "cases": [
     {
       "name": "chat.message.posted",
@@ -660,7 +660,7 @@
         "logWithheld": false,
         "metric": true,
         "proxySubscription": true,
-        "sessionTotal": false,
+        "sessionTotal": true,
         "streamTally": false,
         "wakesEngine": false
       },
@@ -702,7 +702,7 @@
         "logWithheld": false,
         "metric": true,
         "proxySubscription": true,
-        "sessionTotal": false,
+        "sessionTotal": true,
         "streamTally": false,
         "wakesEngine": false
       },
@@ -2410,7 +2410,9 @@
       "raid.received",
       "subscription.started",
       "subscription.gifted",
-      "subscription.renewed"
+      "subscription.renewed",
+      "subscription.gift_upgraded",
+      "subscription.prime_upgraded"
     ],
     "streamTally": [],
     "wakesEngine": ["stream.started"]

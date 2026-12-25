@@ -7,7 +7,7 @@ import "time"
 // RulesVersion is the rulesVersion of the rules this package was generated
 // from. Engines apply the rules they were built with; a consumer generated
 // from a newer version than an engine is supported.
-const RulesVersion = 11
+const RulesVersion = 12
 
 // Domain is the area of the product an event belongs to.
 type Domain string
@@ -390,7 +390,7 @@ func staticEntries() []KindEntry {
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
-			Unit:      UnitCount,
+			Unit:      UnitSubs,
 			Origin:    OriginPlatform,
 			Actor:     &ActorPaths{ID: "chatterId", Login: "chatterName", AnonymousWhen: "chatterIsAnonymous"},
 			Retention: RetentionClassLog,
@@ -400,7 +400,7 @@ func staticEntries() []KindEntry {
 			Domain:    DomainMonetization,
 			Kind:      KindFact,
 			Audience:  AudienceSelf,
-			Unit:      UnitCount,
+			Unit:      UnitSubs,
 			Origin:    OriginPlatform,
 			Actor:     &ActorPaths{ID: "chatterId", Login: "chatterName", AnonymousWhen: "chatterIsAnonymous"},
 			Retention: RetentionClassLog,
