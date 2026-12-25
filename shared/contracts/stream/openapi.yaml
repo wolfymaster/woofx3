@@ -684,7 +684,8 @@ components:
           type: string
     ChannelSubscriptionReceived:
       description: >
-        Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, a
+        Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, an
+        upgrade to a paid one, a
         gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount.
       type: object
       additionalProperties: false
@@ -703,14 +704,15 @@ components:
           type: integer
           minimum: 1
         tier:
-          type: string
+          description: Null when the platform does not say, as for a gifted sub the viewer now pays for.
+          type: [string, "null"]
         isGift:
           type: boolean
         isPrime:
           description: True for a sub paid for with Prime; false on a platform that has no such thing.
           type: boolean
         months:
-          description: Total months subscribed, this one included; 1 for a new sub, null for a gift.
+          description: Total months subscribed, this one included; 1 for a new sub, null for a gift or an upgrade.
           type: [integer, "null"]
     ChannelResub:
       description: A resubscription.
