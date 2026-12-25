@@ -112,12 +112,16 @@ describe("onChannelChatNotification", () => {
       received: [],
     },
     {
-      name: "upgrades and pay-it-forwards add no subscription",
-      notices: [
-        notice("gift_paid_upgrade", null, gifter),
-        notice("prime_paid_upgrade", null, { tier: "1000" }),
-        notice("pay_it_forward", null, gifter),
+      name: "an upgrade to a paid sub is 1, from the viewer who now pays",
+      notices: [notice("prime_paid_upgrade", null, { tier: "1000" }), notice("gift_paid_upgrade", null, gifter)],
+      received: [
+        { ...viewer, amount: 1, isGift: false, isPrime: false, months: null },
+        { ...viewer, tier: null, amount: 1, isGift: false, isPrime: false, months: null },
       ],
+    },
+    {
+      name: "a gift paid forward is counted by its own gift notice",
+      notices: [notice("pay_it_forward", null, gifter)],
       received: [],
     },
     {
@@ -258,7 +262,9 @@ describe("onChannelChatNotification beside the proxy", () => {
         EventType.SubscriptionReceived,
         EventType.SubscriptionReceived,
         EventType.GiftPaidUpgrade,
+        EventType.SubscriptionReceived,
         EventType.PrimePaidUpgrade,
+        EventType.SubscriptionReceived,
         EventType.PayItForward,
         EventType.CharityDonation,
         EventType.Announcement,
@@ -278,7 +284,9 @@ describe("onChannelChatNotification beside the proxy", () => {
         EventType.SubscriptionGift,
         EventType.SubscriptionReceived,
         EventType.GiftPaidUpgrade,
+        EventType.SubscriptionReceived,
         EventType.PrimePaidUpgrade,
+        EventType.SubscriptionReceived,
         EventType.PayItForward,
         EventType.CharityDonation,
         EventType.Announcement,

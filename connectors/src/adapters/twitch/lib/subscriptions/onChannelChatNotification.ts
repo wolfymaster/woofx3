@@ -46,8 +46,9 @@ export default function onChannelChatNotification(ctx: Context, listener: EventS
  * The one `subscription.received` a notice stands for, or null when it brings
  * no subscription that another notice does not already count: each recipient
  * of a community gift, a resub message shared on a gifted sub, and a gift paid
- * forward all follow a gift notice of their own. An upgrade changes how a
- * running subscription is paid for and adds none.
+ * forward all follow a gift notice of their own. An upgrade is the viewer
+ * choosing to pay, so it counts; Twitch does not say for how many months, nor
+ * at which tier when the upgraded sub was a gift.
  */
 function subscriptionReceived(event: EventSubChannelChatNotificationEvent): SubscriptionReceived | null {
   const user = {
@@ -78,6 +79,12 @@ function subscriptionReceived(event: EventSubChannelChatNotificationEvent): Subs
     }
     case "community_sub_gift": {
       return { ...user, amount: event.amount, tier: event.tier, isGift: true, isPrime: false, months: null };
+    }
+    case "prime_paid_upgrade": {
+      return { ...user, amount: 1, tier: event.tier, isGift: false, isPrime: false, months: null };
+    }
+    case "gift_paid_upgrade": {
+      return { ...user, amount: 1, tier: null, isGift: false, isPrime: false, months: null };
     }
     default: {
       return null;
