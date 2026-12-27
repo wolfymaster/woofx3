@@ -213,6 +213,17 @@ message CompleteModuleInstallRequest {
   string status = 4;
   string error = 5;
   common.RequestContext request_context = 6;
+  // Set on a failed install that stopped for the streamer to decide.
+  repeated CommandConflict command_conflicts = 7;
+}
+
+// CommandConflict is a module's command whose name another command has.
+message CommandConflict {
+  string manifest_id = 1;     // The id the module's manifest gives its command
+  string name = 2;            // The command's display name in the manifest
+  string command = 3;         // The name both want, without the prefix
+  string command_id = 4;      // The command that has it
+  string owner_module_id = 5; // The module that command belongs to, or empty for the streamer's own
 }
 
 // UsageRef identifies a single source that references a target resource.
