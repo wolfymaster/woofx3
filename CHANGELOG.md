@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.103.0](https://github.com/wolfymaster/woofx3/compare/v0.102.0...v0.103.0) (2026-12-27)
+
+### Features
+
+* **db:** add manifest_id to the command proto ([2578da9](https://github.com/wolfymaster/woofx3/commit/2578da9d63bb1f60939b19456d17289142480237))
+
+### Bug Fixes
+
+* **modules:** keep a renamed module command on upgrade ([720a0ed](https://github.com/wolfymaster/woofx3/commit/720a0eddb703a895b73c21d32452552e400f7fc1))
+
+## [0.102.0](https://github.com/wolfymaster/woofx3/compare/v0.101.0...v0.102.0) (2026-12-27)
+
+### Features
+
+* **commands:** match chat commands in any case and store them in lowercase ([5a79ccc](https://github.com/wolfymaster/woofx3/commit/5a79cccc7b94f74b3e051650d245a7fd2430ce8f))
+
 ## [0.101.0](https://github.com/wolfymaster/woofx3/compare/v0.100.1...v0.101.0) (2026-12-27)
 
 ### Features
