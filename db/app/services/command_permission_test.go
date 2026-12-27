@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"log/slog"
+	"reflect"
 	"testing"
 
 	"github.com/casbin/casbin/v2"
@@ -306,5 +307,24 @@ func TestPermissionService_ListPermissions(t *testing.T) {
 	}
 	if forUser.Permissions[0].V1 != "group:"+mods.ID.String() {
 		t.Fatalf("expected the moderator grouping row, got %+v", forUser.Permissions[0])
+	}
+}
+
+// A method HasPermission has no case for is refused to every caller, which only
+// shows once the service sits behind the middleware.
+func TestCommandHasPermission_AdmitsEveryServiceMethod(t *testing.T) {
+	methods := reflect.TypeFor[client.CommandService]()
+	for i := range methods.NumMethod() {
+		method := methods.Method(i).Name
+		// GetCommand decides per caller and command, so it needs a real request.
+		if method == "GetCommand" {
+			continue
+		}
+		t.Run(method, func(t *testing.T) {
+			allowed, err := (&commandService{}).HasPermission(context.Background(), nil, method, nil)
+			if err != nil || !allowed {
+				t.Fatalf("HasPermission(%s) = %v, %v, want it admitted", method, allowed, err)
+			}
+		})
 	}
 }
