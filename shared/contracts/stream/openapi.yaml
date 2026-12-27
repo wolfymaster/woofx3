@@ -654,7 +654,7 @@ components:
       description: A subscription, bought or gifted to one named viewer.
       type: object
       additionalProperties: false
-      required: [isGift, isCommunityGift, tier, userId, userName]
+      required: [isGift, isCommunityGift, tier, isFreeTrial, userId, userName]
       properties:
         isGift:
           type: boolean
@@ -662,6 +662,9 @@ components:
           type: boolean
         tier:
           type: string
+        isFreeTrial:
+          description: True when this is the start of a free trial, before any payment; false when the platform does not say.
+          type: boolean
         userId:
           type: [string, "null"]
         userName:
@@ -675,9 +678,9 @@ components:
         amount:
           type: integer
         gifterId:
-          type: string
+          type: [string, "null"]
         gifterName:
-          type: string
+          type: [string, "null"]
         isAnonymous:
           type: boolean
         tier:
@@ -689,15 +692,15 @@ components:
         gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount.
       type: object
       additionalProperties: false
-      required: [userId, userName, isAnonymous, amount, tier, isGift, isPrime, months]
+      required: [userId, userName, isAnonymous, amount, tier, isGift, isPrime, isFreeTrial, months]
       properties:
         userId:
           description: Who subscribed, or who gifted when `isGift`.
-          type: string
+          type: [string, "null"]
         userName:
-          type: string
+          type: [string, "null"]
         isAnonymous:
-          description: True when the platform hides who it was; the user fields then name nobody.
+          description: True when the platform hides who it was; the user fields may then be null.
           type: boolean
         amount:
           description: How many subscriptions; 1 unless a gift was for more.
@@ -711,6 +714,9 @@ components:
         isPrime:
           description: True for a sub paid for with Prime; false on a platform that has no such thing.
           type: boolean
+        isFreeTrial:
+          description: True when this is the start of a free trial, before any payment; false when the platform does not say.
+          type: boolean
         months:
           description: Total months subscribed, this one included; 1 for a new sub, null for a gift or an upgrade.
           type: [integer, "null"]
@@ -718,7 +724,7 @@ components:
       description: A resubscription.
       type: object
       additionalProperties: false
-      required: [chatterId, chatterName, chatterIsAnonymous, messageId, messageText, sourceBroadcasterId, sourceBroadcasterName, broadcasterId, broadcasterName, tier, isPrime, durationMonths, cumulativeMonths, streakMonths, isGift, gifterIsAnonymous, gifterId, gifterName]
+      required: [chatterId, chatterName, chatterIsAnonymous, messageId, messageText, sourceBroadcasterId, sourceBroadcasterName, broadcasterId, broadcasterName, tier, isPrime, isFreeTrial, durationMonths, cumulativeMonths, streakMonths, isGift, gifterIsAnonymous, gifterId, gifterName]
       properties:
         chatterId:
           type: string
@@ -741,6 +747,9 @@ components:
         tier:
           type: string
         isPrime:
+          type: boolean
+        isFreeTrial:
+          description: True when this is the start of a free trial, before any payment; false when the platform does not say.
           type: boolean
         durationMonths:
           type: integer
@@ -843,9 +852,9 @@ components:
       required: [chatterId, chatterName, chatterIsAnonymous, messageId, messageText, sourceBroadcasterId, sourceBroadcasterName, broadcasterId, broadcasterName, isGifterAnonymous, gifterId, gifterName]
       properties:
         chatterId:
-          type: string
+          type: [string, "null"]
         chatterName:
-          type: string
+          type: [string, "null"]
         chatterIsAnonymous:
           type: boolean
         messageId:
@@ -980,7 +989,7 @@ components:
       description: A subscription in another participant's channel during a shared chat session.
       type: object
       additionalProperties: false
-      required: [isGift, isCommunityGift, tier, userId, userName, chatterId, chatterName, chatterIsAnonymous, messageId, messageText, sourceBroadcasterId, sourceBroadcasterName, broadcasterId, broadcasterName]
+      required: [isGift, isCommunityGift, tier, isFreeTrial, userId, userName, chatterId, chatterName, chatterIsAnonymous, messageId, messageText, sourceBroadcasterId, sourceBroadcasterName, broadcasterId, broadcasterName]
       properties:
         isGift:
           type: boolean
@@ -988,14 +997,17 @@ components:
           type: boolean
         tier:
           type: string
+        isFreeTrial:
+          description: True when this is the start of a free trial, before any payment; false when the platform does not say.
+          type: boolean
         userId:
           type: [string, "null"]
         userName:
           type: [string, "null"]
         chatterId:
-          type: string
+          type: [string, "null"]
         chatterName:
-          type: string
+          type: [string, "null"]
         chatterIsAnonymous:
           type: boolean
         messageId:
@@ -1019,17 +1031,17 @@ components:
         amount:
           type: integer
         gifterId:
-          type: string
+          type: [string, "null"]
         gifterName:
-          type: string
+          type: [string, "null"]
         isAnonymous:
           type: boolean
         tier:
           type: string
         chatterId:
-          type: string
+          type: [string, "null"]
         chatterName:
-          type: string
+          type: [string, "null"]
         chatterIsAnonymous:
           type: boolean
         messageId:

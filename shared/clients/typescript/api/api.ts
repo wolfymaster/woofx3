@@ -1540,6 +1540,11 @@ export interface PaginatedStreamSessions {
   offset: number;
 }
 
+export interface AnalyticsSettings {
+  /** Whether the start of a free trial counts as a sub. Off until the streamer turns it on. */
+  countFreeTrials: boolean;
+}
+
 /**
  * What a stream session added up to. Events count toward the session that
  * owns the time they occurred in -- from the session's start until the one
@@ -2698,6 +2703,13 @@ export interface Woofx3EngineApi {
   getStreamSessionGauges(sessionId: string): Promise<StreamGaugeSample[] | null>;
   /** The events a session's totals count, oldest first, or null when no session has that id. */
   getStreamSessionEvents(query: StreamSessionEventsQuery): Promise<StreamSessionEvents | null>;
+  /** What the streamer chose to count. */
+  getAnalyticsSettings(): Promise<AnalyticsSettings>;
+  /**
+   * Replace those choices and return them. They apply to the current stream
+   * from its start; a finished stream keeps the totals it was filed with.
+   */
+  setAnalyticsSettings(settings: AnalyticsSettings): Promise<AnalyticsSettings>;
 
   /**
    * Publish a CloudEvent on the engine's NATS bus. The `eventType` becomes

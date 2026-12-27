@@ -73,6 +73,10 @@ trigger, on every platform. Its rules:
 | | `community_sub_gift` | the size of the gift |
 | | `prime_paid_upgrade`, `gift_paid_upgrade` | 1 |
 
+`isFreeTrial` is true when the sub starts a free trial. The event is published all the same, so an alert plays; a
+workflow that wants only paid subs checks the field. Whether a trial counts in the totals is the streamer's setting
+(see [Free trials](/services/db/analytics#free-trials)).
+
 The other sub notices are left out: a community gift's recipients, a resub message on a gifted sub and a pay-it-forward
 each follow a gift that was already counted. A renewal the viewer
 does not share in chat is not reported.

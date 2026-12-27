@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { HelixUser } from "@twurple/api";
+import { rawDataSymbol } from "@twurple/common";
 import type { EventSubSubscription } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
@@ -49,7 +50,7 @@ const cases: Array<[name: string, register: Register, event: unknown, next?: unk
   [
     "chat notification",
     onChannelChatNotification,
-    { type: "sub", chatterId: "u1", chatterDisplayName: "Pup", tier: "1000" },
+    { [rawDataSymbol]: {}, type: "sub", chatterId: "u1", chatterDisplayName: "Pup", tier: "1000" },
   ],
   ["cheer", onChannelCheer, { bits: 5, isAnonymous: false, userDisplayName: "Pup", userId: "u1", message: "" }],
   ["follow", onChannelFollow, { userDisplayName: "Pup", userId: "u1" }],

@@ -1,3 +1,4 @@
+import { getRawData } from "@twurple/common";
 import type {
   EventSubChannelChatNotificationEvent,
   EventSubChannelChatRaidNotificationEvent,
@@ -21,6 +22,12 @@ function baseFields(event: EventSubChannelChatNotificationEvent) {
     sourceBroadcasterId: event.sourceBroadcasterId,
     sourceBroadcasterName: event.sourceBroadcasterDisplayName,
   };
+}
+
+/** Whether a sub or resub notice starts a free trial. Read from Twitch's own payload: Twurple has no getter for it. */
+function isFreeTrial(event: EventSubChannelChatNotificationEvent): boolean {
+  const notice = (getRawData(event) as unknown as Record<string, { is_free_trial?: boolean } | undefined>)[event.type];
+  return notice?.is_free_trial === true;
 }
 
 export default function onChannelChatNotification(ctx: Context, listener: EventSubWsListener): EventSubSubscription {
@@ -58,7 +65,15 @@ function subscriptionReceived(event: EventSubChannelChatNotificationEvent): Subs
   };
   switch (event.type) {
     case "sub": {
-      return { ...user, amount: 1, tier: event.tier, isGift: false, isPrime: event.isPrime, months: 1 };
+      return {
+        ...user,
+        amount: 1,
+        tier: event.tier,
+        isGift: false,
+        isPrime: event.isPrime,
+        isFreeTrial: isFreeTrial(event),
+        months: 1,
+      };
     }
     case "resub": {
       return event.isGift
@@ -69,22 +84,31 @@ function subscriptionReceived(event: EventSubChannelChatNotificationEvent): Subs
             tier: event.tier,
             isGift: false,
             isPrime: event.isPrime,
+            isFreeTrial: isFreeTrial(event),
             months: event.cumulativeMonths,
           };
     }
     case "sub_gift": {
       return event.communityGiftId === null
-        ? { ...user, amount: 1, tier: event.tier, isGift: true, isPrime: false, months: null }
+        ? { ...user, amount: 1, tier: event.tier, isGift: true, isPrime: false, isFreeTrial: false, months: null }
         : null;
     }
     case "community_sub_gift": {
-      return { ...user, amount: event.amount, tier: event.tier, isGift: true, isPrime: false, months: null };
+      return {
+        ...user,
+        amount: event.amount,
+        tier: event.tier,
+        isGift: true,
+        isPrime: false,
+        isFreeTrial: false,
+        months: null,
+      };
     }
     case "prime_paid_upgrade": {
-      return { ...user, amount: 1, tier: event.tier, isGift: false, isPrime: false, months: null };
+      return { ...user, amount: 1, tier: event.tier, isGift: false, isPrime: false, isFreeTrial: false, months: null };
     }
     case "gift_paid_upgrade": {
-      return { ...user, amount: 1, tier: null, isGift: false, isPrime: false, months: null };
+      return { ...user, amount: 1, tier: null, isGift: false, isPrime: false, isFreeTrial: false, months: null };
     }
     default: {
       return null;
@@ -106,6 +130,7 @@ function notificationEvent(
         isGift: false,
         isCommunityGift: false,
         tier: event.tier,
+        isFreeTrial: isFreeTrial(event),
         userId: event.chatterId,
         userName: event.chatterDisplayName,
       });
@@ -115,6 +140,7 @@ function notificationEvent(
         ...base,
         tier: event.tier,
         isPrime: event.isPrime,
+        isFreeTrial: isFreeTrial(event),
         durationMonths: event.durationMonths,
         cumulativeMonths: event.cumulativeMonths,
         streakMonths: event.streakMonths,
@@ -129,6 +155,7 @@ function notificationEvent(
         isGift: true,
         isCommunityGift: event.communityGiftId !== null,
         tier: event.tier,
+        isFreeTrial: false,
         userId: event.recipientId,
         userName: event.recipientDisplayName,
       });
@@ -200,6 +227,7 @@ function notificationEvent(
         isGift: false,
         isCommunityGift: false,
         tier: event.tier,
+        isFreeTrial: isFreeTrial(event),
         userId: event.chatterId,
         userName: event.chatterDisplayName,
       });
@@ -209,6 +237,7 @@ function notificationEvent(
         ...base,
         tier: event.tier,
         isPrime: event.isPrime,
+        isFreeTrial: isFreeTrial(event),
         durationMonths: event.durationMonths,
         cumulativeMonths: event.cumulativeMonths,
         streakMonths: event.streakMonths,
@@ -224,6 +253,7 @@ function notificationEvent(
         isGift: true,
         isCommunityGift: event.communityGiftId !== null,
         tier: event.tier,
+        isFreeTrial: false,
         userId: event.recipientId,
         userName: event.recipientDisplayName,
       });

@@ -391,6 +391,8 @@ ever taken inside one and carry its id.
   dialect and runs only on rows of those types inside the window. The rules
   are compiled in, so an engine rolled back to a build with other rules reads
   the same stored rows by its own rules; no row is rewritten.
+- *Free trials* are left out of subs unless the streamer counts them; see
+  [Free trials](#free-trials).
 - *Peak* and *average viewers* use the minutes that have a viewer count; an
   unsampled minute or a failed read is left out, not counted as zero. Both are
   `null` when no minute was sampled.
@@ -407,6 +409,23 @@ totals or on a leaderboard. A viewer is `(platform, platform_user_id)`; the
 name shown is the one on their most recent named event of any type, because
 names change; two names at the same instant resolve to the one that sorts
 first.
+
+### Free trials
+
+A sub or resub whose payload has `isFreeTrial: true` is the start of a trial
+nobody has paid for. It is published, alerted on and logged like any other, but
+it is not in *subs*, the session events or a viewer's compacted `subs` unless
+the engine setting `analytics.countFreeTrials` is `true`. It is off by default;
+`getAnalyticsSettings` and `setAnalyticsSettings` read and write it.
+
+The setting is part of the query rather than of what is recorded, so changing it
+changes the current session's totals at once, from the session's start. A
+session that was already [compacted](#retention) keeps the figures it was
+compacted with.
+
+Over the PlatformProxy a renewal never says it is a trial: Twitch's
+`channel.subscription.message` has no such field. The chat notice an engine reads
+itself does.
 
 ## Summaries to the UI
 
