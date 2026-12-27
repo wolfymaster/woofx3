@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.100.1](https://github.com/wolfymaster/woofx3/compare/v0.100.0...v0.100.1) (2026-12-27)
+
+### Bug Fixes
+
+* **contracts:** accept anonymous gift subs that name no gifter ([1dfdc5c](https://github.com/wolfymaster/woofx3/commit/1dfdc5ca2523d7bf517d19fd9300f4d0f64de26c))
+
 ## [0.100.0](https://github.com/wolfymaster/woofx3/compare/v0.99.0...v0.100.0) (2026-12-25)
 
 ### Features
