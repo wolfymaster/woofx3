@@ -587,6 +587,7 @@ pub struct CreateCommandJson {
     pub priority: i32,
     pub created_by_type: String,
     pub created_by_ref: String,
+    pub manifest_id: String,
     pub visibility: String,
     pub group_ids: Vec<String>,
 }
@@ -820,6 +821,7 @@ pub async fn create_module(
 /// Twirp JSON for `command.CommandService/CreateCommand`.
 pub async fn create_command(
     db_proxy_url: &str,
+    manifest_id: &str,
     command: &str,
     actions_json: &str,
     module_name: &str,
@@ -843,6 +845,7 @@ pub async fn create_command(
         priority: 0,
         created_by_type: "MODULE".to_string(),
         created_by_ref: module_name.to_string(),
+        manifest_id: manifest_id.to_string(),
         visibility: visibility.to_string(),
         group_ids,
     };
@@ -869,6 +872,8 @@ pub async fn create_command(
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleCommandRow {
     pub id: String,
+    /// Empty for a row registered before manifest ids were recorded.
+    pub manifest_id: String,
     pub command: String,
 }
 
@@ -913,6 +918,11 @@ pub async fn list_commands_by_module(
                 .filter_map(|cmd| {
                     Some(ModuleCommandRow {
                         id: cmd.get("id")?.as_str()?.to_string(),
+                        manifest_id: cmd
+                            .get("manifest_id")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or_default()
+                            .to_string(),
                         command: cmd.get("command")?.as_str()?.to_string(),
                     })
                 })

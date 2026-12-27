@@ -174,6 +174,7 @@ pub trait ModuleDbProxy: Send + Sync {
     /// access the streamer gave it.
     async fn register_command(
         &self,
+        manifest_id: &str,
         command: &str,
         actions_json: &str,
         module_name: &str,
@@ -539,12 +540,21 @@ impl ModuleDbProxy for HttpDbProxyClient {
 
     async fn register_command(
         &self,
+        manifest_id: &str,
         command: &str,
         actions_json: &str,
         module_name: &str,
         access: CommandAccess,
     ) -> Result<()> {
-        db_proxy::create_command(&self.base_url, command, actions_json, module_name, access).await
+        db_proxy::create_command(
+            &self.base_url,
+            manifest_id,
+            command,
+            actions_json,
+            module_name,
+            access,
+        )
+        .await
     }
 
     async fn complete_module_install(
@@ -1199,6 +1209,7 @@ mod test_support {
 
         async fn register_command(
             &self,
+            manifest_id: &str,
             command: &str,
             actions_json: &str,
             _module_name: &str,
@@ -1222,9 +1233,15 @@ mod test_support {
             // Mirrors the db service: a module command that already exists is
             // kept, id and all.
             let mut commands = self.commands.lock().expect("commands mutex poisoned");
-            if !commands.iter().any(|row| row.command == command) {
+            if let Some(row) = commands.iter_mut().find(|row| {
+                row.manifest_id == manifest_id
+                    || (row.manifest_id.is_empty() && row.command == command)
+            }) {
+                row.manifest_id = manifest_id.to_string();
+            } else {
                 commands.push(ModuleCommandRow {
                     id: format!("new-{}", command),
+                    manifest_id: manifest_id.to_string(),
                     command: command.to_string(),
                 });
             }

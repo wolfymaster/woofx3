@@ -165,9 +165,10 @@ to it.
 
 A command is registered once. Reinstalling or upgrading the module keeps an
 existing command row, id and all, because the streamer may have edited it; only
-a command the new manifest no longer declares is removed. Changing a command's
-`actions` in a new module version therefore reaches new installs, not existing
-ones.
+a command the new manifest no longer declares is removed. The row is found by
+the command's `id`, so a command the streamer renamed is kept under their name.
+Changing a command's `actions` or `pattern` in a new module version therefore
+reaches new installs, not existing ones, and changing its `id` replaces the row.
 
 ```json
 "commands": [
