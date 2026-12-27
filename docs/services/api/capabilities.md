@@ -37,6 +37,7 @@ Since is the first release whose engine advertised the id, and `unreleased` unti
 
 | Id | Since | Feature |
 |---|---|---|
+| `analytics.freeTrials` | unreleased | Free trials: `getAnalyticsSettings` and `setAnalyticsSettings`, whose `countFreeTrials` says whether the start of a free trial counts as a sub, and `isFreeTrial` on the sub events. An engine without the id counts every trial. See [Analytics](../db/analytics.md#free-trials) |
 | `callbacks.eventsTarget` | v0.68.0 | Events targets: `registerClient`'s `eventsUrl` and `eventsToken`, and `setEventsTarget`. A client with a target gets its events in batches there instead of on its callback URL. See [Events targets](./engine-callbacks.md#events-targets) |
 | `clients.pairing` | v0.50.1 | Browser pairing for a local or self-hosted engine: the gateway's `startPairing`, `claimPairing` and `cancelPairing`, `ping().pairing`, an approver's `lookupPairing`, `decidePairing` and `listPendingPairings`, the `client.pairing.started` event, and paired clients bound to the origin they paired from. Advertised only when `WOOFX3_HOSTING` is `local` or `self` (see `HOSTING_ENGINE_CAPABILITIES` above). See [Browser pairing](./pairing.md) |
 | `databases.records` | v0.67.0 | Databases: the `database` resource kind, `listDatabaseRecords`, `getDatabaseRecord`, `createDatabaseRecord`, `updateDatabaseRecord`, `deleteDatabaseRecord`, `listPublicDatabaseRecords`, the `database.record.changed` event, and the `database.insert`, `database.update` and `database.get` workflow actions |

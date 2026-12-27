@@ -214,6 +214,63 @@ func TestCompactingAndPruningLeaveEveryReadUnchanged(t *testing.T) {
 	})
 }
 
+func TestFreeTrialsCountOnlyWhenTheSettingSaysSo(t *testing.T) {
+	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
+		f := newCompactionFixture(t, db)
+		f.seedTwoSessions(t)
+		ctx := context.Background()
+		in := f.started.Add(time.Hour)
+		f.record(t, fact{eventType: models.UserEventTypeSubscribe, user: "5001", name: "Tia", value: `{"isGift":false,"isFreeTrial":true}`, at: in})
+		f.record(t, fact{eventType: models.UserEventTypeResub, user: "5002", name: "Tom", value: `{"isFreeTrial":true}`, at: in})
+		f.record(t, fact{eventType: models.UserEventTypeSubscribe, user: "5003", name: "Pia", value: `{"isGift":false,"isFreeTrial":false}`, at: in})
+
+		assertSubs := func(stage string, want int64) {
+			t.Helper()
+			resp, err := f.svc.GetStreamSessionEventTotals(ctx, &client.GetStreamSessionEventTotalsRequest{StreamSessionId: f.first})
+			if err != nil {
+				t.Fatalf("GetStreamSessionEventTotals: %v", err)
+			}
+			if resp.Totals.Subs != want {
+				t.Fatalf("%s: subs = %d, want %d", stage, resp.Totals.Subs, want)
+			}
+			events, err := f.svc.ListStreamSessionUserEvents(ctx, &client.ListStreamSessionUserEventsRequest{StreamSessionId: f.first})
+			if err != nil {
+				t.Fatalf("ListStreamSessionUserEvents: %v", err)
+			}
+			var listed int64
+			for _, event := range events.Events {
+				switch event.EventType {
+				case models.UserEventTypeCheer, models.UserEventTypeSubscriptionGift, models.UserEventTypeFollow, models.UserEventTypeRaid:
+				default:
+					listed++
+				}
+			}
+			if listed != want {
+				t.Fatalf("%s: session events list %d subs, want %d", stage, listed, want)
+			}
+		}
+		set := func(value string) {
+			t.Helper()
+			if err := repo.NewSettingRepository(db).UpsertSetting(ctx, "analytics.countFreeTrials", value, nil); err != nil {
+				t.Fatalf("UpsertSetting: %v", err)
+			}
+		}
+
+		// The four the fixture seeds, and the paid one.
+		assertSubs("unset", 5)
+		set("true")
+		assertSubs("on", 7)
+		set("false")
+		assertSubs("off", 5)
+
+		set("true")
+		f.compact(t, f.first)
+		assertSubs("compacted while on", 7)
+		set("false")
+		assertSubs("turned off after compaction", 7)
+	})
+}
+
 func TestCompactRefusesTheOpenSessionAndUnknownOnes(t *testing.T) {
 	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
 		f := newCompactionFixture(t, db)
