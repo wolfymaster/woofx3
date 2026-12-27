@@ -2,7 +2,7 @@
   "id": "woofx3",
   "name": "woofx3",
   "author": "WolfyMaster LLC",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "category": "system",
   "description": "Chat commands, alerts, counters, timers, queues, schedules, forms, databases and scene widgets, ready to use.",
   "resources": [
@@ -2721,6 +2721,12 @@
             "path": "isPrime",
             "type": "boolean",
             "description": "True if it's a Prime sub. Always false on platforms other than Twitch."
+          },
+          {
+            "path": "isFreeTrial",
+            "type": "boolean",
+            "description": "True if they started a free trial and haven't paid yet.",
+            "example": false
           },
           {
             "path": "months",

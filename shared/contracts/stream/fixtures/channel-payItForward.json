@@ -82,6 +82,32 @@
       }
     },
     {
+      "name": "from someone anonymous",
+      "valid": true,
+      "value": {
+        "specversion": "1.0.0",
+        "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
+        "type": "subscription.gift_forwarded",
+        "source": "twitch",
+        "time": "2026-11-19T10:15:30.123Z",
+        "platform": "twitch",
+        "data": {
+          "chatterId": null,
+          "chatterName": null,
+          "chatterIsAnonymous": true,
+          "messageId": "abc-1",
+          "messageText": "abc-1",
+          "sourceBroadcasterId": "abc-1",
+          "sourceBroadcasterName": "abc-1",
+          "broadcasterId": "abc-1",
+          "broadcasterName": "abc-1",
+          "isGifterAnonymous": true,
+          "gifterId": "abc-1",
+          "gifterName": "abc-1"
+        }
+      }
+    },
+    {
       "name": "chatterId missing",
       "valid": false,
       "value": {
@@ -133,7 +159,7 @@
       }
     },
     {
-      "name": "chatterId null",
+      "name": "messageId null",
       "valid": false,
       "value": {
         "specversion": "1.0.0",
@@ -143,10 +169,10 @@
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
         "data": {
-          "chatterId": null,
+          "chatterId": "abc-1",
           "chatterName": "abc-1",
           "chatterIsAnonymous": true,
-          "messageId": "abc-1",
+          "messageId": null,
           "messageText": "abc-1",
           "sourceBroadcasterId": "abc-1",
           "sourceBroadcasterName": "abc-1",

@@ -1408,8 +1408,8 @@ export interface components {
         };
         /** @description A viewer paid forward a gift they received. */
         ChannelPayItForward: {
-            chatterId: string;
-            chatterName: string;
+            chatterId: string | null;
+            chatterName: string | null;
             chatterIsAnonymous: boolean;
             messageId: string;
             messageText: string;
@@ -1525,6 +1525,8 @@ export interface components {
             broadcasterName: string;
             tier: string;
             isPrime: boolean;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             durationMonths: number;
             cumulativeMonths: number;
             streakMonths: number | null;
@@ -1593,12 +1595,12 @@ export interface components {
         /** @description A community gift in another participant's channel during a shared chat session. */
         ChannelSharedSubscriptionGift: {
             amount: number;
-            gifterId: string;
-            gifterName: string;
+            gifterId: string | null;
+            gifterName: string | null;
             isAnonymous: boolean;
             tier: string;
-            chatterId: string;
-            chatterName: string;
+            chatterId: string | null;
+            chatterName: string | null;
             chatterIsAnonymous: boolean;
             messageId: string;
             messageText: string;
@@ -1633,10 +1635,12 @@ export interface components {
             isGift: boolean;
             isCommunityGift: boolean;
             tier: string;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             userId: string | null;
             userName: string | null;
-            chatterId: string;
-            chatterName: string;
+            chatterId: string | null;
+            chatterName: string | null;
             chatterIsAnonymous: boolean;
             messageId: string;
             messageText: string;
@@ -1912,9 +1916,9 @@ export interface components {
         /** @description Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, an upgrade to a paid one, a gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount. */
         ChannelSubscriptionReceived: {
             /** @description Who subscribed, or who gifted when `isGift`. */
-            userId: string;
-            userName: string;
-            /** @description True when the platform hides who it was; the user fields then name nobody. */
+            userId: string | null;
+            userName: string | null;
+            /** @description True when the platform hides who it was; the user fields may then be null. */
             isAnonymous: boolean;
             /** @description How many subscriptions; 1 unless a gift was for more. */
             amount: number;
@@ -1923,6 +1927,8 @@ export interface components {
             isGift: boolean;
             /** @description True for a sub paid for with Prime; false on a platform that has no such thing. */
             isPrime: boolean;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             /** @description Total months subscribed, this one included; 1 for a new sub, null for a gift or an upgrade. */
             months: number | null;
         };
@@ -1950,8 +1956,8 @@ export interface components {
         /** @description A community gift of subscriptions. */
         ChannelSubscriptionGift: {
             amount: number;
-            gifterId: string;
-            gifterName: string;
+            gifterId: string | null;
+            gifterName: string | null;
             isAnonymous: boolean;
             tier: string;
         };
@@ -1981,6 +1987,8 @@ export interface components {
             isGift: boolean;
             isCommunityGift: boolean;
             tier: string;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             userId: string | null;
             userName: string | null;
         };

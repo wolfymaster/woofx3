@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type {
+  AnalyticsSettings,
   Leaderboard,
   LeaderboardQuery,
   StreamGaugeSample,
@@ -12,7 +13,7 @@ import type {
 import { sessionTotal, staticTypes } from "@woofx3/contracts/eventrules";
 import type * as stream_gauge from "@woofx3/db/stream_gauge.pb";
 import type * as user_event from "@woofx3/db/user_event.pb";
-import { analyticsRoutes, SESSION_EVENT_KINDS } from "../src/routes/analytics";
+import { analyticsRoutes, COUNT_FREE_TRIALS_SETTING, SESSION_EVENT_KINDS } from "../src/routes/analytics";
 
 const SESSION = "7f0c5a1e-0000-4000-8000-000000000001";
 
@@ -364,5 +365,45 @@ describe("SESSION_EVENT_KINDS", () => {
       "subscription.renewed",
       "subscription.started",
     ]);
+  });
+});
+
+describe("analytics settings", () => {
+  function settingsApi(stored: Record<string, string>) {
+    const ctx = {
+      db: {
+        getSetting: async (key: string) => stored[key] ?? null,
+        setSetting: async (key: string, value: string) => {
+          stored[key] = value;
+        },
+      },
+    };
+    const routes = analyticsRoutes as unknown as {
+      getAnalyticsSettings(): Promise<AnalyticsSettings>;
+      setAnalyticsSettings(settings: unknown): Promise<AnalyticsSettings>;
+    };
+    return {
+      get: () => routes.getAnalyticsSettings.call(ctx),
+      set: (settings: unknown) => routes.setAnalyticsSettings.call(ctx, settings),
+    };
+  }
+
+  test("free trials are not counted until the streamer says so", async () => {
+    const stored: Record<string, string> = {};
+    const api = settingsApi(stored);
+
+    expect(await api.get()).toEqual({ countFreeTrials: false });
+    expect(await api.set({ countFreeTrials: true })).toEqual({ countFreeTrials: true });
+    expect(stored).toEqual({ [COUNT_FREE_TRIALS_SETTING]: "true" });
+    expect(await api.get()).toEqual({ countFreeTrials: true });
+    await api.set({ countFreeTrials: false });
+    expect(await api.get()).toEqual({ countFreeTrials: false });
+  });
+
+  test.each([undefined, null, {}, { countFreeTrials: "true" }])("refuses %p and stores nothing", async (settings) => {
+    const stored: Record<string, string> = {};
+
+    await expect(settingsApi(stored).set(settings)).rejects.toThrow("countFreeTrials must be true or false");
+    expect(stored).toEqual({});
   });
 });

@@ -115,6 +115,11 @@ export const ENGINE_CAPABILITIES = {
    * second command with the name, and chat runs only the older one.
    */
   modulesCommandConflicts: "modules.commandConflicts",
+  /**
+   * `getAnalyticsSettings` and `setAnalyticsSettings`: whether free trials
+   * count as subs. An engine without the id counts every trial it is told of.
+   */
+  analyticsFreeTrials: "analytics.freeTrials",
 } as const;
 
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[keyof typeof ENGINE_CAPABILITIES];

@@ -386,6 +386,8 @@ export const RPC_METHODS = [
   "subscribeEngineEvents",
   "answerEngineRequest",
   "listEvents",
+  "getAnalyticsSettings",
+  "setAnalyticsSettings",
   "getEventLogSettings",
   "setEventLogSelection",
   "getModerationConfig",
