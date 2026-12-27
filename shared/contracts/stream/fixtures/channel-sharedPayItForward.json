@@ -133,7 +133,7 @@
       }
     },
     {
-      "name": "chatterId null",
+      "name": "messageId null",
       "valid": false,
       "value": {
         "specversion": "1.0.0",
@@ -143,10 +143,10 @@
         "time": "2026-11-19T10:15:30.123Z",
         "platform": "twitch",
         "data": {
-          "chatterId": null,
+          "chatterId": "abc-1",
           "chatterName": "abc-1",
           "chatterIsAnonymous": true,
-          "messageId": "abc-1",
+          "messageId": null,
           "messageText": "abc-1",
           "sourceBroadcasterId": "abc-1",
           "sourceBroadcasterName": "abc-1",
