@@ -16,6 +16,11 @@ import * as common from "./common.pb";
 //                 Types                  //
 //========================================//
 
+export type CommandDecisionAction =
+  | "COMMAND_DECISION_ACTION_UNSPECIFIED"
+  | "COMMAND_DECISION_ACTION_OVERWRITE"
+  | "COMMAND_DECISION_ACTION_APPEND";
+
 /**
  * Command represents a chat command that can be executed
  */
@@ -86,6 +91,18 @@ export interface Command {
    * before ids were recorded. Unlike `command` it never changes, so it is
    * how an upgrade finds a command the streamer renamed.
    */
+  manifestId: string;
+  /**
+   * The modules whose steps were added to this command and are still in it.
+   */
+  additions: CommandAddition[];
+}
+
+/**
+ * A module's command whose steps were added to another command.
+ */
+export interface CommandAddition {
+  moduleId: string;
   manifestId: string;
 }
 
@@ -177,6 +194,19 @@ export interface UpdateCommandRequest {
   stepsJson?: string | null | undefined;
 }
 
+export interface CommandDecision {
+  commandId: string;
+  command: string;
+  action: CommandDecisionAction;
+  manifestId: string;
+  actionsJson: string;
+}
+
+export interface ApplyCommandDecisionsRequest {
+  moduleId: string;
+  decisions: CommandDecision[];
+}
+
 /**
  * Request to delete a command
  */
@@ -263,6 +293,22 @@ export async function DeleteCommand(
   return common.ResponseStatus.decode(response);
 }
 
+/**
+ * Apply what the streamer chose for a module's commands whose names were
+ * already taken. All of the decisions apply, or none.
+ */
+export async function ApplyCommandDecisions(
+  applyCommandDecisionsRequest: ApplyCommandDecisionsRequest,
+  config?: ClientConfiguration,
+): Promise<common.ResponseStatus> {
+  const response = await PBrequest(
+    "/command.CommandService/ApplyCommandDecisions",
+    ApplyCommandDecisionsRequest.encode(applyCommandDecisionsRequest),
+    config,
+  );
+  return common.ResponseStatus.decode(response);
+}
+
 //========================================//
 //       CommandService JSON Client       //
 //========================================//
@@ -342,6 +388,22 @@ export async function DeleteCommandJSON(
   return common.ResponseStatusJSON.decode(response);
 }
 
+/**
+ * Apply what the streamer chose for a module's commands whose names were
+ * already taken. All of the decisions apply, or none.
+ */
+export async function ApplyCommandDecisionsJSON(
+  applyCommandDecisionsRequest: ApplyCommandDecisionsRequest,
+  config?: ClientConfiguration,
+): Promise<common.ResponseStatus> {
+  const response = await JSONrequest(
+    "/command.CommandService/ApplyCommandDecisions",
+    ApplyCommandDecisionsRequestJSON.encode(applyCommandDecisionsRequest),
+    config,
+  );
+  return common.ResponseStatusJSON.decode(response);
+}
+
 //========================================//
 //             CommandService             //
 //========================================//
@@ -380,6 +442,14 @@ export interface CommandService<Context = unknown> {
    */
   DeleteCommand: (
     deleteCommandRequest: DeleteCommandRequest,
+    context: Context,
+  ) => Promise<common.ResponseStatus> | common.ResponseStatus;
+  /**
+   * Apply what the streamer chose for a module's commands whose names were
+   * already taken. All of the decisions apply, or none.
+   */
+  ApplyCommandDecisions: (
+    applyCommandDecisionsRequest: ApplyCommandDecisionsRequest,
     context: Context,
   ) => Promise<common.ResponseStatus> | common.ResponseStatus;
 }
@@ -435,6 +505,18 @@ export function createCommandService<Context>(
           json: common.ResponseStatusJSON,
         },
       },
+      ApplyCommandDecisions: {
+        name: "ApplyCommandDecisions",
+        handler: service.ApplyCommandDecisions,
+        input: {
+          protobuf: ApplyCommandDecisionsRequest,
+          json: ApplyCommandDecisionsRequestJSON,
+        },
+        output: {
+          protobuf: common.ResponseStatus,
+          json: common.ResponseStatusJSON,
+        },
+      },
     },
   } as const;
 }
@@ -442,6 +524,61 @@ export function createCommandService<Context>(
 //========================================//
 //        Protobuf Encode / Decode        //
 //========================================//
+
+export const CommandDecisionAction = {
+  COMMAND_DECISION_ACTION_UNSPECIFIED: "COMMAND_DECISION_ACTION_UNSPECIFIED",
+  /**
+   * The module's steps replace the command's, and the command becomes the
+   * module's: uninstalling the module deletes it. Its name, access, cooldown
+   * and enabled flag stay.
+   */
+  COMMAND_DECISION_ACTION_OVERWRITE: "COMMAND_DECISION_ACTION_OVERWRITE",
+  /**
+   * The module's steps run after the command's, and the command becomes the
+   * streamer's, so uninstalling a module never deletes it.
+   */
+  COMMAND_DECISION_ACTION_APPEND: "COMMAND_DECISION_ACTION_APPEND",
+  /**
+   * @private
+   */
+  _fromInt: function (i: number): CommandDecisionAction {
+    switch (i) {
+      case 0: {
+        return "COMMAND_DECISION_ACTION_UNSPECIFIED";
+      }
+      case 1: {
+        return "COMMAND_DECISION_ACTION_OVERWRITE";
+      }
+      case 2: {
+        return "COMMAND_DECISION_ACTION_APPEND";
+      }
+      // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
+      default: {
+        return i as unknown as CommandDecisionAction;
+      }
+    }
+  },
+  /**
+   * @private
+   */
+  _toInt: function (i: CommandDecisionAction): number {
+    switch (i) {
+      case "COMMAND_DECISION_ACTION_UNSPECIFIED": {
+        return 0;
+      }
+      case "COMMAND_DECISION_ACTION_OVERWRITE": {
+        return 1;
+      }
+      case "COMMAND_DECISION_ACTION_APPEND": {
+        return 2;
+      }
+      // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
+      default: {
+        return i as unknown as number;
+      }
+    }
+  },
+} as const;
 
 export const Command = {
   /**
@@ -486,6 +623,7 @@ export const Command = {
       stepsJson: "",
       workflowError: "",
       manifestId: "",
+      additions: [],
       ...msg,
     };
   },
@@ -551,6 +689,13 @@ export const Command = {
     }
     if (msg.manifestId) {
       writer.writeString(26, msg.manifestId);
+    }
+    if (msg.additions?.length) {
+      writer.writeRepeatedMessage(
+        27,
+        msg.additions as any,
+        CommandAddition._writeMessage,
+      );
     }
     return writer;
   },
@@ -630,6 +775,88 @@ export const Command = {
           break;
         }
         case 26: {
+          msg.manifestId = reader.readString();
+          break;
+        }
+        case 27: {
+          const m = CommandAddition.initialize();
+          reader.readMessage(m, CommandAddition._readMessage);
+          msg.additions.push(m);
+          break;
+        }
+        default: {
+          reader.skipField();
+          break;
+        }
+      }
+    }
+    return msg;
+  },
+};
+
+export const CommandAddition = {
+  /**
+   * Serializes CommandAddition to protobuf.
+   */
+  encode: function (msg: PartialDeep<CommandAddition>): Uint8Array {
+    return CommandAddition._writeMessage(
+      msg,
+      new protoscript.BinaryWriter(),
+    ).getResultBuffer();
+  },
+
+  /**
+   * Deserializes CommandAddition from protobuf.
+   */
+  decode: function (bytes: ByteSource): CommandAddition {
+    return CommandAddition._readMessage(
+      CommandAddition.initialize(),
+      new protoscript.BinaryReader(bytes),
+    );
+  },
+
+  /**
+   * Initializes CommandAddition with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<CommandAddition>): CommandAddition {
+    return {
+      moduleId: "",
+      manifestId: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<CommandAddition>,
+    writer: protoscript.BinaryWriter,
+  ): protoscript.BinaryWriter {
+    if (msg.moduleId) {
+      writer.writeString(1, msg.moduleId);
+    }
+    if (msg.manifestId) {
+      writer.writeString(2, msg.manifestId);
+    }
+    return writer;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (
+    msg: CommandAddition,
+    reader: protoscript.BinaryReader,
+  ): CommandAddition {
+    while (reader.nextField()) {
+      const field = reader.getFieldNumber();
+      switch (field) {
+        case 1: {
+          msg.moduleId = reader.readString();
+          break;
+        }
+        case 2: {
           msg.manifestId = reader.readString();
           break;
         }
@@ -1265,6 +1492,192 @@ export const UpdateCommandRequest = {
   },
 };
 
+export const CommandDecision = {
+  /**
+   * Serializes CommandDecision to protobuf.
+   */
+  encode: function (msg: PartialDeep<CommandDecision>): Uint8Array {
+    return CommandDecision._writeMessage(
+      msg,
+      new protoscript.BinaryWriter(),
+    ).getResultBuffer();
+  },
+
+  /**
+   * Deserializes CommandDecision from protobuf.
+   */
+  decode: function (bytes: ByteSource): CommandDecision {
+    return CommandDecision._readMessage(
+      CommandDecision.initialize(),
+      new protoscript.BinaryReader(bytes),
+    );
+  },
+
+  /**
+   * Initializes CommandDecision with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<CommandDecision>): CommandDecision {
+    return {
+      commandId: "",
+      command: "",
+      action: CommandDecisionAction._fromInt(0),
+      manifestId: "",
+      actionsJson: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<CommandDecision>,
+    writer: protoscript.BinaryWriter,
+  ): protoscript.BinaryWriter {
+    if (msg.commandId) {
+      writer.writeString(1, msg.commandId);
+    }
+    if (msg.command) {
+      writer.writeString(2, msg.command);
+    }
+    if (msg.action && CommandDecisionAction._toInt(msg.action)) {
+      writer.writeEnum(3, CommandDecisionAction._toInt(msg.action));
+    }
+    if (msg.manifestId) {
+      writer.writeString(4, msg.manifestId);
+    }
+    if (msg.actionsJson) {
+      writer.writeString(5, msg.actionsJson);
+    }
+    return writer;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (
+    msg: CommandDecision,
+    reader: protoscript.BinaryReader,
+  ): CommandDecision {
+    while (reader.nextField()) {
+      const field = reader.getFieldNumber();
+      switch (field) {
+        case 1: {
+          msg.commandId = reader.readString();
+          break;
+        }
+        case 2: {
+          msg.command = reader.readString();
+          break;
+        }
+        case 3: {
+          msg.action = CommandDecisionAction._fromInt(reader.readEnum());
+          break;
+        }
+        case 4: {
+          msg.manifestId = reader.readString();
+          break;
+        }
+        case 5: {
+          msg.actionsJson = reader.readString();
+          break;
+        }
+        default: {
+          reader.skipField();
+          break;
+        }
+      }
+    }
+    return msg;
+  },
+};
+
+export const ApplyCommandDecisionsRequest = {
+  /**
+   * Serializes ApplyCommandDecisionsRequest to protobuf.
+   */
+  encode: function (
+    msg: PartialDeep<ApplyCommandDecisionsRequest>,
+  ): Uint8Array {
+    return ApplyCommandDecisionsRequest._writeMessage(
+      msg,
+      new protoscript.BinaryWriter(),
+    ).getResultBuffer();
+  },
+
+  /**
+   * Deserializes ApplyCommandDecisionsRequest from protobuf.
+   */
+  decode: function (bytes: ByteSource): ApplyCommandDecisionsRequest {
+    return ApplyCommandDecisionsRequest._readMessage(
+      ApplyCommandDecisionsRequest.initialize(),
+      new protoscript.BinaryReader(bytes),
+    );
+  },
+
+  /**
+   * Initializes ApplyCommandDecisionsRequest with all fields set to their default value.
+   */
+  initialize: function (
+    msg?: Partial<ApplyCommandDecisionsRequest>,
+  ): ApplyCommandDecisionsRequest {
+    return {
+      moduleId: "",
+      decisions: [],
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<ApplyCommandDecisionsRequest>,
+    writer: protoscript.BinaryWriter,
+  ): protoscript.BinaryWriter {
+    if (msg.moduleId) {
+      writer.writeString(1, msg.moduleId);
+    }
+    if (msg.decisions?.length) {
+      writer.writeRepeatedMessage(
+        2,
+        msg.decisions as any,
+        CommandDecision._writeMessage,
+      );
+    }
+    return writer;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (
+    msg: ApplyCommandDecisionsRequest,
+    reader: protoscript.BinaryReader,
+  ): ApplyCommandDecisionsRequest {
+    while (reader.nextField()) {
+      const field = reader.getFieldNumber();
+      switch (field) {
+        case 1: {
+          msg.moduleId = reader.readString();
+          break;
+        }
+        case 2: {
+          const m = CommandDecision.initialize();
+          reader.readMessage(m, CommandDecision._readMessage);
+          msg.decisions.push(m);
+          break;
+        }
+        default: {
+          reader.skipField();
+          break;
+        }
+      }
+    }
+    return msg;
+  },
+};
+
 export const DeleteCommandRequest = {
   /**
    * Serializes DeleteCommandRequest to protobuf.
@@ -1339,6 +1752,61 @@ export const DeleteCommandRequest = {
 //          JSON Encode / Decode          //
 //========================================//
 
+export const CommandDecisionActionJSON = {
+  COMMAND_DECISION_ACTION_UNSPECIFIED: "COMMAND_DECISION_ACTION_UNSPECIFIED",
+  /**
+   * The module's steps replace the command's, and the command becomes the
+   * module's: uninstalling the module deletes it. Its name, access, cooldown
+   * and enabled flag stay.
+   */
+  COMMAND_DECISION_ACTION_OVERWRITE: "COMMAND_DECISION_ACTION_OVERWRITE",
+  /**
+   * The module's steps run after the command's, and the command becomes the
+   * streamer's, so uninstalling a module never deletes it.
+   */
+  COMMAND_DECISION_ACTION_APPEND: "COMMAND_DECISION_ACTION_APPEND",
+  /**
+   * @private
+   */
+  _fromInt: function (i: number): CommandDecisionAction {
+    switch (i) {
+      case 0: {
+        return "COMMAND_DECISION_ACTION_UNSPECIFIED";
+      }
+      case 1: {
+        return "COMMAND_DECISION_ACTION_OVERWRITE";
+      }
+      case 2: {
+        return "COMMAND_DECISION_ACTION_APPEND";
+      }
+      // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
+      default: {
+        return i as unknown as CommandDecisionAction;
+      }
+    }
+  },
+  /**
+   * @private
+   */
+  _toInt: function (i: CommandDecisionAction): number {
+    switch (i) {
+      case "COMMAND_DECISION_ACTION_UNSPECIFIED": {
+        return 0;
+      }
+      case "COMMAND_DECISION_ACTION_OVERWRITE": {
+        return 1;
+      }
+      case "COMMAND_DECISION_ACTION_APPEND": {
+        return 2;
+      }
+      // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
+      default: {
+        return i as unknown as number;
+      }
+    }
+  },
+} as const;
+
 export const CommandJSON = {
   /**
    * Serializes Command to JSON.
@@ -1376,6 +1844,7 @@ export const CommandJSON = {
       stepsJson: "",
       workflowError: "",
       manifestId: "",
+      additions: [],
       ...msg,
     };
   },
@@ -1435,6 +1904,9 @@ export const CommandJSON = {
     }
     if (msg.manifestId) {
       json["manifestId"] = msg.manifestId;
+    }
+    if (msg.additions?.length) {
+      json["additions"] = msg.additions.map(CommandAdditionJSON._writeMessage);
     }
     return json;
   },
@@ -1507,6 +1979,75 @@ export const CommandJSON = {
     const _workflowError_ = json["workflowError"] ?? json["workflow_error"];
     if (_workflowError_) {
       msg.workflowError = _workflowError_;
+    }
+    const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
+    if (_manifestId_) {
+      msg.manifestId = _manifestId_;
+    }
+    const _additions_ = json["additions"];
+    if (_additions_) {
+      for (const item of _additions_) {
+        const m = CommandAdditionJSON.initialize();
+        CommandAdditionJSON._readMessage(m, item);
+        msg.additions.push(m);
+      }
+    }
+    return msg;
+  },
+};
+
+export const CommandAdditionJSON = {
+  /**
+   * Serializes CommandAddition to JSON.
+   */
+  encode: function (msg: PartialDeep<CommandAddition>): string {
+    return JSON.stringify(CommandAdditionJSON._writeMessage(msg));
+  },
+
+  /**
+   * Deserializes CommandAddition from JSON.
+   */
+  decode: function (json: string): CommandAddition {
+    return CommandAdditionJSON._readMessage(
+      CommandAdditionJSON.initialize(),
+      JSON.parse(json),
+    );
+  },
+
+  /**
+   * Initializes CommandAddition with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<CommandAddition>): CommandAddition {
+    return {
+      moduleId: "",
+      manifestId: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<CommandAddition>,
+  ): Record<string, unknown> {
+    const json: Record<string, unknown> = {};
+    if (msg.moduleId) {
+      json["moduleId"] = msg.moduleId;
+    }
+    if (msg.manifestId) {
+      json["manifestId"] = msg.manifestId;
+    }
+    return json;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (msg: CommandAddition, json: any): CommandAddition {
+    const _moduleId_ = json["moduleId"] ?? json["module_id"];
+    if (_moduleId_) {
+      msg.moduleId = _moduleId_;
     }
     const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
     if (_manifestId_) {
@@ -2068,6 +2609,161 @@ export const UpdateCommandRequestJSON = {
     const _stepsJson_ = json["stepsJson"] ?? json["steps_json"];
     if (_stepsJson_) {
       msg.stepsJson = _stepsJson_;
+    }
+    return msg;
+  },
+};
+
+export const CommandDecisionJSON = {
+  /**
+   * Serializes CommandDecision to JSON.
+   */
+  encode: function (msg: PartialDeep<CommandDecision>): string {
+    return JSON.stringify(CommandDecisionJSON._writeMessage(msg));
+  },
+
+  /**
+   * Deserializes CommandDecision from JSON.
+   */
+  decode: function (json: string): CommandDecision {
+    return CommandDecisionJSON._readMessage(
+      CommandDecisionJSON.initialize(),
+      JSON.parse(json),
+    );
+  },
+
+  /**
+   * Initializes CommandDecision with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<CommandDecision>): CommandDecision {
+    return {
+      commandId: "",
+      command: "",
+      action: CommandDecisionAction._fromInt(0),
+      manifestId: "",
+      actionsJson: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<CommandDecision>,
+  ): Record<string, unknown> {
+    const json: Record<string, unknown> = {};
+    if (msg.commandId) {
+      json["commandId"] = msg.commandId;
+    }
+    if (msg.command) {
+      json["command"] = msg.command;
+    }
+    if (msg.action && CommandDecisionActionJSON._toInt(msg.action)) {
+      json["action"] = msg.action;
+    }
+    if (msg.manifestId) {
+      json["manifestId"] = msg.manifestId;
+    }
+    if (msg.actionsJson) {
+      json["actionsJson"] = msg.actionsJson;
+    }
+    return json;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (msg: CommandDecision, json: any): CommandDecision {
+    const _commandId_ = json["commandId"] ?? json["command_id"];
+    if (_commandId_) {
+      msg.commandId = _commandId_;
+    }
+    const _command_ = json["command"];
+    if (_command_) {
+      msg.command = _command_;
+    }
+    const _action_ = json["action"];
+    if (_action_) {
+      msg.action = CommandDecisionAction._fromInt(_action_);
+    }
+    const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
+    if (_manifestId_) {
+      msg.manifestId = _manifestId_;
+    }
+    const _actionsJson_ = json["actionsJson"] ?? json["actions_json"];
+    if (_actionsJson_) {
+      msg.actionsJson = _actionsJson_;
+    }
+    return msg;
+  },
+};
+
+export const ApplyCommandDecisionsRequestJSON = {
+  /**
+   * Serializes ApplyCommandDecisionsRequest to JSON.
+   */
+  encode: function (msg: PartialDeep<ApplyCommandDecisionsRequest>): string {
+    return JSON.stringify(ApplyCommandDecisionsRequestJSON._writeMessage(msg));
+  },
+
+  /**
+   * Deserializes ApplyCommandDecisionsRequest from JSON.
+   */
+  decode: function (json: string): ApplyCommandDecisionsRequest {
+    return ApplyCommandDecisionsRequestJSON._readMessage(
+      ApplyCommandDecisionsRequestJSON.initialize(),
+      JSON.parse(json),
+    );
+  },
+
+  /**
+   * Initializes ApplyCommandDecisionsRequest with all fields set to their default value.
+   */
+  initialize: function (
+    msg?: Partial<ApplyCommandDecisionsRequest>,
+  ): ApplyCommandDecisionsRequest {
+    return {
+      moduleId: "",
+      decisions: [],
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<ApplyCommandDecisionsRequest>,
+  ): Record<string, unknown> {
+    const json: Record<string, unknown> = {};
+    if (msg.moduleId) {
+      json["moduleId"] = msg.moduleId;
+    }
+    if (msg.decisions?.length) {
+      json["decisions"] = msg.decisions.map(CommandDecisionJSON._writeMessage);
+    }
+    return json;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (
+    msg: ApplyCommandDecisionsRequest,
+    json: any,
+  ): ApplyCommandDecisionsRequest {
+    const _moduleId_ = json["moduleId"] ?? json["module_id"];
+    if (_moduleId_) {
+      msg.moduleId = _moduleId_;
+    }
+    const _decisions_ = json["decisions"];
+    if (_decisions_) {
+      for (const item of _decisions_) {
+        const m = CommandDecisionJSON.initialize();
+        CommandDecisionJSON._readMessage(m, item);
+        msg.decisions.push(m);
+      }
     }
     return msg;
   },

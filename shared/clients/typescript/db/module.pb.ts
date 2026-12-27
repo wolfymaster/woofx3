@@ -199,6 +199,21 @@ export interface CompleteModuleInstallRequest {
   status: string;
   error: string;
   requestContext: common.RequestContext;
+  /**
+   * Set on a failed install that stopped for the streamer to decide.
+   */
+  commandConflicts: CommandConflict[];
+}
+
+/**
+ * CommandConflict is a module's command whose name another command has.
+ */
+export interface CommandConflict {
+  manifestId: string;
+  name: string;
+  command: string;
+  commandId: string;
+  ownerModuleId: string;
 }
 
 /**
@@ -3658,6 +3673,7 @@ export const CompleteModuleInstallRequest = {
       status: "",
       error: "",
       requestContext: common.RequestContext.initialize(),
+      commandConflicts: [],
       ...msg,
     };
   },
@@ -3689,6 +3705,13 @@ export const CompleteModuleInstallRequest = {
         6,
         msg.requestContext,
         common.RequestContext._writeMessage,
+      );
+    }
+    if (msg.commandConflicts?.length) {
+      writer.writeRepeatedMessage(
+        7,
+        msg.commandConflicts as any,
+        CommandConflict._writeMessage,
       );
     }
     return writer;
@@ -3729,6 +3752,112 @@ export const CompleteModuleInstallRequest = {
             msg.requestContext,
             common.RequestContext._readMessage,
           );
+          break;
+        }
+        case 7: {
+          const m = CommandConflict.initialize();
+          reader.readMessage(m, CommandConflict._readMessage);
+          msg.commandConflicts.push(m);
+          break;
+        }
+        default: {
+          reader.skipField();
+          break;
+        }
+      }
+    }
+    return msg;
+  },
+};
+
+export const CommandConflict = {
+  /**
+   * Serializes CommandConflict to protobuf.
+   */
+  encode: function (msg: PartialDeep<CommandConflict>): Uint8Array {
+    return CommandConflict._writeMessage(
+      msg,
+      new protoscript.BinaryWriter(),
+    ).getResultBuffer();
+  },
+
+  /**
+   * Deserializes CommandConflict from protobuf.
+   */
+  decode: function (bytes: ByteSource): CommandConflict {
+    return CommandConflict._readMessage(
+      CommandConflict.initialize(),
+      new protoscript.BinaryReader(bytes),
+    );
+  },
+
+  /**
+   * Initializes CommandConflict with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<CommandConflict>): CommandConflict {
+    return {
+      manifestId: "",
+      name: "",
+      command: "",
+      commandId: "",
+      ownerModuleId: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<CommandConflict>,
+    writer: protoscript.BinaryWriter,
+  ): protoscript.BinaryWriter {
+    if (msg.manifestId) {
+      writer.writeString(1, msg.manifestId);
+    }
+    if (msg.name) {
+      writer.writeString(2, msg.name);
+    }
+    if (msg.command) {
+      writer.writeString(3, msg.command);
+    }
+    if (msg.commandId) {
+      writer.writeString(4, msg.commandId);
+    }
+    if (msg.ownerModuleId) {
+      writer.writeString(5, msg.ownerModuleId);
+    }
+    return writer;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (
+    msg: CommandConflict,
+    reader: protoscript.BinaryReader,
+  ): CommandConflict {
+    while (reader.nextField()) {
+      const field = reader.getFieldNumber();
+      switch (field) {
+        case 1: {
+          msg.manifestId = reader.readString();
+          break;
+        }
+        case 2: {
+          msg.name = reader.readString();
+          break;
+        }
+        case 3: {
+          msg.command = reader.readString();
+          break;
+        }
+        case 4: {
+          msg.commandId = reader.readString();
+          break;
+        }
+        case 5: {
+          msg.ownerModuleId = reader.readString();
           break;
         }
         default: {
@@ -5861,6 +5990,7 @@ export const CompleteModuleInstallRequestJSON = {
       status: "",
       error: "",
       requestContext: common.RequestContextJSON.initialize(),
+      commandConflicts: [],
       ...msg,
     };
   },
@@ -5894,6 +6024,11 @@ export const CompleteModuleInstallRequestJSON = {
       if (Object.keys(_requestContext_).length > 0) {
         json["requestContext"] = _requestContext_;
       }
+    }
+    if (msg.commandConflicts?.length) {
+      json["commandConflicts"] = msg.commandConflicts.map(
+        CommandConflictJSON._writeMessage,
+      );
     }
     return json;
   },
@@ -5931,6 +6066,100 @@ export const CompleteModuleInstallRequestJSON = {
         msg.requestContext,
         _requestContext_,
       );
+    }
+    const _commandConflicts_ =
+      json["commandConflicts"] ?? json["command_conflicts"];
+    if (_commandConflicts_) {
+      for (const item of _commandConflicts_) {
+        const m = CommandConflictJSON.initialize();
+        CommandConflictJSON._readMessage(m, item);
+        msg.commandConflicts.push(m);
+      }
+    }
+    return msg;
+  },
+};
+
+export const CommandConflictJSON = {
+  /**
+   * Serializes CommandConflict to JSON.
+   */
+  encode: function (msg: PartialDeep<CommandConflict>): string {
+    return JSON.stringify(CommandConflictJSON._writeMessage(msg));
+  },
+
+  /**
+   * Deserializes CommandConflict from JSON.
+   */
+  decode: function (json: string): CommandConflict {
+    return CommandConflictJSON._readMessage(
+      CommandConflictJSON.initialize(),
+      JSON.parse(json),
+    );
+  },
+
+  /**
+   * Initializes CommandConflict with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<CommandConflict>): CommandConflict {
+    return {
+      manifestId: "",
+      name: "",
+      command: "",
+      commandId: "",
+      ownerModuleId: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<CommandConflict>,
+  ): Record<string, unknown> {
+    const json: Record<string, unknown> = {};
+    if (msg.manifestId) {
+      json["manifestId"] = msg.manifestId;
+    }
+    if (msg.name) {
+      json["name"] = msg.name;
+    }
+    if (msg.command) {
+      json["command"] = msg.command;
+    }
+    if (msg.commandId) {
+      json["commandId"] = msg.commandId;
+    }
+    if (msg.ownerModuleId) {
+      json["ownerModuleId"] = msg.ownerModuleId;
+    }
+    return json;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (msg: CommandConflict, json: any): CommandConflict {
+    const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
+    if (_manifestId_) {
+      msg.manifestId = _manifestId_;
+    }
+    const _name_ = json["name"];
+    if (_name_) {
+      msg.name = _name_;
+    }
+    const _command_ = json["command"];
+    if (_command_) {
+      msg.command = _command_;
+    }
+    const _commandId_ = json["commandId"] ?? json["command_id"];
+    if (_commandId_) {
+      msg.commandId = _commandId_;
+    }
+    const _ownerModuleId_ = json["ownerModuleId"] ?? json["owner_module_id"];
+    if (_ownerModuleId_) {
+      msg.ownerModuleId = _ownerModuleId_;
     }
     return msg;
   },

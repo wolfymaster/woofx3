@@ -1182,7 +1182,7 @@ pub struct ListModulesResponse {
     #[prost(message, repeated, tag="2")]
     pub modules: ::prost::alloc::vec::Vec<Module>,
 }
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CompleteModuleInstallRequest {
     #[prost(string, tag="1")]
     pub module_id: ::prost::alloc::string::String,
@@ -1196,6 +1196,28 @@ pub struct CompleteModuleInstallRequest {
     pub error: ::prost::alloc::string::String,
     #[prost(message, optional, tag="6")]
     pub request_context: ::core::option::Option<super::common::RequestContext>,
+    /// Set on a failed install that stopped for the streamer to decide.
+    #[prost(message, repeated, tag="7")]
+    pub command_conflicts: ::prost::alloc::vec::Vec<CommandConflict>,
+}
+/// CommandConflict is a module's command whose name another command has.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CommandConflict {
+    /// The id the module's manifest gives its command
+    #[prost(string, tag="1")]
+    pub manifest_id: ::prost::alloc::string::String,
+    /// The command's display name in the manifest
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    /// The name both want, without the prefix
+    #[prost(string, tag="3")]
+    pub command: ::prost::alloc::string::String,
+    /// The command that has it
+    #[prost(string, tag="4")]
+    pub command_id: ::prost::alloc::string::String,
+    /// The module that command belongs to, or empty for the streamer's own
+    #[prost(string, tag="5")]
+    pub owner_module_id: ::prost::alloc::string::String,
 }
 /// UsageRef identifies a single source that references a target resource.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
