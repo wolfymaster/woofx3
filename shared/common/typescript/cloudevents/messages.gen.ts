@@ -1408,8 +1408,8 @@ export interface components {
         };
         /** @description A viewer paid forward a gift they received. */
         ChannelPayItForward: {
-            chatterId: string;
-            chatterName: string;
+            chatterId: string | null;
+            chatterName: string | null;
             chatterIsAnonymous: boolean;
             messageId: string;
             messageText: string;
@@ -1593,12 +1593,12 @@ export interface components {
         /** @description A community gift in another participant's channel during a shared chat session. */
         ChannelSharedSubscriptionGift: {
             amount: number;
-            gifterId: string;
-            gifterName: string;
+            gifterId: string | null;
+            gifterName: string | null;
             isAnonymous: boolean;
             tier: string;
-            chatterId: string;
-            chatterName: string;
+            chatterId: string | null;
+            chatterName: string | null;
             chatterIsAnonymous: boolean;
             messageId: string;
             messageText: string;
@@ -1635,8 +1635,8 @@ export interface components {
             tier: string;
             userId: string | null;
             userName: string | null;
-            chatterId: string;
-            chatterName: string;
+            chatterId: string | null;
+            chatterName: string | null;
             chatterIsAnonymous: boolean;
             messageId: string;
             messageText: string;
@@ -1912,9 +1912,9 @@ export interface components {
         /** @description Subscriptions the channel received, however they came about: a new one, a Prime one, a shared renewal, an upgrade to a paid one, a gift to one viewer or a gift to the community. One occurrence is one event, whatever its amount. */
         ChannelSubscriptionReceived: {
             /** @description Who subscribed, or who gifted when `isGift`. */
-            userId: string;
-            userName: string;
-            /** @description True when the platform hides who it was; the user fields then name nobody. */
+            userId: string | null;
+            userName: string | null;
+            /** @description True when the platform hides who it was; the user fields may then be null. */
             isAnonymous: boolean;
             /** @description How many subscriptions; 1 unless a gift was for more. */
             amount: number;
@@ -1950,8 +1950,8 @@ export interface components {
         /** @description A community gift of subscriptions. */
         ChannelSubscriptionGift: {
             amount: number;
-            gifterId: string;
-            gifterName: string;
+            gifterId: string | null;
+            gifterName: string | null;
             isAnonymous: boolean;
             tier: string;
         };
