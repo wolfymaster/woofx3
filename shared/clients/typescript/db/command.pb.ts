@@ -80,6 +80,13 @@ export interface Command {
    * again), or the workflow named by workflow_id no longer exists.
    */
   workflowError: string;
+  /**
+   * The id the command has in the manifest of the module that registered it
+   * (created_by_ref), or empty when no module did, or when it was registered
+   * before ids were recorded. Unlike `command` it never changes, so it is
+   * how an upgrade finds a command the streamer renamed.
+   */
+  manifestId: string;
 }
 
 /**
@@ -137,6 +144,10 @@ export interface CreateCommandRequest {
    * non-empty list creates the workflow and links the command to it.
    */
   stepsJson: string;
+  /**
+   * See Command.manifest_id. Set only for a module's command.
+   */
+  manifestId: string;
 }
 
 /**
@@ -474,6 +485,7 @@ export const Command = {
       workflowId: "",
       stepsJson: "",
       workflowError: "",
+      manifestId: "",
       ...msg,
     };
   },
@@ -536,6 +548,9 @@ export const Command = {
     }
     if (msg.workflowError) {
       writer.writeString(25, msg.workflowError);
+    }
+    if (msg.manifestId) {
+      writer.writeString(26, msg.manifestId);
     }
     return writer;
   },
@@ -612,6 +627,10 @@ export const Command = {
         }
         case 25: {
           msg.workflowError = reader.readString();
+          break;
+        }
+        case 26: {
+          msg.manifestId = reader.readString();
           break;
         }
         default: {
@@ -970,6 +989,7 @@ export const CreateCommandRequest = {
       argumentPattern: "",
       actionsJson: "",
       stepsJson: "",
+      manifestId: "",
       ...msg,
     };
   },
@@ -1016,6 +1036,9 @@ export const CreateCommandRequest = {
     }
     if (msg.stepsJson) {
       writer.writeString(16, msg.stepsJson);
+    }
+    if (msg.manifestId) {
+      writer.writeString(17, msg.manifestId);
     }
     return writer;
   },
@@ -1076,6 +1099,10 @@ export const CreateCommandRequest = {
         }
         case 16: {
           msg.stepsJson = reader.readString();
+          break;
+        }
+        case 17: {
+          msg.manifestId = reader.readString();
           break;
         }
         default: {
@@ -1348,6 +1375,7 @@ export const CommandJSON = {
       workflowId: "",
       stepsJson: "",
       workflowError: "",
+      manifestId: "",
       ...msg,
     };
   },
@@ -1404,6 +1432,9 @@ export const CommandJSON = {
     }
     if (msg.workflowError) {
       json["workflowError"] = msg.workflowError;
+    }
+    if (msg.manifestId) {
+      json["manifestId"] = msg.manifestId;
     }
     return json;
   },
@@ -1476,6 +1507,10 @@ export const CommandJSON = {
     const _workflowError_ = json["workflowError"] ?? json["workflow_error"];
     if (_workflowError_) {
       msg.workflowError = _workflowError_;
+    }
+    const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
+    if (_manifestId_) {
+      msg.manifestId = _manifestId_;
     }
     return msg;
   },
@@ -1781,6 +1816,7 @@ export const CreateCommandRequestJSON = {
       argumentPattern: "",
       actionsJson: "",
       stepsJson: "",
+      manifestId: "",
       ...msg,
     };
   },
@@ -1827,6 +1863,9 @@ export const CreateCommandRequestJSON = {
     }
     if (msg.stepsJson) {
       json["stepsJson"] = msg.stepsJson;
+    }
+    if (msg.manifestId) {
+      json["manifestId"] = msg.manifestId;
     }
     return json;
   },
@@ -1886,6 +1925,10 @@ export const CreateCommandRequestJSON = {
     const _stepsJson_ = json["stepsJson"] ?? json["steps_json"];
     if (_stepsJson_) {
       msg.stepsJson = _stepsJson_;
+    }
+    const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
+    if (_manifestId_) {
+      msg.manifestId = _manifestId_;
     }
     return msg;
   },

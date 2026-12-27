@@ -2036,7 +2036,7 @@ impl ManifestCommand {
 
         let access = self.command_access();
         db_proxy
-            .register_command(&command_name, &actions_json, module_name, access)
+            .register_command(&self.id, &command_name, &actions_json, module_name, access)
             .await?;
 
         info!(

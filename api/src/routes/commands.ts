@@ -284,6 +284,7 @@ export const commandsRoutes = routeModule({
       priority: input.priority ?? 0,
       createdByType: "USER",
       createdByRef: "",
+      manifestId: "",
       visibility: input.visibility,
       groupIds: input.groupIds ?? [],
       usernames: input.usernames ?? [],

@@ -73,6 +73,11 @@ type Command struct {
 	// keeps running actions_json, and the next start of db-proxy tries
 	// again), or the workflow named by workflow_id no longer exists.
 	WorkflowError string `protobuf:"bytes,25,opt,name=workflow_error,json=workflowError,proto3" json:"workflow_error,omitempty"`
+	// The id the command has in the manifest of the module that registered it
+	// (created_by_ref), or empty when no module did, or when it was registered
+	// before ids were recorded. Unlike `command` it never changes, so it is
+	// how an upgrade finds a command the streamer renamed.
+	ManifestId    string `protobuf:"bytes,26,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -215,6 +220,13 @@ func (x *Command) GetStepsJson() string {
 func (x *Command) GetWorkflowError() string {
 	if x != nil {
 		return x.WorkflowError
+	}
+	return ""
+}
+
+func (x *Command) GetManifestId() string {
+	if x != nil {
+		return x.ManifestId
 	}
 	return ""
 }
@@ -441,7 +453,9 @@ type CreateCommandRequest struct {
 	ActionsJson string `protobuf:"bytes,15,opt,name=actions_json,json=actionsJson,proto3" json:"actions_json,omitempty"`
 	// The tasks of the command's workflow, as a workflow stores them. A
 	// non-empty list creates the workflow and links the command to it.
-	StepsJson     string `protobuf:"bytes,16,opt,name=steps_json,json=stepsJson,proto3" json:"steps_json,omitempty"`
+	StepsJson string `protobuf:"bytes,16,opt,name=steps_json,json=stepsJson,proto3" json:"steps_json,omitempty"`
+	// See Command.manifest_id. Set only for a module's command.
+	ManifestId    string `protobuf:"bytes,17,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -556,6 +570,13 @@ func (x *CreateCommandRequest) GetActionsJson() string {
 func (x *CreateCommandRequest) GetStepsJson() string {
 	if x != nil {
 		return x.StepsJson
+	}
+	return ""
+}
+
+func (x *CreateCommandRequest) GetManifestId() string {
+	if x != nil {
+		return x.ManifestId
 	}
 	return ""
 }
@@ -740,7 +761,7 @@ var File_command_proto protoreflect.FileDescriptor
 
 const file_command_proto_rawDesc = "" +
 	"\n" +
-	"\rcommand.proto\x12\acommand\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe4\x04\n" +
+	"\rcommand.proto\x12\acommand\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x85\x05\n" +
 	"\aCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\acommand\x18\x03 \x01(\tR\acommand\x12\x1a\n" +
@@ -762,7 +783,9 @@ const file_command_proto_rawDesc = "" +
 	"workflowId\x12\x1d\n" +
 	"\n" +
 	"steps_json\x18\x18 \x01(\tR\tstepsJson\x12%\n" +
-	"\x0eworkflow_error\x18\x19 \x01(\tR\rworkflowErrorJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x0e\x10\x0fR\x0eapplication_idR\x04typeR\n" +
+	"\x0eworkflow_error\x18\x19 \x01(\tR\rworkflowError\x12\x1f\n" +
+	"\vmanifest_id\x18\x1a \x01(\tR\n" +
+	"manifestIdJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x0e\x10\x0fR\x0eapplication_idR\x04typeR\n" +
 	"type_valueR\n" +
 	"created_by\"q\n" +
 	"\x11GetCommandRequest\x12\x18\n" +
@@ -776,7 +799,7 @@ const file_command_proto_rawDesc = "" +
 	"\x10include_disabled\x18\x02 \x01(\bR\x0fincludeDisabledJ\x04\b\x01\x10\x02R\x0eapplication_id\"t\n" +
 	"\x14ListCommandsResponse\x12.\n" +
 	"\x06status\x18\x01 \x01(\v2\x16.common.ResponseStatusR\x06status\x12,\n" +
-	"\bcommands\x18\x02 \x03(\v2\x10.command.CommandR\bcommands\"\xde\x03\n" +
+	"\bcommands\x18\x02 \x03(\v2\x10.command.CommandR\bcommands\"\xff\x03\n" +
 	"\x14CreateCommandRequest\x12\x18\n" +
 	"\acommand\x18\x02 \x01(\tR\acommand\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12\x1a\n" +
@@ -793,7 +816,9 @@ const file_command_proto_rawDesc = "" +
 	"\x10argument_pattern\x18\x0e \x01(\tR\x0fargumentPattern\x12!\n" +
 	"\factions_json\x18\x0f \x01(\tR\vactionsJson\x12\x1d\n" +
 	"\n" +
-	"steps_json\x18\x10 \x01(\tR\tstepsJsonJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tR\x0eapplication_idR\x04typeR\n" +
+	"steps_json\x18\x10 \x01(\tR\tstepsJson\x12\x1f\n" +
+	"\vmanifest_id\x18\x11 \x01(\tR\n" +
+	"manifestIdJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tR\x0eapplication_idR\x04typeR\n" +
 	"type_valueR\n" +
 	"created_by\"\x8c\x03\n" +
 	"\x14UpdateCommandRequest\x12\x0e\n" +

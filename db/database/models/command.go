@@ -15,14 +15,17 @@ type Command struct {
 	// shape as workflow_definitions.steps, because it is the same thing -- see
 	// command.proto's actions_json comment. "[]" is a command that only
 	// announces itself on command.<slug>.invoked.
-	Actions       string            `gorm:"column:actions;type:jsonb;not null;default:'[]'"`
-	Cooldown      int               `gorm:"column:cooldown;default:0"`
-	Priority      int               `gorm:"column:priority;default:0"`
-	Enabled       bool              `gorm:"column:enabled;default:true"`
-	CreatedByType string            `gorm:"column:created_by_type;type:text;not null;default:'USER'"`
-	CreatedByRef  string            `gorm:"column:created_by_ref;type:text;not null;default:''"`
-	CreatedAt     time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
-	Visibility    CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
+	Actions       string `gorm:"column:actions;type:jsonb;not null;default:'[]'"`
+	Cooldown      int    `gorm:"column:cooldown;default:0"`
+	Priority      int    `gorm:"column:priority;default:0"`
+	Enabled       bool   `gorm:"column:enabled;default:true"`
+	CreatedByType string `gorm:"column:created_by_type;type:text;not null;default:'USER'"`
+	CreatedByRef  string `gorm:"column:created_by_ref;type:text;not null;default:''"`
+	// ManifestID is the command's id in the manifest of the module that
+	// registered it, "" otherwise; see command.proto's manifest_id comment.
+	ManifestID string            `gorm:"column:manifest_id;type:text;not null;default:''"`
+	CreatedAt  time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
+	Visibility CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
 	// ArgumentPattern declares "{variable}" placeholders (e.g. "{songTitle}"
 	// or "{userA} {userB}") the command accepts as named arguments. Never
 	// contains the bare command word itself - see command.proto's field

@@ -232,6 +232,7 @@ func (s *commandService) commandProtos(ctx context.Context, db *gorm.DB, cmds []
 			Cooldown:        int32(cmd.Cooldown),
 			CreatedByType:   cmd.CreatedByType,
 			CreatedByRef:    cmd.CreatedByRef,
+			ManifestId:      cmd.ManifestID,
 			Priority:        int32(cmd.Priority),
 			Enabled:         cmd.Enabled,
 			CreatedAt:       timestamppb.New(cmd.CreatedAt),
@@ -296,6 +297,28 @@ func commandName(requested string) string {
 	return strings.ToLower(requested)
 }
 
+// registeredCommand is the command moduleID registered before under
+// manifestID, found by that id so that one the streamer renamed is still
+// found. One registered before ids were recorded is found by name, and given
+// the id. gorm.ErrRecordNotFound when the module never registered it.
+func (s *commandService) registeredCommand(ctx context.Context, moduleID, manifestID, name string) (*models.Command, error) {
+	if manifestID != "" {
+		cmd, err := s.repo.GetByManifestID(ctx, "MODULE", moduleID, manifestID)
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return cmd, err
+		}
+	}
+	cmd, err := s.repo.GetByOrigin(ctx, "MODULE", moduleID, name)
+	if err != nil || manifestID == "" {
+		return cmd, err
+	}
+	if err := s.repo.SetManifestID(ctx, cmd.ID, manifestID); err != nil {
+		return nil, fmt.Errorf("record the manifest id of command %q: %w", name, err)
+	}
+	cmd.ManifestID = manifestID
+	return cmd, nil
+}
+
 func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCommandRequest) (*client.CommandResponse, error) {
 	name := commandName(cmd.Command)
 	createdByType := cmd.CreatedByType
@@ -317,7 +340,7 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 	// that row alone, id included, or an upgrade silently discards their
 	// edits and orphans every reference to the old id.
 	if createdByType == "MODULE" {
-		existing, err := s.repo.GetByOrigin(ctx, createdByType, cmd.CreatedByRef, name)
+		existing, err := s.registeredCommand(ctx, cmd.CreatedByRef, cmd.ManifestId, name)
 		if err == nil {
 			protoCmd, err := s.commandProto(ctx, s.repo.DB(ctx), existing)
 			if err != nil {
@@ -344,6 +367,7 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 		Enabled:         cmd.Enabled,
 		CreatedByType:   createdByType,
 		CreatedByRef:    cmd.CreatedByRef,
+		ManifestID:      cmd.ManifestId,
 		Visibility:      visibility,
 		ArgumentPattern: cmd.ArgumentPattern,
 	}

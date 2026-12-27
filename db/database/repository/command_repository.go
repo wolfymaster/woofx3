@@ -112,11 +112,29 @@ func (r *CommandRepository) GetByCommand(ctx context.Context, command string) (*
 	return &cmd, err
 }
 
-// GetByOrigin retrieves the command a given creator registered under a name.
+// GetByManifestID retrieves the command a module declares under a manifest id,
+// whatever the command is called now.
+func (r *CommandRepository) GetByManifestID(ctx context.Context, createdByType, createdByRef, manifestID string) (*models.Command, error) {
+	var cmd models.Command
+	err := r.db.WithContext(ctx).
+		Where("created_by_type = ? AND created_by_ref = ? AND manifest_id = ?", createdByType, createdByRef, manifestID).
+		First(&cmd).Error
+	return &cmd, err
+}
+
+// SetManifestID records the manifest id of a command registered without one.
+func (r *CommandRepository) SetManifestID(ctx context.Context, id uuid.UUID, manifestID string) error {
+	return r.db.WithContext(ctx).Model(&models.Command{}).
+		Where("id = ? AND manifest_id = ''", id).
+		Update("manifest_id", manifestID).Error
+}
+
+// GetByOrigin retrieves the command a given creator registered under a name,
+// among those with no manifest id.
 func (r *CommandRepository) GetByOrigin(ctx context.Context, createdByType, createdByRef, command string) (*models.Command, error) {
 	var cmd models.Command
 	err := r.db.WithContext(ctx).
-		Where("created_by_type = ? AND created_by_ref = ? AND command = ?", createdByType, createdByRef, command).
+		Where("created_by_type = ? AND created_by_ref = ? AND command = ? AND manifest_id = ''", createdByType, createdByRef, command).
 		First(&cmd).Error
 	return &cmd, err
 }

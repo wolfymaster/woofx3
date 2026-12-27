@@ -7,8 +7,8 @@ use tracing::{error, info, warn};
 
 use super::canonical_id::CanonicalId;
 use super::db_proxy::{
-    CreateModuleFunctionJson, InstallOrigin, LicenseKey, MarketplaceOrigin, ModuleFunctionRecord,
-    provenance_from_created_by_type,
+    CreateModuleFunctionJson, InstallOrigin, LicenseKey, MarketplaceOrigin, ModuleCommandRow,
+    ModuleFunctionRecord, provenance_from_created_by_type,
 };
 use super::db_proxy_client::ModuleDbProxy;
 use super::manifest_validate::{
@@ -66,15 +66,24 @@ async fn delete_registered_resources(
 /// Deletes the module's commands that `manifest` no longer declares. Runs
 /// after a successful install, so an upgrade converges on exactly the new
 /// manifest's commands while keeping the rows (and edits) of every command
-/// it still declares. Best-effort, like `prune_removed_resources`: a
-/// leftover command is harmless next to a failed install.
+/// it still declares. A row with no manifest id is one this install did not
+/// recognize: it is deleted only when `previous` declared its name, because
+/// otherwise the streamer renamed it. Best-effort, like
+/// `prune_removed_resources`: a leftover command is harmless next to a failed
+/// install.
 async fn prune_removed_commands(
     db_proxy: &dyn ModuleDbProxy,
     module_name: &str,
+    previous: Option<&ModuleManifest>,
     manifest: &ModuleManifest,
 ) {
-    let declared: std::collections::HashSet<String> =
-        manifest.commands.iter().map(|c| c.command_name()).collect();
+    let dropped = |row: &ModuleCommandRow| {
+        if row.manifest_id.is_empty() {
+            previous.is_some_and(|p| p.commands.iter().any(|c| c.command_name() == row.command))
+        } else {
+            !manifest.commands.iter().any(|c| c.id == row.manifest_id)
+        }
+    };
     let existing = match db_proxy.list_commands_by_module(module_name).await {
         Ok(rows) => rows,
         Err(e) => {
@@ -85,10 +94,7 @@ async fn prune_removed_commands(
             return;
         }
     };
-    for row in existing
-        .iter()
-        .filter(|row| !declared.contains(row.command.as_str()))
-    {
+    for row in existing.iter().filter(|row| dropped(row)) {
         match db_proxy.delete_command(&row.id).await {
             Ok(()) => info!(
                 "Removed command '{}' from module {} (dropped from manifest)",
@@ -1774,7 +1780,8 @@ pub async fn run_install_with_provenance<R: Repository>(
         if let Some(previous) = &previous {
             prune_removed_resources(proxy, module_key, previous, manifest).await;
         }
-        prune_removed_commands(proxy, module_key, manifest).await;
+        let previous_manifest = previous.as_ref().and_then(PreviousInstall::parsed_manifest);
+        prune_removed_commands(proxy, module_key, previous_manifest.as_ref(), manifest).await;
         outcome.relocated_endpoint_settings = relocated;
     } else {
         warn!(
@@ -1793,7 +1800,6 @@ pub async fn run_install_with_provenance<R: Repository>(
 
 #[cfg(test)]
 mod tests {
-    use super::super::db_proxy::ModuleCommandRow;
     use super::super::db_proxy_client::FakeDbProxyClient;
     use super::*;
 
@@ -2712,9 +2718,10 @@ mod tests {
         ]
     }
 
-    fn existing_command(id: &str, command: &str) -> ModuleCommandRow {
+    fn existing_command(id: &str, manifest_id: &str, command: &str) -> ModuleCommandRow {
         ModuleCommandRow {
             id: id.to_string(),
+            manifest_id: manifest_id.to_string(),
             command: command.to_string(),
         }
     }
@@ -2731,10 +2738,25 @@ mod tests {
         let files = workflow_test_files(&manifest_json);
         let mid = manifest.compute_module_key(&manifest_json);
 
-        let db_proxy = FakeDbProxyClient::new().with_commands([
-            existing_command("edited-c1", "c1"),
-            existing_command("stale", "dropped"),
+        let mut previous = previous_version_row("cmd-mod-1");
+        let mut previous_manifest: serde_json::Value =
+            serde_json::from_slice(&manifest_json).expect("manifest");
+        previous_manifest["commands"] = serde_json::json!([
+            { "id": "old", "name": "Old", "pattern": "!Dropped", "type": "prefix", "workflow": "w1" }
         ]);
+        previous["manifest"] = serde_json::Value::from(previous_manifest.to_string());
+
+        let kept = [
+            existing_command("renamed-c1", "c1", "my-word"),
+            existing_command("renamed-before-ids", "", "another-word"),
+        ];
+        let db_proxy = FakeDbProxyClient::new()
+            .with_installed_version(serde_json::json!({ "module": previous }).to_string())
+            .with_commands(kept.clone())
+            .with_commands([
+                existing_command("stale", "gone", "gone"),
+                existing_command("stale-before-ids", "", "dropped"),
+            ]);
         run_install(
             &manifest,
             &files,
@@ -2747,10 +2769,7 @@ mod tests {
         .await
         .expect("reinstall should succeed");
 
-        assert_eq!(
-            db_proxy.commands(),
-            vec![existing_command("edited-c1", "c1")]
-        );
+        assert_eq!(db_proxy.commands(), kept);
         assert!(
             !db_proxy
                 .calls()
@@ -2773,7 +2792,7 @@ mod tests {
         // c2 fails after c1 is registered, so the rollback has a command of
         // its own to remove next to the one it must keep.
         let db_proxy = FakeDbProxyClient::failing_on_command("c2")
-            .with_commands([existing_command("edited-c1", "c1")]);
+            .with_commands([existing_command("edited-c1", "c1", "c1")]);
         let _ = run_install(
             &manifest,
             &files,
@@ -2787,7 +2806,7 @@ mod tests {
 
         assert_eq!(
             db_proxy.commands(),
-            vec![existing_command("edited-c1", "c1")]
+            vec![existing_command("edited-c1", "c1", "c1")]
         );
     }
 
