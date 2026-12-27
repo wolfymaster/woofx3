@@ -20,6 +20,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -42,6 +43,7 @@
           "tier": "abc-1",
           "isGift": false,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": 14
         }
       }
@@ -64,6 +66,7 @@
           "tier": null,
           "isGift": false,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -86,6 +89,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         },
         "sessionId": "session-1"
@@ -104,6 +108,52 @@
         "data": {
           "userId": null,
           "userName": null,
+          "isAnonymous": true,
+          "amount": 3,
+          "tier": "abc-1",
+          "isGift": true,
+          "isPrime": false,
+          "isFreeTrial": false,
+          "months": null
+        }
+      }
+    },
+    {
+      "name": "the start of a free trial",
+      "valid": true,
+      "value": {
+        "specversion": "1.0.0",
+        "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
+        "type": "subscription.received",
+        "source": "twitch",
+        "time": "2026-11-19T10:15:30.123Z",
+        "platform": "twitch",
+        "data": {
+          "userId": "abc-1",
+          "userName": "abc-1",
+          "isAnonymous": true,
+          "amount": 3,
+          "tier": "abc-1",
+          "isGift": true,
+          "isPrime": false,
+          "isFreeTrial": true,
+          "months": null
+        }
+      }
+    },
+    {
+      "name": "isFreeTrial missing",
+      "valid": false,
+      "value": {
+        "specversion": "1.0.0",
+        "id": "7c3f0f55-0c4b-4a37-a2a5-2d1f1c8b9e10",
+        "type": "subscription.received",
+        "source": "twitch",
+        "time": "2026-11-19T10:15:30.123Z",
+        "platform": "twitch",
+        "data": {
+          "userId": "abc-1",
+          "userName": "abc-1",
           "isAnonymous": true,
           "amount": 3,
           "tier": "abc-1",
@@ -130,6 +180,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -152,6 +203,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -174,6 +226,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -197,6 +250,7 @@
           "isGift": true,
           "unknownField": 1,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -219,6 +273,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         },
         "unknownAttribute": "x"
@@ -242,6 +297,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -263,6 +319,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -285,6 +342,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -307,6 +365,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -329,6 +388,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }
@@ -364,6 +424,7 @@
           "tier": "abc-1",
           "isGift": true,
           "isPrime": false,
+          "isFreeTrial": false,
           "months": null
         }
       }

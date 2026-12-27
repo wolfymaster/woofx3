@@ -115,7 +115,14 @@ function notice(type: string, detail: object, chatter: object = {}) {
   return { ...DOCUMENTED.event, resub: null, ...chatter, notice_type: type, [type]: detail };
 }
 
-const viewer = { userId: "49912639", userName: "viewer23", isAnonymous: false, tier: "1000", isPrime: false };
+const viewer = {
+  userId: "49912639",
+  userName: "viewer23",
+  isAnonymous: false,
+  tier: "1000",
+  isPrime: false,
+  isFreeTrial: false,
+};
 const nobody = { ...viewer, userId: null, userName: null, isAnonymous: true };
 
 let server: ReturnType<typeof startTwitch>;
@@ -230,6 +237,18 @@ test.each<{ name: string; event: object; raw: string; received: object | null }>
     received: { ...viewer, amount: 1, isGift: false, isPrime: true, months: 1 },
   },
   {
+    name: "a free trial",
+    event: notice("sub", { ...SUB, is_free_trial: true }),
+    raw: EventType.Subscribe,
+    received: { ...viewer, amount: 1, isGift: false, isFreeTrial: true, months: 1 },
+  },
+  {
+    name: "a free trial from someone who subscribed before",
+    event: notice("resub", { ...DOCUMENTED.event.resub, is_free_trial: true }),
+    raw: EventType.Resub,
+    received: { ...viewer, amount: 1, isGift: false, isFreeTrial: true, months: 10 },
+  },
+  {
     name: "a resub shared on a gifted sub",
     event: notice("resub", { ...DOCUMENTED.event.resub, is_gift: true, ...GIFTER }),
     raw: EventType.Resub,
@@ -300,4 +319,15 @@ test.each<{ name: string; event: object; raw: string; received: object | null }>
 
   expect(published.map((sent) => sent.type)).toEqual(received === null ? [raw] : [raw, EventType.SubscriptionReceived]);
   expect(published[1]?.data ?? null).toEqual(received);
+});
+
+test.each([
+  ["sub", SUB],
+  ["resub", DOCUMENTED.event.resub],
+  ["shared_chat_sub", SUB],
+  ["shared_chat_resub", DOCUMENTED.event.resub],
+])("the detailed event of a %s says whether it is a free trial", async (type, detail) => {
+  await deliver(notice(type, { ...detail, is_free_trial: true }), 1);
+
+  expect(published[0]?.data).toMatchObject({ isFreeTrial: true });
 });

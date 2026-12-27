@@ -61,6 +61,15 @@ type EventWindow struct {
 	To   *time.Time
 }
 
+// countFreeTrialsSetting is the engine setting that makes free trials count as
+// subs, "true" to count them. Absent, they do not. Must match
+// COUNT_FREE_TRIALS_SETTING in api/src/routes/analytics.ts, which writes it.
+const countFreeTrialsSetting = "analytics.countFreeTrials"
+
+// freeTrialPath is the payload path of a self-paid sub that says it is the
+// start of a free trial.
+const freeTrialPath = "isFreeTrial"
+
 // SessionEventTotals is what a window of the log adds up to across every
 // viewer, anonymous events included.
 type SessionEventTotals struct {
@@ -418,8 +427,10 @@ func (r *UserEventRepository) latestUserNames(ctx context.Context, viewers []vie
 // the metrics: a session total type whose kind entry names a metricUnless
 // payload path, with true at that path (a subscribe a gift paid for). The
 // payload is read out of the JSON, which each dialect spells differently,
-// and only for rows of those types. alias qualifies the columns ("e." or "");
-// the types and paths go into args.
+// and only for rows of those types. The start of a free trial is exempt too,
+// unless the streamer's setting counts them: the setting is read inside the
+// query, so a read and a compaction each apply it as it stands. alias
+// qualifies the columns ("e." or ""); the types and paths go into args.
 func (r *UserEventRepository) exemptRows(alias string, args map[string]interface{}) (string, error) {
 	catalog := eventrules.StaticCatalog()
 	var clauses []string
@@ -436,9 +447,11 @@ func (r *UserEventRepository) exemptRows(alias string, args map[string]interface
 		holds := r.payloadHoldsTrue(alias, key+"Path", entry.MetricUnless, args)
 		clauses = append(clauses, fmt.Sprintf(`(%sevent_type IN @%sType AND %s)`, alias, key, holds))
 	}
-	if len(clauses) == 0 {
-		return "FALSE", nil
-	}
+	args["trialTypes"] = selfPaidSubTypes()
+	args["trialSetting"] = countFreeTrialsSetting
+	clauses = append(clauses, fmt.Sprintf(`(%sevent_type IN @trialTypes AND %s AND NOT EXISTS (
+		SELECT 1 FROM settings WHERE settings.key = @trialSetting AND settings.value = 'true'))`,
+		alias, r.payloadHoldsTrue(alias, "trialPath", freeTrialPath, args)))
 	return "(" + strings.Join(clauses, " OR ") + ")", nil
 }
 

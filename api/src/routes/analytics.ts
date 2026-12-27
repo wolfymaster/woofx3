@@ -1,4 +1,5 @@
 import type {
+  AnalyticsSettings,
   Leaderboard,
   LeaderboardEntry,
   LeaderboardMetric,
@@ -18,6 +19,9 @@ import type * as user_event from "@woofx3/db/user_event.pb";
 import type { DbClient } from "../db-client";
 import { timestampToEpochMs } from "../stream-session-resolver";
 import { routeModule } from "./context";
+
+/** Must match countFreeTrialsSetting in db/database/repository/user_event_repository.go, which reads it. */
+export const COUNT_FREE_TRIALS_SETTING = "analytics.countFreeTrials";
 
 const DEFAULT_LEADERBOARD_LIMIT = 10;
 const MAX_LEADERBOARD_LIMIT = 100;
@@ -257,5 +261,18 @@ export const analyticsRoutes = routeModule({
       return null;
     }
     return { sessionId, events: found.events.map(toSessionEvent), total: count(found.total, "total") };
+  },
+
+  async getAnalyticsSettings(): Promise<AnalyticsSettings> {
+    return { countFreeTrials: (await this.db.getSetting(COUNT_FREE_TRIALS_SETTING)) === "true" };
+  },
+
+  async setAnalyticsSettings(settings: AnalyticsSettings): Promise<AnalyticsSettings> {
+    const countFreeTrials: unknown = settings?.countFreeTrials;
+    if (typeof countFreeTrials !== "boolean") {
+      throw new Error("countFreeTrials must be true or false");
+    }
+    await this.db.setSetting(COUNT_FREE_TRIALS_SETTING, String(countFreeTrials));
+    return { countFreeTrials };
   },
 });

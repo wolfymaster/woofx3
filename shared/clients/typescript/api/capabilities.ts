@@ -108,6 +108,11 @@ export const ENGINE_CAPABILITIES = {
    * user actions on a person.
    */
   platformsAccess: "platforms.access",
+  /**
+   * `getAnalyticsSettings` and `setAnalyticsSettings`: whether free trials
+   * count as subs. An engine without the id counts every trial it is told of.
+   */
+  analyticsFreeTrials: "analytics.freeTrials",
 } as const;
 
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[keyof typeof ENGINE_CAPABILITIES];
