@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.104.0](https://github.com/wolfymaster/woofx3/compare/v0.103.0...v0.104.0) (2026-12-27)
+
+### Features
+
+* **db:** add command decisions and conflicts to the protos ([7c042ca](https://github.com/wolfymaster/woofx3/commit/7c042cac12dd7ea444e9fef57d120919a6526650))
+* **db:** give a module's steps to a command that has its name ([60ed6dd](https://github.com/wolfymaster/woofx3/commit/60ed6ddaa07dd7af00ac37c4021c8bbe58c3f2b3))
+* **modules:** stop an install for command names already taken ([790beac](https://github.com/wolfymaster/woofx3/commit/790beac3f061a23960da8ee8e07ae3a34b525fdd))
+
+### Bug Fixes
+
+* **commands:** satisfy clippy and the workflow test fake ([2cafbea](https://github.com/wolfymaster/woofx3/commit/2cafbea5bd2e72c311d8d91f0aa985cfe1edb28e))
+* **db:** admit ApplyCommandDecisions through the permission check ([100651e](https://github.com/wolfymaster/woofx3/commit/100651e8d0d230792f12a723f5fd790ea9664aab))
+* **modules:** stop a module's own commands and workflows blocking its uninstall ([db90dba](https://github.com/wolfymaster/woofx3/commit/db90dbaa1453359a448bed369e4194eac6e065d5))
+
 ## [0.103.0](https://github.com/wolfymaster/woofx3/compare/v0.102.0...v0.103.0) (2026-12-27)
 
 ### Features
