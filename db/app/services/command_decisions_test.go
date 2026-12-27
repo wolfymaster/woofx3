@@ -1,0 +1,140 @@
+package services
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"reflect"
+	"testing"
+
+	"github.com/twitchtv/twirp"
+	client "github.com/wolfymaster/woofx3/clients/db"
+)
+
+const (
+	decideOverwrite = client.CommandDecisionAction_COMMAND_DECISION_ACTION_OVERWRITE
+	decideAppend    = client.CommandDecisionAction_COMMAND_DECISION_ACTION_APPEND
+
+	ownSteps    = `[{"id":"reply","action":"chat.reply","parameters":{"text":"hi"}}]`
+	moduleSteps = `[{"id":"reply","action":"function","function":"m:function:pick"},{"id":"say","action":"chat.reply","parameters":{"text":"${reply.song}"}}]`
+)
+
+func applyDecisions(f *commandPermFixture, moduleID string, decisions ...*client.CommandDecision) error {
+	_, err := f.svc.ApplyCommandDecisions(context.Background(), &client.ApplyCommandDecisionsRequest{ModuleId: moduleID, Decisions: decisions})
+	return err
+}
+
+func ownCommand(t *testing.T, f *commandPermFixture, name string) *client.Command {
+	t.Helper()
+	res, err := f.svc.CreateCommand(context.Background(), &client.CreateCommandRequest{
+		Command: name, ActionsJson: ownSteps, Enabled: true, Cooldown: 30, Visibility: "restricted", Usernames: []string{"mod"},
+	})
+	if err != nil {
+		t.Fatalf("create !%s: %v", name, err)
+	}
+	return res.Command
+}
+
+func readCommand(t *testing.T, f *commandPermFixture, name string) *client.Command {
+	t.Helper()
+	res, err := f.svc.GetCommand(context.Background(), &client.GetCommandRequest{Command: name})
+	if err != nil {
+		t.Fatalf("read !%s: %v", name, err)
+	}
+	return res.Command
+}
+
+func stepList(t *testing.T, stepsJSON string) []mergeTask {
+	t.Helper()
+	tasks, err := decodeMergeTasks(stepsJSON)
+	if err != nil {
+		t.Fatalf("decode steps: %v", err)
+	}
+	return tasks
+}
+
+func TestApplyCommandDecisions_OverwriteReplacesTheStepsAndKeepsTheSettings(t *testing.T) {
+	f := newCommandPermFixture(t)
+	own := ownCommand(t, f, "song")
+	if err := applyDecisions(f, "spotify", &client.CommandDecision{CommandId: own.Id, Command: "song", Action: decideOverwrite, ManifestId: "sr", ActionsJson: moduleSteps}); err != nil {
+		t.Fatalf("overwrite: %v", err)
+	}
+	got := readCommand(t, f, "song")
+	if ids := taskIDs(stepList(t, got.StepsJson)); !reflect.DeepEqual(ids, []string{"reply", "say"}) {
+		t.Errorf("steps = %v, want the module's", ids)
+	}
+	if got.Id != own.Id || got.CreatedByType != "MODULE" || got.CreatedByRef != "spotify" || got.ManifestId != "sr" {
+		t.Errorf("command = %+v, want the same row owned by the module", got)
+	}
+	if got.Cooldown != 30 || got.Visibility != "restricted" || !reflect.DeepEqual(got.Usernames, []string{"mod"}) {
+		t.Errorf("settings changed: %+v", got)
+	}
+}
+
+func TestApplyCommandDecisions_AppendRunsTheModulesStepsLast(t *testing.T) {
+	f := newCommandPermFixture(t)
+	own := ownCommand(t, f, "song")
+	if err := applyDecisions(f, "spotify", &client.CommandDecision{CommandId: own.Id, Command: "song", Action: decideAppend, ManifestId: "sr", ActionsJson: moduleSteps}); err != nil {
+		t.Fatalf("append: %v", err)
+	}
+	got := readCommand(t, f, "song")
+	steps := stepList(t, got.StepsJson)
+	if ids := taskIDs(steps); !reflect.DeepEqual(ids, []string{"reply", "reply_2", "say"}) {
+		t.Fatalf("steps = %v", ids)
+	}
+	if after := stringList(steps[1]["dependsOn"]); !reflect.DeepEqual(after, []string{"reply"}) {
+		t.Errorf("the module's first step waits for %v, want the command's last", after)
+	}
+	if text := steps[2]["parameters"].(map[string]any)["text"]; text != "${reply_2.song}" {
+		t.Errorf("reference to a renamed step = %q", text)
+	}
+	if got.CreatedByType != "USER" || got.ManifestId != "" {
+		t.Errorf("command = %+v, want the streamer's", got)
+	}
+	if len(got.Additions) != 1 || got.Additions[0].ModuleId != "spotify" || got.Additions[0].ManifestId != "sr" {
+		t.Errorf("additions = %v", got.Additions)
+	}
+
+	// Without the module's steps there is nothing of the module's left.
+	kept, _ := json.Marshal(steps[:1])
+	keptJSON := string(kept)
+	if _, err := f.svc.UpdateCommand(context.Background(), &client.UpdateCommandRequest{Id: own.Id, Command: "song", Enabled: true, StepsJson: &keptJSON}); err != nil {
+		t.Fatalf("remove the module's steps: %v", err)
+	}
+	if left := readCommand(t, f, "song").Additions; len(left) != 0 {
+		t.Errorf("additions after removing the steps = %v", left)
+	}
+}
+
+func TestApplyCommandDecisions_AppendToAnotherModulesCommandRecordsBoth(t *testing.T) {
+	f := newCommandPermFixture(t)
+	res, err := f.svc.CreateCommand(context.Background(), &client.CreateCommandRequest{
+		Command: "song", ActionsJson: ownSteps, Enabled: true, CreatedByType: "MODULE", CreatedByRef: "youtube", ManifestId: "yt",
+	})
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	if err := applyDecisions(f, "spotify", &client.CommandDecision{CommandId: res.Command.Id, Command: "song", Action: decideAppend, ManifestId: "sr", ActionsJson: moduleSteps}); err != nil {
+		t.Fatalf("append: %v", err)
+	}
+	got := readCommand(t, f, "song")
+	if len(got.Additions) != 2 || got.Additions[0].ModuleId != "youtube" || got.Additions[1].ModuleId != "spotify" {
+		t.Errorf("additions = %v, want both modules'", got.Additions)
+	}
+}
+
+func TestApplyCommandDecisions_AppliesAllOrNone(t *testing.T) {
+	f := newCommandPermFixture(t)
+	first, second := ownCommand(t, f, "song"), ownCommand(t, f, "skip")
+	err := applyDecisions(f, "spotify",
+		&client.CommandDecision{CommandId: first.Id, Command: "song", Action: decideOverwrite, ManifestId: "sr", ActionsJson: moduleSteps},
+		&client.CommandDecision{CommandId: second.Id, Command: "next", Action: decideOverwrite, ManifestId: "skip", ActionsJson: moduleSteps},
+	)
+	var refused twirp.Error
+	if !errors.As(err, &refused) || refused.Code() != twirp.FailedPrecondition {
+		t.Fatalf("deciding for a command renamed since: err = %v, want failed_precondition", err)
+	}
+	if got := readCommand(t, f, "song"); got.CreatedByType != "USER" || got.StepsJson != first.StepsJson {
+		t.Errorf("the first command changed although the second was refused: %+v", got)
+	}
+}

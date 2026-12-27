@@ -1964,14 +1964,16 @@ impl ManifestAction {
     }
 }
 
+/// A command as typed, `!` included or not, as the name db-proxy stores.
+pub fn stored_command_name(typed: &str) -> String {
+    typed.strip_prefix('!').unwrap_or(typed).to_lowercase()
+}
+
 impl ManifestCommand {
     /// The name the command is stored and matched under: its pattern without
     /// the leading `!`, in lowercase as db-proxy stores it.
     pub fn command_name(&self) -> String {
-        self.pattern
-            .strip_prefix('!')
-            .unwrap_or(&self.pattern)
-            .to_lowercase()
+        stored_command_name(&self.pattern)
     }
 
     /// Who may invoke the command when it is first registered. A command
@@ -1982,21 +1984,21 @@ impl ManifestCommand {
             .map_or(CommandAccess::Public, RequiredRole::command_access)
     }
 
-    /// Registers the command with the actions the manifest declared for it.
+    /// The actions the manifest declared for the command, as db-proxy stores
+    /// them.
     ///
     /// `resolved_workflow` is the canonical id of the workflow the command
     /// runs, when it declared `workflow`. `resolved_steps` holds the resolution
     /// of each of its `actions`, index for index. A command declaring neither
     /// runs nothing: it still matches and still announces itself on
     /// `command.<slug>.invoked` for workflows listening to it.
-    pub async fn register(
+    pub fn actions_json(
         &self,
         module_name: &str,
-        db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
         resolved_workflow: Option<&str>,
         resolved_steps: &[Option<ResolvedWorkflowStep>],
         asset_repo_keys: &HashMap<String, String>,
-    ) -> Result<()> {
+    ) -> Result<String> {
         if resolved_steps.len() != self.actions.len() {
             return Err(anyhow!(
                 "command {} register: resolved_steps ({}) does not match actions ({})",
@@ -2005,7 +2007,6 @@ impl ManifestCommand {
                 self.actions.len(),
             ));
         }
-        let command_name = self.command_name();
 
         let actions = match resolved_workflow {
             Some(workflow) => serde_json::json!([{
@@ -2032,16 +2033,25 @@ impl ManifestCommand {
                 serde_json::Value::Array(tasks)
             }
         };
-        let actions_json = serde_json::to_string(&actions)?;
+        Ok(serde_json::to_string(&actions)?)
+    }
 
+    /// Registers the command as `command`, running `actions_json`.
+    pub async fn register(
+        &self,
+        module_name: &str,
+        db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
+        command: &str,
+        actions_json: &str,
+    ) -> Result<()> {
         let access = self.command_access();
         db_proxy
-            .register_command(&self.id, &command_name, &actions_json, module_name, access)
+            .register_command(&self.id, command, actions_json, module_name, access)
             .await?;
 
         info!(
-            "Registered command: {} [{}] (pattern={}, workflow={:?}, access={:?})",
-            self.name, self.id, self.pattern, resolved_workflow, access,
+            "Registered command: {} [{}] (command={}, access={:?})",
+            self.name, self.id, command, access,
         );
         Ok(())
     }
@@ -3375,23 +3385,11 @@ mod tests {
     async fn register_sends_the_access_its_required_role_names() {
         let db_proxy = super::super::db_proxy_client::FakeDbProxyClient::new();
         command_with_role(Some("moderator"))
-            .register(
-                "modtools",
-                &db_proxy,
-                Some("modtools:workflow:w1"),
-                &[],
-                &HashMap::new(),
-            )
+            .register("modtools", &db_proxy, "vanish", "[]")
             .await
             .expect("register");
         command_with_role(None)
-            .register(
-                "modtools",
-                &db_proxy,
-                Some("modtools:workflow:w1"),
-                &[],
-                &HashMap::new(),
-            )
+            .register("modtools", &db_proxy, "vanish", "[]")
             .await
             .expect("register");
 

@@ -36,6 +36,10 @@ func (f fakeCommands) DeleteCommand(context.Context, *dbv1.DeleteCommandRequest)
 	return nil, errFakeCommandsUnused
 }
 
+func (f fakeCommands) ApplyCommandDecisions(context.Context, *dbv1.ApplyCommandDecisionsRequest) (*dbv1.ResponseStatus, error) {
+	return nil, errFakeCommandsUnused
+}
+
 func (f fakeCommands) ListCommands(context.Context, *dbv1.ListCommandsRequest) (*dbv1.ListCommandsResponse, error) {
 	return &dbv1.ListCommandsResponse{Commands: f.commands}, f.err
 }

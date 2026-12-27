@@ -1,6 +1,7 @@
 use anyhow::{Result, anyhow};
 use lib_repository::Repository;
 
+use super::command_conflicts::CommandDecision;
 use super::db_proxy::InstallOrigin;
 use super::db_proxy_client::{HttpDbProxyClient, ModuleDbProxy};
 use super::engine_version::EngineVersion;
@@ -142,6 +143,7 @@ where
         composite_module_key: &str,
         client_id: &str,
         origin: Option<&InstallOrigin>,
+        decisions: Option<&[CommandDecision]>,
     ) -> Result<InstallOutcome> {
         self.install_with_provenance(
             archive_key,
@@ -150,6 +152,7 @@ where
             client_id,
             InstallProvenance::User,
             origin,
+            decisions,
         )
         .await
     }
@@ -164,6 +167,7 @@ where
         client_id: &str,
         provenance: InstallProvenance,
         origin: Option<&InstallOrigin>,
+        decisions: Option<&[CommandDecision]>,
     ) -> Result<InstallOutcome> {
         let manifest = self
             .stored_manifest
@@ -185,6 +189,7 @@ where
             provenance,
             origin,
             &self.system_only_actions,
+            decisions,
         )
         .await
     }
@@ -319,7 +324,7 @@ mod tests {
         );
         service.load_manifest().expect("manifest parses");
         let err = service
-            .install("archive", None, "shop:1.0.0:abc", "client", None)
+            .install("archive", None, "shop:1.0.0:abc", "client", None, None)
             .await
             .expect_err("engine is older than the module needs")
             .to_string();

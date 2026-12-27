@@ -1,5 +1,6 @@
 use anyhow::{Result, anyhow};
 
+use super::command_conflicts::{CommandConflict, CommandDecisionJson};
 use super::manifest_validate::InstallProvenance;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -868,6 +869,59 @@ pub async fn create_command(
     Ok(())
 }
 
+/// A command as `ListCommands` answers it, as far as an install needs it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CommandRow {
+    pub id: String,
+    pub command: String,
+    #[serde(default)]
+    pub created_by_type: String,
+    #[serde(default)]
+    pub created_by_ref: String,
+    /// Empty for a row registered before manifest ids were recorded.
+    #[serde(default)]
+    pub manifest_id: String,
+    #[serde(default)]
+    pub additions: Vec<CommandAdditionRow>,
+}
+
+/// A module's command whose steps were added to the command it is listed on.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct CommandAdditionRow {
+    pub module_id: String,
+    pub manifest_id: String,
+}
+
+#[derive(Deserialize)]
+struct ListCommandsBody {
+    #[serde(default)]
+    commands: Vec<CommandRow>,
+}
+
+/// Every command the engine has, disabled ones included.
+pub async fn list_commands(db_proxy_url: &str) -> Result<Vec<CommandRow>> {
+    let url = format!("{}/twirp/command.CommandService/ListCommands", db_proxy_url);
+    let response = http_client()?
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .json(&serde_json::json!({ "include_disabled": true }))
+        .send()
+        .await
+        .map_err(|e| anyhow!("ListCommands request failed: {}", e))?;
+
+    let status = response.status();
+    let text = response
+        .text()
+        .await
+        .map_err(|e| anyhow!("read ListCommands response: {}", e))?;
+    if !status.is_success() {
+        return Err(anyhow!("ListCommands failed {}: {}", status, text));
+    }
+    let body: ListCommandsBody =
+        serde_json::from_str(&text).map_err(|e| anyhow!("parse ListCommands response: {}", e))?;
+    Ok(body.commands)
+}
+
 /// One command a module registered, as far as install bookkeeping needs it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModuleCommandRow {
@@ -883,54 +937,43 @@ pub async fn list_commands_by_module(
     db_proxy_url: &str,
     module_name: &str,
 ) -> Result<Vec<ModuleCommandRow>> {
-    let list_url = format!("{}/twirp/command.CommandService/ListCommands", db_proxy_url);
-    let body = serde_json::json!({
-        "include_disabled": true
-    });
+    let rows = list_commands(db_proxy_url).await?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| row.created_by_type == "MODULE" && row.created_by_ref == module_name)
+        .map(|row| ModuleCommandRow {
+            id: row.id,
+            manifest_id: row.manifest_id,
+            command: row.command,
+        })
+        .collect())
+}
 
+/// Twirp JSON for `command.CommandService/ApplyCommandDecisions`. The db
+/// applies every decision or none.
+pub async fn apply_command_decisions(
+    db_proxy_url: &str,
+    module_id: &str,
+    decisions: &[CommandDecisionJson],
+) -> Result<()> {
+    let url = format!(
+        "{}/twirp/command.CommandService/ApplyCommandDecisions",
+        db_proxy_url
+    );
     let response = http_client()?
-        .post(&list_url)
+        .post(&url)
         .header("Content-Type", "application/json")
-        .json(&body)
+        .json(&serde_json::json!({ "module_id": module_id, "decisions": decisions }))
         .send()
         .await
-        .map_err(|e| anyhow!("ListCommands request failed: {}", e))?;
+        .map_err(|e| anyhow!("ApplyCommandDecisions request failed: {}", e))?;
 
     if !response.status().is_success() {
         let status = response.status();
         let text = response.text().await.unwrap_or_default();
-        return Err(anyhow!("ListCommands failed {}: {}", status, text));
+        return Err(anyhow!("ApplyCommandDecisions failed {}: {}", status, text));
     }
-
-    let text = response.text().await.unwrap_or_default();
-    let value: serde_json::Value =
-        serde_json::from_str(&text).map_err(|e| anyhow!("parse ListCommands response: {}", e))?;
-
-    let rows = value
-        .get("commands")
-        .and_then(|c| c.as_array())
-        .map(|cmds| {
-            cmds.iter()
-                .filter(|cmd| {
-                    cmd.get("created_by_type").and_then(|v| v.as_str()) == Some("MODULE")
-                        && cmd.get("created_by_ref").and_then(|v| v.as_str()) == Some(module_name)
-                })
-                .filter_map(|cmd| {
-                    Some(ModuleCommandRow {
-                        id: cmd.get("id")?.as_str()?.to_string(),
-                        manifest_id: cmd
-                            .get("manifest_id")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or_default()
-                            .to_string(),
-                        command: cmd.get("command")?.as_str()?.to_string(),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    Ok(rows)
+    Ok(())
 }
 
 /// Twirp JSON for `command.CommandService/DeleteCommand`.
@@ -1420,6 +1463,7 @@ pub async fn delete_module(db_proxy_url: &str, module_name: &str) -> Result<()> 
 
 /// Twirp JSON for `module.ModuleService/CompleteModuleInstall`.
 /// `status` should be "completed" or "failed". `error_msg` is included for failures.
+#[allow(clippy::too_many_arguments)]
 pub async fn complete_module_install(
     db_proxy_url: &str,
     module_id: &str,
@@ -1427,6 +1471,7 @@ pub async fn complete_module_install(
     version: &str,
     status: &str,
     error_msg: &str,
+    command_conflicts: &[CommandConflict],
     request_context: Option<&RequestContext>,
 ) -> Result<()> {
     let url = format!(
@@ -1439,6 +1484,7 @@ pub async fn complete_module_install(
         "version": version,
         "status": status,
         "error": error_msg,
+        "command_conflicts": command_conflicts,
     });
     if let Some(ctx) = request_context {
         body["request_context"] = serde_json::json!({

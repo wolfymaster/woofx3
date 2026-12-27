@@ -244,6 +244,9 @@ func (s *commandService) commandProtos(ctx context.Context, db *gorm.DB, cmds []
 			StepsJson:       stepsJSON,
 			WorkflowError:   workflowError,
 		}
+		if out[i].Additions, err = presentAdditions(cmd.Additions, stepsJSON); err != nil {
+			return nil, fmt.Errorf("read what modules added to command %q: %w", cmd.Command, err)
+		}
 		if out[i].Usernames == nil {
 			out[i].Usernames = []string{}
 		}
@@ -800,6 +803,8 @@ func (s *commandService) HasPermission(ctx context.Context, enforcer *casbin.Enf
 	case "UpdateCommand":
 		return true, nil
 	case "DeleteCommand":
+		return true, nil
+	case "ApplyCommandDecisions":
 		return true, nil
 	default:
 		return false, nil

@@ -11,6 +11,7 @@ use tracing::{debug, error, info, warn};
 
 use crate::services::file_service::{FileMetadata, unpack_zip};
 use crate::types::{AppContext, SafeTempDir};
+use lib_module::command_conflicts::{CommandConflict, CommandConflictError, CommandDecision};
 use lib_module::db_proxy;
 use lib_module::db_proxy_client::{HttpDbProxyClient, ModuleDbProxy};
 use lib_module::module_delete::{DeleteError, notify_delete, resolve_module, run_delete_resolved};
@@ -137,6 +138,15 @@ fn install_origin(
     }
 }
 
+/// The streamer's answers to command conflicts, from the `command_decisions`
+/// form field. `None` without the field: the uploader cannot ask anyone.
+fn command_decisions(raw: Option<&str>) -> Result<Option<Vec<CommandDecision>>, String> {
+    raw.map(|json| {
+        serde_json::from_str(json).map_err(|e| format!("command_decisions is not valid: {e}"))
+    })
+    .transpose()
+}
+
 #[post("/functions")]
 #[tracing::instrument(name = "POST /functions", skip_all, fields(force = query.force.unwrap_or(false)))]
 async fn upload_handler(
@@ -164,6 +174,9 @@ async fn upload_handler(
         metadata.upload_resource_id.as_deref(),
     )
     .map_err(actix_web::error::ErrorBadRequest)?;
+
+    let decisions = command_decisions(metadata.command_decisions.as_deref())
+        .map_err(actix_web::error::ErrorBadRequest)?;
 
     let mut request_context = {
         let client_id = metadata.client_id.clone().unwrap_or_default();
@@ -213,6 +226,7 @@ async fn upload_handler(
             version: &str,
             status: &str,
             error_msg: &str,
+            command_conflicts: &[CommandConflict],
             request_context: Option<&db_proxy::RequestContext>,
         ) {
             let Some(db_proxy) = db_proxy else {
@@ -252,6 +266,7 @@ async fn upload_handler(
                     version,
                     status,
                     error_msg,
+                    command_conflicts,
                     request_context,
                 )
                 .await
@@ -278,6 +293,7 @@ async fn upload_handler(
                 "unknown",
                 "failed",
                 &err_msg,
+                &[],
                 request_context.as_ref(),
             )
             .await;
@@ -338,6 +354,7 @@ async fn upload_handler(
                         "unknown",
                         "failed",
                         &err_msg,
+                        &[],
                         request_context.as_ref(),
                     )
                     .await;
@@ -362,6 +379,7 @@ async fn upload_handler(
                 "unknown",
                 "failed",
                 &err_msg,
+                &[],
                 request_context.as_ref(),
             )
             .await;
@@ -383,6 +401,7 @@ async fn upload_handler(
                     "unknown",
                     "failed",
                     err_msg,
+                    &[],
                     request_context.as_ref(),
                 )
                 .await;
@@ -410,6 +429,7 @@ async fn upload_handler(
                 module_version,
                 "failed",
                 &err_msg,
+                &[],
                 request_context.as_ref(),
             )
             .await;
@@ -442,6 +462,7 @@ async fn upload_handler(
                         module_version,
                         "failed",
                         &err_msg,
+                        &[],
                         request_context.as_ref(),
                     )
                     .await;
@@ -461,6 +482,7 @@ async fn upload_handler(
                 module_version,
                 "failed",
                 &err_msg,
+                &[],
                 request_context.as_ref(),
             )
             .await;
@@ -478,6 +500,7 @@ async fn upload_handler(
                 &computed_module_key,
                 &upload_client_id,
                 origin.as_ref(),
+                decisions.as_deref(),
             )
             .await
         {
@@ -485,12 +508,17 @@ async fn upload_handler(
             Err(e) => {
                 let err_msg = e.to_string();
                 error!("Module install failed: {}", err_msg);
+                let conflicts = match e.downcast_ref::<CommandConflictError>() {
+                    Some(CommandConflictError::Undecided(conflicts)) => conflicts.as_slice(),
+                    _ => &[],
+                };
                 notify_install(
                     db_proxy_ref,
                     module_name,
                     module_version,
                     "failed",
                     &err_msg,
+                    conflicts,
                     request_context.as_ref(),
                 )
                 .await;
@@ -516,6 +544,7 @@ async fn upload_handler(
                     module_version,
                     "failed",
                     &err_msg,
+                    &[],
                     request_context.as_ref(),
                 )
                 .await;
@@ -557,6 +586,7 @@ async fn upload_handler(
                 version,
                 "completed",
                 "",
+                &[],
                 request_context.as_ref(),
             )
             .await;
@@ -1047,6 +1077,7 @@ async fn rollback_handler(
             &composite_module_key,
             "",
             // The archive names no listing; the row keeps the one it has.
+            None,
             None,
         )
         .await

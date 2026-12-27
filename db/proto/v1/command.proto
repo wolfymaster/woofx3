@@ -21,6 +21,10 @@ service CommandService {
     
     // Delete a command
     rpc DeleteCommand(DeleteCommandRequest) returns (common.ResponseStatus);
+
+    // Apply what the streamer chose for a module's commands whose names were
+    // already taken. All of the decisions apply, or none.
+    rpc ApplyCommandDecisions(ApplyCommandDecisionsRequest) returns (common.ResponseStatus);
 }
 
 // Command represents a chat command that can be executed
@@ -92,6 +96,15 @@ message Command {
     // before ids were recorded. Unlike `command` it never changes, so it is
     // how an upgrade finds a command the streamer renamed.
     string manifest_id = 26;
+
+    // The modules whose steps were added to this command and are still in it.
+    repeated CommandAddition additions = 27;
+}
+
+// A module's command whose steps were added to another command.
+message CommandAddition {
+    string module_id = 1;
+    string manifest_id = 2;          // The id the module's manifest gives its command
 }
 
 // Request to get a single command by ID
@@ -170,6 +183,30 @@ message UpdateCommandRequest {
     // A non-empty list creates the workflow when the command has none; an
     // empty one deletes it. Absent leaves the steps to actions_json.
     optional string steps_json = 13;
+}
+
+enum CommandDecisionAction {
+    COMMAND_DECISION_ACTION_UNSPECIFIED = 0;
+    // The module's steps replace the command's, and the command becomes the
+    // module's: uninstalling the module deletes it. Its name, access, cooldown
+    // and enabled flag stay.
+    COMMAND_DECISION_ACTION_OVERWRITE = 1;
+    // The module's steps run after the command's, and the command becomes the
+    // streamer's, so uninstalling a module never deletes it.
+    COMMAND_DECISION_ACTION_APPEND = 2;
+}
+
+message CommandDecision {
+    string command_id = 1;           // The command that has the name
+    string command = 2;              // Its name when the streamer decided
+    CommandDecisionAction action = 3;
+    string manifest_id = 4;          // The module's command, see Command.manifest_id
+    string actions_json = 5;         // The module's steps, see Command.actions_json
+}
+
+message ApplyCommandDecisionsRequest {
+    string module_id = 1;
+    repeated CommandDecision decisions = 2;
 }
 
 // Request to delete a command

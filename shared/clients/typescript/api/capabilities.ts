@@ -109,6 +109,13 @@ export const ENGINE_CAPABILITIES = {
    */
   platformsAccess: "platforms.access",
   /**
+   * `commandDecisions` on module installs, and `commandConflicts` on
+   * `module.install_failed`: a module command whose name is taken stops the
+   * install for the streamer to decide. An engine without the id registers a
+   * second command with the name, and chat runs only the older one.
+   */
+  modulesCommandConflicts: "modules.commandConflicts",
+  /**
    * `getAnalyticsSettings` and `setAnalyticsSettings`: whether free trials
    * count as subs. An engine without the id counts every trial it is told of.
    */

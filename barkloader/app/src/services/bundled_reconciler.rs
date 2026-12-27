@@ -139,6 +139,8 @@ async fn install<R: Repository + Clone>(
             "",
             InstallProvenance::System,
             None,
+            // Runs at start, with nobody to ask.
+            None,
         )
         .await
         .map_err(|e| anyhow!("install failed: {}", e))?;

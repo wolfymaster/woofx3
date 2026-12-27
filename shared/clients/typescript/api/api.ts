@@ -1303,6 +1303,35 @@ export interface UninstallModuleResponse {
 // ==================== Marketplace installs ====================
 
 /**
+ * The streamer's answer to one `ModuleCommandConflict` of a
+ * `module.install_failed` event. `commandId` is the command they were asked
+ * about; when another has the name by now, they are asked again.
+ *
+ * - `overwrite`: the module's steps replace the command's, whose access,
+ *   cooldown and enabled flag stay. The command becomes the module's, so
+ *   uninstalling the module deletes it.
+ * - `append`: the module's steps run after the command's. The command becomes
+ *   the streamer's, and keeps the module from being uninstalled while the
+ *   steps are in it.
+ * - `rename`: the module's command is registered as `renameTo` instead.
+ */
+export type ModuleCommandDecision = { manifestId: string; commandId: string } & (
+  | { action: "overwrite" | "append" }
+  | { action: "rename"; renameTo: string }
+);
+
+/**
+ * Sending `commandDecisions`, empty on a first try, says the caller can ask
+ * the streamer: a module command whose name is taken then fails the install
+ * with `commandConflicts` before anything is written, and the same install is
+ * sent again with a decision for each. Without the field such a command is
+ * left out. Needs the `modules.commandConflicts` capability.
+ */
+export interface ModuleCommandDecisions {
+  commandDecisions?: ModuleCommandDecision[];
+}
+
+/**
  * What a marketplace install needs from its caller. The approvals are every
  * permission and `local[]` endpoint id the streamer approved for this
  * listing, including those an installed version already held; the install is
@@ -1320,7 +1349,7 @@ export interface UninstallModuleResponse {
  * the buyer's `buyerToken`. Needs the `marketplace.licenseKeys` capability;
  * an engine without it ignores the key.
  */
-export interface MarketplaceInstallRequest {
+export interface MarketplaceInstallRequest extends ModuleCommandDecisions {
   approvedPermissions: string[];
   approvedLocalEndpoints: string[];
   buyerToken?: string;
@@ -2037,7 +2066,7 @@ export interface Woofx3EngineApi {
    */
   installModuleFromResource(
     resourceId: string,
-    request: { approvedPermissions: string[]; approvedLocalEndpoints: string[] }
+    request: { approvedPermissions: string[]; approvedLocalEndpoints: string[] } & ModuleCommandDecisions
   ): Promise<{ moduleKey: string }>;
 
   /**

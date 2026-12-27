@@ -665,6 +665,15 @@ describe("parseModuleInstallFailed", () => {
     expect(result.event.error).toBe("manifest invalid");
   });
 
+  test("maps the command conflicts an install stopped for", () => {
+    const raw = { manifest_id: "sr", name: "Song request", command: "song", command_id: "c-1", owner_module_id: "" };
+    const { event } = parseModuleInstallFailed({ data: { command_conflicts: [raw] } });
+    expect(event.commandConflicts).toEqual([
+      { manifestId: "sr", name: "Song request", command: "song", commandId: "c-1", ownerModuleId: "" },
+    ]);
+    expect(parseModuleInstallFailed({ data: {} }).event).not.toHaveProperty("commandConflicts");
+  });
+
   test("defaults error to 'Unknown error' when absent", () => {
     const result = parseModuleInstallFailed({ data: {} });
     expect(result.event.error).toBe("Unknown error");

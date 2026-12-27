@@ -22,6 +22,60 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type CommandDecisionAction int32
+
+const (
+	CommandDecisionAction_COMMAND_DECISION_ACTION_UNSPECIFIED CommandDecisionAction = 0
+	// The module's steps replace the command's, and the command becomes the
+	// module's: uninstalling the module deletes it. Its name, access, cooldown
+	// and enabled flag stay.
+	CommandDecisionAction_COMMAND_DECISION_ACTION_OVERWRITE CommandDecisionAction = 1
+	// The module's steps run after the command's, and the command becomes the
+	// streamer's, so uninstalling a module never deletes it.
+	CommandDecisionAction_COMMAND_DECISION_ACTION_APPEND CommandDecisionAction = 2
+)
+
+// Enum value maps for CommandDecisionAction.
+var (
+	CommandDecisionAction_name = map[int32]string{
+		0: "COMMAND_DECISION_ACTION_UNSPECIFIED",
+		1: "COMMAND_DECISION_ACTION_OVERWRITE",
+		2: "COMMAND_DECISION_ACTION_APPEND",
+	}
+	CommandDecisionAction_value = map[string]int32{
+		"COMMAND_DECISION_ACTION_UNSPECIFIED": 0,
+		"COMMAND_DECISION_ACTION_OVERWRITE":   1,
+		"COMMAND_DECISION_ACTION_APPEND":      2,
+	}
+)
+
+func (x CommandDecisionAction) Enum() *CommandDecisionAction {
+	p := new(CommandDecisionAction)
+	*p = x
+	return p
+}
+
+func (x CommandDecisionAction) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CommandDecisionAction) Descriptor() protoreflect.EnumDescriptor {
+	return file_command_proto_enumTypes[0].Descriptor()
+}
+
+func (CommandDecisionAction) Type() protoreflect.EnumType {
+	return &file_command_proto_enumTypes[0]
+}
+
+func (x CommandDecisionAction) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CommandDecisionAction.Descriptor instead.
+func (CommandDecisionAction) EnumDescriptor() ([]byte, []int) {
+	return file_command_proto_rawDescGZIP(), []int{0}
+}
+
 // Command represents a chat command that can be executed
 type Command struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -77,7 +131,9 @@ type Command struct {
 	// (created_by_ref), or empty when no module did, or when it was registered
 	// before ids were recorded. Unlike `command` it never changes, so it is
 	// how an upgrade finds a command the streamer renamed.
-	ManifestId    string `protobuf:"bytes,26,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
+	ManifestId string `protobuf:"bytes,26,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
+	// The modules whose steps were added to this command and are still in it.
+	Additions     []*CommandAddition `protobuf:"bytes,27,rep,name=additions,proto3" json:"additions,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -231,6 +287,66 @@ func (x *Command) GetManifestId() string {
 	return ""
 }
 
+func (x *Command) GetAdditions() []*CommandAddition {
+	if x != nil {
+		return x.Additions
+	}
+	return nil
+}
+
+// A module's command whose steps were added to another command.
+type CommandAddition struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ModuleId      string                 `protobuf:"bytes,1,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	ManifestId    string                 `protobuf:"bytes,2,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"` // The id the module's manifest gives its command
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommandAddition) Reset() {
+	*x = CommandAddition{}
+	mi := &file_command_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommandAddition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommandAddition) ProtoMessage() {}
+
+func (x *CommandAddition) ProtoReflect() protoreflect.Message {
+	mi := &file_command_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommandAddition.ProtoReflect.Descriptor instead.
+func (*CommandAddition) Descriptor() ([]byte, []int) {
+	return file_command_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CommandAddition) GetModuleId() string {
+	if x != nil {
+		return x.ModuleId
+	}
+	return ""
+}
+
+func (x *CommandAddition) GetManifestId() string {
+	if x != nil {
+		return x.ManifestId
+	}
+	return ""
+}
+
 // Request to get a single command by ID
 type GetCommandRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -242,7 +358,7 @@ type GetCommandRequest struct {
 
 func (x *GetCommandRequest) Reset() {
 	*x = GetCommandRequest{}
-	mi := &file_command_proto_msgTypes[1]
+	mi := &file_command_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -254,7 +370,7 @@ func (x *GetCommandRequest) String() string {
 func (*GetCommandRequest) ProtoMessage() {}
 
 func (x *GetCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[1]
+	mi := &file_command_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -267,7 +383,7 @@ func (x *GetCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCommandRequest.ProtoReflect.Descriptor instead.
 func (*GetCommandRequest) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{1}
+	return file_command_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetCommandRequest) GetCommand() string {
@@ -295,7 +411,7 @@ type CommandResponse struct {
 
 func (x *CommandResponse) Reset() {
 	*x = CommandResponse{}
-	mi := &file_command_proto_msgTypes[2]
+	mi := &file_command_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -307,7 +423,7 @@ func (x *CommandResponse) String() string {
 func (*CommandResponse) ProtoMessage() {}
 
 func (x *CommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[2]
+	mi := &file_command_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -320,7 +436,7 @@ func (x *CommandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommandResponse.ProtoReflect.Descriptor instead.
 func (*CommandResponse) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{2}
+	return file_command_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CommandResponse) GetStatus() *ResponseStatus {
@@ -347,7 +463,7 @@ type ListCommandsRequest struct {
 
 func (x *ListCommandsRequest) Reset() {
 	*x = ListCommandsRequest{}
-	mi := &file_command_proto_msgTypes[3]
+	mi := &file_command_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -359,7 +475,7 @@ func (x *ListCommandsRequest) String() string {
 func (*ListCommandsRequest) ProtoMessage() {}
 
 func (x *ListCommandsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[3]
+	mi := &file_command_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -372,7 +488,7 @@ func (x *ListCommandsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommandsRequest.ProtoReflect.Descriptor instead.
 func (*ListCommandsRequest) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{3}
+	return file_command_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListCommandsRequest) GetIncludeDisabled() bool {
@@ -393,7 +509,7 @@ type ListCommandsResponse struct {
 
 func (x *ListCommandsResponse) Reset() {
 	*x = ListCommandsResponse{}
-	mi := &file_command_proto_msgTypes[4]
+	mi := &file_command_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -405,7 +521,7 @@ func (x *ListCommandsResponse) String() string {
 func (*ListCommandsResponse) ProtoMessage() {}
 
 func (x *ListCommandsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[4]
+	mi := &file_command_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -418,7 +534,7 @@ func (x *ListCommandsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCommandsResponse.ProtoReflect.Descriptor instead.
 func (*ListCommandsResponse) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{4}
+	return file_command_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListCommandsResponse) GetStatus() *ResponseStatus {
@@ -462,7 +578,7 @@ type CreateCommandRequest struct {
 
 func (x *CreateCommandRequest) Reset() {
 	*x = CreateCommandRequest{}
-	mi := &file_command_proto_msgTypes[5]
+	mi := &file_command_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -474,7 +590,7 @@ func (x *CreateCommandRequest) String() string {
 func (*CreateCommandRequest) ProtoMessage() {}
 
 func (x *CreateCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[5]
+	mi := &file_command_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -487,7 +603,7 @@ func (x *CreateCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCommandRequest.ProtoReflect.Descriptor instead.
 func (*CreateCommandRequest) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{5}
+	return file_command_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateCommandRequest) GetCommand() string {
@@ -607,7 +723,7 @@ type UpdateCommandRequest struct {
 
 func (x *UpdateCommandRequest) Reset() {
 	*x = UpdateCommandRequest{}
-	mi := &file_command_proto_msgTypes[6]
+	mi := &file_command_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -619,7 +735,7 @@ func (x *UpdateCommandRequest) String() string {
 func (*UpdateCommandRequest) ProtoMessage() {}
 
 func (x *UpdateCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[6]
+	mi := &file_command_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -632,7 +748,7 @@ func (x *UpdateCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateCommandRequest.ProtoReflect.Descriptor instead.
 func (*UpdateCommandRequest) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{6}
+	return file_command_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *UpdateCommandRequest) GetId() string {
@@ -712,6 +828,134 @@ func (x *UpdateCommandRequest) GetStepsJson() string {
 	return ""
 }
 
+type CommandDecision struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CommandId     string                 `protobuf:"bytes,1,opt,name=command_id,json=commandId,proto3" json:"command_id,omitempty"` // The command that has the name
+	Command       string                 `protobuf:"bytes,2,opt,name=command,proto3" json:"command,omitempty"`                      // Its name when the streamer decided
+	Action        CommandDecisionAction  `protobuf:"varint,3,opt,name=action,proto3,enum=command.CommandDecisionAction" json:"action,omitempty"`
+	ManifestId    string                 `protobuf:"bytes,4,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`    // The module's command, see Command.manifest_id
+	ActionsJson   string                 `protobuf:"bytes,5,opt,name=actions_json,json=actionsJson,proto3" json:"actions_json,omitempty"` // The module's steps, see Command.actions_json
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommandDecision) Reset() {
+	*x = CommandDecision{}
+	mi := &file_command_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommandDecision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommandDecision) ProtoMessage() {}
+
+func (x *CommandDecision) ProtoReflect() protoreflect.Message {
+	mi := &file_command_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommandDecision.ProtoReflect.Descriptor instead.
+func (*CommandDecision) Descriptor() ([]byte, []int) {
+	return file_command_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CommandDecision) GetCommandId() string {
+	if x != nil {
+		return x.CommandId
+	}
+	return ""
+}
+
+func (x *CommandDecision) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *CommandDecision) GetAction() CommandDecisionAction {
+	if x != nil {
+		return x.Action
+	}
+	return CommandDecisionAction_COMMAND_DECISION_ACTION_UNSPECIFIED
+}
+
+func (x *CommandDecision) GetManifestId() string {
+	if x != nil {
+		return x.ManifestId
+	}
+	return ""
+}
+
+func (x *CommandDecision) GetActionsJson() string {
+	if x != nil {
+		return x.ActionsJson
+	}
+	return ""
+}
+
+type ApplyCommandDecisionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ModuleId      string                 `protobuf:"bytes,1,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"`
+	Decisions     []*CommandDecision     `protobuf:"bytes,2,rep,name=decisions,proto3" json:"decisions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApplyCommandDecisionsRequest) Reset() {
+	*x = ApplyCommandDecisionsRequest{}
+	mi := &file_command_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApplyCommandDecisionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApplyCommandDecisionsRequest) ProtoMessage() {}
+
+func (x *ApplyCommandDecisionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_command_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApplyCommandDecisionsRequest.ProtoReflect.Descriptor instead.
+func (*ApplyCommandDecisionsRequest) Descriptor() ([]byte, []int) {
+	return file_command_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ApplyCommandDecisionsRequest) GetModuleId() string {
+	if x != nil {
+		return x.ModuleId
+	}
+	return ""
+}
+
+func (x *ApplyCommandDecisionsRequest) GetDecisions() []*CommandDecision {
+	if x != nil {
+		return x.Decisions
+	}
+	return nil
+}
+
 // Request to delete a command
 type DeleteCommandRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -722,7 +966,7 @@ type DeleteCommandRequest struct {
 
 func (x *DeleteCommandRequest) Reset() {
 	*x = DeleteCommandRequest{}
-	mi := &file_command_proto_msgTypes[7]
+	mi := &file_command_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -734,7 +978,7 @@ func (x *DeleteCommandRequest) String() string {
 func (*DeleteCommandRequest) ProtoMessage() {}
 
 func (x *DeleteCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_command_proto_msgTypes[7]
+	mi := &file_command_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -747,7 +991,7 @@ func (x *DeleteCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteCommandRequest.ProtoReflect.Descriptor instead.
 func (*DeleteCommandRequest) Descriptor() ([]byte, []int) {
-	return file_command_proto_rawDescGZIP(), []int{7}
+	return file_command_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DeleteCommandRequest) GetId() string {
@@ -761,7 +1005,7 @@ var File_command_proto protoreflect.FileDescriptor
 
 const file_command_proto_rawDesc = "" +
 	"\n" +
-	"\rcommand.proto\x12\acommand\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x85\x05\n" +
+	"\rcommand.proto\x12\acommand\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x05\n" +
 	"\aCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\acommand\x18\x03 \x01(\tR\acommand\x12\x1a\n" +
@@ -785,9 +1029,14 @@ const file_command_proto_rawDesc = "" +
 	"steps_json\x18\x18 \x01(\tR\tstepsJson\x12%\n" +
 	"\x0eworkflow_error\x18\x19 \x01(\tR\rworkflowError\x12\x1f\n" +
 	"\vmanifest_id\x18\x1a \x01(\tR\n" +
-	"manifestIdJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x0e\x10\x0fR\x0eapplication_idR\x04typeR\n" +
+	"manifestId\x126\n" +
+	"\tadditions\x18\x1b \x03(\v2\x18.command.CommandAdditionR\tadditionsJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x0e\x10\x0fR\x0eapplication_idR\x04typeR\n" +
 	"type_valueR\n" +
-	"created_by\"q\n" +
+	"created_by\"O\n" +
+	"\x0fCommandAddition\x12\x1b\n" +
+	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\x12\x1f\n" +
+	"\vmanifest_id\x18\x02 \x01(\tR\n" +
+	"manifestId\"q\n" +
 	"\x11GetCommandRequest\x12\x18\n" +
 	"\acommand\x18\x01 \x01(\tR\acommand\x12\x1f\n" +
 	"\busername\x18\x03 \x01(\tH\x00R\busername\x88\x01\x01B\v\n" +
@@ -838,16 +1087,32 @@ const file_command_proto_rawDesc = "" +
 	"\n" +
 	"steps_json\x18\r \x01(\tH\x00R\tstepsJson\x88\x01\x01B\r\n" +
 	"\v_steps_jsonJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\x04typeR\n" +
-	"type_value\"&\n" +
+	"type_value\"\xc6\x01\n" +
+	"\x0fCommandDecision\x12\x1d\n" +
+	"\n" +
+	"command_id\x18\x01 \x01(\tR\tcommandId\x12\x18\n" +
+	"\acommand\x18\x02 \x01(\tR\acommand\x126\n" +
+	"\x06action\x18\x03 \x01(\x0e2\x1e.command.CommandDecisionActionR\x06action\x12\x1f\n" +
+	"\vmanifest_id\x18\x04 \x01(\tR\n" +
+	"manifestId\x12!\n" +
+	"\factions_json\x18\x05 \x01(\tR\vactionsJson\"s\n" +
+	"\x1cApplyCommandDecisionsRequest\x12\x1b\n" +
+	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\x126\n" +
+	"\tdecisions\x18\x02 \x03(\v2\x18.command.CommandDecisionR\tdecisions\"&\n" +
 	"\x14DeleteCommandRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id2\xfd\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id*\x8b\x01\n" +
+	"\x15CommandDecisionAction\x12'\n" +
+	"#COMMAND_DECISION_ACTION_UNSPECIFIED\x10\x00\x12%\n" +
+	"!COMMAND_DECISION_ACTION_OVERWRITE\x10\x01\x12\"\n" +
+	"\x1eCOMMAND_DECISION_ACTION_APPEND\x10\x022\xd5\x03\n" +
 	"\x0eCommandService\x12B\n" +
 	"\n" +
 	"GetCommand\x12\x1a.command.GetCommandRequest\x1a\x18.command.CommandResponse\x12K\n" +
 	"\fListCommands\x12\x1c.command.ListCommandsRequest\x1a\x1d.command.ListCommandsResponse\x12H\n" +
 	"\rCreateCommand\x12\x1d.command.CreateCommandRequest\x1a\x18.command.CommandResponse\x12H\n" +
 	"\rUpdateCommand\x12\x1d.command.UpdateCommandRequest\x1a\x18.command.CommandResponse\x12F\n" +
-	"\rDeleteCommand\x12\x1d.command.DeleteCommandRequest\x1a\x16.common.ResponseStatusB)Z'github.com/wolfymaster/woofx3/db/gen/v1b\x06proto3"
+	"\rDeleteCommand\x12\x1d.command.DeleteCommandRequest\x1a\x16.common.ResponseStatus\x12V\n" +
+	"\x15ApplyCommandDecisions\x12%.command.ApplyCommandDecisionsRequest\x1a\x16.common.ResponseStatusB)Z'github.com/wolfymaster/woofx3/db/gen/v1b\x06proto3"
 
 var (
 	file_command_proto_rawDescOnce sync.Once
@@ -861,40 +1126,50 @@ func file_command_proto_rawDescGZIP() []byte {
 	return file_command_proto_rawDescData
 }
 
-var file_command_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_command_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_command_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_command_proto_goTypes = []any{
-	(*Command)(nil),               // 0: command.Command
-	(*GetCommandRequest)(nil),     // 1: command.GetCommandRequest
-	(*CommandResponse)(nil),       // 2: command.CommandResponse
-	(*ListCommandsRequest)(nil),   // 3: command.ListCommandsRequest
-	(*ListCommandsResponse)(nil),  // 4: command.ListCommandsResponse
-	(*CreateCommandRequest)(nil),  // 5: command.CreateCommandRequest
-	(*UpdateCommandRequest)(nil),  // 6: command.UpdateCommandRequest
-	(*DeleteCommandRequest)(nil),  // 7: command.DeleteCommandRequest
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
-	(*ResponseStatus)(nil),        // 9: common.ResponseStatus
+	(CommandDecisionAction)(0),           // 0: command.CommandDecisionAction
+	(*Command)(nil),                      // 1: command.Command
+	(*CommandAddition)(nil),              // 2: command.CommandAddition
+	(*GetCommandRequest)(nil),            // 3: command.GetCommandRequest
+	(*CommandResponse)(nil),              // 4: command.CommandResponse
+	(*ListCommandsRequest)(nil),          // 5: command.ListCommandsRequest
+	(*ListCommandsResponse)(nil),         // 6: command.ListCommandsResponse
+	(*CreateCommandRequest)(nil),         // 7: command.CreateCommandRequest
+	(*UpdateCommandRequest)(nil),         // 8: command.UpdateCommandRequest
+	(*CommandDecision)(nil),              // 9: command.CommandDecision
+	(*ApplyCommandDecisionsRequest)(nil), // 10: command.ApplyCommandDecisionsRequest
+	(*DeleteCommandRequest)(nil),         // 11: command.DeleteCommandRequest
+	(*timestamppb.Timestamp)(nil),        // 12: google.protobuf.Timestamp
+	(*ResponseStatus)(nil),               // 13: common.ResponseStatus
 }
 var file_command_proto_depIdxs = []int32{
-	8,  // 0: command.Command.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: command.CommandResponse.status:type_name -> common.ResponseStatus
-	0,  // 2: command.CommandResponse.command:type_name -> command.Command
-	9,  // 3: command.ListCommandsResponse.status:type_name -> common.ResponseStatus
-	0,  // 4: command.ListCommandsResponse.commands:type_name -> command.Command
-	1,  // 5: command.CommandService.GetCommand:input_type -> command.GetCommandRequest
-	3,  // 6: command.CommandService.ListCommands:input_type -> command.ListCommandsRequest
-	5,  // 7: command.CommandService.CreateCommand:input_type -> command.CreateCommandRequest
-	6,  // 8: command.CommandService.UpdateCommand:input_type -> command.UpdateCommandRequest
-	7,  // 9: command.CommandService.DeleteCommand:input_type -> command.DeleteCommandRequest
-	2,  // 10: command.CommandService.GetCommand:output_type -> command.CommandResponse
-	4,  // 11: command.CommandService.ListCommands:output_type -> command.ListCommandsResponse
-	2,  // 12: command.CommandService.CreateCommand:output_type -> command.CommandResponse
-	2,  // 13: command.CommandService.UpdateCommand:output_type -> command.CommandResponse
-	9,  // 14: command.CommandService.DeleteCommand:output_type -> common.ResponseStatus
-	10, // [10:15] is the sub-list for method output_type
-	5,  // [5:10] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	12, // 0: command.Command.created_at:type_name -> google.protobuf.Timestamp
+	2,  // 1: command.Command.additions:type_name -> command.CommandAddition
+	13, // 2: command.CommandResponse.status:type_name -> common.ResponseStatus
+	1,  // 3: command.CommandResponse.command:type_name -> command.Command
+	13, // 4: command.ListCommandsResponse.status:type_name -> common.ResponseStatus
+	1,  // 5: command.ListCommandsResponse.commands:type_name -> command.Command
+	0,  // 6: command.CommandDecision.action:type_name -> command.CommandDecisionAction
+	9,  // 7: command.ApplyCommandDecisionsRequest.decisions:type_name -> command.CommandDecision
+	3,  // 8: command.CommandService.GetCommand:input_type -> command.GetCommandRequest
+	5,  // 9: command.CommandService.ListCommands:input_type -> command.ListCommandsRequest
+	7,  // 10: command.CommandService.CreateCommand:input_type -> command.CreateCommandRequest
+	8,  // 11: command.CommandService.UpdateCommand:input_type -> command.UpdateCommandRequest
+	11, // 12: command.CommandService.DeleteCommand:input_type -> command.DeleteCommandRequest
+	10, // 13: command.CommandService.ApplyCommandDecisions:input_type -> command.ApplyCommandDecisionsRequest
+	4,  // 14: command.CommandService.GetCommand:output_type -> command.CommandResponse
+	6,  // 15: command.CommandService.ListCommands:output_type -> command.ListCommandsResponse
+	4,  // 16: command.CommandService.CreateCommand:output_type -> command.CommandResponse
+	4,  // 17: command.CommandService.UpdateCommand:output_type -> command.CommandResponse
+	13, // 18: command.CommandService.DeleteCommand:output_type -> common.ResponseStatus
+	13, // 19: command.CommandService.ApplyCommandDecisions:output_type -> common.ResponseStatus
+	14, // [14:20] is the sub-list for method output_type
+	8,  // [8:14] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_command_proto_init() }
@@ -903,20 +1178,21 @@ func file_command_proto_init() {
 		return
 	}
 	file_common_proto_init()
-	file_command_proto_msgTypes[1].OneofWrappers = []any{}
-	file_command_proto_msgTypes[6].OneofWrappers = []any{}
+	file_command_proto_msgTypes[2].OneofWrappers = []any{}
+	file_command_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_command_proto_rawDesc), len(file_command_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   8,
+			NumEnums:      1,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_command_proto_goTypes,
 		DependencyIndexes: file_command_proto_depIdxs,
+		EnumInfos:         file_command_proto_enumTypes,
 		MessageInfos:      file_command_proto_msgTypes,
 	}.Build()
 	File_command_proto = out.File

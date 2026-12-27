@@ -1076,8 +1076,10 @@ type CompleteModuleInstallRequest struct {
 	Status         string                 `protobuf:"bytes,4,opt,name=status,proto3" json:"status,omitempty"`
 	Error          string                 `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
 	RequestContext *RequestContext        `protobuf:"bytes,6,opt,name=request_context,json=requestContext,proto3" json:"request_context,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Set on a failed install that stopped for the streamer to decide.
+	CommandConflicts []*CommandConflict `protobuf:"bytes,7,rep,name=command_conflicts,json=commandConflicts,proto3" json:"command_conflicts,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CompleteModuleInstallRequest) Reset() {
@@ -1152,6 +1154,90 @@ func (x *CompleteModuleInstallRequest) GetRequestContext() *RequestContext {
 	return nil
 }
 
+func (x *CompleteModuleInstallRequest) GetCommandConflicts() []*CommandConflict {
+	if x != nil {
+		return x.CommandConflicts
+	}
+	return nil
+}
+
+// CommandConflict is a module's command whose name another command has.
+type CommandConflict struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ManifestId    string                 `protobuf:"bytes,1,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`            // The id the module's manifest gives its command
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                                          // The command's display name in the manifest
+	Command       string                 `protobuf:"bytes,3,opt,name=command,proto3" json:"command,omitempty"`                                    // The name both want, without the prefix
+	CommandId     string                 `protobuf:"bytes,4,opt,name=command_id,json=commandId,proto3" json:"command_id,omitempty"`               // The command that has it
+	OwnerModuleId string                 `protobuf:"bytes,5,opt,name=owner_module_id,json=ownerModuleId,proto3" json:"owner_module_id,omitempty"` // The module that command belongs to, or empty for the streamer's own
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CommandConflict) Reset() {
+	*x = CommandConflict{}
+	mi := &file_module_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CommandConflict) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CommandConflict) ProtoMessage() {}
+
+func (x *CommandConflict) ProtoReflect() protoreflect.Message {
+	mi := &file_module_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CommandConflict.ProtoReflect.Descriptor instead.
+func (*CommandConflict) Descriptor() ([]byte, []int) {
+	return file_module_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *CommandConflict) GetManifestId() string {
+	if x != nil {
+		return x.ManifestId
+	}
+	return ""
+}
+
+func (x *CommandConflict) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CommandConflict) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *CommandConflict) GetCommandId() string {
+	if x != nil {
+		return x.CommandId
+	}
+	return ""
+}
+
+func (x *CommandConflict) GetOwnerModuleId() string {
+	if x != nil {
+		return x.OwnerModuleId
+	}
+	return ""
+}
+
 // UsageRef identifies a single source that references a target resource.
 type UsageRef struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1165,7 +1251,7 @@ type UsageRef struct {
 
 func (x *UsageRef) Reset() {
 	*x = UsageRef{}
-	mi := &file_module_proto_msgTypes[15]
+	mi := &file_module_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1177,7 +1263,7 @@ func (x *UsageRef) String() string {
 func (*UsageRef) ProtoMessage() {}
 
 func (x *UsageRef) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[15]
+	mi := &file_module_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1190,7 +1276,7 @@ func (x *UsageRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageRef.ProtoReflect.Descriptor instead.
 func (*UsageRef) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{15}
+	return file_module_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UsageRef) GetSourceType() string {
@@ -1242,7 +1328,7 @@ type ResourceUsage struct {
 
 func (x *ResourceUsage) Reset() {
 	*x = ResourceUsage{}
-	mi := &file_module_proto_msgTypes[16]
+	mi := &file_module_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1254,7 +1340,7 @@ func (x *ResourceUsage) String() string {
 func (*ResourceUsage) ProtoMessage() {}
 
 func (x *ResourceUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[16]
+	mi := &file_module_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1267,7 +1353,7 @@ func (x *ResourceUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceUsage.ProtoReflect.Descriptor instead.
 func (*ResourceUsage) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{16}
+	return file_module_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ResourceUsage) GetResourceId() string {
@@ -1314,7 +1400,7 @@ type CheckModuleResourceUsageRequest struct {
 
 func (x *CheckModuleResourceUsageRequest) Reset() {
 	*x = CheckModuleResourceUsageRequest{}
-	mi := &file_module_proto_msgTypes[17]
+	mi := &file_module_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1326,7 +1412,7 @@ func (x *CheckModuleResourceUsageRequest) String() string {
 func (*CheckModuleResourceUsageRequest) ProtoMessage() {}
 
 func (x *CheckModuleResourceUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[17]
+	mi := &file_module_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1339,7 +1425,7 @@ func (x *CheckModuleResourceUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckModuleResourceUsageRequest.ProtoReflect.Descriptor instead.
 func (*CheckModuleResourceUsageRequest) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{17}
+	return file_module_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CheckModuleResourceUsageRequest) GetModuleId() string {
@@ -1359,7 +1445,7 @@ type CheckModuleResourceUsageResponse struct {
 
 func (x *CheckModuleResourceUsageResponse) Reset() {
 	*x = CheckModuleResourceUsageResponse{}
-	mi := &file_module_proto_msgTypes[18]
+	mi := &file_module_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1457,7 @@ func (x *CheckModuleResourceUsageResponse) String() string {
 func (*CheckModuleResourceUsageResponse) ProtoMessage() {}
 
 func (x *CheckModuleResourceUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[18]
+	mi := &file_module_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1470,7 @@ func (x *CheckModuleResourceUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckModuleResourceUsageResponse.ProtoReflect.Descriptor instead.
 func (*CheckModuleResourceUsageResponse) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{18}
+	return file_module_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CheckModuleResourceUsageResponse) GetStatus() *ResponseStatus {
@@ -1415,7 +1501,7 @@ type SetModuleMarketplaceLicenseKeyRequest struct {
 
 func (x *SetModuleMarketplaceLicenseKeyRequest) Reset() {
 	*x = SetModuleMarketplaceLicenseKeyRequest{}
-	mi := &file_module_proto_msgTypes[19]
+	mi := &file_module_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1427,7 +1513,7 @@ func (x *SetModuleMarketplaceLicenseKeyRequest) String() string {
 func (*SetModuleMarketplaceLicenseKeyRequest) ProtoMessage() {}
 
 func (x *SetModuleMarketplaceLicenseKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[19]
+	mi := &file_module_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1440,7 +1526,7 @@ func (x *SetModuleMarketplaceLicenseKeyRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use SetModuleMarketplaceLicenseKeyRequest.ProtoReflect.Descriptor instead.
 func (*SetModuleMarketplaceLicenseKeyRequest) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{19}
+	return file_module_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SetModuleMarketplaceLicenseKeyRequest) GetModuleId() string {
@@ -1478,7 +1564,7 @@ type CompleteModuleDeleteRequest struct {
 
 func (x *CompleteModuleDeleteRequest) Reset() {
 	*x = CompleteModuleDeleteRequest{}
-	mi := &file_module_proto_msgTypes[20]
+	mi := &file_module_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1490,7 +1576,7 @@ func (x *CompleteModuleDeleteRequest) String() string {
 func (*CompleteModuleDeleteRequest) ProtoMessage() {}
 
 func (x *CompleteModuleDeleteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[20]
+	mi := &file_module_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1503,7 +1589,7 @@ func (x *CompleteModuleDeleteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompleteModuleDeleteRequest.ProtoReflect.Descriptor instead.
 func (*CompleteModuleDeleteRequest) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{20}
+	return file_module_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CompleteModuleDeleteRequest) GetModuleId() string {
@@ -1575,7 +1661,7 @@ type DeleteByModuleIdRequest struct {
 
 func (x *DeleteByModuleIdRequest) Reset() {
 	*x = DeleteByModuleIdRequest{}
-	mi := &file_module_proto_msgTypes[21]
+	mi := &file_module_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1587,7 +1673,7 @@ func (x *DeleteByModuleIdRequest) String() string {
 func (*DeleteByModuleIdRequest) ProtoMessage() {}
 
 func (x *DeleteByModuleIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[21]
+	mi := &file_module_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1600,7 +1686,7 @@ func (x *DeleteByModuleIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteByModuleIdRequest.ProtoReflect.Descriptor instead.
 func (*DeleteByModuleIdRequest) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{21}
+	return file_module_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *DeleteByModuleIdRequest) GetModuleId() string {
@@ -1636,7 +1722,7 @@ type GetByCanonicalIdRequest struct {
 
 func (x *GetByCanonicalIdRequest) Reset() {
 	*x = GetByCanonicalIdRequest{}
-	mi := &file_module_proto_msgTypes[22]
+	mi := &file_module_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1648,7 +1734,7 @@ func (x *GetByCanonicalIdRequest) String() string {
 func (*GetByCanonicalIdRequest) ProtoMessage() {}
 
 func (x *GetByCanonicalIdRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[22]
+	mi := &file_module_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1661,7 +1747,7 @@ func (x *GetByCanonicalIdRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetByCanonicalIdRequest.ProtoReflect.Descriptor instead.
 func (*GetByCanonicalIdRequest) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{22}
+	return file_module_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *GetByCanonicalIdRequest) GetCanonicalId() string {
@@ -1681,7 +1767,7 @@ type TriggerResponse struct {
 
 func (x *TriggerResponse) Reset() {
 	*x = TriggerResponse{}
-	mi := &file_module_proto_msgTypes[23]
+	mi := &file_module_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1693,7 +1779,7 @@ func (x *TriggerResponse) String() string {
 func (*TriggerResponse) ProtoMessage() {}
 
 func (x *TriggerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[23]
+	mi := &file_module_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1706,7 +1792,7 @@ func (x *TriggerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TriggerResponse.ProtoReflect.Descriptor instead.
 func (*TriggerResponse) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{23}
+	return file_module_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *TriggerResponse) GetStatus() *ResponseStatus {
@@ -1733,7 +1819,7 @@ type ActionResponse struct {
 
 func (x *ActionResponse) Reset() {
 	*x = ActionResponse{}
-	mi := &file_module_proto_msgTypes[24]
+	mi := &file_module_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1745,7 +1831,7 @@ func (x *ActionResponse) String() string {
 func (*ActionResponse) ProtoMessage() {}
 
 func (x *ActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_module_proto_msgTypes[24]
+	mi := &file_module_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1758,7 +1844,7 @@ func (x *ActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActionResponse.ProtoReflect.Descriptor instead.
 func (*ActionResponse) Descriptor() ([]byte, []int) {
-	return file_module_proto_rawDescGZIP(), []int{24}
+	return file_module_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ActionResponse) GetStatus() *ResponseStatus {
@@ -1877,7 +1963,7 @@ const file_module_proto_rawDesc = "" +
 	"\x06module\x18\x02 \x01(\v2\x0e.module.ModuleR\x06module\"o\n" +
 	"\x13ListModulesResponse\x12.\n" +
 	"\x06status\x18\x01 \x01(\v2\x16.common.ResponseStatusR\x06status\x12(\n" +
-	"\amodules\x18\x02 \x03(\v2\x0e.module.ModuleR\amodules\"\xe5\x01\n" +
+	"\amodules\x18\x02 \x03(\v2\x0e.module.ModuleR\amodules\"\xab\x02\n" +
 	"\x1cCompleteModuleInstallRequest\x12\x1b\n" +
 	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\x12\x1f\n" +
 	"\vmodule_name\x18\x02 \x01(\tR\n" +
@@ -1885,7 +1971,16 @@ const file_module_proto_rawDesc = "" +
 	"\aversion\x18\x03 \x01(\tR\aversion\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\tR\x06status\x12\x14\n" +
 	"\x05error\x18\x05 \x01(\tR\x05error\x12?\n" +
-	"\x0frequest_context\x18\x06 \x01(\v2\x16.common.RequestContextR\x0erequestContext\"\x83\x01\n" +
+	"\x0frequest_context\x18\x06 \x01(\v2\x16.common.RequestContextR\x0erequestContext\x12D\n" +
+	"\x11command_conflicts\x18\a \x03(\v2\x17.module.CommandConflictR\x10commandConflicts\"\xa7\x01\n" +
+	"\x0fCommandConflict\x12\x1f\n" +
+	"\vmanifest_id\x18\x01 \x01(\tR\n" +
+	"manifestId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\acommand\x18\x03 \x01(\tR\acommand\x12\x1d\n" +
+	"\n" +
+	"command_id\x18\x04 \x01(\tR\tcommandId\x12&\n" +
+	"\x0fowner_module_id\x18\x05 \x01(\tR\rownerModuleId\"\x83\x01\n" +
 	"\bUsageRef\x12\x1f\n" +
 	"\vsource_type\x18\x01 \x01(\tR\n" +
 	"sourceType\x12\x1b\n" +
@@ -1990,7 +2085,7 @@ func file_module_proto_rawDescGZIP() []byte {
 	return file_module_proto_rawDescData
 }
 
-var file_module_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_module_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_module_proto_goTypes = []any{
 	(*Module)(nil),                                       // 0: module.Module
 	(*ModuleFunction)(nil),                               // 1: module.ModuleFunction
@@ -2007,172 +2102,174 @@ var file_module_proto_goTypes = []any{
 	(*ModuleResponse)(nil),                               // 12: module.ModuleResponse
 	(*ListModulesResponse)(nil),                          // 13: module.ListModulesResponse
 	(*CompleteModuleInstallRequest)(nil),                 // 14: module.CompleteModuleInstallRequest
-	(*UsageRef)(nil),                                     // 15: module.UsageRef
-	(*ResourceUsage)(nil),                                // 16: module.ResourceUsage
-	(*CheckModuleResourceUsageRequest)(nil),              // 17: module.CheckModuleResourceUsageRequest
-	(*CheckModuleResourceUsageResponse)(nil),             // 18: module.CheckModuleResourceUsageResponse
-	(*SetModuleMarketplaceLicenseKeyRequest)(nil),        // 19: module.SetModuleMarketplaceLicenseKeyRequest
-	(*CompleteModuleDeleteRequest)(nil),                  // 20: module.CompleteModuleDeleteRequest
-	(*DeleteByModuleIdRequest)(nil),                      // 21: module.DeleteByModuleIdRequest
-	(*GetByCanonicalIdRequest)(nil),                      // 22: module.GetByCanonicalIdRequest
-	(*TriggerResponse)(nil),                              // 23: module.TriggerResponse
-	(*ActionResponse)(nil),                               // 24: module.ActionResponse
-	(*timestamppb.Timestamp)(nil),                        // 25: google.protobuf.Timestamp
-	(*ResponseStatus)(nil),                               // 26: common.ResponseStatus
-	(*RequestContext)(nil),                               // 27: common.RequestContext
-	(*Trigger)(nil),                                      // 28: module.Trigger
-	(*Action)(nil),                                       // 29: module.Action
-	(*RegisterTriggersRequest)(nil),                      // 30: module.RegisterTriggersRequest
-	(*ListTriggersRequest)(nil),                          // 31: module.ListTriggersRequest
-	(*RegisterActionsRequest)(nil),                       // 32: module.RegisterActionsRequest
-	(*ListActionsRequest)(nil),                           // 33: module.ListActionsRequest
-	(*RegisterWidgetsRequest)(nil),                       // 34: module.RegisterWidgetsRequest
-	(*ListWidgetsRequest)(nil),                           // 35: module.ListWidgetsRequest
-	(*RegisterBackgroundTasksRequest)(nil),               // 36: module.RegisterBackgroundTasksRequest
-	(*ListBackgroundTasksRequest)(nil),                   // 37: module.ListBackgroundTasksRequest
-	(*RegisterAssetsRequest)(nil),                        // 38: module.RegisterAssetsRequest
-	(*ListAssetsRequest)(nil),                            // 39: module.ListAssetsRequest
-	(*CreateModuleResourceRequest)(nil),                  // 40: module.CreateModuleResourceRequest
-	(*ListModuleResourcesRequest)(nil),                   // 41: module.ListModuleResourcesRequest
-	(*DeleteModuleResourcesRequest)(nil),                 // 42: module.DeleteModuleResourcesRequest
-	(*DeleteResourceByManifestIdRequest)(nil),            // 43: module.DeleteResourceByManifestIdRequest
-	(*ArchiveResourceByManifestIdRequest)(nil),           // 44: module.ArchiveResourceByManifestIdRequest
-	(*UpdateModuleResourceVersionRequest)(nil),           // 45: module.UpdateModuleResourceVersionRequest
-	(*CreateResourceInstanceRequest)(nil),                // 46: module.CreateResourceInstanceRequest
-	(*DeleteResourceInstanceRequest)(nil),                // 47: module.DeleteResourceInstanceRequest
-	(*UpdateResourceInstanceRequest)(nil),                // 48: module.UpdateResourceInstanceRequest
-	(*CompareAndSetResourceInstanceSettingRequest)(nil),  // 49: module.CompareAndSetResourceInstanceSettingRequest
-	(*GetResourceInstanceRequest)(nil),                   // 50: module.GetResourceInstanceRequest
-	(*ListResourceInstancesByKindRequest)(nil),           // 51: module.ListResourceInstancesByKindRequest
-	(*ListResourceInstancesByModuleRequest)(nil),         // 52: module.ListResourceInstancesByModuleRequest
-	(*ListAllResourceInstancesRequest)(nil),              // 53: module.ListAllResourceInstancesRequest
-	(*ListTriggersResponse)(nil),                         // 54: module.ListTriggersResponse
-	(*ListActionsResponse)(nil),                          // 55: module.ListActionsResponse
-	(*ListWidgetsResponse)(nil),                          // 56: module.ListWidgetsResponse
-	(*WidgetResponse)(nil),                               // 57: module.WidgetResponse
-	(*ListBackgroundTasksResponse)(nil),                  // 58: module.ListBackgroundTasksResponse
-	(*ListAssetsResponse)(nil),                           // 59: module.ListAssetsResponse
-	(*ModuleResourceResponse)(nil),                       // 60: module.ModuleResourceResponse
-	(*ListModuleResourcesResponse)(nil),                  // 61: module.ListModuleResourcesResponse
-	(*ResourceInstanceResponse)(nil),                     // 62: module.ResourceInstanceResponse
-	(*CompareAndSetResourceInstanceSettingResponse)(nil), // 63: module.CompareAndSetResourceInstanceSettingResponse
-	(*ListResourceInstancesResponse)(nil),                // 64: module.ListResourceInstancesResponse
+	(*CommandConflict)(nil),                              // 15: module.CommandConflict
+	(*UsageRef)(nil),                                     // 16: module.UsageRef
+	(*ResourceUsage)(nil),                                // 17: module.ResourceUsage
+	(*CheckModuleResourceUsageRequest)(nil),              // 18: module.CheckModuleResourceUsageRequest
+	(*CheckModuleResourceUsageResponse)(nil),             // 19: module.CheckModuleResourceUsageResponse
+	(*SetModuleMarketplaceLicenseKeyRequest)(nil),        // 20: module.SetModuleMarketplaceLicenseKeyRequest
+	(*CompleteModuleDeleteRequest)(nil),                  // 21: module.CompleteModuleDeleteRequest
+	(*DeleteByModuleIdRequest)(nil),                      // 22: module.DeleteByModuleIdRequest
+	(*GetByCanonicalIdRequest)(nil),                      // 23: module.GetByCanonicalIdRequest
+	(*TriggerResponse)(nil),                              // 24: module.TriggerResponse
+	(*ActionResponse)(nil),                               // 25: module.ActionResponse
+	(*timestamppb.Timestamp)(nil),                        // 26: google.protobuf.Timestamp
+	(*ResponseStatus)(nil),                               // 27: common.ResponseStatus
+	(*RequestContext)(nil),                               // 28: common.RequestContext
+	(*Trigger)(nil),                                      // 29: module.Trigger
+	(*Action)(nil),                                       // 30: module.Action
+	(*RegisterTriggersRequest)(nil),                      // 31: module.RegisterTriggersRequest
+	(*ListTriggersRequest)(nil),                          // 32: module.ListTriggersRequest
+	(*RegisterActionsRequest)(nil),                       // 33: module.RegisterActionsRequest
+	(*ListActionsRequest)(nil),                           // 34: module.ListActionsRequest
+	(*RegisterWidgetsRequest)(nil),                       // 35: module.RegisterWidgetsRequest
+	(*ListWidgetsRequest)(nil),                           // 36: module.ListWidgetsRequest
+	(*RegisterBackgroundTasksRequest)(nil),               // 37: module.RegisterBackgroundTasksRequest
+	(*ListBackgroundTasksRequest)(nil),                   // 38: module.ListBackgroundTasksRequest
+	(*RegisterAssetsRequest)(nil),                        // 39: module.RegisterAssetsRequest
+	(*ListAssetsRequest)(nil),                            // 40: module.ListAssetsRequest
+	(*CreateModuleResourceRequest)(nil),                  // 41: module.CreateModuleResourceRequest
+	(*ListModuleResourcesRequest)(nil),                   // 42: module.ListModuleResourcesRequest
+	(*DeleteModuleResourcesRequest)(nil),                 // 43: module.DeleteModuleResourcesRequest
+	(*DeleteResourceByManifestIdRequest)(nil),            // 44: module.DeleteResourceByManifestIdRequest
+	(*ArchiveResourceByManifestIdRequest)(nil),           // 45: module.ArchiveResourceByManifestIdRequest
+	(*UpdateModuleResourceVersionRequest)(nil),           // 46: module.UpdateModuleResourceVersionRequest
+	(*CreateResourceInstanceRequest)(nil),                // 47: module.CreateResourceInstanceRequest
+	(*DeleteResourceInstanceRequest)(nil),                // 48: module.DeleteResourceInstanceRequest
+	(*UpdateResourceInstanceRequest)(nil),                // 49: module.UpdateResourceInstanceRequest
+	(*CompareAndSetResourceInstanceSettingRequest)(nil),  // 50: module.CompareAndSetResourceInstanceSettingRequest
+	(*GetResourceInstanceRequest)(nil),                   // 51: module.GetResourceInstanceRequest
+	(*ListResourceInstancesByKindRequest)(nil),           // 52: module.ListResourceInstancesByKindRequest
+	(*ListResourceInstancesByModuleRequest)(nil),         // 53: module.ListResourceInstancesByModuleRequest
+	(*ListAllResourceInstancesRequest)(nil),              // 54: module.ListAllResourceInstancesRequest
+	(*ListTriggersResponse)(nil),                         // 55: module.ListTriggersResponse
+	(*ListActionsResponse)(nil),                          // 56: module.ListActionsResponse
+	(*ListWidgetsResponse)(nil),                          // 57: module.ListWidgetsResponse
+	(*WidgetResponse)(nil),                               // 58: module.WidgetResponse
+	(*ListBackgroundTasksResponse)(nil),                  // 59: module.ListBackgroundTasksResponse
+	(*ListAssetsResponse)(nil),                           // 60: module.ListAssetsResponse
+	(*ModuleResourceResponse)(nil),                       // 61: module.ModuleResourceResponse
+	(*ListModuleResourcesResponse)(nil),                  // 62: module.ListModuleResourcesResponse
+	(*ResourceInstanceResponse)(nil),                     // 63: module.ResourceInstanceResponse
+	(*CompareAndSetResourceInstanceSettingResponse)(nil), // 64: module.CompareAndSetResourceInstanceSettingResponse
+	(*ListResourceInstancesResponse)(nil),                // 65: module.ListResourceInstancesResponse
 }
 var file_module_proto_depIdxs = []int32{
 	1,  // 0: module.Module.functions:type_name -> module.ModuleFunction
-	25, // 1: module.Module.installed_at:type_name -> google.protobuf.Timestamp
-	25, // 2: module.Module.updated_at:type_name -> google.protobuf.Timestamp
+	26, // 1: module.Module.installed_at:type_name -> google.protobuf.Timestamp
+	26, // 2: module.Module.updated_at:type_name -> google.protobuf.Timestamp
 	3,  // 3: module.CreateModuleRequest.functions:type_name -> module.CreateModuleFunctionRequest
 	3,  // 4: module.UpdateModuleRequest.functions:type_name -> module.CreateModuleFunctionRequest
-	26, // 5: module.ModuleResponse.status:type_name -> common.ResponseStatus
+	27, // 5: module.ModuleResponse.status:type_name -> common.ResponseStatus
 	0,  // 6: module.ModuleResponse.module:type_name -> module.Module
-	26, // 7: module.ListModulesResponse.status:type_name -> common.ResponseStatus
+	27, // 7: module.ListModulesResponse.status:type_name -> common.ResponseStatus
 	0,  // 8: module.ListModulesResponse.modules:type_name -> module.Module
-	27, // 9: module.CompleteModuleInstallRequest.request_context:type_name -> common.RequestContext
-	15, // 10: module.ResourceUsage.used_by:type_name -> module.UsageRef
-	26, // 11: module.CheckModuleResourceUsageResponse.status:type_name -> common.ResponseStatus
-	16, // 12: module.CheckModuleResourceUsageResponse.in_use:type_name -> module.ResourceUsage
-	16, // 13: module.CompleteModuleDeleteRequest.in_use_resources:type_name -> module.ResourceUsage
-	27, // 14: module.CompleteModuleDeleteRequest.request_context:type_name -> common.RequestContext
-	26, // 15: module.TriggerResponse.status:type_name -> common.ResponseStatus
-	28, // 16: module.TriggerResponse.trigger:type_name -> module.Trigger
-	26, // 17: module.ActionResponse.status:type_name -> common.ResponseStatus
-	29, // 18: module.ActionResponse.action:type_name -> module.Action
-	2,  // 19: module.ModuleService.CreateModule:input_type -> module.CreateModuleRequest
-	4,  // 20: module.ModuleService.UpdateModule:input_type -> module.UpdateModuleRequest
-	5,  // 21: module.ModuleService.DeleteModule:input_type -> module.DeleteModuleRequest
-	6,  // 22: module.ModuleService.GetModule:input_type -> module.GetModuleRequest
-	7,  // 23: module.ModuleService.GetModuleByName:input_type -> module.GetModuleByNameRequest
-	8,  // 24: module.ModuleService.GetModuleByModuleKey:input_type -> module.GetModuleByModuleKeyRequest
-	9,  // 25: module.ModuleService.GetModuleByModuleId:input_type -> module.GetModuleByModuleIdRequest
-	10, // 26: module.ModuleService.ListModules:input_type -> module.ListModulesRequest
-	11, // 27: module.ModuleService.SetModuleState:input_type -> module.SetModuleStateRequest
-	30, // 28: module.ModuleService.RegisterTriggers:input_type -> module.RegisterTriggersRequest
-	31, // 29: module.ModuleService.ListTriggers:input_type -> module.ListTriggersRequest
-	22, // 30: module.ModuleService.GetTriggerByCanonicalId:input_type -> module.GetByCanonicalIdRequest
-	21, // 31: module.ModuleService.DeleteTriggersByModuleId:input_type -> module.DeleteByModuleIdRequest
-	32, // 32: module.ModuleService.RegisterActions:input_type -> module.RegisterActionsRequest
-	33, // 33: module.ModuleService.ListActions:input_type -> module.ListActionsRequest
-	22, // 34: module.ModuleService.GetActionByCanonicalId:input_type -> module.GetByCanonicalIdRequest
-	21, // 35: module.ModuleService.DeleteActionsByModuleId:input_type -> module.DeleteByModuleIdRequest
-	34, // 36: module.ModuleService.RegisterWidgets:input_type -> module.RegisterWidgetsRequest
-	35, // 37: module.ModuleService.ListWidgets:input_type -> module.ListWidgetsRequest
-	22, // 38: module.ModuleService.GetWidgetByCanonicalId:input_type -> module.GetByCanonicalIdRequest
-	21, // 39: module.ModuleService.DeleteWidgetsByModuleId:input_type -> module.DeleteByModuleIdRequest
-	36, // 40: module.ModuleService.RegisterBackgroundTasks:input_type -> module.RegisterBackgroundTasksRequest
-	37, // 41: module.ModuleService.ListBackgroundTasks:input_type -> module.ListBackgroundTasksRequest
-	21, // 42: module.ModuleService.DeleteBackgroundTasksByModuleId:input_type -> module.DeleteByModuleIdRequest
-	38, // 43: module.ModuleService.RegisterAssets:input_type -> module.RegisterAssetsRequest
-	39, // 44: module.ModuleService.ListAssets:input_type -> module.ListAssetsRequest
-	21, // 45: module.ModuleService.DeleteAssetsByModuleId:input_type -> module.DeleteByModuleIdRequest
-	40, // 46: module.ModuleService.CreateModuleResource:input_type -> module.CreateModuleResourceRequest
-	41, // 47: module.ModuleService.ListModuleResources:input_type -> module.ListModuleResourcesRequest
-	42, // 48: module.ModuleService.DeleteModuleResources:input_type -> module.DeleteModuleResourcesRequest
-	43, // 49: module.ModuleService.DeleteResourceByManifestId:input_type -> module.DeleteResourceByManifestIdRequest
-	44, // 50: module.ModuleService.ArchiveResourceByManifestId:input_type -> module.ArchiveResourceByManifestIdRequest
-	45, // 51: module.ModuleService.UpdateModuleResourceVersion:input_type -> module.UpdateModuleResourceVersionRequest
-	14, // 52: module.ModuleService.CompleteModuleInstall:input_type -> module.CompleteModuleInstallRequest
-	17, // 53: module.ModuleService.CheckModuleResourceUsage:input_type -> module.CheckModuleResourceUsageRequest
-	19, // 54: module.ModuleService.SetModuleMarketplaceLicenseKey:input_type -> module.SetModuleMarketplaceLicenseKeyRequest
-	20, // 55: module.ModuleService.CompleteModuleDelete:input_type -> module.CompleteModuleDeleteRequest
-	46, // 56: module.ModuleService.CreateResourceInstance:input_type -> module.CreateResourceInstanceRequest
-	47, // 57: module.ModuleService.DeleteResourceInstance:input_type -> module.DeleteResourceInstanceRequest
-	48, // 58: module.ModuleService.UpdateResourceInstance:input_type -> module.UpdateResourceInstanceRequest
-	49, // 59: module.ModuleService.CompareAndSetResourceInstanceSetting:input_type -> module.CompareAndSetResourceInstanceSettingRequest
-	50, // 60: module.ModuleService.GetResourceInstance:input_type -> module.GetResourceInstanceRequest
-	51, // 61: module.ModuleService.ListResourceInstancesByKind:input_type -> module.ListResourceInstancesByKindRequest
-	52, // 62: module.ModuleService.ListResourceInstancesByModule:input_type -> module.ListResourceInstancesByModuleRequest
-	53, // 63: module.ModuleService.ListAllResourceInstances:input_type -> module.ListAllResourceInstancesRequest
-	12, // 64: module.ModuleService.CreateModule:output_type -> module.ModuleResponse
-	12, // 65: module.ModuleService.UpdateModule:output_type -> module.ModuleResponse
-	26, // 66: module.ModuleService.DeleteModule:output_type -> common.ResponseStatus
-	12, // 67: module.ModuleService.GetModule:output_type -> module.ModuleResponse
-	12, // 68: module.ModuleService.GetModuleByName:output_type -> module.ModuleResponse
-	12, // 69: module.ModuleService.GetModuleByModuleKey:output_type -> module.ModuleResponse
-	12, // 70: module.ModuleService.GetModuleByModuleId:output_type -> module.ModuleResponse
-	13, // 71: module.ModuleService.ListModules:output_type -> module.ListModulesResponse
-	12, // 72: module.ModuleService.SetModuleState:output_type -> module.ModuleResponse
-	54, // 73: module.ModuleService.RegisterTriggers:output_type -> module.ListTriggersResponse
-	54, // 74: module.ModuleService.ListTriggers:output_type -> module.ListTriggersResponse
-	23, // 75: module.ModuleService.GetTriggerByCanonicalId:output_type -> module.TriggerResponse
-	26, // 76: module.ModuleService.DeleteTriggersByModuleId:output_type -> common.ResponseStatus
-	55, // 77: module.ModuleService.RegisterActions:output_type -> module.ListActionsResponse
-	55, // 78: module.ModuleService.ListActions:output_type -> module.ListActionsResponse
-	24, // 79: module.ModuleService.GetActionByCanonicalId:output_type -> module.ActionResponse
-	26, // 80: module.ModuleService.DeleteActionsByModuleId:output_type -> common.ResponseStatus
-	56, // 81: module.ModuleService.RegisterWidgets:output_type -> module.ListWidgetsResponse
-	56, // 82: module.ModuleService.ListWidgets:output_type -> module.ListWidgetsResponse
-	57, // 83: module.ModuleService.GetWidgetByCanonicalId:output_type -> module.WidgetResponse
-	26, // 84: module.ModuleService.DeleteWidgetsByModuleId:output_type -> common.ResponseStatus
-	58, // 85: module.ModuleService.RegisterBackgroundTasks:output_type -> module.ListBackgroundTasksResponse
-	58, // 86: module.ModuleService.ListBackgroundTasks:output_type -> module.ListBackgroundTasksResponse
-	26, // 87: module.ModuleService.DeleteBackgroundTasksByModuleId:output_type -> common.ResponseStatus
-	59, // 88: module.ModuleService.RegisterAssets:output_type -> module.ListAssetsResponse
-	59, // 89: module.ModuleService.ListAssets:output_type -> module.ListAssetsResponse
-	26, // 90: module.ModuleService.DeleteAssetsByModuleId:output_type -> common.ResponseStatus
-	60, // 91: module.ModuleService.CreateModuleResource:output_type -> module.ModuleResourceResponse
-	61, // 92: module.ModuleService.ListModuleResources:output_type -> module.ListModuleResourcesResponse
-	26, // 93: module.ModuleService.DeleteModuleResources:output_type -> common.ResponseStatus
-	26, // 94: module.ModuleService.DeleteResourceByManifestId:output_type -> common.ResponseStatus
-	26, // 95: module.ModuleService.ArchiveResourceByManifestId:output_type -> common.ResponseStatus
-	60, // 96: module.ModuleService.UpdateModuleResourceVersion:output_type -> module.ModuleResourceResponse
-	26, // 97: module.ModuleService.CompleteModuleInstall:output_type -> common.ResponseStatus
-	18, // 98: module.ModuleService.CheckModuleResourceUsage:output_type -> module.CheckModuleResourceUsageResponse
-	26, // 99: module.ModuleService.SetModuleMarketplaceLicenseKey:output_type -> common.ResponseStatus
-	26, // 100: module.ModuleService.CompleteModuleDelete:output_type -> common.ResponseStatus
-	62, // 101: module.ModuleService.CreateResourceInstance:output_type -> module.ResourceInstanceResponse
-	26, // 102: module.ModuleService.DeleteResourceInstance:output_type -> common.ResponseStatus
-	62, // 103: module.ModuleService.UpdateResourceInstance:output_type -> module.ResourceInstanceResponse
-	63, // 104: module.ModuleService.CompareAndSetResourceInstanceSetting:output_type -> module.CompareAndSetResourceInstanceSettingResponse
-	62, // 105: module.ModuleService.GetResourceInstance:output_type -> module.ResourceInstanceResponse
-	64, // 106: module.ModuleService.ListResourceInstancesByKind:output_type -> module.ListResourceInstancesResponse
-	64, // 107: module.ModuleService.ListResourceInstancesByModule:output_type -> module.ListResourceInstancesResponse
-	64, // 108: module.ModuleService.ListAllResourceInstances:output_type -> module.ListResourceInstancesResponse
-	64, // [64:109] is the sub-list for method output_type
-	19, // [19:64] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	28, // 9: module.CompleteModuleInstallRequest.request_context:type_name -> common.RequestContext
+	15, // 10: module.CompleteModuleInstallRequest.command_conflicts:type_name -> module.CommandConflict
+	16, // 11: module.ResourceUsage.used_by:type_name -> module.UsageRef
+	27, // 12: module.CheckModuleResourceUsageResponse.status:type_name -> common.ResponseStatus
+	17, // 13: module.CheckModuleResourceUsageResponse.in_use:type_name -> module.ResourceUsage
+	17, // 14: module.CompleteModuleDeleteRequest.in_use_resources:type_name -> module.ResourceUsage
+	28, // 15: module.CompleteModuleDeleteRequest.request_context:type_name -> common.RequestContext
+	27, // 16: module.TriggerResponse.status:type_name -> common.ResponseStatus
+	29, // 17: module.TriggerResponse.trigger:type_name -> module.Trigger
+	27, // 18: module.ActionResponse.status:type_name -> common.ResponseStatus
+	30, // 19: module.ActionResponse.action:type_name -> module.Action
+	2,  // 20: module.ModuleService.CreateModule:input_type -> module.CreateModuleRequest
+	4,  // 21: module.ModuleService.UpdateModule:input_type -> module.UpdateModuleRequest
+	5,  // 22: module.ModuleService.DeleteModule:input_type -> module.DeleteModuleRequest
+	6,  // 23: module.ModuleService.GetModule:input_type -> module.GetModuleRequest
+	7,  // 24: module.ModuleService.GetModuleByName:input_type -> module.GetModuleByNameRequest
+	8,  // 25: module.ModuleService.GetModuleByModuleKey:input_type -> module.GetModuleByModuleKeyRequest
+	9,  // 26: module.ModuleService.GetModuleByModuleId:input_type -> module.GetModuleByModuleIdRequest
+	10, // 27: module.ModuleService.ListModules:input_type -> module.ListModulesRequest
+	11, // 28: module.ModuleService.SetModuleState:input_type -> module.SetModuleStateRequest
+	31, // 29: module.ModuleService.RegisterTriggers:input_type -> module.RegisterTriggersRequest
+	32, // 30: module.ModuleService.ListTriggers:input_type -> module.ListTriggersRequest
+	23, // 31: module.ModuleService.GetTriggerByCanonicalId:input_type -> module.GetByCanonicalIdRequest
+	22, // 32: module.ModuleService.DeleteTriggersByModuleId:input_type -> module.DeleteByModuleIdRequest
+	33, // 33: module.ModuleService.RegisterActions:input_type -> module.RegisterActionsRequest
+	34, // 34: module.ModuleService.ListActions:input_type -> module.ListActionsRequest
+	23, // 35: module.ModuleService.GetActionByCanonicalId:input_type -> module.GetByCanonicalIdRequest
+	22, // 36: module.ModuleService.DeleteActionsByModuleId:input_type -> module.DeleteByModuleIdRequest
+	35, // 37: module.ModuleService.RegisterWidgets:input_type -> module.RegisterWidgetsRequest
+	36, // 38: module.ModuleService.ListWidgets:input_type -> module.ListWidgetsRequest
+	23, // 39: module.ModuleService.GetWidgetByCanonicalId:input_type -> module.GetByCanonicalIdRequest
+	22, // 40: module.ModuleService.DeleteWidgetsByModuleId:input_type -> module.DeleteByModuleIdRequest
+	37, // 41: module.ModuleService.RegisterBackgroundTasks:input_type -> module.RegisterBackgroundTasksRequest
+	38, // 42: module.ModuleService.ListBackgroundTasks:input_type -> module.ListBackgroundTasksRequest
+	22, // 43: module.ModuleService.DeleteBackgroundTasksByModuleId:input_type -> module.DeleteByModuleIdRequest
+	39, // 44: module.ModuleService.RegisterAssets:input_type -> module.RegisterAssetsRequest
+	40, // 45: module.ModuleService.ListAssets:input_type -> module.ListAssetsRequest
+	22, // 46: module.ModuleService.DeleteAssetsByModuleId:input_type -> module.DeleteByModuleIdRequest
+	41, // 47: module.ModuleService.CreateModuleResource:input_type -> module.CreateModuleResourceRequest
+	42, // 48: module.ModuleService.ListModuleResources:input_type -> module.ListModuleResourcesRequest
+	43, // 49: module.ModuleService.DeleteModuleResources:input_type -> module.DeleteModuleResourcesRequest
+	44, // 50: module.ModuleService.DeleteResourceByManifestId:input_type -> module.DeleteResourceByManifestIdRequest
+	45, // 51: module.ModuleService.ArchiveResourceByManifestId:input_type -> module.ArchiveResourceByManifestIdRequest
+	46, // 52: module.ModuleService.UpdateModuleResourceVersion:input_type -> module.UpdateModuleResourceVersionRequest
+	14, // 53: module.ModuleService.CompleteModuleInstall:input_type -> module.CompleteModuleInstallRequest
+	18, // 54: module.ModuleService.CheckModuleResourceUsage:input_type -> module.CheckModuleResourceUsageRequest
+	20, // 55: module.ModuleService.SetModuleMarketplaceLicenseKey:input_type -> module.SetModuleMarketplaceLicenseKeyRequest
+	21, // 56: module.ModuleService.CompleteModuleDelete:input_type -> module.CompleteModuleDeleteRequest
+	47, // 57: module.ModuleService.CreateResourceInstance:input_type -> module.CreateResourceInstanceRequest
+	48, // 58: module.ModuleService.DeleteResourceInstance:input_type -> module.DeleteResourceInstanceRequest
+	49, // 59: module.ModuleService.UpdateResourceInstance:input_type -> module.UpdateResourceInstanceRequest
+	50, // 60: module.ModuleService.CompareAndSetResourceInstanceSetting:input_type -> module.CompareAndSetResourceInstanceSettingRequest
+	51, // 61: module.ModuleService.GetResourceInstance:input_type -> module.GetResourceInstanceRequest
+	52, // 62: module.ModuleService.ListResourceInstancesByKind:input_type -> module.ListResourceInstancesByKindRequest
+	53, // 63: module.ModuleService.ListResourceInstancesByModule:input_type -> module.ListResourceInstancesByModuleRequest
+	54, // 64: module.ModuleService.ListAllResourceInstances:input_type -> module.ListAllResourceInstancesRequest
+	12, // 65: module.ModuleService.CreateModule:output_type -> module.ModuleResponse
+	12, // 66: module.ModuleService.UpdateModule:output_type -> module.ModuleResponse
+	27, // 67: module.ModuleService.DeleteModule:output_type -> common.ResponseStatus
+	12, // 68: module.ModuleService.GetModule:output_type -> module.ModuleResponse
+	12, // 69: module.ModuleService.GetModuleByName:output_type -> module.ModuleResponse
+	12, // 70: module.ModuleService.GetModuleByModuleKey:output_type -> module.ModuleResponse
+	12, // 71: module.ModuleService.GetModuleByModuleId:output_type -> module.ModuleResponse
+	13, // 72: module.ModuleService.ListModules:output_type -> module.ListModulesResponse
+	12, // 73: module.ModuleService.SetModuleState:output_type -> module.ModuleResponse
+	55, // 74: module.ModuleService.RegisterTriggers:output_type -> module.ListTriggersResponse
+	55, // 75: module.ModuleService.ListTriggers:output_type -> module.ListTriggersResponse
+	24, // 76: module.ModuleService.GetTriggerByCanonicalId:output_type -> module.TriggerResponse
+	27, // 77: module.ModuleService.DeleteTriggersByModuleId:output_type -> common.ResponseStatus
+	56, // 78: module.ModuleService.RegisterActions:output_type -> module.ListActionsResponse
+	56, // 79: module.ModuleService.ListActions:output_type -> module.ListActionsResponse
+	25, // 80: module.ModuleService.GetActionByCanonicalId:output_type -> module.ActionResponse
+	27, // 81: module.ModuleService.DeleteActionsByModuleId:output_type -> common.ResponseStatus
+	57, // 82: module.ModuleService.RegisterWidgets:output_type -> module.ListWidgetsResponse
+	57, // 83: module.ModuleService.ListWidgets:output_type -> module.ListWidgetsResponse
+	58, // 84: module.ModuleService.GetWidgetByCanonicalId:output_type -> module.WidgetResponse
+	27, // 85: module.ModuleService.DeleteWidgetsByModuleId:output_type -> common.ResponseStatus
+	59, // 86: module.ModuleService.RegisterBackgroundTasks:output_type -> module.ListBackgroundTasksResponse
+	59, // 87: module.ModuleService.ListBackgroundTasks:output_type -> module.ListBackgroundTasksResponse
+	27, // 88: module.ModuleService.DeleteBackgroundTasksByModuleId:output_type -> common.ResponseStatus
+	60, // 89: module.ModuleService.RegisterAssets:output_type -> module.ListAssetsResponse
+	60, // 90: module.ModuleService.ListAssets:output_type -> module.ListAssetsResponse
+	27, // 91: module.ModuleService.DeleteAssetsByModuleId:output_type -> common.ResponseStatus
+	61, // 92: module.ModuleService.CreateModuleResource:output_type -> module.ModuleResourceResponse
+	62, // 93: module.ModuleService.ListModuleResources:output_type -> module.ListModuleResourcesResponse
+	27, // 94: module.ModuleService.DeleteModuleResources:output_type -> common.ResponseStatus
+	27, // 95: module.ModuleService.DeleteResourceByManifestId:output_type -> common.ResponseStatus
+	27, // 96: module.ModuleService.ArchiveResourceByManifestId:output_type -> common.ResponseStatus
+	61, // 97: module.ModuleService.UpdateModuleResourceVersion:output_type -> module.ModuleResourceResponse
+	27, // 98: module.ModuleService.CompleteModuleInstall:output_type -> common.ResponseStatus
+	19, // 99: module.ModuleService.CheckModuleResourceUsage:output_type -> module.CheckModuleResourceUsageResponse
+	27, // 100: module.ModuleService.SetModuleMarketplaceLicenseKey:output_type -> common.ResponseStatus
+	27, // 101: module.ModuleService.CompleteModuleDelete:output_type -> common.ResponseStatus
+	63, // 102: module.ModuleService.CreateResourceInstance:output_type -> module.ResourceInstanceResponse
+	27, // 103: module.ModuleService.DeleteResourceInstance:output_type -> common.ResponseStatus
+	63, // 104: module.ModuleService.UpdateResourceInstance:output_type -> module.ResourceInstanceResponse
+	64, // 105: module.ModuleService.CompareAndSetResourceInstanceSetting:output_type -> module.CompareAndSetResourceInstanceSettingResponse
+	63, // 106: module.ModuleService.GetResourceInstance:output_type -> module.ResourceInstanceResponse
+	65, // 107: module.ModuleService.ListResourceInstancesByKind:output_type -> module.ListResourceInstancesResponse
+	65, // 108: module.ModuleService.ListResourceInstancesByModule:output_type -> module.ListResourceInstancesResponse
+	65, // 109: module.ModuleService.ListAllResourceInstances:output_type -> module.ListResourceInstancesResponse
+	65, // [65:110] is the sub-list for method output_type
+	20, // [20:65] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_module_proto_init() }
@@ -2196,7 +2293,7 @@ func file_module_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_module_proto_rawDesc), len(file_module_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

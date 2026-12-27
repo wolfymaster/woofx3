@@ -6,6 +6,7 @@ import type {
   EngineRequestAnswer,
   EventsTarget,
   MarketplaceInstallRequest,
+  ModuleCommandDecisions,
   RelayConfig,
   StreamEventSubscriber,
   TwitchAccessToken,
@@ -89,7 +90,7 @@ export class ApiSession extends RpcTarget {
 
   async installModuleFromResource(
     resourceId: string,
-    request: { approvedPermissions: string[]; approvedLocalEndpoints: string[] }
+    request: { approvedPermissions: string[]; approvedLocalEndpoints: string[] } & ModuleCommandDecisions
   ) {
     return this.api.installModuleFromResource(resourceId, request, { clientId: this.clientId });
   }

@@ -741,6 +741,20 @@ export interface ModuleInstalledEvent {
   description?: string;
 }
 
+/** A module's command whose name another command has. */
+export interface ModuleCommandConflict {
+  /** The id the module's manifest gives its command. */
+  manifestId: string;
+  /** The command's display name in the manifest. */
+  name: string;
+  /** The name both want, without the prefix. */
+  command: string;
+  /** The command that has it. */
+  commandId: string;
+  /** The module that command belongs to, or "" for the streamer's own. */
+  ownerModuleId: string;
+}
+
 export interface ModuleInstallFailedEvent {
   type: typeof EngineEventType.MODULE_INSTALL_FAILED;
   /**
@@ -761,6 +775,11 @@ export interface ModuleInstallFailedEvent {
   source?: ModuleInstallSource;
   /** The custom module resource the install read, with `source: "upload"`. */
   uploadResourceId?: string;
+  /**
+   * Set when the install stopped for the streamer to decide. Nothing was
+   * written; send the install again with a `commandDecisions` entry for each.
+   */
+  commandConflicts?: ModuleCommandConflict[];
 }
 
 export interface ModuleDeletedEvent {

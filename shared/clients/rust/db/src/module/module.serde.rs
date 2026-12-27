@@ -1911,6 +1911,168 @@ impl<'de> serde::Deserialize<'de> for CheckModuleResourceUsageResponse {
         deserializer.deserialize_struct("module.CheckModuleResourceUsageResponse", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for CommandConflict {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.manifest_id.is_empty() {
+            len += 1;
+        }
+        if !self.name.is_empty() {
+            len += 1;
+        }
+        if !self.command.is_empty() {
+            len += 1;
+        }
+        if !self.command_id.is_empty() {
+            len += 1;
+        }
+        if !self.owner_module_id.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("module.CommandConflict", len)?;
+        if !self.manifest_id.is_empty() {
+            struct_ser.serialize_field("manifestId", &self.manifest_id)?;
+        }
+        if !self.name.is_empty() {
+            struct_ser.serialize_field("name", &self.name)?;
+        }
+        if !self.command.is_empty() {
+            struct_ser.serialize_field("command", &self.command)?;
+        }
+        if !self.command_id.is_empty() {
+            struct_ser.serialize_field("commandId", &self.command_id)?;
+        }
+        if !self.owner_module_id.is_empty() {
+            struct_ser.serialize_field("ownerModuleId", &self.owner_module_id)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for CommandConflict {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "manifest_id",
+            "manifestId",
+            "name",
+            "command",
+            "command_id",
+            "commandId",
+            "owner_module_id",
+            "ownerModuleId",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            ManifestId,
+            Name,
+            Command,
+            CommandId,
+            OwnerModuleId,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "manifestId" | "manifest_id" => Ok(GeneratedField::ManifestId),
+                            "name" => Ok(GeneratedField::Name),
+                            "command" => Ok(GeneratedField::Command),
+                            "commandId" | "command_id" => Ok(GeneratedField::CommandId),
+                            "ownerModuleId" | "owner_module_id" => Ok(GeneratedField::OwnerModuleId),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = CommandConflict;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct module.CommandConflict")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<CommandConflict, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut manifest_id__ = None;
+                let mut name__ = None;
+                let mut command__ = None;
+                let mut command_id__ = None;
+                let mut owner_module_id__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::ManifestId => {
+                            if manifest_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("manifestId"));
+                            }
+                            manifest_id__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Command => {
+                            if command__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("command"));
+                            }
+                            command__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::CommandId => {
+                            if command_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("commandId"));
+                            }
+                            command_id__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::OwnerModuleId => {
+                            if owner_module_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("ownerModuleId"));
+                            }
+                            owner_module_id__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(CommandConflict {
+                    manifest_id: manifest_id__.unwrap_or_default(),
+                    name: name__.unwrap_or_default(),
+                    command: command__.unwrap_or_default(),
+                    command_id: command_id__.unwrap_or_default(),
+                    owner_module_id: owner_module_id__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("module.CommandConflict", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for CompareAndSetResourceInstanceSettingRequest {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -2407,6 +2569,9 @@ impl serde::Serialize for CompleteModuleInstallRequest {
         if self.request_context.is_some() {
             len += 1;
         }
+        if !self.command_conflicts.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.CompleteModuleInstallRequest", len)?;
         if !self.module_id.is_empty() {
             struct_ser.serialize_field("moduleId", &self.module_id)?;
@@ -2425,6 +2590,9 @@ impl serde::Serialize for CompleteModuleInstallRequest {
         }
         if let Some(v) = self.request_context.as_ref() {
             struct_ser.serialize_field("requestContext", v)?;
+        }
+        if !self.command_conflicts.is_empty() {
+            struct_ser.serialize_field("commandConflicts", &self.command_conflicts)?;
         }
         struct_ser.end()
     }
@@ -2445,6 +2613,8 @@ impl<'de> serde::Deserialize<'de> for CompleteModuleInstallRequest {
             "error",
             "request_context",
             "requestContext",
+            "command_conflicts",
+            "commandConflicts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -2455,6 +2625,7 @@ impl<'de> serde::Deserialize<'de> for CompleteModuleInstallRequest {
             Status,
             Error,
             RequestContext,
+            CommandConflicts,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -2482,6 +2653,7 @@ impl<'de> serde::Deserialize<'de> for CompleteModuleInstallRequest {
                             "status" => Ok(GeneratedField::Status),
                             "error" => Ok(GeneratedField::Error),
                             "requestContext" | "request_context" => Ok(GeneratedField::RequestContext),
+                            "commandConflicts" | "command_conflicts" => Ok(GeneratedField::CommandConflicts),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -2507,6 +2679,7 @@ impl<'de> serde::Deserialize<'de> for CompleteModuleInstallRequest {
                 let mut status__ = None;
                 let mut error__ = None;
                 let mut request_context__ = None;
+                let mut command_conflicts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::ModuleId => {
@@ -2545,6 +2718,12 @@ impl<'de> serde::Deserialize<'de> for CompleteModuleInstallRequest {
                             }
                             request_context__ = map_.next_value()?;
                         }
+                        GeneratedField::CommandConflicts => {
+                            if command_conflicts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("commandConflicts"));
+                            }
+                            command_conflicts__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CompleteModuleInstallRequest {
@@ -2554,6 +2733,7 @@ impl<'de> serde::Deserialize<'de> for CompleteModuleInstallRequest {
                     status: status__.unwrap_or_default(),
                     error: error__.unwrap_or_default(),
                     request_context: request_context__,
+                    command_conflicts: command_conflicts__.unwrap_or_default(),
                 })
             }
         }

@@ -6,6 +6,9 @@ use std::path::Path;
 use tracing::{error, info, warn};
 
 use super::canonical_id::CanonicalId;
+use super::command_conflicts::{
+    CommandDecision, CommandDecisionJson, CommandPlacement, place_commands,
+};
 use super::db_proxy::{
     CreateModuleFunctionJson, InstallOrigin, LicenseKey, MarketplaceOrigin, ModuleCommandRow,
     ModuleFunctionRecord, provenance_from_created_by_type,
@@ -718,6 +721,10 @@ struct SagaState<'a, R: Repository> {
     asset_repo_keys: HashMap<String, String>,
     db_record_id: Option<String>,
     module_record_id_for_commands: Option<String>,
+    /// What happens to each command, by manifest id. Empty without a db.
+    placements: HashMap<String, CommandPlacement>,
+    /// Steps to give to other commands once every step has succeeded.
+    command_decisions: Vec<CommandDecisionJson>,
 }
 
 impl<'a, R: Repository> SagaState<'a, R> {
@@ -1446,6 +1453,10 @@ impl<'a, R: Repository> SagaState<'a, R> {
             })?;
         let cmd = &self.manifest.commands[i];
         let resolved_cmd = &self.resolved.commands[i];
+        let placement =
+            self.placements.get(&cmd.id).cloned().ok_or_else(|| {
+                anyhow!("internal: command {} was not checked for conflicts", cmd.id)
+            })?;
         let resolved_workflow = resolved_cmd.workflow.as_ref().map(|c| c.to_string());
         let resolved_steps = self
             .resolve_steps(
@@ -1454,14 +1465,30 @@ impl<'a, R: Repository> SagaState<'a, R> {
                 db_proxy,
             )
             .await?;
-        cmd.register(
+        let actions_json = cmd.actions_json(
             self.module_key,
-            db_proxy,
             resolved_workflow.as_deref(),
             &resolved_steps,
             &self.asset_repo_keys,
-        )
-        .await?;
+        )?;
+        match placement {
+            CommandPlacement::Register { command } => {
+                cmd.register(self.module_key, db_proxy, &command, &actions_json)
+                    .await?
+            }
+            CommandPlacement::GiveSteps {
+                command_id,
+                command,
+                action,
+            } => self.command_decisions.push(CommandDecisionJson {
+                command_id,
+                command,
+                action,
+                manifest_id: cmd.id.clone(),
+                actions_json,
+            }),
+            CommandPlacement::Skip => return Ok(()),
+        }
 
         // Resolved lazily and cached: today's code looks this up once,
         // unconditionally, before the (possibly empty) commands loop;
@@ -1563,6 +1590,7 @@ pub async fn run_install<R: Repository>(
         InstallProvenance::User,
         None,
         &SystemOnlyActions::default(),
+        None,
     )
     .await
 }
@@ -1584,6 +1612,11 @@ pub async fn run_install<R: Repository>(
 /// (`restore_previous_install`); a failed fresh install removes what it
 /// registered (`rollback_db_install`).
 ///
+/// `decisions` answers the commands whose names other commands have. Without an
+/// answer to one the install fails with `CommandConflictError::Undecided`
+/// before writing anything. `None` says nobody can answer: such a command is
+/// left out.
+///
 /// The caller refreshes the sandbox registry after a successful install and
 /// then finishes what the returned `InstallOutcome` names.
 #[allow(clippy::too_many_arguments)]
@@ -1598,6 +1631,7 @@ pub async fn run_install_with_provenance<R: Repository>(
     provenance: InstallProvenance,
     origin: Option<&InstallOrigin>,
     system_only: &SystemOnlyActions,
+    decisions: Option<&[CommandDecision]>,
 ) -> Result<InstallOutcome> {
     // `module_key` here is the manifest id (used for file paths and as the
     // module_name-style ref passed to child resource registrations).
@@ -1676,6 +1710,15 @@ pub async fn run_install_with_provenance<R: Repository>(
         None => None,
     };
 
+    // Before the first write, so stopping for the streamer to decide leaves
+    // nothing to undo.
+    let placements = match db_proxy {
+        Some(proxy) if !manifest.commands.is_empty() => {
+            place_commands(manifest, &proxy.list_commands().await?, decisions)?
+        }
+        _ => HashMap::new(),
+    };
+
     let mut state = SagaState {
         manifest,
         resolved: &resolved,
@@ -1693,6 +1736,8 @@ pub async fn run_install_with_provenance<R: Repository>(
         asset_repo_keys: HashMap::new(),
         db_record_id: None,
         module_record_id_for_commands: None,
+        placements,
+        command_decisions: Vec::new(),
     };
     state.upload_files().await?;
 
@@ -1717,7 +1762,7 @@ pub async fn run_install_with_provenance<R: Repository>(
             for step in &plan {
                 state.execute(step, proxy).await?;
             }
-            // Last, so a value is cleared only once every other step has
+            // Late, so a value is cleared only once every other step has
             // succeeded; a failure here still restores the previous version.
             let previous_manifest = previous.as_ref().and_then(PreviousInstall::parsed_manifest);
             let relocated: Vec<String> =
@@ -1726,6 +1771,13 @@ pub async fn run_install_with_provenance<R: Repository>(
                     .map(str::to_string)
                     .collect();
             reset_endpoint_settings(proxy, manifest, &relocated).await?;
+            // After everything that can fail: a rollback has no copy of the
+            // steps an overwrite replaces.
+            if !state.command_decisions.is_empty() {
+                proxy
+                    .apply_command_decisions(module_key, &state.command_decisions)
+                    .await?;
+            }
             Ok(relocated)
         }
         .await;
@@ -1800,6 +1852,8 @@ pub async fn run_install_with_provenance<R: Repository>(
 
 #[cfg(test)]
 mod tests {
+    use super::super::command_conflicts::{CommandConflictError, DecisionAction};
+    use super::super::db_proxy::CommandRow;
     use super::super::db_proxy_client::FakeDbProxyClient;
     use super::*;
 
@@ -1849,6 +1903,7 @@ mod tests {
             InstallProvenance::System,
             None,
             &SystemOnlyActions::default(),
+            None,
         )
         .await
         .expect("system install succeeds");
@@ -1892,6 +1947,7 @@ mod tests {
                 InstallProvenance::User,
                 None,
                 &SystemOnlyActions::default(),
+                None,
             )
             .await
             .expect("install succeeds");
@@ -1978,6 +2034,7 @@ mod tests {
                 InstallProvenance::User,
                 Some(&origin),
                 &SystemOnlyActions::default(),
+                None,
             )
             .await
             .expect("install succeeds");
@@ -2775,6 +2832,107 @@ mod tests {
                 .calls()
                 .contains(&"delete_commands_by_module".to_string())
         );
+    }
+
+    fn streamers_c1() -> CommandRow {
+        serde_json::from_value(serde_json::json!({ "id": "own", "command": "c1" })).expect("row")
+    }
+
+    async fn install_two_commands(
+        db_proxy: &FakeDbProxyClient,
+        decisions: Option<&[CommandDecision]>,
+    ) -> Result<InstallOutcome> {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = FileRepository::new(FileRepositoryConfig {
+            destination: dir.path().to_path_buf(),
+        });
+        repo.setup().expect("setup");
+        let (manifest, manifest_json) = two_command_manifest("cmd-conflict");
+        run_install_with_provenance(
+            &manifest,
+            &workflow_test_files(&manifest_json),
+            &repo,
+            "archives/cmd-conflict.zip",
+            Some(db_proxy as &dyn ModuleDbProxy),
+            &manifest.compute_module_key(&manifest_json),
+            "",
+            InstallProvenance::User,
+            None,
+            &SystemOnlyActions::default(),
+            decisions,
+        )
+        .await
+    }
+
+    fn overwrite_c1() -> Vec<CommandDecision> {
+        vec![CommandDecision {
+            manifest_id: "c1".to_string(),
+            command_id: "own".to_string(),
+            action: DecisionAction::Overwrite,
+        }]
+    }
+
+    #[tokio::test]
+    async fn an_undecided_command_conflict_stops_the_install_before_it_writes() {
+        let db_proxy = FakeDbProxyClient::new().with_other_commands(vec![streamers_c1()]);
+        let err = install_two_commands(&db_proxy, Some(&[]))
+            .await
+            .expect_err("must stop for a decision");
+        assert!(
+            matches!(
+                err.downcast_ref::<CommandConflictError>(),
+                Some(CommandConflictError::Undecided(conflicts)) if conflicts.len() == 1
+            ),
+            "{err}"
+        );
+        assert!(!db_proxy.calls().contains(&"create_module".to_string()));
+    }
+
+    #[tokio::test]
+    async fn a_decision_is_applied_after_every_other_step() {
+        let db_proxy = FakeDbProxyClient::new().with_other_commands(vec![streamers_c1()]);
+        install_two_commands(&db_proxy, Some(&overwrite_c1()))
+            .await
+            .expect("install succeeds");
+        let applied = db_proxy.applied_decisions();
+        assert_eq!(applied.len(), 1);
+        assert_eq!(applied[0].command_id, "own");
+        assert!(applied[0].actions_json.contains("cmd-conflict:workflow:w1"));
+        assert_eq!(
+            db_proxy
+                .commands()
+                .iter()
+                .map(|row| row.command.as_str())
+                .collect::<Vec<_>>(),
+            vec!["c2"]
+        );
+    }
+
+    #[tokio::test]
+    async fn a_failed_install_leaves_the_decided_command_alone() {
+        let db_proxy =
+            FakeDbProxyClient::failing_on_command("c2").with_other_commands(vec![streamers_c1()]);
+        install_two_commands(&db_proxy, Some(&overwrite_c1()))
+            .await
+            .expect_err("c2 fails");
+        assert_eq!(db_proxy.applied_decisions(), vec![]);
+    }
+
+    #[tokio::test]
+    async fn with_nobody_to_ask_a_command_whose_name_is_taken_is_left_out() {
+        let db_proxy = FakeDbProxyClient::new().with_other_commands(vec![streamers_c1()]);
+        install_two_commands(&db_proxy, None)
+            .await
+            .expect("install succeeds");
+        assert_eq!(
+            db_proxy
+                .commands()
+                .iter()
+                .map(|row| row.command.as_str())
+                .collect::<Vec<_>>(),
+            vec!["c2"]
+        );
+        assert_eq!(db_proxy.applied_decisions(), vec![]);
     }
 
     #[tokio::test]

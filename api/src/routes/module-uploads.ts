@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import type { ModuleCommandDecisions } from "@woofx3/api";
 import { approvalShortfall, readModuleArchive } from "../module-archive";
 import {
   handArchiveToBarkloader,
   type InstallEventOrigin,
+  parseCommandDecisions,
   sendAlreadyInstalled,
   sendInstallFailed,
   stringList,
@@ -44,7 +46,7 @@ export const moduleUploadsRoutes = routeModule({
    */
   async installModuleFromResource(
     resourceId: string,
-    request: { approvedPermissions: string[]; approvedLocalEndpoints: string[] },
+    request: { approvedPermissions: string[]; approvedLocalEndpoints: string[] } & ModuleCommandDecisions,
     context: { clientId: string }
   ): Promise<{ moduleKey: string }> {
     const caller = "installModuleFromResource";
@@ -57,6 +59,7 @@ export const moduleUploadsRoutes = routeModule({
     }
     const approvedPermissions = stringList(caller, "approvedPermissions", request?.approvedPermissions);
     const approvedLocalEndpoints = stringList(caller, "approvedLocalEndpoints", request?.approvedLocalEndpoints);
+    const commandDecisions = parseCommandDecisions(caller, request?.commandDecisions);
 
     const row = await this.db.getResource({ id: resourceId });
     if (row.kind !== RESOURCE_KIND_CUSTOM_MODULE) {
@@ -103,6 +106,7 @@ export const moduleUploadsRoutes = routeModule({
         clientId,
         moduleKey,
         origin: { kind: "upload", resourceId },
+        commandDecisions,
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
