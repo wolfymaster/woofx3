@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.101.0](https://github.com/wolfymaster/woofx3/compare/v0.100.1...v0.101.0) (2026-12-27)
+
+### Features
+
+* **analytics:** leave free trials out of sub totals unless asked ([a47156d](https://github.com/wolfymaster/woofx3/commit/a47156d60e92df963ead5b0b9cfa63ae7b4e2f95))
+* **contracts:** say when a sub starts a free trial ([d751f30](https://github.com/wolfymaster/woofx3/commit/d751f30007a494240aa206c92f82b72684a60bef))
+* **modules:** offer isFreeTrial on the any-platform subscription trigger ([99824e4](https://github.com/wolfymaster/woofx3/commit/99824e4282561d54b444062299f33c3117ad58ee))
+
 ## [0.100.1](https://github.com/wolfymaster/woofx3/compare/v0.100.0...v0.100.1) (2026-12-27)
 
 ### Bug Fixes
