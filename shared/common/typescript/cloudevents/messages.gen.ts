@@ -1525,6 +1525,8 @@ export interface components {
             broadcasterName: string;
             tier: string;
             isPrime: boolean;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             durationMonths: number;
             cumulativeMonths: number;
             streakMonths: number | null;
@@ -1633,6 +1635,8 @@ export interface components {
             isGift: boolean;
             isCommunityGift: boolean;
             tier: string;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             userId: string | null;
             userName: string | null;
             chatterId: string | null;
@@ -1923,6 +1927,8 @@ export interface components {
             isGift: boolean;
             /** @description True for a sub paid for with Prime; false on a platform that has no such thing. */
             isPrime: boolean;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             /** @description Total months subscribed, this one included; 1 for a new sub, null for a gift or an upgrade. */
             months: number | null;
         };
@@ -1981,6 +1987,8 @@ export interface components {
             isGift: boolean;
             isCommunityGift: boolean;
             tier: string;
+            /** @description True when this is the start of a free trial, before any payment; false when the platform does not say. */
+            isFreeTrial: boolean;
             userId: string | null;
             userName: string | null;
         };
