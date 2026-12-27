@@ -451,7 +451,7 @@ func (s *commandService) GetCommand(ctx context.Context, req *client.GetCommandR
 }
 
 func (s *commandService) ListCommands(ctx context.Context, req *client.ListCommandsRequest) (*client.ListCommandsResponse, error) {
-	commands, err := s.repo.GetAll(ctx)
+	commands, err := s.repo.List(ctx, req.IncludeDisabled)
 	if err != nil {
 		return nil, err
 	}

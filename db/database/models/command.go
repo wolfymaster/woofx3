@@ -15,10 +15,12 @@ type Command struct {
 	// shape as workflow_definitions.steps, because it is the same thing -- see
 	// command.proto's actions_json comment. "[]" is a command that only
 	// announces itself on command.<slug>.invoked.
-	Actions       string `gorm:"column:actions;type:jsonb;not null;default:'[]'"`
-	Cooldown      int    `gorm:"column:cooldown;default:0"`
-	Priority      int    `gorm:"column:priority;default:0"`
-	Enabled       bool   `gorm:"column:enabled;default:true"`
+	Actions  string `gorm:"column:actions;type:jsonb;not null;default:'[]'"`
+	Cooldown int    `gorm:"column:cooldown;default:0"`
+	Priority int    `gorm:"column:priority;default:0"`
+	// No gorm default: gorm leaves a false out of the INSERT when the column has
+	// one, and the command would be stored enabled.
+	Enabled       bool   `gorm:"column:enabled"`
 	CreatedByType string `gorm:"column:created_by_type;type:text;not null;default:'USER'"`
 	CreatedByRef  string `gorm:"column:created_by_ref;type:text;not null;default:''"`
 	// ManifestID is the command's id in the manifest of the module that

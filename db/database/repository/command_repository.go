@@ -158,9 +158,13 @@ func (r *CommandRepository) GetUnlinked(ctx context.Context) ([]*models.Command,
 	return cmds, err
 }
 
-// GetAll retrieves all Commands
-func (r *CommandRepository) GetAll(ctx context.Context) ([]*models.Command, error) {
+// List retrieves the enabled commands, or all of them.
+func (r *CommandRepository) List(ctx context.Context, includeDisabled bool) ([]*models.Command, error) {
 	var cmds []*models.Command
-	err := r.db.WithContext(ctx).Find(&cmds).Error
+	q := r.db.WithContext(ctx)
+	if !includeDisabled {
+		q = q.Where("enabled = ?", true)
+	}
+	err := q.Find(&cmds).Error
 	return cmds, err
 }
