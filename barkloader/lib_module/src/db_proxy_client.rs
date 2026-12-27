@@ -190,6 +190,7 @@ pub trait ModuleDbProxy: Send + Sync {
 
     // install-status notification + read queries the HTTP routes need
     // (routes/functions.rs, routes/widgets.rs)
+    #[allow(clippy::too_many_arguments)]
     async fn complete_module_install(
         &self,
         module_id: &str,

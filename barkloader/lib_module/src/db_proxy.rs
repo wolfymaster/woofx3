@@ -1463,6 +1463,7 @@ pub async fn delete_module(db_proxy_url: &str, module_name: &str) -> Result<()> 
 
 /// Twirp JSON for `module.ModuleService/CompleteModuleInstall`.
 /// `status` should be "completed" or "failed". `error_msg` is included for failures.
+#[allow(clippy::too_many_arguments)]
 pub async fn complete_module_install(
     db_proxy_url: &str,
     module_id: &str,
