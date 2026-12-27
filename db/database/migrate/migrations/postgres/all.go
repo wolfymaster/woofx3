@@ -106,5 +106,6 @@ func All() []*gormigrate.Migration {
 		LowercaseCommandNames(),
 		AddCommandManifestID(),
 		AddCommandAdditions(),
+		UniqueCommandNames(),
 	}
 }

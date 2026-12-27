@@ -105,10 +105,9 @@ func (r *CommandRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.
 }
 
 // GetByCommand retrieves a Command by its name.
-// Of several, it is the oldest: the one the connectors chat dispatcher runs.
 func (r *CommandRepository) GetByCommand(ctx context.Context, command string) (*models.Command, error) {
 	var cmd models.Command
-	err := r.db.WithContext(ctx).Where("command = ?", command).Order("created_at, id").Take(&cmd).Error
+	err := r.db.WithContext(ctx).Where("command = ?", command).Take(&cmd).Error
 	return &cmd, err
 }
 
@@ -122,19 +121,18 @@ func (r *CommandRepository) GetByManifestID(ctx context.Context, createdByType, 
 	return &cmd, err
 }
 
-// SetManifestID records the manifest id of a command registered without one.
+// SetManifestID records the id a module's manifest gives a command.
 func (r *CommandRepository) SetManifestID(ctx context.Context, id uuid.UUID, manifestID string) error {
 	return r.db.WithContext(ctx).Model(&models.Command{}).
-		Where("id = ? AND manifest_id = ''", id).
+		Where("id = ?", id).
 		Update("manifest_id", manifestID).Error
 }
 
-// GetByOrigin retrieves the command a given creator registered under a name,
-// among those with no manifest id.
+// GetByOrigin retrieves the command a given creator registered under a name.
 func (r *CommandRepository) GetByOrigin(ctx context.Context, createdByType, createdByRef, command string) (*models.Command, error) {
 	var cmd models.Command
 	err := r.db.WithContext(ctx).
-		Where("created_by_type = ? AND created_by_ref = ? AND command = ? AND manifest_id = ''", createdByType, createdByRef, command).
+		Where("created_by_type = ? AND created_by_ref = ? AND command = ?", createdByType, createdByRef, command).
 		First(&cmd).Error
 	return &cmd, err
 }
@@ -158,9 +156,13 @@ func (r *CommandRepository) GetUnlinked(ctx context.Context) ([]*models.Command,
 	return cmds, err
 }
 
-// GetAll retrieves all Commands
-func (r *CommandRepository) GetAll(ctx context.Context) ([]*models.Command, error) {
+// List retrieves the enabled commands, or all of them.
+func (r *CommandRepository) List(ctx context.Context, includeDisabled bool) ([]*models.Command, error) {
 	var cmds []*models.Command
-	err := r.db.WithContext(ctx).Find(&cmds).Error
+	q := r.db.WithContext(ctx)
+	if !includeDisabled {
+		q = q.Where("enabled = ?", true)
+	}
+	err := q.Find(&cmds).Error
 	return cmds, err
 }

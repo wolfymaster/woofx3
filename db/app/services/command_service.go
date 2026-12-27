@@ -302,8 +302,10 @@ func commandName(requested string) string {
 
 // registeredCommand is the command moduleID registered before under
 // manifestID, found by that id so that one the streamer renamed is still
-// found. One registered before ids were recorded is found by name, and given
-// the id. gorm.ErrRecordNotFound when the module never registered it.
+// found. One registered before ids were recorded, or whose id the module has
+// changed since, is found by name and given the id: an install refuses a name
+// held by a command the manifest still declares. gorm.ErrRecordNotFound when
+// the module never registered it.
 func (s *commandService) registeredCommand(ctx context.Context, moduleID, manifestID, name string) (*models.Command, error) {
 	if manifestID != "" {
 		cmd, err := s.repo.GetByManifestID(ctx, "MODULE", moduleID, manifestID)
@@ -320,6 +322,20 @@ func (s *commandService) registeredCommand(ctx context.Context, moduleID, manife
 	}
 	cmd.ManifestID = manifestID
 	return cmd, nil
+}
+
+// requireFreeName refuses a name another command than id holds, with a message
+// a person can act on. The unique index still guards a concurrent writer that
+// passes this check first.
+func requireFreeName(ctx context.Context, commands *repo.CommandRepository, name string, id uuid.UUID) error {
+	holder, err := commands.GetByCommand(ctx, name)
+	if errors.Is(err, gorm.ErrRecordNotFound) || (err == nil && holder.ID == id) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("check the command name %q: %w", name, err)
+	}
+	return twirp.NewErrorf(twirp.AlreadyExists, "a command named !%s already exists", name)
 }
 
 func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCommandRequest) (*client.CommandResponse, error) {
@@ -360,6 +376,10 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, err
 		}
+	}
+
+	if err := requireFreeName(ctx, s.repo, name, uuid.Nil); err != nil {
+		return nil, err
 	}
 
 	m := models.Command{
@@ -451,7 +471,7 @@ func (s *commandService) GetCommand(ctx context.Context, req *client.GetCommandR
 }
 
 func (s *commandService) ListCommands(ctx context.Context, req *client.ListCommandsRequest) (*client.ListCommandsResponse, error) {
-	commands, err := s.repo.GetAll(ctx)
+	commands, err := s.repo.List(ctx, req.IncludeDisabled)
 	if err != nil {
 		return nil, err
 	}
@@ -503,6 +523,9 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 
 		oldCommandName := m.Command
 		m.Command = commandName(req.Command)
+		if err := requireFreeName(ctx, s.repo.WithDB(tx), m.Command, m.ID); err != nil {
+			return err
+		}
 		m.Cooldown = int(req.Cooldown)
 		m.Priority = int(req.Priority)
 		m.Enabled = req.Enabled
