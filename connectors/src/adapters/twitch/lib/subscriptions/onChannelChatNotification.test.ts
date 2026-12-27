@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import type { HelixUser } from "@twurple/api";
+import { rawDataSymbol } from "@twurple/common";
 import type { EventSubChannelChatNotificationEvent } from "@twurple/eventsub-base";
 import type { EventSubWsListener } from "@twurple/eventsub-ws";
 import EventFactory from "@woofx3/common/cloudevents/EventFactory";
@@ -19,6 +20,7 @@ const PARTNER = "partner-7";
 /** The fields every notice carries, as Twurple exposes them. */
 function notice(type: string, sourceBroadcasterId: string | null, fields: Record<string, unknown>) {
   return {
+    [rawDataSymbol]: {},
     type,
     broadcasterId: BROADCASTER,
     broadcasterDisplayName: "Streamer",
@@ -74,22 +76,22 @@ describe("onChannelChatNotification", () => {
     {
       name: "a new sub is 1",
       notices: [notice("sub", null, { tier: "1000", isPrime: false })],
-      received: [{ ...viewer, amount: 1, isGift: false, isPrime: false, months: 1 }],
+      received: [{ ...viewer, amount: 1, isGift: false, isPrime: false, isFreeTrial: false, months: 1 }],
     },
     {
       name: "a new Prime sub says so",
       notices: [notice("sub", null, { tier: "1000", isPrime: true })],
-      received: [{ ...viewer, amount: 1, isGift: false, isPrime: true, months: 1 }],
+      received: [{ ...viewer, amount: 1, isGift: false, isPrime: true, isFreeTrial: false, months: 1 }],
     },
     {
       name: "a resub is 1",
       notices: [notice("resub", null, { ...resub, ...noGifter, isGift: false })],
-      received: [{ ...viewer, amount: 1, isGift: false, isPrime: true, months: 3 }],
+      received: [{ ...viewer, amount: 1, isGift: false, isPrime: true, isFreeTrial: false, months: 3 }],
     },
     {
       name: "a gift to one viewer is 1, from the gifter",
       notices: [notice("sub_gift", null, { ...recipient, communityGiftId: null })],
-      received: [{ ...viewer, amount: 1, isGift: true, isPrime: false, months: null }],
+      received: [{ ...viewer, amount: 1, isGift: true, isPrime: false, isFreeTrial: false, months: null }],
     },
     {
       name: "a community gift is one event for the whole gift, not one per recipient",
@@ -99,12 +101,14 @@ describe("onChannelChatNotification", () => {
         communityRecipient,
         communityRecipient,
       ],
-      received: [{ ...viewer, amount: 3, isGift: true, isPrime: false, months: null }],
+      received: [{ ...viewer, amount: 3, isGift: true, isPrime: false, isFreeTrial: false, months: null }],
     },
     {
       name: "an anonymous community gift says so",
       notices: [notice("community_sub_gift", null, { amount: 5, tier: "1000", chatterIsAnonymous: true })],
-      received: [{ ...viewer, isAnonymous: true, amount: 5, isGift: true, isPrime: false, months: null }],
+      received: [
+        { ...viewer, isAnonymous: true, amount: 5, isGift: true, isPrime: false, isFreeTrial: false, months: null },
+      ],
     },
     {
       name: "a resub shared on a gifted sub was counted with the gift",
@@ -115,8 +119,8 @@ describe("onChannelChatNotification", () => {
       name: "an upgrade to a paid sub is 1, from the viewer who now pays",
       notices: [notice("prime_paid_upgrade", null, { tier: "1000" }), notice("gift_paid_upgrade", null, gifter)],
       received: [
-        { ...viewer, amount: 1, isGift: false, isPrime: false, months: null },
-        { ...viewer, tier: null, amount: 1, isGift: false, isPrime: false, months: null },
+        { ...viewer, amount: 1, isGift: false, isPrime: false, isFreeTrial: false, months: null },
+        { ...viewer, tier: null, amount: 1, isGift: false, isPrime: false, isFreeTrial: false, months: null },
       ],
     },
     {

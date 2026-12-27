@@ -1,5 +1,6 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { HelixUser } from "@twurple/api";
+import { rawDataSymbol } from "@twurple/common";
 import type { EventSubSubscription } from "@twurple/eventsub-base";
 import { TWITCH_DEFAULTS, type TwitchConfig } from "../../config/twitch";
 import { systemTimers } from "../../host/deps";
@@ -228,6 +229,7 @@ describe("TwitchApplication", () => {
         | ((event: Record<string, unknown>) => Promise<void>)
         | undefined;
       const noticeFields = {
+        [rawDataSymbol]: {},
         broadcasterId: "broadcaster-1",
         broadcasterDisplayName: "Stream",
         chatterId: "chatter-1",
