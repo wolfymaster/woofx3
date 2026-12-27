@@ -148,8 +148,8 @@ pub fn place_commands(
             Some(DecisionAction::Rename { rename_to }) => renamed(&cmd.id, rename_to)?,
             _ => declared,
         };
-        // A command of this module that the manifest no longer declares goes
-        // after the install, so its name is free.
+        // A command of this module under an id the manifest no longer declares
+        // is no conflict: registering the name gives that row the new id.
         let holder = existing.iter().find(|row| {
             row.command == command
                 && !(is_own(row)

@@ -1,5 +1,6 @@
-// Package commandnames moves stored command names to lowercase, the only form
-// the engine writes and compares them in. Shared by the postgres and sqlite
+// Package commandnames repairs stored command names: Lowercase puts them in the
+// only form the engine writes and compares them in, and Separate leaves one
+// command per name. Shared by the postgres and sqlite
 // migrations.
 package commandnames
 
@@ -16,6 +17,10 @@ type Tables struct {
 	Commands    string
 	Permissions string
 	Workflows   string
+	// JSON is the placeholder a JSON column takes its value through: postgres
+	// stores JSONB and needs the text cast, sqlite stores TEXT. Lowercase
+	// writes no JSON and leaves it empty.
+	JSON string
 }
 
 type command struct {

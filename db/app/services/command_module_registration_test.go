@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/twitchtv/twirp"
 	client "github.com/wolfymaster/woofx3/clients/db"
 )
 
@@ -63,13 +64,13 @@ func TestCreateCommand_ModuleReRegistrationKeepsExistingRow(t *testing.T) {
 }
 
 // Only a module's own registration is adopted. A streamer's command that
-// happens to share the name is a different command.
+// happens to have the name keeps it, and the registration is refused.
 func TestCreateCommand_UserCommandWithSameNameIsNotAdopted(t *testing.T) {
 	f := newCommandPermFixture(t)
 	f.createCommand(t, "sr", nil, nil)
 
-	moduleCmd := registerModuleCommand(t, f, "spotify", "sr", "[]")
-	if moduleCmd.CreatedByType != "MODULE" {
-		t.Fatalf("module registration adopted the streamer's command: created_by_type=%s", moduleCmd.CreatedByType)
-	}
+	_, err := f.svc.CreateCommand(context.Background(), &client.CreateCommandRequest{
+		Command: "sr", ActionsJson: "[]", CreatedByType: "MODULE", CreatedByRef: "spotify",
+	})
+	assertTwirpCode(t, err, twirp.AlreadyExists)
 }
