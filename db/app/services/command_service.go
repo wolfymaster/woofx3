@@ -289,7 +289,15 @@ func buildCommandChangeData(cmd *client.Command) map[string]any {
 	}
 }
 
+// commandName is a requested command name as it is stored and looked up. Every
+// request is read through it, so nothing past this service compares names in
+// any other case.
+func commandName(requested string) string {
+	return strings.ToLower(requested)
+}
+
 func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCommandRequest) (*client.CommandResponse, error) {
+	name := commandName(cmd.Command)
 	createdByType := cmd.CreatedByType
 	if createdByType == "" {
 		createdByType = "USER"
@@ -309,7 +317,7 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 	// that row alone, id included, or an upgrade silently discards their
 	// edits and orphans every reference to the old id.
 	if createdByType == "MODULE" {
-		existing, err := s.repo.GetByOrigin(ctx, createdByType, cmd.CreatedByRef, cmd.Command)
+		existing, err := s.repo.GetByOrigin(ctx, createdByType, cmd.CreatedByRef, name)
 		if err == nil {
 			protoCmd, err := s.commandProto(ctx, s.repo.DB(ctx), existing)
 			if err != nil {
@@ -329,7 +337,7 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 	}
 
 	m := models.Command{
-		Command:         strings.ToLower(cmd.Command),
+		Command:         name,
 		Actions:         defaultActionsJSON(cmd.ActionsJson),
 		Cooldown:        int(cmd.Cooldown),
 		Priority:        int(cmd.Priority),
@@ -396,7 +404,7 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 }
 
 func (s *commandService) GetCommand(ctx context.Context, req *client.GetCommandRequest) (*client.CommandResponse, error) {
-	cmd, err := s.repo.GetByCommand(ctx, req.Command)
+	cmd, err := s.repo.GetByCommand(ctx, commandName(req.Command))
 	if err != nil {
 		return nil, err
 	}
@@ -467,7 +475,7 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 		}
 
 		oldCommandName := m.Command
-		m.Command = strings.ToLower(req.Command)
+		m.Command = commandName(req.Command)
 		m.Cooldown = int(req.Cooldown)
 		m.Priority = int(req.Priority)
 		m.Enabled = req.Enabled
@@ -752,7 +760,7 @@ func (s *commandService) HasPermission(ctx context.Context, enforcer *casbin.Enf
 			return false, fmt.Errorf("username is required")
 		}
 
-		cmd, err := s.repo.GetByCommand(ctx, req.Command)
+		cmd, err := s.repo.GetByCommand(ctx, commandName(req.Command))
 		if err != nil {
 			return false, err
 		}
@@ -760,7 +768,6 @@ func (s *commandService) HasPermission(ctx context.Context, enforcer *casbin.Enf
 			return true, nil
 		}
 
-		// The policy names the stored command, whatever case was asked for.
 		return enforcer.Enforce(*username, "command/"+cmd.Command, "read")
 	case "ListCommands":
 		return true, nil

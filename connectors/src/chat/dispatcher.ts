@@ -210,8 +210,7 @@ export class ChatDispatcher {
     const { definition, call } = match;
     let decision: PermissionDecision;
     try {
-      // Grants are held under the stored name, which may not be in lowercase.
-      decision = await this.permissions.authorize(definition, definition.name, line);
+      decision = await this.permissions.authorize(definition, call.name, line);
     } catch (error) {
       this.deps.logger.error("could not check who may run a chat command", {
         command: call.name,

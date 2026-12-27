@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	client "github.com/wolfymaster/woofx3/clients/db"
-	"github.com/wolfymaster/woofx3/db/database/models"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -43,28 +42,10 @@ func TestCreateCommand_StoresLowercase(t *testing.T) {
 	}
 }
 
-// A row written before names were stored in lowercase keeps its grants in any
-// case, and saving it moves both the row and its grants to the lowercase name.
-func TestUpdateCommand_LowercasesAMixedCaseRow(t *testing.T) {
+func TestUpdateCommand_StoresLowercase(t *testing.T) {
 	f := newCommandPermFixture(t)
-	f.createCommand(t, "discord", nil, []string{"wolfymaster"})
-	if err := f.db.Model(&models.Command{}).Where("command = ?", "discord").Update("command", "Discord").Error; err != nil {
-		t.Fatalf("store the mixed-case row: %v", err)
-	}
-	if err := f.db.Model(&models.Permission{}).Where("v1 = ?", "command/discord").Update("v1", "command/Discord").Error; err != nil {
-		t.Fatalf("store the mixed-case grant: %v", err)
-	}
-	if err := f.svc.reloadPolicy(); err != nil {
-		t.Fatal(err)
-	}
-	if !f.mayGet(t, "wolfymaster", "DISCORD") {
-		t.Fatal("the granted user was refused a mixed-case command")
-	}
-	if f.mayGet(t, "randomchatter", "DISCORD") {
-		t.Fatal("a user with no grant was allowed a mixed-case command")
-	}
-
-	before, err := f.svc.GetCommand(context.Background(), &client.GetCommandRequest{Command: "discord"})
+	f.createCommand(t, "song", nil, []string{"wolfymaster"})
+	before, err := f.svc.GetCommand(context.Background(), &client.GetCommandRequest{Command: "song"})
 	if err != nil {
 		t.Fatalf("get command: %v", err)
 	}
@@ -77,8 +58,8 @@ func TestUpdateCommand_LowercasesAMixedCaseRow(t *testing.T) {
 	if res.Command.Command != "discord" {
 		t.Fatalf("saved as %q, want lowercase", res.Command.Command)
 	}
-	if !f.can(t, "wolfymaster", "discord") || f.can(t, "wolfymaster", "Discord") {
-		t.Fatal("the grant did not move to the lowercase name")
+	if !f.can(t, "wolfymaster", "discord") || f.can(t, "wolfymaster", "song") {
+		t.Fatal("the grant did not move to the new name")
 	}
 }
 

@@ -97,5 +97,6 @@ func All() []*gormigrate.Migration {
 		TwitchSendChatMessageToChatReply(),
 		ModuleChatReplySteps(),
 		ChatReplyStepRefs(),
+		LowercaseCommandNames(),
 	}
 }

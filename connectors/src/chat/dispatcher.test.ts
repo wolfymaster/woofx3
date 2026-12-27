@@ -226,9 +226,9 @@ describe("ChatDispatcher", () => {
     expect(bus.sends).toEqual([]);
   });
 
-  test("a command runs in any case, on the grant and cooldown of its stored name", async () => {
-    db.commands = [storedCommand({ command: "Hug", visibility: "restricted", cooldown: 30 })];
-    db.grants.add("wolf command/Hug");
+  test("a command typed in any case uses one grant and one cooldown", async () => {
+    db.commands = [storedCommand({ visibility: "restricted", cooldown: 30 })];
+    db.grants.add("wolf command/hug");
     await start();
 
     await say({ message: "!HUG", chatterLogin: "stranger", chatterId: "v-2", messageId: "m-1" });

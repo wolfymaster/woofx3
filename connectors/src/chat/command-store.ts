@@ -2,7 +2,7 @@ import type { ActionStep } from "@woofx3/common/cloudevents/Action";
 import type { ChatCommandEvent } from "@woofx3/common/cloudevents/Chat/commands";
 import { parseCommandVariables } from "@woofx3/common/templates/command-variables";
 import { type Clock, errorMessage, type Logger, type TimerHandle, type Timers } from "../host/deps";
-import { type CommandDefinition, type CommandTable, commandKey } from "./commands";
+import type { CommandDefinition, CommandTable } from "./commands";
 import type { DispatcherDb, StoredCommand } from "./db-client";
 
 /** What a stored command does once it matched and passed its checks. Implemented over the bus by the dispatcher. */
@@ -307,7 +307,7 @@ export class CommandStore {
   }
 
   /**
-   * One row per name, whatever its case. db-proxy only keeps names unique per creator, so a
+   * One row per name. db-proxy only keeps names unique per creator, so a
    * user's command and a module's can share one; the table holds one
    * definition per name, so the oldest row runs and the others are shadowed.
    * Choosing from the whole listing on every reload, rather than letting the
@@ -316,13 +316,12 @@ export class CommandStore {
   private resolveNames(commands: readonly StoredCommand[]): StoredCommand[] {
     const byName = new Map<string, StoredCommand>();
     for (const command of commands) {
-      const key = commandKey(command.command);
-      const current = byName.get(key);
+      const current = byName.get(command.command);
       if (current === undefined || runsBefore(command, current)) {
-        byName.set(key, command);
+        byName.set(command.command, command);
       }
     }
-    const shadowed = commands.filter((command) => byName.get(commandKey(command.command)) !== command);
+    const shadowed = commands.filter((command) => byName.get(command.command) !== command);
     const shadowedIds = new Set(shadowed.map((command) => command.id));
     for (const command of shadowed) {
       if (this.shadowedLogged.has(command.id)) {
@@ -332,7 +331,7 @@ export class CommandStore {
       this.deps.logger.warn("a stored command shares its name with an older one; the older one runs", {
         command: command.command,
         id: command.id,
-        runningId: byName.get(commandKey(command.command))?.id,
+        runningId: byName.get(command.command)?.id,
       });
     }
     for (const id of this.shadowedLogged) {

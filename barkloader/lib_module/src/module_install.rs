@@ -73,7 +73,7 @@ async fn prune_removed_commands(
     module_name: &str,
     manifest: &ModuleManifest,
 ) {
-    let declared: std::collections::HashSet<&str> =
+    let declared: std::collections::HashSet<String> =
         manifest.commands.iter().map(|c| c.command_name()).collect();
     let existing = match db_proxy.list_commands_by_module(module_name).await {
         Ok(rows) => rows,
@@ -2146,7 +2146,7 @@ mod tests {
                 "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }}],
                 "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1" }}],
                 "workflows": [{{ "id": "w1", "name": "W1", "trigger": "t1", "steps": [{{ "action": "a1" }}] }}],
-                "commands": [{{ "id": "c1", "name": "C1", "pattern": "!c1", "type": "prefix", "workflow": "w1" }}]
+                "commands": [{{ "id": "c1", "name": "C1", "pattern": "!C1", "type": "prefix", "workflow": "w1" }}]
             }}"#
         )
         .into_bytes();

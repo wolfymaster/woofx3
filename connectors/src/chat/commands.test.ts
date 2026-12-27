@@ -47,18 +47,14 @@ describe("CommandTable", () => {
     expect(match?.variables).toEqual({ songTitle: "Life is a highway" });
   });
 
-  for (const stored of ["discord", "Discord"]) {
-    test(`a command stored as ${stored} matches in any case, and only as a whole word`, () => {
-      const table = new CommandTable([], new FakeTime());
-      table.setStored(definition({ name: stored }));
-      for (const line of ["!discord", "!DISCORD", "!Discord"]) {
-        expect(table.match(line, "twitch")?.definition.name).toBe(stored);
-      }
-      expect(table.match("!discords", "twitch")).toBeNull();
-      table.removeStored(stored);
-      expect(table.match("!discord", "twitch")).toBeNull();
-    });
-  }
+  test("a command matches in any case, and only as a whole word", () => {
+    const table = new CommandTable([], new FakeTime());
+    table.setStored(definition());
+    for (const line of ["!hug", "!HUG", "!Hug"]) {
+      expect(table.match(line, "twitch")?.definition.name).toBe("hug");
+    }
+    expect(table.match("!hugs", "twitch")).toBeNull();
+  });
 
   test("a built-in wins over a stored command of the same name", () => {
     const builtin = definition({ name: "title", visibility: "restricted" });
