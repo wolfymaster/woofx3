@@ -83,6 +83,22 @@ already exists; the install itself follows the same steps.
 A bundled module whose upgrade fails at boot therefore stays installed at its
 previous version.
 
+### Command names already taken
+
+An install compares the manifest's commands with the engine's before it writes anything. A command is new to the engine when no command carries this module and the command's manifest `id`, and no command has had its steps added. When another command has the name of a new one, the upload's `command_decisions` field settles it:
+
+| `command_decisions` | What happens |
+|---|---|
+| Absent (bundled modules, rollbacks, a client that cannot ask) | The module's command is left out and the rest installs |
+| A list without an answer for the command, such as `[]` | The install fails with `command_conflicts` on `module.install_failed`. Nothing was written, so the client asks and sends the same upload again |
+| `overwrite` | The module's steps replace the command's. The command becomes the module's, so uninstalling the module deletes it. Its name, access, cooldown and enabled flag stay |
+| `append` | The module's steps run after the command's. The command becomes the streamer's, and the module cannot be uninstalled while the steps are in it |
+| `rename` | The module's command is registered as `rename_to`, which is checked the same way |
+
+An answer names the command it is about, so it does not apply when another command has the name by then. Overwrites and appends are applied last, in one transaction, so a failed install never touches the streamer's command.
+
+Later upgrades do not ask again: a renamed or overwritten command is found by its manifest `id`, and `commands.additions` records the steps an append added. Once the streamer removes those steps, the next install asks again.
+
 ### SafeTempDir
 
 Temp directories are wrapped in `SafeTempDir`, which cleans up on drop with safety guards:

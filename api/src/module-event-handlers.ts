@@ -1,5 +1,5 @@
 import { isWidgetSurface, parseFieldList } from "@woofx3/api/ui-schema";
-import { EngineEventType } from "@woofx3/api/webhooks";
+import { EngineEventType, type ModuleCommandConflict } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
 import { asString } from "./outbox";
@@ -695,11 +695,22 @@ interface RawModuleDeleteFailed {
 }
 
 interface RawModuleInstallFailed {
+  command_conflicts?: unknown;
   module_name?: unknown;
   module_prefix?: unknown;
   module_key?: unknown;
   version?: unknown;
   error?: unknown;
+}
+
+function mapCommandConflict(raw: Record<string, unknown>): ModuleCommandConflict {
+  return {
+    manifestId: asString(raw.manifest_id),
+    name: asString(raw.name),
+    command: asString(raw.command),
+    commandId: asString(raw.command_id),
+    ownerModuleId: asString(raw.owner_module_id),
+  };
 }
 
 function mapModuleUsageRef(raw: RawModuleUsageRef): ModuleResourceUsage["usedBy"][number] {
@@ -788,6 +799,7 @@ export function parseModuleInstallFailed(ce: Record<string, unknown>): {
   event: ModuleInstallFailedEvent;
 } {
   const payload = readPayload(ce) as RawModuleInstallFailed;
+  const conflicts = Array.isArray(payload.command_conflicts) ? payload.command_conflicts : [];
   return {
     clientId: asString(ce.client_id),
     event: {
@@ -797,6 +809,7 @@ export function parseModuleInstallFailed(ce: Record<string, unknown>): {
       modulePrefix: asString(payload.module_prefix),
       moduleKey: asString(payload.module_key),
       error: asString(payload.error) || "Unknown error",
+      ...(conflicts.length > 0 && { commandConflicts: conflicts.map(mapCommandConflict) }),
     },
   };
 }

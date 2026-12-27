@@ -2,6 +2,7 @@
 //! for barkloader.
 
 pub mod canonical_id;
+pub mod command_conflicts;
 pub mod cron_schedule;
 pub mod db_proxy;
 pub mod db_proxy_client;

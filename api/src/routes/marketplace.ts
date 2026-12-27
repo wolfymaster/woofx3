@@ -18,6 +18,7 @@ import { approvalShortfall, type ModuleArchiveContents, readModuleArchive } from
 import {
   handArchiveToBarkloader,
   type InstallEventOrigin,
+  parseCommandDecisions,
   sendAlreadyInstalled,
   sendInstallFailed,
   stringList,
@@ -186,6 +187,7 @@ export const marketplaceRoutes = routeModule({
     }
     const approvedPermissions = stringList(caller, "approvedPermissions", request?.approvedPermissions);
     const approvedLocalEndpoints = stringList(caller, "approvedLocalEndpoints", request?.approvedLocalEndpoints);
+    const commandDecisions = parseCommandDecisions(caller, request?.commandDecisions);
     const buyerToken = request.buyerToken || undefined;
     const licenseKey = optionalLicenseKey(caller, request.licenseKey);
     const marketplace = requireMarketplace(this.marketplace);
@@ -273,6 +275,7 @@ export const marketplaceRoutes = routeModule({
       clientId,
       moduleKey,
       origin: { kind: "marketplace", listingId, edition: listing.edition, licenseKey: license.key },
+      commandDecisions,
     });
     return { status: "installed", moduleKey };
   },

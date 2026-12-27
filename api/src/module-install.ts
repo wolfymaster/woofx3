@@ -1,4 +1,4 @@
-import type { ModuleInstallSource } from "@woofx3/api";
+import type { ModuleCommandDecision, ModuleInstallSource } from "@woofx3/api";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type { WebhookClient } from "./webhook-client";
 
@@ -108,6 +108,35 @@ function loggableOrigin(origin: ArchiveOrigin | undefined): Record<string, unkno
   return { ...rest, hasLicense: licenseKey !== null };
 }
 
+/** A decision as barkloader's `CommandDecision` (command_conflicts.rs) reads it. */
+function decisionToWire(decision: ModuleCommandDecision): Record<string, string> {
+  const wire = { manifest_id: decision.manifestId, command_id: decision.commandId, action: decision.action };
+  return decision.action === "rename" ? { ...wire, rename_to: decision.renameTo } : wire;
+}
+
+/** `commandDecisions` as a caller sent it, refusing an entry barkloader could not read. */
+export function parseCommandDecisions(caller: string, value: unknown): ModuleCommandDecision[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Array.isArray(value)) {
+    throw new Error(`${caller}: commandDecisions must be a list`);
+  }
+  return value.map((entry: Partial<Record<string, unknown>> | null) => {
+    const { manifestId, commandId, action, renameTo } = entry ?? {};
+    if (typeof manifestId !== "string" || typeof commandId !== "string") {
+      throw new Error(`${caller}: every command decision needs a manifestId and a commandId`);
+    }
+    if (action === "overwrite" || action === "append") {
+      return { manifestId, commandId, action };
+    }
+    if (action === "rename" && typeof renameTo === "string") {
+      return { manifestId, commandId, action, renameTo };
+    }
+    throw new Error(`${caller}: ${manifestId} must be overwritten, appended or renamed with a renameTo`);
+  });
+}
+
 /**
  * Gives barkloader an archive to install under `moduleKey`. Barkloader
  * installs it asynchronously and reports the outcome as `module.installed` or
@@ -127,6 +156,8 @@ export async function handArchiveToBarkloader(
     clientId: string;
     moduleKey: string;
     origin?: ArchiveOrigin;
+    /** Absent when the caller cannot ask the streamer. */
+    commandDecisions?: ModuleCommandDecision[];
   }
 ): Promise<string> {
   const formData = new FormData();
@@ -145,6 +176,9 @@ export async function handArchiveToBarkloader(
   }
   if (archive.origin?.kind === "upload") {
     formData.append("upload_resource_id", archive.origin.resourceId);
+  }
+  if (archive.commandDecisions !== undefined) {
+    formData.append("command_decisions", JSON.stringify(archive.commandDecisions.map(decisionToWire)));
   }
 
   const response = await barkloaderRequest("/functions", { method: "POST", body: formData });

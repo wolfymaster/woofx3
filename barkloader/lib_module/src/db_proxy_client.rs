@@ -17,10 +17,11 @@
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 
+use super::command_conflicts::{CommandConflict, CommandDecisionJson};
 use super::manifest_validate::InstallProvenance;
 
 use super::db_proxy::{
-    self, ActionInputJson, AssetInputJson, BackgroundTaskInputJson, CommandAccess,
+    self, ActionInputJson, AssetInputJson, BackgroundTaskInputJson, CommandAccess, CommandRow,
     CreateModuleFunctionJson, InstallOrigin, ModuleCommandRow, ModuleRecord, ModuleSettingJson,
     RequestContext, ResolvedActionRef, ResourceInstanceJson, ResourceUsage, SettingInputJson,
     TriggerInputJson, WidgetInputJson,
@@ -110,7 +111,13 @@ pub trait ModuleDbProxy: Send + Sync {
     async fn delete_workflows_by_module(&self, module_name: &str) -> Result<()>;
     async fn delete_module_workflow(&self, module_name: &str, manifest_id: &str) -> Result<()>;
     async fn delete_commands_by_module(&self, module_name: &str) -> Result<()>;
+    async fn list_commands(&self) -> Result<Vec<CommandRow>>;
     async fn list_commands_by_module(&self, module_name: &str) -> Result<Vec<ModuleCommandRow>>;
+    async fn apply_command_decisions(
+        &self,
+        module_id: &str,
+        decisions: &[CommandDecisionJson],
+    ) -> Result<()>;
     async fn delete_command(&self, id: &str) -> Result<()>;
 
     // resource ledger
@@ -190,6 +197,7 @@ pub trait ModuleDbProxy: Send + Sync {
         version: &str,
         status: &str,
         error_msg: &str,
+        command_conflicts: &[CommandConflict],
         request_context: Option<&RequestContext>,
     ) -> Result<()>;
     async fn fetch_module_by_name(&self, name: &str) -> Result<Option<ModuleRecord>>;
@@ -413,6 +421,18 @@ impl ModuleDbProxy for HttpDbProxyClient {
         db_proxy::delete_commands_by_module(&self.base_url, module_name).await
     }
 
+    async fn list_commands(&self) -> Result<Vec<CommandRow>> {
+        db_proxy::list_commands(&self.base_url).await
+    }
+
+    async fn apply_command_decisions(
+        &self,
+        module_id: &str,
+        decisions: &[CommandDecisionJson],
+    ) -> Result<()> {
+        db_proxy::apply_command_decisions(&self.base_url, module_id, decisions).await
+    }
+
     async fn list_commands_by_module(&self, module_name: &str) -> Result<Vec<ModuleCommandRow>> {
         db_proxy::list_commands_by_module(&self.base_url, module_name).await
     }
@@ -564,6 +584,7 @@ impl ModuleDbProxy for HttpDbProxyClient {
         version: &str,
         status: &str,
         error_msg: &str,
+        command_conflicts: &[CommandConflict],
         request_context: Option<&RequestContext>,
     ) -> Result<()> {
         db_proxy::complete_module_install(
@@ -573,6 +594,7 @@ impl ModuleDbProxy for HttpDbProxyClient {
             version,
             status,
             error_msg,
+            command_conflicts,
             request_context,
         )
         .await
@@ -664,6 +686,10 @@ mod test_support {
         claimed_namespace: Mutex<Option<String>>,
         /// The module's commands as the db would hold them.
         commands: Mutex<Vec<ModuleCommandRow>>,
+        /// What `list_commands` answers: commands that are not the module's.
+        other_commands: Vec<CommandRow>,
+        /// Every decision `apply_command_decisions` was given, in order.
+        applied_decisions: Mutex<Vec<CommandDecisionJson>>,
         /// A command whose `register_command` fails, for failing an install
         /// after some of its commands are already registered.
         failing_command: Option<&'static str>,
@@ -700,24 +726,8 @@ mod test_support {
 
         pub fn failing_on(methods: impl IntoIterator<Item = &'static str>) -> Self {
             Self {
-                calls: Mutex::new(Vec::new()),
                 fail_on: methods.into_iter().collect(),
-                provenance: Mutex::new(None),
-                origin: Mutex::new(None),
-                stored_manifest: Mutex::new(None),
-                claimed_namespace: Mutex::new(None),
-                commands: Mutex::new(Vec::new()),
-                failing_command: None,
-                registered_commands: Mutex::new(Vec::new()),
-                registered_access: Mutex::new(Vec::new()),
-                registered_workflows: Mutex::new(Vec::new()),
-                installed: Mutex::new(Vec::new()),
-                settings: Mutex::new(Default::default()),
-                instances: Mutex::new(Vec::new()),
-                installed_version: Mutex::new(None),
-                created_modules: Mutex::new(Vec::new()),
-                removed_resources: Mutex::new(Vec::new()),
-                module_rows: Mutex::new(Vec::new()),
+                ..Self::default()
             }
         }
 
@@ -735,6 +745,21 @@ mod test_support {
                 .expect("commands mutex poisoned")
                 .extend(rows);
             self
+        }
+
+        /// Seeds the commands `list_commands` answers.
+        pub fn with_other_commands(self, rows: Vec<CommandRow>) -> Self {
+            Self {
+                other_commands: rows,
+                ..self
+            }
+        }
+
+        pub fn applied_decisions(&self) -> Vec<CommandDecisionJson> {
+            self.applied_decisions
+                .lock()
+                .expect("applied_decisions mutex poisoned")
+                .clone()
         }
 
         /// Seeds the modules `list_modules` reports as installed.
@@ -1092,6 +1117,24 @@ mod test_support {
             self.record("delete_commands_by_module")
         }
 
+        async fn list_commands(&self) -> Result<Vec<CommandRow>> {
+            self.record("list_commands")?;
+            Ok(self.other_commands.clone())
+        }
+
+        async fn apply_command_decisions(
+            &self,
+            _module_id: &str,
+            decisions: &[CommandDecisionJson],
+        ) -> Result<()> {
+            self.record("apply_command_decisions")?;
+            self.applied_decisions
+                .lock()
+                .expect("applied_decisions mutex poisoned")
+                .extend_from_slice(decisions);
+            Ok(())
+        }
+
         async fn list_commands_by_module(
             &self,
             _module_name: &str,
@@ -1255,6 +1298,7 @@ mod test_support {
             _version: &str,
             _status: &str,
             _error_msg: &str,
+            _command_conflicts: &[CommandConflict],
             _request_context: Option<&RequestContext>,
         ) -> Result<()> {
             self.record("complete_module_install")

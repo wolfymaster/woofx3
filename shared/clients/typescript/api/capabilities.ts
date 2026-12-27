@@ -108,6 +108,13 @@ export const ENGINE_CAPABILITIES = {
    * user actions on a person.
    */
   platformsAccess: "platforms.access",
+  /**
+   * `commandDecisions` on module installs, and `commandConflicts` on
+   * `module.install_failed`: a module command whose name is taken stops the
+   * install for the streamer to decide. An engine without the id registers a
+   * second command with the name, and chat runs only the older one.
+   */
+  modulesCommandConflicts: "modules.commandConflicts",
 } as const;
 
 export type EngineCapability = (typeof ENGINE_CAPABILITIES)[keyof typeof ENGINE_CAPABILITIES];
