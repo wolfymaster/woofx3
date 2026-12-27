@@ -61,7 +61,7 @@ export interface CommandCall {
   text: string;
 }
 
-/** Reads `!name rest of line`. Null for a line that does not start with the prefix or names nothing. */
+/** Reads `!name rest of line`, with the name in lowercase, as command names are stored. Null for a line that does not start with the prefix or names nothing. */
 export function parseCommandCall(line: string): CommandCall | null {
   const trimmed = line.trim();
   if (!trimmed.startsWith(COMMAND_PREFIX)) {
@@ -73,7 +73,7 @@ export function parseCommandCall(line: string): CommandCall | null {
   if (name === "") {
     return null;
   }
-  return { name, text: space === -1 ? "" : body.slice(space).trim() };
+  return { name: name.toLowerCase(), text: space === -1 ? "" : body.slice(space).trim() };
 }
 
 export interface CommandMatch {

@@ -147,6 +147,8 @@ interface AvailableFunction {
 
 ### Behavioral notes
 
+- **`command` is stored in lowercase**, whatever case it is created or renamed
+  with, and is matched in chat and by `executeCommand` in any case.
 - **`command` uniqueness / renaming**: `updateCommand` allows changing the
   `command` string itself (a rename). There's no separate rename endpoint.
 - **`priority`** is stored but not currently used by the runtime for

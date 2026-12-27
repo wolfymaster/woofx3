@@ -1966,9 +1966,12 @@ impl ManifestAction {
 
 impl ManifestCommand {
     /// The name the command is stored and matched under: its pattern without
-    /// the leading `!`.
-    pub fn command_name(&self) -> &str {
-        self.pattern.strip_prefix('!').unwrap_or(&self.pattern)
+    /// the leading `!`, in lowercase as db-proxy stores it.
+    pub fn command_name(&self) -> String {
+        self.pattern
+            .strip_prefix('!')
+            .unwrap_or(&self.pattern)
+            .to_lowercase()
     }
 
     /// Who may invoke the command when it is first registered. A command
@@ -2033,7 +2036,7 @@ impl ManifestCommand {
 
         let access = self.command_access();
         db_proxy
-            .register_command(command_name, &actions_json, module_name, access)
+            .register_command(&command_name, &actions_json, module_name, access)
             .await?;
 
         info!(

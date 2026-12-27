@@ -104,9 +104,11 @@ func (r *CommandRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.
 	return &cmd, err
 }
 
+// GetByCommand retrieves a Command by its name.
+// Of several, it is the oldest: the one the connectors chat dispatcher runs.
 func (r *CommandRepository) GetByCommand(ctx context.Context, command string) (*models.Command, error) {
 	var cmd models.Command
-	err := r.db.WithContext(ctx).Where("command = ?", command).First(&cmd).Error
+	err := r.db.WithContext(ctx).Where("command = ?", command).Order("created_at, id").Take(&cmd).Error
 	return &cmd, err
 }
 

@@ -145,7 +145,7 @@ manifest.
 |-------|------|----------|-------------|
 | `id` | string | yes | Manifest-local command id. Forms the canonical id `{moduleId}:command:{id}`. Must match `[A-Za-z0-9._-]+`. |
 | `name` | string | yes | Display name. Presentation only. |
-| `pattern` | string | yes | The matching pattern (e.g. `!clip`). |
+| `pattern` | string | yes | The matching pattern (e.g. `!clip`). Stored and matched in lowercase, so `!Clip` is the same command. |
 | `type` | string | yes | One of `prefix`, `exact`, `regex`. |
 | `actions` | array | no | The actions the command runs, in order. Each entry is a [workflow step](#workflow-steps); `action` names an action in the same manifest by `id`, or another module's by canonical id. Stored as the command's actions exactly as declared. Mutually exclusive with `workflow`. |
 | `workflow` | string | no | Reference to a workflow the command runs as its one action (use the workflow's `id`; resolved to its canonical id at install). Mutually exclusive with `actions`. |

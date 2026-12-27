@@ -28,7 +28,8 @@ Each `chat.message.posted` goes through these steps in order:
 2. **Groups.** A trusted line from the channel itself updates the built-in
    derived groups (subscriber, vip, moderator, broadcaster, the tiers,
    follower), writing only what changed since that viewer's last line.
-3. **Match.** `!name rest` names a command. Built-in commands win over a
+3. **Match.** `!name rest` names a command, in any case: `!DISCORD` runs
+   `discord`. Built-in commands win over a
    stored command with the same name, and a built-in can be limited to some
    platforms.
 4. **Authorise.** A public command runs for anyone. Any other command

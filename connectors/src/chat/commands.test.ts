@@ -21,6 +21,7 @@ describe("parseCommandCall", () => {
     { line: "  !hug  ", call: { name: "hug", text: "" } },
     { line: "!sr Life is a highway", call: { name: "sr", text: "Life is a highway" } },
     { line: "!sr\tLife   is", call: { name: "sr", text: "Life   is" } },
+    { line: "!HUG Wolfy", call: { name: "hug", text: "Wolfy" } },
     { line: "hug", call: null },
     { line: "!", call: null },
     { line: "! hug", call: null },
@@ -46,10 +47,12 @@ describe("CommandTable", () => {
     expect(match?.variables).toEqual({ songTitle: "Life is a highway" });
   });
 
-  test("names are matched exactly", () => {
+  test("a command matches in any case, and only as a whole word", () => {
     const table = new CommandTable([], new FakeTime());
     table.setStored(definition());
-    expect(table.match("!Hug", "twitch")).toBeNull();
+    for (const line of ["!hug", "!HUG", "!Hug"]) {
+      expect(table.match(line, "twitch")?.definition.name).toBe("hug");
+    }
     expect(table.match("!hugs", "twitch")).toBeNull();
   });
 

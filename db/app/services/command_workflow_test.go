@@ -211,7 +211,7 @@ func TestUpdateCommand_StepsReplaceDeleteAndKeep(t *testing.T) {
 	}
 
 	renamed := update(&client.UpdateCommandRequest{Command: "Hi"})
-	if wf := workflowByID(t, f, renamed.WorkflowId); wf.Trigger != `{"event":"command.hi.invoked","type":"command"}` || wf.Name != "!Hi" {
+	if wf := workflowByID(t, f, renamed.WorkflowId); wf.Trigger != `{"event":"command.hi.invoked","type":"command"}` || wf.Name != "!hi" {
 		t.Fatalf("renaming the command left its workflow at %s (%s)", wf.Trigger, wf.Name)
 	}
 
