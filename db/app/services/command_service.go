@@ -804,6 +804,8 @@ func (s *commandService) HasPermission(ctx context.Context, enforcer *casbin.Enf
 		return true, nil
 	case "DeleteCommand":
 		return true, nil
+	case "ApplyCommandDecisions":
+		return true, nil
 	default:
 		return false, nil
 	}
