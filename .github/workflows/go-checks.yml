@@ -114,6 +114,8 @@ jobs:
       # the race detector it has not finished in 25 minutes (about 90 seconds
       # without), so that one package runs without -race until its fixtures
       # share a migrated database. Every other db package keeps -race.
+      # The slowest of them, database/repository, takes about 10 minutes, which
+      # is go test's default limit for one package.
       - name: Test with the race detector
         if: matrix.module == 'db'
         working-directory: db
@@ -121,7 +123,7 @@ jobs:
           set -o pipefail
           pkgs=$(go list ./... | grep -v '/app/services$')
           test -n "$pkgs"
-          go test -race $pkgs
+          go test -race -timeout 20m $pkgs
 
       - name: Test db/app/services
         if: matrix.module == 'db'
