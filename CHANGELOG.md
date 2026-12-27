@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.104.1](https://github.com/wolfymaster/woofx3/compare/v0.104.0...v0.104.1) (2026-12-27)
+
+### Bug Fixes
+
+* **commands:** a command that is turned off no longer runs in chat ([8cf988e](https://github.com/wolfymaster/woofx3/commit/8cf988eb76c1ecdab58385ad7f8edc9c093c8bba))
+* **commands:** keep command names unique ([689a6dd](https://github.com/wolfymaster/woofx3/commit/689a6dd1e441ec9e6ef347628ec9fa152097d199))
+
 ## [0.104.0](https://github.com/wolfymaster/woofx3/compare/v0.103.0...v0.104.0) (2026-12-27)
 
 ### Features
