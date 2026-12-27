@@ -244,6 +244,9 @@ func (s *commandService) commandProtos(ctx context.Context, db *gorm.DB, cmds []
 			StepsJson:       stepsJSON,
 			WorkflowError:   workflowError,
 		}
+		if out[i].Additions, err = presentAdditions(cmd.Additions, stepsJSON); err != nil {
+			return nil, fmt.Errorf("read what modules added to command %q: %w", cmd.Command, err)
+		}
 		if out[i].Usernames == nil {
 			out[i].Usernames = []string{}
 		}

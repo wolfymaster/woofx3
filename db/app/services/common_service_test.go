@@ -101,7 +101,8 @@ func newTestDB(t *testing.T) *gorm.DB {
 			argument_pattern VARCHAR(255) NOT NULL DEFAULT '',
 			workflow_id TEXT,
 			workflow_error TEXT NOT NULL DEFAULT '',
-			manifest_id TEXT NOT NULL DEFAULT ''
+			manifest_id TEXT NOT NULL DEFAULT '',
+			additions TEXT NOT NULL DEFAULT '[]'
 		)`,
 		`CREATE TABLE workflow_definitions (
 			id TEXT PRIMARY KEY,

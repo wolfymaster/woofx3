@@ -1382,6 +1382,19 @@ func (s *moduleService) CompleteModuleInstall(ctx context.Context, req *client.C
 		for key, value := range origin {
 			data[key] = value
 		}
+		if len(req.CommandConflicts) > 0 {
+			conflicts := make([]map[string]string, len(req.CommandConflicts))
+			for i, c := range req.CommandConflicts {
+				conflicts[i] = map[string]string{
+					"manifest_id":     c.ManifestId,
+					"name":            c.Name,
+					"command":         c.Command,
+					"command_id":      c.CommandId,
+					"owner_module_id": c.OwnerModuleId,
+				}
+			}
+			data["command_conflicts"] = conflicts
+		}
 		s.publisher.Publish(ctx, workers.PublishOptions{
 			Context:         ctx,
 			ClientID:        clientID,

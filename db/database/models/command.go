@@ -23,7 +23,10 @@ type Command struct {
 	CreatedByRef  string `gorm:"column:created_by_ref;type:text;not null;default:''"`
 	// ManifestID is the command's id in the manifest of the module that
 	// registered it, "" otherwise; see command.proto's manifest_id comment.
-	ManifestID string            `gorm:"column:manifest_id;type:text;not null;default:''"`
+	ManifestID string `gorm:"column:manifest_id;type:text;not null;default:''"`
+	// Additions records the module steps added to this command, a JSON array of
+	// services.commandAddition.
+	Additions  string            `gorm:"column:additions;type:text;not null;default:'[]'"`
 	CreatedAt  time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
 	Visibility CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
 	// ArgumentPattern declares "{variable}" placeholders (e.g. "{songTitle}"

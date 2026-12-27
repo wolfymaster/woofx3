@@ -99,5 +99,6 @@ func All() []*gormigrate.Migration {
 		ChatReplyStepRefs(),
 		LowercaseCommandNames(),
 		AddCommandManifestID(),
+		AddCommandAdditions(),
 	}
 }

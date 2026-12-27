@@ -34,6 +34,7 @@ export function storedCommand(overrides: Partial<StoredCommand> = {}): StoredCom
     stepsJson: "[]",
     workflowError: "",
     manifestId: "",
+    additions: [],
     ...overrides,
   };
 }
