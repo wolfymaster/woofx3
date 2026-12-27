@@ -105,8 +105,8 @@ pub struct StreamSessionEventTotals {
     pub bits: i64,
     #[prost(int64, tag="2")]
     pub cheers: i64,
-    /// Subscriptions viewers took out or renewed themselves: new subs that were
-    /// not gifted, plus resubs. Gifted subs are in `gifted_subs` only, so the two
+    /// Subscriptions viewers pay for themselves: new subs that were not gifted,
+    /// resubs, and upgrades from Prime or from a gift. Gifted subs are in `gifted_subs` only, so the two
     /// add up without counting a gift twice.
     #[prost(int64, tag="3")]
     pub subs: i64,

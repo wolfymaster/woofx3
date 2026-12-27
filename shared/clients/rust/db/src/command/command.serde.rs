@@ -55,6 +55,9 @@ impl serde::Serialize for Command {
         if !self.workflow_error.is_empty() {
             len += 1;
         }
+        if !self.manifest_id.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("command.Command", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -104,6 +107,9 @@ impl serde::Serialize for Command {
         if !self.workflow_error.is_empty() {
             struct_ser.serialize_field("workflowError", &self.workflow_error)?;
         }
+        if !self.manifest_id.is_empty() {
+            struct_ser.serialize_field("manifestId", &self.manifest_id)?;
+        }
         struct_ser.end()
     }
 }
@@ -139,6 +145,8 @@ impl<'de> serde::Deserialize<'de> for Command {
             "stepsJson",
             "workflow_error",
             "workflowError",
+            "manifest_id",
+            "manifestId",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -159,6 +167,7 @@ impl<'de> serde::Deserialize<'de> for Command {
             WorkflowId,
             StepsJson,
             WorkflowError,
+            ManifestId,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -196,6 +205,7 @@ impl<'de> serde::Deserialize<'de> for Command {
                             "workflowId" | "workflow_id" => Ok(GeneratedField::WorkflowId),
                             "stepsJson" | "steps_json" => Ok(GeneratedField::StepsJson),
                             "workflowError" | "workflow_error" => Ok(GeneratedField::WorkflowError),
+                            "manifestId" | "manifest_id" => Ok(GeneratedField::ManifestId),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -231,6 +241,7 @@ impl<'de> serde::Deserialize<'de> for Command {
                 let mut workflow_id__ = None;
                 let mut steps_json__ = None;
                 let mut workflow_error__ = None;
+                let mut manifest_id__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -333,6 +344,12 @@ impl<'de> serde::Deserialize<'de> for Command {
                             }
                             workflow_error__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::ManifestId => {
+                            if manifest_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("manifestId"));
+                            }
+                            manifest_id__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Command {
@@ -352,6 +369,7 @@ impl<'de> serde::Deserialize<'de> for Command {
                     workflow_id: workflow_id__.unwrap_or_default(),
                     steps_json: steps_json__.unwrap_or_default(),
                     workflow_error: workflow_error__.unwrap_or_default(),
+                    manifest_id: manifest_id__.unwrap_or_default(),
                 })
             }
         }
@@ -510,6 +528,9 @@ impl serde::Serialize for CreateCommandRequest {
         if !self.steps_json.is_empty() {
             len += 1;
         }
+        if !self.manifest_id.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("command.CreateCommandRequest", len)?;
         if !self.command.is_empty() {
             struct_ser.serialize_field("command", &self.command)?;
@@ -547,6 +568,9 @@ impl serde::Serialize for CreateCommandRequest {
         if !self.steps_json.is_empty() {
             struct_ser.serialize_field("stepsJson", &self.steps_json)?;
         }
+        if !self.manifest_id.is_empty() {
+            struct_ser.serialize_field("manifestId", &self.manifest_id)?;
+        }
         struct_ser.end()
     }
 }
@@ -575,6 +599,8 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
             "actionsJson",
             "steps_json",
             "stepsJson",
+            "manifest_id",
+            "manifestId",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -591,6 +617,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
             ArgumentPattern,
             ActionsJson,
             StepsJson,
+            ManifestId,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -624,6 +651,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                             "argumentPattern" | "argument_pattern" => Ok(GeneratedField::ArgumentPattern),
                             "actionsJson" | "actions_json" => Ok(GeneratedField::ActionsJson),
                             "stepsJson" | "steps_json" => Ok(GeneratedField::StepsJson),
+                            "manifestId" | "manifest_id" => Ok(GeneratedField::ManifestId),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -655,6 +683,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                 let mut argument_pattern__ = None;
                 let mut actions_json__ = None;
                 let mut steps_json__ = None;
+                let mut manifest_id__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Command => {
@@ -733,6 +762,12 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                             }
                             steps_json__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::ManifestId => {
+                            if manifest_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("manifestId"));
+                            }
+                            manifest_id__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CreateCommandRequest {
@@ -748,6 +783,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                     argument_pattern: argument_pattern__.unwrap_or_default(),
                     actions_json: actions_json__.unwrap_or_default(),
                     steps_json: steps_json__.unwrap_or_default(),
+                    manifest_id: manifest_id__.unwrap_or_default(),
                 })
             }
         }

@@ -72,6 +72,12 @@ pub struct Command {
     /// again), or the workflow named by workflow_id no longer exists.
     #[prost(string, tag="25")]
     pub workflow_error: ::prost::alloc::string::String,
+    /// The id the command has in the manifest of the module that registered it
+    /// (created_by_ref), or empty when no module did, or when it was registered
+    /// before ids were recorded. Unlike `command` it never changes, so it is
+    /// how an upgrade finds a command the streamer renamed.
+    #[prost(string, tag="26")]
+    pub manifest_id: ::prost::alloc::string::String,
 }
 /// Request to get a single command by ID
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -134,6 +140,9 @@ pub struct CreateCommandRequest {
     /// non-empty list creates the workflow and links the command to it.
     #[prost(string, tag="16")]
     pub steps_json: ::prost::alloc::string::String,
+    /// See Command.manifest_id. Set only for a module's command.
+    #[prost(string, tag="17")]
+    pub manifest_id: ::prost::alloc::string::String,
 }
 /// Request to update an existing command
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
