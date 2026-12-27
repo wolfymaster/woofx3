@@ -86,6 +86,12 @@ message Command {
     // keeps running actions_json, and the next start of db-proxy tries
     // again), or the workflow named by workflow_id no longer exists.
     string workflow_error = 25;
+
+    // The id the command has in the manifest of the module that registered it
+    // (created_by_ref), or empty when no module did, or when it was registered
+    // before ids were recorded. Unlike `command` it never changes, so it is
+    // how an upgrade finds a command the streamer renamed.
+    string manifest_id = 26;
 }
 
 // Request to get a single command by ID
@@ -139,6 +145,8 @@ message CreateCommandRequest {
     // The tasks of the command's workflow, as a workflow stores them. A
     // non-empty list creates the workflow and links the command to it.
     string steps_json = 16;
+    // See Command.manifest_id. Set only for a module's command.
+    string manifest_id = 17;
 }
 
 // Request to update an existing command
