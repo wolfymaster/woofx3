@@ -47,11 +47,13 @@ func (r *ResourceReferenceRepository) DeleteEdgesBySource(ctx context.Context,
 		Delete(&models.ResourceReference{}).Error
 }
 
-// FindExternalReferencesToModule returns every edge whose target resource is
-// owned by the given module (created_by_ref == moduleName) and whose source is
-// NOT owned by the same module. This is the delete-time "is in use" check.
+// FindExternalReferencesToModule returns every edge whose target is
+// one of the given resources and whose source does NOT belong to moduleID, the
+// manifest id its rows carry as created_by_ref. This is the delete-time "is in
+// use" check. A command's workflow is stored as the streamer's whoever owns the
+// command, so it is told apart by the command that runs it.
 func (r *ResourceReferenceRepository) FindExternalReferencesToModule(ctx context.Context,
-	moduleName string,
+	moduleID string,
 	resourceTypes []string,
 	resourceNames []string,
 ) ([]*models.ResourceReference, error) {
@@ -61,7 +63,10 @@ func (r *ResourceReferenceRepository) FindExternalReferencesToModule(ctx context
 	var refs []*models.ResourceReference
 	err := r.db.WithContext(ctx).
 		Where("target_type IN ? AND target_name IN ?", resourceTypes, resourceNames).
-		Where("NOT (source_created_by_type = 'MODULE' AND source_created_by_ref = ?)", moduleName).
+		Where("NOT (source_created_by_type = 'MODULE' AND source_created_by_ref = ?)", moduleID).
+		Where(`NOT (source_type = 'workflow' AND source_id IN (
+			SELECT workflow_id FROM commands
+			WHERE workflow_id IS NOT NULL AND created_by_type = 'MODULE' AND created_by_ref = ?))`, moduleID).
 		Find(&refs).Error
 	return refs, err
 }

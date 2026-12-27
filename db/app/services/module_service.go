@@ -1506,7 +1506,7 @@ func (s *moduleService) CheckModuleResourceUsage(ctx context.Context, req *clien
 
 	usageByResource := make(map[uuid.UUID]*client.ResourceUsage)
 	if s.refRepo != nil && len(resources) > 0 {
-		refs, err := s.refRepo.FindExternalReferencesToModule(ctx, module.Name, typeList, nameList)
+		refs, err := s.refRepo.FindExternalReferencesToModule(ctx, moduleIDFromCreatedByRef(module.ModuleKey), typeList, nameList)
 		if err != nil {
 			return nil, fmt.Errorf("find external references: %w", err)
 		}
