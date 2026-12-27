@@ -675,9 +675,9 @@ components:
         amount:
           type: integer
         gifterId:
-          type: string
+          type: [string, "null"]
         gifterName:
-          type: string
+          type: [string, "null"]
         isAnonymous:
           type: boolean
         tier:
@@ -693,11 +693,11 @@ components:
       properties:
         userId:
           description: Who subscribed, or who gifted when `isGift`.
-          type: string
+          type: [string, "null"]
         userName:
-          type: string
+          type: [string, "null"]
         isAnonymous:
-          description: True when the platform hides who it was; the user fields then name nobody.
+          description: True when the platform hides who it was; the user fields may then be null.
           type: boolean
         amount:
           description: How many subscriptions; 1 unless a gift was for more.
@@ -843,9 +843,9 @@ components:
       required: [chatterId, chatterName, chatterIsAnonymous, messageId, messageText, sourceBroadcasterId, sourceBroadcasterName, broadcasterId, broadcasterName, isGifterAnonymous, gifterId, gifterName]
       properties:
         chatterId:
-          type: string
+          type: [string, "null"]
         chatterName:
-          type: string
+          type: [string, "null"]
         chatterIsAnonymous:
           type: boolean
         messageId:
@@ -993,9 +993,9 @@ components:
         userName:
           type: [string, "null"]
         chatterId:
-          type: string
+          type: [string, "null"]
         chatterName:
-          type: string
+          type: [string, "null"]
         chatterIsAnonymous:
           type: boolean
         messageId:
@@ -1019,17 +1019,17 @@ components:
         amount:
           type: integer
         gifterId:
-          type: string
+          type: [string, "null"]
         gifterName:
-          type: string
+          type: [string, "null"]
         isAnonymous:
           type: boolean
         tier:
           type: string
         chatterId:
-          type: string
+          type: [string, "null"]
         chatterName:
-          type: string
+          type: [string, "null"]
         chatterIsAnonymous:
           type: boolean
         messageId:
