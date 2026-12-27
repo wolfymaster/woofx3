@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/wolfymaster/woofx3/db/database/models"
@@ -104,17 +105,20 @@ func (r *CommandRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.
 	return &cmd, err
 }
 
+// GetByCommand retrieves a Command by its word, whatever the case of either.
+// Of several, it is the oldest: the one the connectors chat dispatcher runs.
 func (r *CommandRepository) GetByCommand(ctx context.Context, command string) (*models.Command, error) {
 	var cmd models.Command
-	err := r.db.WithContext(ctx).Where("command = ?", command).First(&cmd).Error
+	err := r.db.WithContext(ctx).Where("LOWER(command) = ?", strings.ToLower(command)).Order("created_at, id").Take(&cmd).Error
 	return &cmd, err
 }
 
-// GetByOrigin retrieves the command a given creator registered under a name.
+// GetByOrigin retrieves the command a given creator registered under a
+// name, whatever its case.
 func (r *CommandRepository) GetByOrigin(ctx context.Context, createdByType, createdByRef, command string) (*models.Command, error) {
 	var cmd models.Command
 	err := r.db.WithContext(ctx).
-		Where("created_by_type = ? AND created_by_ref = ? AND command = ?", createdByType, createdByRef, command).
+		Where("created_by_type = ? AND created_by_ref = ? AND LOWER(command) = ?", createdByType, createdByRef, strings.ToLower(command)).
 		First(&cmd).Error
 	return &cmd, err
 }

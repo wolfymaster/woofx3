@@ -61,7 +61,12 @@ export interface CommandCall {
   text: string;
 }
 
-/** Reads `!name rest of line`. Null for a line that does not start with the prefix or names nothing. */
+/** The form names are compared in, so `!Hug` and `!hug` are one command. */
+export function commandKey(name: string): string {
+  return name.toLowerCase();
+}
+
+/** Reads `!name rest of line`, with the name in lowercase. Null for a line that does not start with the prefix or names nothing. */
 export function parseCommandCall(line: string): CommandCall | null {
   const trimmed = line.trim();
   if (!trimmed.startsWith(COMMAND_PREFIX)) {
@@ -73,7 +78,7 @@ export function parseCommandCall(line: string): CommandCall | null {
   if (name === "") {
     return null;
   }
-  return { name, text: space === -1 ? "" : body.slice(space).trim() };
+  return { name: commandKey(name), text: space === -1 ? "" : body.slice(space).trim() };
 }
 
 export interface CommandMatch {
@@ -84,7 +89,7 @@ export interface CommandMatch {
 }
 
 /**
- * The commands chat can run, keyed by name. Built-ins are fixed for the
+ * The commands chat can run, keyed by name whatever its case. Built-ins are fixed for the
  * table's life and win over a stored command of the same name; stored
  * commands are replaced as the command store reloads them.
  *
@@ -103,32 +108,34 @@ export class CommandTable {
   ) {
     for (const definition of builtins) {
       assertDefinition(definition);
-      if (this.builtins.has(definition.name)) {
+      const key = commandKey(definition.name);
+      if (this.builtins.has(key)) {
         throw new Error(`the built-in command "${definition.name}" is registered twice`);
       }
-      this.builtins.set(definition.name, definition);
+      this.builtins.set(key, definition);
     }
   }
 
-  /** Stored command names, for the store's diff and for tests. */
+  /** Stored command names in lowercase, for the store's diff and for tests. */
   storedNames(): string[] {
     return [...this.stored.keys()];
   }
 
   setStored(definition: CommandDefinition): void {
     assertDefinition(definition);
-    this.stored.set(definition.name, definition);
+    this.stored.set(commandKey(definition.name), definition);
   }
 
   removeStored(name: string): void {
-    this.stored.delete(name);
-    if (!this.builtins.has(name)) {
-      this.lastRunAt.delete(name);
+    const key = commandKey(name);
+    this.stored.delete(key);
+    if (!this.builtins.has(key)) {
+      this.lastRunAt.delete(key);
     }
   }
 
   isBuiltin(name: string): boolean {
-    return this.builtins.has(name);
+    return this.builtins.has(commandKey(name));
   }
 
   /** The command a line runs on its platform, or null when it names none. */
@@ -161,12 +168,13 @@ export class CommandTable {
     if (definition.cooldownSeconds <= 0) {
       return true;
     }
+    const key = commandKey(definition.name);
     const now = this.clock.now();
-    const last = this.lastRunAt.get(definition.name);
+    const last = this.lastRunAt.get(key);
     if (last !== undefined && now - last < definition.cooldownSeconds * 1000) {
       return false;
     }
-    this.lastRunAt.set(definition.name, now);
+    this.lastRunAt.set(key, now);
     return true;
   }
 }

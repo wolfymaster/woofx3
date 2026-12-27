@@ -329,7 +329,7 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 	}
 
 	m := models.Command{
-		Command:         cmd.Command,
+		Command:         strings.ToLower(cmd.Command),
 		Actions:         defaultActionsJSON(cmd.ActionsJson),
 		Cooldown:        int(cmd.Cooldown),
 		Priority:        int(cmd.Priority),
@@ -467,7 +467,7 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 		}
 
 		oldCommandName := m.Command
-		m.Command = req.Command
+		m.Command = strings.ToLower(req.Command)
 		m.Cooldown = int(req.Cooldown)
 		m.Priority = int(req.Priority)
 		m.Enabled = req.Enabled
@@ -760,7 +760,8 @@ func (s *commandService) HasPermission(ctx context.Context, enforcer *casbin.Enf
 			return true, nil
 		}
 
-		return enforcer.Enforce(*username, "command/"+req.Command, "read")
+		// The policy names the stored command, whatever case was asked for.
+		return enforcer.Enforce(*username, "command/"+cmd.Command, "read")
 	case "ListCommands":
 		return true, nil
 	case "CreateCommand":

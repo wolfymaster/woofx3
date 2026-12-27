@@ -210,6 +210,13 @@ describe("CommandStore", () => {
       expect(shadowed).toHaveLength(1);
     });
 
+    test("names that differ only in case are one name", async () => {
+      db.commands = [{ ...newer, command: "FOO" }, older];
+      await store.start();
+      expect(table.storedNames()).toEqual(["foo"]);
+      expect(table.match("!FOO", "twitch")?.definition.name).toBe("foo");
+    });
+
     test("deleting the running row lets the other take over", async () => {
       db.commands = [older, newer];
       await store.start();

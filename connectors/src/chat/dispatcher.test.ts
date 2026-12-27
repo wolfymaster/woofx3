@@ -226,6 +226,19 @@ describe("ChatDispatcher", () => {
     expect(bus.sends).toEqual([]);
   });
 
+  test("a command runs in any case, on the grant and cooldown of its stored name", async () => {
+    db.commands = [storedCommand({ command: "Hug", visibility: "restricted", cooldown: 30 })];
+    db.grants.add("wolf command/Hug");
+    await start();
+
+    await say({ message: "!HUG", chatterLogin: "stranger", chatterId: "v-2", messageId: "m-1" });
+    expect(published("command.")).toEqual([]);
+
+    await say({ message: "!HUG", chatterLogin: "wolf", messageId: "m-2" });
+    await say({ message: "!hug", chatterLogin: "wolf", messageId: "m-3" });
+    expect(published("command.").map((p) => p.subject)).toEqual(["command.hug.invoked"]);
+  });
+
   test("a command in its cooldown is dropped whole: no announcement, no reply", async () => {
     db.commands = [storedCommand({ cooldown: 30, actionsJson: JSON.stringify([{ action: "chat.reply" }]) })];
     await start();

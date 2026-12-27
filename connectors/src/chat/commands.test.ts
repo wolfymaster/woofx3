@@ -21,6 +21,7 @@ describe("parseCommandCall", () => {
     { line: "  !hug  ", call: { name: "hug", text: "" } },
     { line: "!sr Life is a highway", call: { name: "sr", text: "Life is a highway" } },
     { line: "!sr\tLife   is", call: { name: "sr", text: "Life   is" } },
+    { line: "!HUG Wolfy", call: { name: "hug", text: "Wolfy" } },
     { line: "hug", call: null },
     { line: "!", call: null },
     { line: "! hug", call: null },
@@ -46,12 +47,18 @@ describe("CommandTable", () => {
     expect(match?.variables).toEqual({ songTitle: "Life is a highway" });
   });
 
-  test("names are matched exactly", () => {
-    const table = new CommandTable([], new FakeTime());
-    table.setStored(definition());
-    expect(table.match("!Hug", "twitch")).toBeNull();
-    expect(table.match("!hugs", "twitch")).toBeNull();
-  });
+  for (const stored of ["discord", "Discord"]) {
+    test(`a command stored as ${stored} matches in any case, and only as a whole word`, () => {
+      const table = new CommandTable([], new FakeTime());
+      table.setStored(definition({ name: stored }));
+      for (const line of ["!discord", "!DISCORD", "!Discord"]) {
+        expect(table.match(line, "twitch")?.definition.name).toBe(stored);
+      }
+      expect(table.match("!discords", "twitch")).toBeNull();
+      table.removeStored(stored);
+      expect(table.match("!discord", "twitch")).toBeNull();
+    });
+  }
 
   test("a built-in wins over a stored command of the same name", () => {
     const builtin = definition({ name: "title", visibility: "restricted" });
