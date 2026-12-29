@@ -5,6 +5,7 @@
 import type { ByteSource, PartialDeep } from "protoscript";
 import * as protoscript from "protoscript";
 
+import * as module_offer from "./module_offer.pb";
 import * as common from "./common.pb";
 
 //========================================//
@@ -70,6 +71,7 @@ export interface Trigger {
    * which nothing configures.
    */
   sentence: string;
+  offer: module_offer.Offer;
 }
 
 export interface TriggerInput {
@@ -84,6 +86,7 @@ export interface TriggerInput {
   transport: string;
   handler: string;
   sentence: string;
+  offer: module_offer.Offer;
 }
 
 export interface RegisterTriggersRequest {
@@ -162,6 +165,7 @@ export const Trigger = {
       transport: "",
       handler: "",
       sentence: "",
+      offer: module_offer.Offer.initialize(),
       ...msg,
     };
   },
@@ -214,6 +218,9 @@ export const Trigger = {
     }
     if (msg.sentence) {
       writer.writeString(17, msg.sentence);
+    }
+    if (msg.offer) {
+      writer.writeMessage(18, msg.offer, module_offer.Offer._writeMessage);
     }
     return writer;
   },
@@ -284,6 +291,10 @@ export const Trigger = {
           msg.sentence = reader.readString();
           break;
         }
+        case 18: {
+          reader.readMessage(msg.offer, module_offer.Offer._readMessage);
+          break;
+        }
         default: {
           reader.skipField();
           break;
@@ -331,6 +342,7 @@ export const TriggerInput = {
       transport: "",
       handler: "",
       sentence: "",
+      offer: module_offer.Offer.initialize(),
       ...msg,
     };
   },
@@ -374,6 +386,9 @@ export const TriggerInput = {
     }
     if (msg.sentence) {
       writer.writeString(12, msg.sentence);
+    }
+    if (msg.offer) {
+      writer.writeMessage(13, msg.offer, module_offer.Offer._writeMessage);
     }
     return writer;
   },
@@ -430,6 +445,10 @@ export const TriggerInput = {
         }
         case 12: {
           msg.sentence = reader.readString();
+          break;
+        }
+        case 13: {
+          reader.readMessage(msg.offer, module_offer.Offer._readMessage);
           break;
         }
         default: {
@@ -766,6 +785,7 @@ export const TriggerJSON = {
       transport: "",
       handler: "",
       sentence: "",
+      offer: module_offer.OfferJSON.initialize(),
       ...msg,
     };
   },
@@ -816,6 +836,12 @@ export const TriggerJSON = {
     }
     if (msg.sentence) {
       json["sentence"] = msg.sentence;
+    }
+    if (msg.offer) {
+      const _offer_ = module_offer.OfferJSON._writeMessage(msg.offer);
+      if (Object.keys(_offer_).length > 0) {
+        json["offer"] = _offer_;
+      }
     }
     return json;
   },
@@ -880,6 +906,10 @@ export const TriggerJSON = {
     if (_sentence_) {
       msg.sentence = _sentence_;
     }
+    const _offer_ = json["offer"];
+    if (_offer_) {
+      module_offer.OfferJSON._readMessage(msg.offer, _offer_);
+    }
     return msg;
   },
 };
@@ -918,6 +948,7 @@ export const TriggerInputJSON = {
       transport: "",
       handler: "",
       sentence: "",
+      offer: module_offer.OfferJSON.initialize(),
       ...msg,
     };
   },
@@ -961,6 +992,12 @@ export const TriggerInputJSON = {
     }
     if (msg.sentence) {
       json["sentence"] = msg.sentence;
+    }
+    if (msg.offer) {
+      const _offer_ = module_offer.OfferJSON._writeMessage(msg.offer);
+      if (Object.keys(_offer_).length > 0) {
+        json["offer"] = _offer_;
+      }
     }
     return json;
   },
@@ -1012,6 +1049,10 @@ export const TriggerInputJSON = {
     const _sentence_ = json["sentence"];
     if (_sentence_) {
       msg.sentence = _sentence_;
+    }
+    const _offer_ = json["offer"];
+    if (_offer_) {
+      module_offer.OfferJSON._readMessage(msg.offer, _offer_);
     }
     return msg;
   },
