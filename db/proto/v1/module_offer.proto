@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package module;
+
+option go_package = "github.com/wolfymaster/woofx3/db/gen/v1";
+
+// How the UI offers a trigger or action, as its module's manifest wrote it.
+// Where the entry is shown is computed from this when it is shown, and is
+// never stored: shared/common/contracts/categories.json owns the placement.
+message Offer {
+  // A topic id, kept even when this engine does not know it. Empty means the
+  // module declared none, so the entry is only found under its module.
+  string topic = 1;
+  // The manifest's `"topic": false`: never offered to the user. Never set
+  // together with topic.
+  bool not_offered = 2;
+  // Also list the entry in the shared category of its topic.
+  bool in_category = 3;
+  // Empty means the module declared none.
+  string icon = 4;
+  // A short name for tight places. Empty means `name`.
+  string label = 5;
+}
