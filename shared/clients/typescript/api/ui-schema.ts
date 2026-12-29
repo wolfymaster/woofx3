@@ -216,6 +216,13 @@ export interface ConfigField {
   action?: unknown;
   /** Trigger config only — binds this field to a path in the event payload. */
   eventPath?: string;
+  /**
+   * Trigger config only — `"envelope"` when `eventPath` reads the envelope
+   * around the event's data (`platform`), so the condition is saved on
+   * `${trigger.platform}`. Absent means the data. Engines that predate this
+   * property refuse the manifest at install.
+   */
+  scope?: "envelope";
   /** Trigger config only — the comparison emitted with this field's value. */
   operator?: ConditionOperator;
   /**
@@ -248,6 +255,11 @@ export interface ConfigField {
    * while it is required and has no value yet. Non-empty when present.
    */
   missingText?: string;
+  /**
+   * Trigger config only — the words a `sentence` puts before this field's
+   * value (`"on"` before a platform), left out with it when the field is "any".
+   */
+  prefix?: string;
   /**
    * Shown only while a sibling holds one of the listed values. A consumer
    * must drop a hidden field's value on save and skip its `required`.
@@ -367,6 +379,8 @@ export interface DataShapeField {
   /** Dot path into the value, e.g. `"user_name"` or `"channel.title"`. */
   path: string;
   type: DataShapeFieldType;
+  /** A short plain name. A field without one belongs among further details. */
+  label?: string;
   description?: string;
   example?: unknown;
   /** Marks the field as naming who the event is about. Only `"viewer"` exists. */

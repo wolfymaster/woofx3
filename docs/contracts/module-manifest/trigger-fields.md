@@ -59,6 +59,7 @@ What legitimately differs per surface is where the *value* is stored — module 
 | `itemFields` | array | no | Required for `list`, and only allowed there — the fields of one row. See [list fields](#list-fields). |
 | `action` | object | no | Required for `button` — the request the button fires. See [module-level settings](./resources-and-settings.md#module-level-settings-settings). |
 | `eventPath` | string | no | Trigger `schema` only. Dot path into the event payload this field maps to. |
+| `scope` | string | no | Trigger `schema` only. `"envelope"` makes `eventPath` read the envelope around the event's data. Only `platform` can be read there. |
 | `operator` | string | no | Trigger `schema` only. Comparison emitted with this field's value (e.g. `gte`, `eq`). |
 | `operators` | string[] | no | Trigger `schema` only, `number` fields only. Comparisons the user chooses between, e.g. `["gte", "eq"]` for "at least" or "exactly". At least two of `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, no repeats; `operator` is required alongside and names the default. |
 | `description` | string | no | Short prose rendered as muted helper text below the input. Always visible. |
@@ -66,6 +67,7 @@ What legitimately differs per surface is where the *value* is stored — module 
 | `examplePayload` | string | no | JSON-encoded **example** of the event payload this field reads from, rendered with syntax highlighting in the info-icon popover. An illustration, not a declaration: nothing reads its keys. |
 | `anyText` | string | no | Trigger `schema` only. The words a [trigger sentence](./triggers.md#trigger-sentences) shows in place of this field when it is set to "any". `""` drops that part of the sentence; whitespace alone is rejected. Rejected on an action field, which is never set to "any". |
 | `missingText` | string | no | Trigger and action `schema` only. The words a [trigger sentence](./triggers.md#trigger-sentences) or [action sentence](./actions-and-commands.md#action-sentences) shows in place of this field while it has no value: for a required field, until one is set; for an optional action field, whenever the step leaves it empty, so they say what the action does then. Must be non-empty when present. |
+| `prefix` | string | no | Trigger `schema` only. Words a [trigger sentence](./triggers.md#trigger-sentences) puts before this field's value, such as `"on"` before a platform. Left out with the value when the field is "any". |
 | `visibleWhen` | object | no | `{ "field": "<sibling id>", "oneOf": ["a", "b"] }`. Shows the field only while that sibling holds one of the listed values. A form must drop a hidden field's value on save and skip its `required`. |
 
 The info icon next to a field's label appears if and only if `hint` or `examplePayload` is present. `description` renders independently below the input.
