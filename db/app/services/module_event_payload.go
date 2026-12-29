@@ -100,6 +100,15 @@ func projectionKeyFor(createdByType, createdByRef, kind, manifestID string) stri
 	return createdByRef + ":" + kind + ":" + manifestID
 }
 
+// offerPayload is how an outbox event carries models.Offer.
+type offerPayload struct {
+	Topic      string `json:"topic"`
+	NotOffered bool   `json:"not_offered"`
+	InCategory bool   `json:"in_category"`
+	Icon       string `json:"icon"`
+	Label      string `json:"label"`
+}
+
 func buildTriggerRegisteredData(modulePrefix, moduleKey, moduleName, version string, triggers []*models.Trigger) map[string]any {
 	rows := make([]map[string]any, 0, len(triggers))
 	for _, t := range triggers {
@@ -112,6 +121,7 @@ func buildTriggerRegisteredData(modulePrefix, moduleKey, moduleName, version str
 			"config_schema":   t.ConfigSchema,
 			"emits":           t.Emits,
 			"sentence":        t.Sentence,
+			"offer":           offerPayload(t.Offer),
 			"allow_variants":  t.AllowVariants,
 			"created_by_type": t.CreatedByType,
 			"created_by_ref":  t.CreatedByRef,
@@ -146,6 +156,7 @@ func buildActionRegisteredData(modulePrefix, moduleKey, moduleName, version stri
 			"params_schema":   a.ParamsSchema,
 			"returns":         a.Returns,
 			"sentence":        a.Sentence,
+			"offer":           offerPayload(a.Offer),
 			"taxonomy":        parseTaxonomy(a.Taxonomy),
 			"created_by_type": a.CreatedByType,
 			"created_by_ref":  a.CreatedByRef,
@@ -222,6 +233,7 @@ func buildTriggerDeregisteredData(modulePrefix, moduleKey string, triggers []*mo
 			"config_schema":  t.ConfigSchema,
 			"emits":          t.Emits,
 			"sentence":       t.Sentence,
+			"offer":          offerPayload(t.Offer),
 			"allow_variants": t.AllowVariants,
 			"created_by_ref": t.CreatedByRef,
 			"transport":      t.Transport,
@@ -255,6 +267,7 @@ func buildActionDeregisteredData(modulePrefix, moduleKey string, actions []*mode
 			"params_schema":  a.ParamsSchema,
 			"taxonomy":       parseTaxonomy(a.Taxonomy),
 			"sentence":       a.Sentence,
+			"offer":          offerPayload(a.Offer),
 			"created_by_ref": a.CreatedByRef,
 		}
 		if pk := projectionKeyFor(a.CreatedByType, a.CreatedByRef, "action", a.ManifestID); pk != "" {

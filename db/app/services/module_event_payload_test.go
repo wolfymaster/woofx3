@@ -389,3 +389,22 @@ func TestWidgetBehaviorKindsDefaultToEmptyLists(t *testing.T) {
 		t.Errorf("stored = %s, want %s", encoded, want)
 	}
 }
+
+func TestEveryTriggerAndActionPayloadCarriesTheOffer(t *testing.T) {
+	offer := models.Offer{NotOffered: true, InCategory: true, Icon: "Zap", Label: "Send"}
+	triggers := []*models.Trigger{{ID: uuid.New(), Name: "sent", Offer: offer}}
+	actions := []*models.Action{{ID: uuid.New(), Name: "send", Offer: offer}}
+	const want = `{"topic":"","not_offered":true,"in_category":true,"icon":"Zap","label":"Send"}`
+
+	for name, rows := range map[string]any{
+		"trigger registered":   buildTriggerRegisteredData("p", "k", "n", "v", triggers)["triggers"],
+		"trigger deregistered": buildTriggerDeregisteredData("p", "k", triggers)["triggers"],
+		"action registered":    buildActionRegisteredData("p", "k", "n", "v", actions)["actions"],
+		"action deregistered":  buildActionDeregisteredData("p", "k", actions)["actions"],
+	} {
+		got, err := json.Marshal(rows.([]map[string]any)[0]["offer"])
+		if err != nil || string(got) != want {
+			t.Errorf("%s: offer = %s (%v), want %s", name, got, err, want)
+		}
+	}
+}
