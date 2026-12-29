@@ -57,6 +57,16 @@ catalog's entries and returns the categories each is listed in.
 The module decides *whether* an entry is also in a shared category. This file decides
 *which* one. Nothing names a module or an entry.
 
+The engine stores `topic`, `inCategory`, `icon` and `label` on the trigger or action
+row as the manifest wrote them, and sends them to clients in the listings and in the
+registration events. A field the module left out is absent there. No client is sent a
+category, so moving a topic needs no install, sync or migration. An update replaces the
+fields and an uninstall removes them with the row.
+
+An entry is **built in** when its module ships with the engine. The engine records that
+on the module (`createdByType` is `SYSTEM`) for each module it bundles, so no list of
+ids is kept anywhere.
+
 `CategoryId` is a branded type, so a literal such as `"viewer.subs"` does not compile
 where one is expected. Screens pass category ids along and never compare them with
 a word. A test refuses any other import of the generated file, which holds each
