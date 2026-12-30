@@ -161,12 +161,13 @@ These `type` values render dedicated pickers in the UI rather than freeform inpu
 
 Independent of the `type` value, **any field can carry a `source` property to load its options dynamically from a live data source**. This is how the Twitch channel-point trigger's "Reward" dropdown gets populated from the broadcaster's actual rewards instead of asking the user to paste a UUID. The form renderer short-circuits the type lookup whenever `source.kind` is recognized, so the field's `type` becomes documentation rather than a renderer selector.
 
-Two source kinds are supported today:
+These source kinds can supply any field's options:
 
 | `source.kind` | What it does | Where it dispatches |
 |----------------|---------------|----------------------|
 | `"internal"` | Generic NATS request/reply against any subject. The engine wraps the descriptor's `payload` in a CloudEvent envelope, fires `nats.request(<event>, ...)`, unwraps the worker's reply (CloudEvent envelope or bare JSON), and forwards through `engine.response.received` to land in the UI's `transientEvents`. The default UI transform expects a `[{value, label}, ...]` shape; workers may include extra fields. | Worker subscribed to `descriptor.request.event` (e.g. `barkloader.field_options.get`). |
 | `"commands"` | UI-only specialisation that lists registered chat commands. Renderer resolves locally without a NATS round-trip. | Convex `commands` table. |
+| `"platforms"` | UI-only: the streaming platforms, for a `select` on the envelope's `platform` (`scope: "envelope"`). The value is a platform id, such as `twitch`. Renderer resolves locally. | The platform ids in `platform-gateway.gen.ts`. |
 
 The UI never sends the descriptor. It names the field (`FieldOptionsReference` in `shared/clients/typescript/api/api.ts`: the module id, the declaration holding the field — `trigger`, `action`, `widget`, `resource` or `setting` — that declaration's id, and the field id), and the api's `dispatchFieldOptionsRequest` reads the installed module's stored manifest and sends exactly the request declared there. A reference to a module that is not installed or is disabled, to a field that does not exist, or to one that declares no `internal` request is refused (only top-level fields resolve; a list's `itemFields` cannot declare an `internal` source), and so is a request descriptor in place of a reference: a caller cannot choose the subject or payload, only ask for a request some installed module declared. A settings `button` whose `action` is `internal` goes through the same path, addressed as `{ moduleId, declaration: "setting", fieldId }`.
 
