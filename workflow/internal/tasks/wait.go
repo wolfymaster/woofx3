@@ -223,11 +223,12 @@ func (t *WaitTask) matchesConditions(event *types.Event, conditions []types.Cond
 
 	eventResolver := expression.NewResolver()
 	eventResolver.AddSource("event", map[string]any{
-		"id":     event.ID,
-		"type":   event.Type,
-		"source": event.Source,
-		"time":   event.Time,
-		"data":   event.Data,
+		"id":       event.ID,
+		"type":     event.Type,
+		"source":   event.Source,
+		"time":     event.Time,
+		"platform": event.Platform,
+		"data":     event.Data,
 	})
 
 	for _, cond := range conditions {

@@ -147,3 +147,33 @@ func TestRestoreWaitExports(t *testing.T) {
 		t.Errorf("data = %v, want the event's payload kept", got["data"])
 	}
 }
+
+func TestAWaitCanBeLimitedToAPlatform(t *testing.T) {
+	cfg := &types.WaitConfig{
+		Type:       WaitTypeEvent,
+		Event:      "message.received",
+		Conditions: []types.ConditionConfig{{Field: "${event.platform}", Operator: "eq", Value: "twitch"}},
+	}
+	cases := []struct {
+		name     string
+		platform string
+		want     bool
+	}{
+		{name: "the chosen platform", platform: "twitch", want: true},
+		{name: "another platform", platform: "elsewhere", want: false},
+		{name: "no platform", platform: "", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			task := &WaitTask{}
+			state := task.InitWaitState(&types.TaskDefinition{Wait: cfg}, nil)
+			satisfied, err := task.ProcessEvent(&types.Event{Type: "message.received", Platform: tc.platform}, state, nil)
+			if err != nil {
+				t.Fatalf("ProcessEvent: %v", err)
+			}
+			if satisfied != tc.want {
+				t.Errorf("satisfied = %v, want %v", satisfied, tc.want)
+			}
+		})
+	}
+}
