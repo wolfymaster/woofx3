@@ -1,0 +1,579 @@
+{
+  "limits": {
+    "firstQuestion": 4,
+    "question": 8
+  },
+  "categories": [
+    {
+      "id": "viewer",
+      "kind": "trigger",
+      "label": "A viewer does something",
+      "question": "What is it about?",
+      "phrase": "a viewer does something",
+      "icon": "users-round"
+    },
+    {
+      "id": "viewer.visits",
+      "parent": "viewer",
+      "label": "Follows and visits",
+      "question": "What do they do?",
+      "phrase": "someone shows up",
+      "icon": "hand"
+    },
+    {
+      "id": "viewer.subs",
+      "parent": "viewer",
+      "label": "Subs",
+      "question": "Which subs count?",
+      "phrase": "someone subscribes",
+      "icon": "star"
+    },
+    {
+      "id": "viewer.money",
+      "parent": "viewer",
+      "label": "Cheers and donations",
+      "question": "What do they give?",
+      "phrase": "someone cheers or donates",
+      "icon": "hand-coins"
+    },
+    {
+      "id": "viewer.chats",
+      "parent": "viewer",
+      "label": "Chat",
+      "question": "What do they say?",
+      "phrase": "someone chats",
+      "icon": "message-square"
+    },
+    {
+      "id": "viewer.rewards",
+      "parent": "viewer",
+      "label": "Rewards",
+      "question": "What happens?",
+      "phrase": "a viewer gets a reward",
+      "icon": "gift"
+    },
+    {
+      "id": "viewer.forms",
+      "parent": "viewer",
+      "label": "Forms",
+      "question": "What happens?",
+      "phrase": "a viewer fills in a form",
+      "icon": "clipboard-list"
+    },
+    {
+      "id": "changes",
+      "kind": "trigger",
+      "label": "Something I made changes",
+      "question": "What kind of thing?",
+      "phrase": "something I made changes",
+      "icon": "shapes"
+    },
+    {
+      "id": "changes.timers",
+      "parent": "changes",
+      "label": "A timer",
+      "title": "Timers",
+      "question": "What does it do?",
+      "phrase": "a timer changes",
+      "icon": "timer"
+    },
+    {
+      "id": "changes.counters",
+      "parent": "changes",
+      "label": "A counter",
+      "title": "Counters",
+      "question": "What does it do?",
+      "phrase": "a counter changes",
+      "icon": "tally-5"
+    },
+    {
+      "id": "changes.queues",
+      "parent": "changes",
+      "label": "A queue",
+      "title": "Queues",
+      "question": "What does it do?",
+      "phrase": "a queue moves",
+      "icon": "list-ordered"
+    },
+    {
+      "id": "stream",
+      "kind": "trigger",
+      "label": "My stream or a schedule",
+      "title": "My stream",
+      "question": "What happens?",
+      "phrase": "my stream or a schedule changes",
+      "icon": "radio"
+    },
+    {
+      "id": "app.events",
+      "kind": "trigger",
+      "by": "module",
+      "label": "Something happens in an app",
+      "question": "Which app?",
+      "phrase": "something happens in an app",
+      "icon": "puzzle"
+    },
+    {
+      "id": "app.events.subs",
+      "parent": "app.events",
+      "label": "Subs",
+      "question": "What happens?",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.events.money",
+      "parent": "app.events",
+      "label": "Cheers and donations",
+      "question": "What happens?",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.events.viewers",
+      "parent": "app.events",
+      "label": "Viewers",
+      "question": "What happens?",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.events.stream",
+      "parent": "app.events",
+      "label": "My stream",
+      "question": "What happens?",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.events.ads",
+      "parent": "app.events",
+      "label": "Ads",
+      "question": "What happens?",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.events.shared",
+      "parent": "app.events",
+      "label": "A channel I share chat with",
+      "question": "What happens?",
+      "icon": "shapes"
+    },
+    {
+      "id": "scene",
+      "kind": "action",
+      "label": "On my scene",
+      "question": "What should happen?",
+      "phrase": "do something on my scene",
+      "icon": "party-popper"
+    },
+    {
+      "id": "chat",
+      "kind": "action",
+      "label": "In chat",
+      "question": "What should chat see?",
+      "phrase": "say something in chat",
+      "icon": "message-square-text"
+    },
+    {
+      "id": "mine",
+      "kind": "action",
+      "label": "Something I made",
+      "question": "What kind of thing?",
+      "phrase": "change something I made",
+      "icon": "shapes"
+    },
+    {
+      "id": "mine.timers",
+      "parent": "mine",
+      "label": "A timer",
+      "question": "What should it do?",
+      "phrase": "change a timer",
+      "icon": "timer"
+    },
+    {
+      "id": "mine.counters",
+      "parent": "mine",
+      "label": "A counter",
+      "question": "What should it do?",
+      "phrase": "change a counter",
+      "icon": "tally-5"
+    },
+    {
+      "id": "mine.queues",
+      "parent": "mine",
+      "label": "A queue",
+      "question": "What should it do?",
+      "phrase": "change a queue",
+      "icon": "list-ordered"
+    },
+    {
+      "id": "mine.schedules",
+      "parent": "mine",
+      "label": "A schedule",
+      "question": "What should it do?",
+      "phrase": "change a schedule",
+      "icon": "calendar-clock"
+    },
+    {
+      "id": "mine.tables",
+      "parent": "mine",
+      "label": "A table",
+      "question": "What should it do?",
+      "phrase": "change a table",
+      "icon": "table-2"
+    },
+    {
+      "id": "app.actions",
+      "kind": "action",
+      "by": "module",
+      "label": "An app",
+      "question": "Which app?",
+      "phrase": "do something in an app",
+      "icon": "puzzle"
+    },
+    {
+      "id": "app.actions.fun",
+      "parent": "app.actions",
+      "label": "Something fun",
+      "question": "What should it do?",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.actions.viewers",
+      "parent": "app.actions",
+      "label": "About a viewer",
+      "question": "What should it do?",
+      "icon": "shapes"
+    },
+    {
+      "id": "look.viewer",
+      "kind": "lookup",
+      "label": "About a viewer",
+      "question": "What about them?",
+      "phrase": "look up a viewer",
+      "icon": "users-round"
+    },
+    {
+      "id": "look.mine",
+      "kind": "lookup",
+      "label": "Something I made",
+      "question": "Which kind?",
+      "phrase": "look up something I made",
+      "icon": "shapes"
+    },
+    {
+      "id": "app.lookups",
+      "kind": "lookup",
+      "by": "module",
+      "label": "From an app",
+      "question": "Which app?",
+      "phrase": "look something up in an app",
+      "icon": "puzzle"
+    }
+  ],
+  "topics": [
+    {
+      "id": "follow.received",
+      "kind": "trigger",
+      "description": "Someone follows",
+      "category": "viewer.visits",
+      "group": "app.events.viewers"
+    },
+    {
+      "id": "raid.received",
+      "kind": "trigger",
+      "description": "Another streamer raids you",
+      "category": "viewer.visits",
+      "group": "app.events.viewers"
+    },
+    {
+      "id": "watch_streak.shared",
+      "kind": "trigger",
+      "description": "A viewer shares their watch streak",
+      "category": "viewer.visits",
+      "group": "app.events.viewers"
+    },
+    {
+      "id": "subscription",
+      "kind": "trigger",
+      "description": "A sub of any sort: new, gifted or renewed",
+      "category": "viewer.subs",
+      "group": "app.events.subs"
+    },
+    {
+      "id": "subscription.gift_upgraded",
+      "kind": "trigger",
+      "description": "Someone keeps a sub they were gifted",
+      "group": "app.events.subs"
+    },
+    {
+      "id": "subscription.prime_upgraded",
+      "kind": "trigger",
+      "description": "Someone turns a Prime sub into a paid one",
+      "group": "app.events.subs"
+    },
+    {
+      "id": "subscription.gift_forwarded",
+      "kind": "trigger",
+      "description": "Someone passes a gifted sub on",
+      "group": "app.events.subs"
+    },
+    {
+      "id": "bits.cheered",
+      "kind": "trigger",
+      "description": "Someone cheers with bits",
+      "category": "viewer.money",
+      "group": "app.events.money"
+    },
+    {
+      "id": "charity.donation.received",
+      "kind": "trigger",
+      "description": "Someone gives to your charity drive",
+      "category": "viewer.money",
+      "group": "app.events.money"
+    },
+    {
+      "id": "chat.message.posted",
+      "kind": "trigger",
+      "description": "Someone writes in chat",
+      "category": "viewer.chats"
+    },
+    {
+      "id": "command",
+      "kind": "trigger",
+      "description": "Someone uses a chat command",
+      "category": "viewer.chats"
+    },
+    {
+      "id": "reward.redeemed",
+      "kind": "trigger",
+      "description": "Someone redeems a reward",
+      "category": "viewer.rewards"
+    },
+    {
+      "id": "userpage.form.submitted",
+      "kind": "trigger",
+      "description": "Someone sends in a form",
+      "category": "viewer.forms"
+    },
+    {
+      "id": "bits.badge_tier.reached",
+      "kind": "trigger",
+      "description": "A viewer reaches a new bits badge",
+      "group": "app.events.viewers"
+    },
+    {
+      "id": "timer",
+      "kind": "trigger",
+      "description": "A timer starts, pauses or ends",
+      "category": "changes.timers"
+    },
+    {
+      "id": "counter.changed",
+      "kind": "trigger",
+      "description": "A counter changes",
+      "category": "changes.counters"
+    },
+    {
+      "id": "goal.reached",
+      "kind": "trigger",
+      "description": "A counter reaches its goal",
+      "category": "changes.counters"
+    },
+    {
+      "id": "queue",
+      "kind": "trigger",
+      "description": "Something joins a queue or its turn comes",
+      "category": "changes.queues"
+    },
+    {
+      "id": "schedule.fired",
+      "kind": "trigger",
+      "description": "A schedule runs",
+      "category": "stream"
+    },
+    {
+      "id": "stream",
+      "kind": "trigger",
+      "description": "You go live or offline",
+      "category": "stream",
+      "group": "app.events.stream"
+    },
+    {
+      "id": "hype_train.started",
+      "kind": "trigger",
+      "description": "A Hype Train starts",
+      "category": "stream",
+      "group": "app.events.stream"
+    },
+    {
+      "id": "ad_break",
+      "kind": "trigger",
+      "description": "Ads are coming up, start or end",
+      "category": "stream",
+      "group": "app.events.ads"
+    },
+    {
+      "id": "raid.cancelled",
+      "kind": "trigger",
+      "description": "You call off a raid",
+      "group": "app.events.stream"
+    },
+    {
+      "id": "chat.announcement.posted",
+      "kind": "trigger",
+      "description": "An announcement goes out in chat",
+      "group": "app.events.stream"
+    },
+    {
+      "id": "shared.subscription",
+      "kind": "trigger",
+      "description": "A sub in a channel you share chat with",
+      "group": "app.events.shared"
+    },
+    {
+      "id": "shared.raid.received",
+      "kind": "trigger",
+      "description": "A raid in a channel you share chat with",
+      "group": "app.events.shared"
+    },
+    {
+      "id": "shared.chat.announcement.posted",
+      "kind": "trigger",
+      "description": "An announcement in a channel you share chat with",
+      "group": "app.events.shared"
+    },
+    {
+      "id": "alert.play",
+      "kind": "action",
+      "description": "Play an alert",
+      "category": "scene"
+    },
+    {
+      "id": "widget.show",
+      "kind": "action",
+      "description": "Show or hide a widget",
+      "category": "scene"
+    },
+    {
+      "id": "chat.send",
+      "kind": "action",
+      "description": "Post, announce or pin a message",
+      "category": "chat"
+    },
+    {
+      "id": "command.run",
+      "kind": "action",
+      "description": "Run a chat command",
+      "category": "chat"
+    },
+    {
+      "id": "joke.tell",
+      "kind": "action",
+      "description": "Tell a joke",
+      "category": "chat",
+      "group": "app.actions.fun"
+    },
+    {
+      "id": "chance.play",
+      "kind": "action",
+      "description": "Leave it to luck: 8-ball, dice, coin",
+      "category": "chat",
+      "group": "app.actions.fun"
+    },
+    {
+      "id": "quote.say",
+      "kind": "action",
+      "description": "Say a saved quote",
+      "category": "chat",
+      "group": "app.actions.fun"
+    },
+    {
+      "id": "quote.edit",
+      "kind": "action",
+      "description": "Save or delete a quote",
+      "group": "app.actions.fun"
+    },
+    {
+      "id": "uptime.say",
+      "kind": "action",
+      "description": "Say how long you’ve been live",
+      "category": "chat"
+    },
+    {
+      "id": "lurk.announce",
+      "kind": "action",
+      "description": "Say a viewer is lurking or back",
+      "category": "chat",
+      "group": "app.actions.viewers"
+    },
+    {
+      "id": "chat.shoutout",
+      "kind": "action",
+      "description": "Point chat to another channel",
+      "category": "chat",
+      "group": "app.actions.viewers"
+    },
+    {
+      "id": "timer.control",
+      "kind": "action",
+      "description": "Start, pause, reset, set or add time",
+      "category": "mine.timers"
+    },
+    {
+      "id": "counter.control",
+      "kind": "action",
+      "description": "Add, take away, set or reset",
+      "category": "mine.counters"
+    },
+    {
+      "id": "queue.control",
+      "kind": "action",
+      "description": "Add, take, remove, move or clear",
+      "category": "mine.queues"
+    },
+    {
+      "id": "schedule.control",
+      "kind": "action",
+      "description": "Start or stop a schedule",
+      "category": "mine.schedules"
+    },
+    {
+      "id": "table.edit",
+      "kind": "action",
+      "description": "Add or change a row",
+      "category": "mine.tables"
+    },
+    {
+      "id": "lights.control",
+      "kind": "action",
+      "description": "Change the lights in your room"
+    },
+    {
+      "id": "profile.read",
+      "kind": "lookup",
+      "description": "Who a viewer is",
+      "category": "look.viewer"
+    },
+    {
+      "id": "points.read",
+      "kind": "lookup",
+      "description": "How many points a viewer has"
+    },
+    {
+      "id": "timer.read",
+      "kind": "lookup",
+      "description": "How long a timer has left",
+      "category": "look.mine"
+    },
+    {
+      "id": "schedule.read",
+      "kind": "lookup",
+      "description": "What a schedule is doing",
+      "category": "look.mine"
+    },
+    {
+      "id": "table.read",
+      "kind": "lookup",
+      "description": "What a table says",
+      "category": "look.mine"
+    }
+  ]
+}

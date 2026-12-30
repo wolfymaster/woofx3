@@ -1688,6 +1688,9 @@ pub async fn run_install_with_provenance<R: Repository>(
 
     let resolved = manifest_validate::validate_with_provenance(manifest, provenance)
         .map_err(|e| anyhow!("manifest validation failed: {}", e))?;
+    for warning in manifest_validate::offer_warnings(manifest) {
+        warn!("Module {}: {warning}", manifest.id);
+    }
     manifest_validate::refuse_system_only_references(&resolved, provenance, system_only)
         .map_err(|e| anyhow!("manifest validation failed: {}", e))?;
 

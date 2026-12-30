@@ -19,6 +19,10 @@ Trigger entries and webhook triggers, and what a trigger emits and returns. The 
 | `sentence` | string | no | One-line English template the UI renders for a configured instance of this trigger, e.g. `"{reward} is redeemed"`; see [Trigger sentences](#trigger-sentences). Forwarded to the DB as `sentence`. |
 | `platform` | string | no | The streaming platform the trigger's events come from, e.g. `"kick"`: 1 to 50 characters of `[a-z0-9_-]`. Only a module that brings a streaming platform's events sets it; most modules do not, and nothing requires it. Barkloader stamps it as the `platform` of every such event the module publishes, and the event log and live feed record the event under it. Viewers are identified by `(platform, id)`, so naming one makes the events about viewers of that platform. Absent publishes the event with no platform, which is normal: the event log and feeds record it under the module, and show the module's name where a platform would be shown. An uploaded module may not name `twitch`. Only on `eventbus` triggers. |
 | `allowVariants` | boolean | no | When true, the UI lets a user create multiple bound instances of this trigger (each with its own `schema` values). Used for trigger classes like cheer / subscribe that fan out per tier or threshold. |
+| `topic` | string or `false` | no | What this entry is, as a [topic id](../categories.md). `false` means it is never offered. A topic of another kind fails the install; one this engine does not know installs with a warning. Without one, the entry is only found under its module. |
+| `inCategory` | boolean | no | When true, the entry is also listed in its topic's shared category, not only under its module. Installed modules only. Warns when the topic has no category. |
+| `icon` | string | no | Icon name shown beside the entry. |
+| `label` | string | no | Short name for tight places, starting with the word that tells it apart. Defaults to `name`. |
 
 On install, when `databaseProxyUrl` is set in `.woofx3.json`, each trigger is registered via Twirp `module.ModuleService/RegisterTrigger`. The trigger row's `event` column carries the NATS subject from the manifest's `event` field; `manifest_id` carries the manifest's `id`; `config_schema` is the JSON-encoded `schema`; `emits` is the JSON-encoded `emits` (`{}` when the manifest declares none); `sentence` is the manifest's `sentence` (`""` when it declares none). `taxonomy` is resolved in priority order: a non-empty `taxonomy` array as given, else a non-empty `category` wrapped in a single-element array, else the `type` field — see [Taxonomy](./trigger-fields.md#taxonomy).
 
@@ -117,6 +121,7 @@ Both fields are **optional**. A module that declares neither behaves exactly as 
     {
       "path": "user_name",            // dot path into the value: "bits", "channel.title"
       "type": "string",               // string | number | boolean | array | object | unknown
+      "label": "Who cheered",         // optional, a short plain name; without one a picker lists the path under more details
       "description": "Who cheered.",  // optional, shown in the variable picker
       "example": "viewer42"           // optional
     }
@@ -134,6 +139,7 @@ Deliberately a flat list of path strings rather than full JSON Schema: it matche
 |---|---|
 | `path` must be non-empty | An unnamed variable cannot be referenced. |
 | `type` must be one of the six tokens | The accepted set is quoted back, so `"integer"` tells you it should have been `"number"`. |
+| `label`, when present, must be non-empty | A blank name shows as nothing; leave the key out instead. |
 | paths must be unique within one shape | A path is a variable's identity. Two entries under one are either redundant or contradictory, and nothing can tell which — deduplicating would mean silently picking one. |
 
 #### A trigger declares what it `emits`

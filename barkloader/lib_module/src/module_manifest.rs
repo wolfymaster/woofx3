@@ -9,6 +9,57 @@ use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
 use super::module_layout::ModuleDirectory;
 
+/// A trigger's or action's `topic`: what it is, never where it is shown.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "serde_json::Value", into = "serde_json::Value")]
+pub enum ManifestTopic {
+    /// An id from `shared/common/contracts/categories.json`. One this engine
+    /// does not know is kept, so a module can name a newer topic.
+    Named(String),
+    /// `false`: never offered to the user.
+    NotOffered,
+}
+
+impl TryFrom<serde_json::Value> for ManifestTopic {
+    type Error = String;
+
+    fn try_from(value: serde_json::Value) -> std::result::Result<Self, Self::Error> {
+        match value {
+            serde_json::Value::String(id) if !id.trim().is_empty() => Ok(Self::Named(id)),
+            serde_json::Value::Bool(false) => Ok(Self::NotOffered),
+            other => Err(format!("`topic` must be a topic id or false, not {other}")),
+        }
+    }
+}
+
+impl From<ManifestTopic> for serde_json::Value {
+    fn from(topic: ManifestTopic) -> Self {
+        match topic {
+            ManifestTopic::Named(id) => Self::String(id),
+            ManifestTopic::NotOffered => Self::Bool(false),
+        }
+    }
+}
+
+/// How the UI offers a trigger or action. Flattened into both.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManifestOffer {
+    /// Absent means the entry is only found under its module.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub topic: Option<ManifestTopic>,
+    /// Also list the entry in the shared category of its topic. An installed
+    /// module's entry is under its module either way.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub in_category: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// A short name for tight places, starting with the word that tells the
+    /// entry apart from its neighbours. Absent means `name`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ManifestTrigger {
@@ -82,6 +133,8 @@ pub struct ManifestTrigger {
     /// rejected on every other type.
     #[serde(default)]
     pub handler: String,
+    #[serde(flatten)]
+    pub offer: ManifestOffer,
 }
 
 /// `ManifestTrigger::trigger_type` of a trigger fired by inbound HTTP through
@@ -190,6 +243,8 @@ pub struct ManifestAction {
     /// a system module.
     #[serde(default)]
     pub system_only: bool,
+    #[serde(flatten)]
+    pub offer: ManifestOffer,
 }
 
 /// One field a user fills in.
@@ -256,6 +311,11 @@ pub struct ManifestConfigField {
     /// Trigger config only - binds this field to a path in the event payload.
     #[serde(default)]
     pub event_path: Option<String>,
+    /// Trigger config only - what `eventPath` reads. Absent means the event's
+    /// data; `EVENT_ENVELOPE_SCOPE` means the envelope around it, which holds
+    /// what every event carries. Only `ENVELOPE_PATHS` can be read there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<String>,
     /// Trigger config only - the comparison emitted with this field's value.
     #[serde(default)]
     pub operator: Option<String>,
@@ -287,6 +347,11 @@ pub struct ManifestConfigField {
     /// to the UI.
     #[serde(default)]
     pub missing_text: Option<String>,
+    /// Trigger config only - the words a `sentence` puts before this field's
+    /// value (`"on"` before a platform), left out with the value when the
+    /// field is "any".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
     /// Shows the field only while a sibling holds one of the listed values.
     /// A consumer must drop a hidden field's value on save and skip its
     /// `required`. Not allowed inside `itemFields`.
@@ -366,6 +431,12 @@ pub const DATABASE_RESOURCE_KIND: &str = "database";
 /// the two must not drift.
 pub const COMPARISON_OPERATORS: [&str; 6] = ["eq", "ne", "gt", "gte", "lt", "lte"];
 
+/// A config field's `scope` when its `eventPath` reads the event's envelope.
+pub const EVENT_ENVELOPE_SCOPE: &str = "envelope";
+
+/// The envelope attributes a trigger setting can filter on.
+pub const ENVELOPE_PATHS: [&str; 1] = ["platform"];
+
 /// The field type, and the settings key, of the theme picker the engine adds
 /// to a widget that declares a `theme` contract. The stored value is a theme's
 /// canonical id, or absent for the contract's defaults.
@@ -444,6 +515,10 @@ pub struct ManifestDataShapeField {
     /// and the accepted set, instead of a bare "unknown variant".
     #[serde(rename = "type")]
     pub field_type: String,
+    /// A short plain name. A picker offers a field without one only among its
+    /// further details.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]
@@ -540,6 +615,7 @@ fn theme_setting_field() -> ManifestConfigField {
         action: None,
         item_fields: None,
         event_path: None,
+        scope: None,
         operator: None,
         operators: None,
         description: Some(
@@ -550,6 +626,7 @@ fn theme_setting_field() -> ManifestConfigField {
         example_payload: None,
         any_text: None,
         missing_text: None,
+        prefix: None,
         visible_when: None,
     }
 }
