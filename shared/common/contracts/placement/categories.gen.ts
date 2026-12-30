@@ -95,7 +95,7 @@ export const CATEGORY_CONTRACT: CategoryContract = {
       label: "Cheers and donations",
       title: "Cheers and donations",
       question: "What do they give?",
-      phrase: "someone gives bits or to charity",
+      phrase: "someone cheers or donates",
       icon: "hand-coins",
     },
     {
