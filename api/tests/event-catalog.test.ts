@@ -91,6 +91,25 @@ describe("buildEventCatalog", () => {
     });
   });
 
+  test("credits an event the engine and a platform's module both declare to the module", () => {
+    const viewer = emits({ path: "userId", type: "string", identity: "viewer", displayName: "userName" });
+    const catalog = buildEventCatalog(
+      [
+        trigger("follow.received", { createdByRef: "woofx3", emits: viewer }),
+        trigger("follow.received", { createdByRef: "woofx3_twitch", emits: viewer, taxonomy: ["alert.follow"] }),
+      ],
+      new Map([["woofx3_twitch", "Twitch"]])
+    );
+
+    expect(catalog.get("follow.received")).toEqual({
+      subject: "follow.received",
+      moduleId: "woofx3_twitch",
+      moduleName: "Twitch",
+      onByDefault: true,
+      identity: { id: "userId", login: "userName", anonymousWhen: null },
+    });
+  });
+
   test("names an event's module by its display name, else by its id", () => {
     const names = new Map([["woofx3_kofi", "Ko-fi"]]);
     const catalog = buildEventCatalog(
