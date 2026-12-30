@@ -31,7 +31,7 @@
     {
       "id": "viewer.money",
       "parent": "viewer",
-      "label": "Bits and charity",
+      "label": "Cheers and donations",
       "question": "What do they give?",
       "phrase": "someone gives bits or to charity",
       "icon": "hand-coins"
@@ -123,7 +123,7 @@
     {
       "id": "app.events.money",
       "parent": "app.events",
-      "label": "Bits and donations",
+      "label": "Cheers and donations",
       "question": "What happens?",
       "icon": "shapes"
     },
