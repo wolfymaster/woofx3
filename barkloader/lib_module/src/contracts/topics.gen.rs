@@ -21,7 +21,7 @@ pub struct Topic {
     pub has_category: bool,
 }
 
-pub const TOPICS: [Topic; 50] = [
+pub const TOPICS: [Topic; 49] = [
     Topic {
         id: "follow.received",
         kind: TopicKind::Trigger,
@@ -209,11 +209,6 @@ pub const TOPICS: [Topic; 50] = [
     },
     Topic {
         id: "chat.shoutout",
-        kind: TopicKind::Action,
-        has_category: true,
-    },
-    Topic {
-        id: "ai_answer.give",
         kind: TopicKind::Action,
         has_category: true,
     },

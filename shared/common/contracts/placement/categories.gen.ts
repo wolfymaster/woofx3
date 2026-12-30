@@ -686,13 +686,6 @@ export const CATEGORY_CONTRACT: CategoryContract = {
       group: id("app.actions.viewers"),
     },
     {
-      id: "ai_answer.give",
-      kind: "action",
-      description: "Answer a chat question with AI",
-      category: id("chat"),
-      group: null,
-    },
-    {
       id: "timer.control",
       kind: "action",
       description: "Start, pause, reset, set or add time",
