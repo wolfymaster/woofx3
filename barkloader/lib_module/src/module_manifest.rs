@@ -60,6 +60,23 @@ pub struct ManifestOffer {
     pub label: Option<String>,
 }
 
+impl ManifestOffer {
+    fn to_input(&self) -> super::db_proxy::OfferJson {
+        let (topic, not_offered) = match &self.topic {
+            Some(ManifestTopic::Named(id)) => (id.clone(), false),
+            Some(ManifestTopic::NotOffered) => (String::new(), true),
+            None => (String::new(), false),
+        };
+        super::db_proxy::OfferJson {
+            topic,
+            not_offered,
+            in_category: self.in_category,
+            icon: self.icon.clone().unwrap_or_default(),
+            label: self.label.clone().unwrap_or_default(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ManifestTrigger {
@@ -1739,6 +1756,7 @@ impl ManifestTrigger {
             config_schema,
             emits: encode_data_shape(self.emits.as_ref()),
             sentence: self.sentence.clone().unwrap_or_default(),
+            offer: self.offer.to_input(),
             allow_variants: self.allow_variants,
             manifest_id: self.id.clone(),
             transport,
@@ -2035,6 +2053,7 @@ impl ManifestAction {
             params_schema: encode_field_list(Some(&self.schema)),
             returns: encode_data_shape(self.returns.as_ref()),
             sentence: self.sentence.clone().unwrap_or_default(),
+            offer: self.offer.to_input(),
             taxonomy: self.taxonomy.clone(),
             manifest_id: self.id.clone(),
         }
@@ -2939,6 +2958,40 @@ mod tests {
         }))
         .expect("parse");
         assert_eq!(t.to_input("test_mod").sentence, "");
+    }
+
+    #[test]
+    fn test_to_input_keeps_every_offer_state() {
+        let cases = [
+            (
+                serde_json::json!({}),
+                serde_json::json!({ "topic": "", "notOffered": false, "inCategory": false, "icon": "", "label": "" }),
+            ),
+            (
+                serde_json::json!({ "topic": false }),
+                serde_json::json!({ "topic": "", "notOffered": true, "inCategory": false, "icon": "", "label": "" }),
+            ),
+            (
+                serde_json::json!({ "topic": "chat.send", "inCategory": true, "icon": "message", "label": "Send" }),
+                serde_json::json!({ "topic": "chat.send", "notOffered": false, "inCategory": true, "icon": "message", "label": "Send" }),
+            ),
+        ];
+        for (offer, want) in cases {
+            let mut trigger = serde_json::json!({ "id": "t", "name": "T", "event": "e" });
+            let mut action = serde_json::json!({
+                "id": "a", "name": "A", "type": "native", "handler": "alert"
+            });
+            for entry in [&mut trigger, &mut action] {
+                let entry = entry.as_object_mut().expect("object");
+                entry.extend(offer.as_object().expect("object").clone());
+            }
+            let trigger: ManifestTrigger = serde_json::from_value(trigger).expect("parse trigger");
+            let action: ManifestAction = serde_json::from_value(action).expect("parse action");
+            let trigger = serde_json::to_value(trigger.to_input("mod")).expect("serialize");
+            let action = serde_json::to_value(action.to_input("alert", "")).expect("serialize");
+            assert_eq!(trigger["offer"], want, "trigger with {offer}");
+            assert_eq!(action["offer"], want, "action with {offer}");
+        }
     }
 
     #[test]

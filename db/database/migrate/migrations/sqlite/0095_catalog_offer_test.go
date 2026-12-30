@@ -1,0 +1,40 @@
+package sqlite
+
+import (
+	"testing"
+
+	"github.com/go-gormigrate/gormigrate/v2"
+)
+
+func TestCatalogOfferKeepsRowsBothWays(t *testing.T) {
+	db := openMigratedTo(t, "0094_unique_command_names")
+	mustExec(t, db, `INSERT INTO triggers (id, taxonomy, name, description, event, config_schema, manifest_id)
+		VALUES ('00000000-0000-0000-0000-0000000000a1', '[]', 'Cheer', '', 'bits.cheered', '[]', 'cheer')`)
+	mustExec(t, db, `INSERT INTO actions (id, name, description, call, params_schema, manifest_id)
+		VALUES ('00000000-0000-0000-0000-0000000000a2', 'Greet', '', '', '[]', 'greet')`)
+
+	chain := gormigrate.New(db, gormigrate.DefaultOptions, All())
+	if err := chain.Migrate(); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	for _, table := range []string{"triggers", "actions"} {
+		if n := count(t, db, `SELECT COUNT(*) FROM `+table+` WHERE topic = '' AND NOT not_offered AND NOT in_category AND icon = '' AND label = ''`); n != 1 {
+			t.Errorf("%s: %d rows declare nothing after the upgrade, want 1", table, n)
+		}
+		if err := db.Exec(`UPDATE ` + table + ` SET topic = 'chat.send', not_offered = TRUE`).Error; err == nil {
+			t.Errorf("%s: a row was given a topic while never offered", table)
+		}
+	}
+
+	if err := chain.RollbackMigration(AddCatalogOffer()); err != nil {
+		t.Fatalf("roll back: %v", err)
+	}
+	for _, table := range []string{"triggers", "actions"} {
+		if n := count(t, db, `SELECT COUNT(*) FROM `+table); n != 1 {
+			t.Errorf("%s: %d rows after the rollback, want 1", table, n)
+		}
+		if err := db.Exec(`SELECT topic FROM ` + table).Error; err == nil {
+			t.Errorf("%s: topic is still a column after the rollback", table)
+		}
+	}
+}

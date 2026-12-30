@@ -5,6 +5,7 @@
 import type { ByteSource, PartialDeep } from "protoscript";
 import * as protoscript from "protoscript";
 
+import * as module_offer from "./module_offer.pb";
 import * as common from "./common.pb";
 
 //========================================//
@@ -64,6 +65,7 @@ export interface Action {
    * placeholder a declared field id. Empty means the author declared none.
    */
   sentence: string;
+  offer: module_offer.Offer;
 }
 
 export interface ActionInput {
@@ -76,6 +78,7 @@ export interface ActionInput {
   taxonomy: string[];
   returns: string;
   sentence: string;
+  offer: module_offer.Offer;
 }
 
 export interface RegisterActionsRequest {
@@ -152,6 +155,7 @@ export const Action = {
       taxonomy: [],
       returns: "",
       sentence: "",
+      offer: module_offer.Offer.initialize(),
       ...msg,
     };
   },
@@ -198,6 +202,9 @@ export const Action = {
     }
     if (msg.sentence) {
       writer.writeString(15, msg.sentence);
+    }
+    if (msg.offer) {
+      writer.writeMessage(16, msg.offer, module_offer.Offer._writeMessage);
     }
     return writer;
   },
@@ -260,6 +267,10 @@ export const Action = {
           msg.sentence = reader.readString();
           break;
         }
+        case 16: {
+          reader.readMessage(msg.offer, module_offer.Offer._readMessage);
+          break;
+        }
         default: {
           reader.skipField();
           break;
@@ -305,6 +316,7 @@ export const ActionInput = {
       taxonomy: [],
       returns: "",
       sentence: "",
+      offer: module_offer.Offer.initialize(),
       ...msg,
     };
   },
@@ -342,6 +354,9 @@ export const ActionInput = {
     }
     if (msg.sentence) {
       writer.writeString(10, msg.sentence);
+    }
+    if (msg.offer) {
+      writer.writeMessage(11, msg.offer, module_offer.Offer._writeMessage);
     }
     return writer;
   },
@@ -390,6 +405,10 @@ export const ActionInput = {
         }
         case 10: {
           msg.sentence = reader.readString();
+          break;
+        }
+        case 11: {
+          reader.readMessage(msg.offer, module_offer.Offer._readMessage);
           break;
         }
         default: {
@@ -718,6 +737,7 @@ export const ActionJSON = {
       taxonomy: [],
       returns: "",
       sentence: "",
+      offer: module_offer.OfferJSON.initialize(),
       ...msg,
     };
   },
@@ -762,6 +782,12 @@ export const ActionJSON = {
     }
     if (msg.sentence) {
       json["sentence"] = msg.sentence;
+    }
+    if (msg.offer) {
+      const _offer_ = module_offer.OfferJSON._writeMessage(msg.offer);
+      if (Object.keys(_offer_).length > 0) {
+        json["offer"] = _offer_;
+      }
     }
     return json;
   },
@@ -818,6 +844,10 @@ export const ActionJSON = {
     if (_sentence_) {
       msg.sentence = _sentence_;
     }
+    const _offer_ = json["offer"];
+    if (_offer_) {
+      module_offer.OfferJSON._readMessage(msg.offer, _offer_);
+    }
     return msg;
   },
 };
@@ -854,6 +884,7 @@ export const ActionInputJSON = {
       taxonomy: [],
       returns: "",
       sentence: "",
+      offer: module_offer.OfferJSON.initialize(),
       ...msg,
     };
   },
@@ -891,6 +922,12 @@ export const ActionInputJSON = {
     }
     if (msg.sentence) {
       json["sentence"] = msg.sentence;
+    }
+    if (msg.offer) {
+      const _offer_ = module_offer.OfferJSON._writeMessage(msg.offer);
+      if (Object.keys(_offer_).length > 0) {
+        json["offer"] = _offer_;
+      }
     }
     return json;
   },
@@ -934,6 +971,10 @@ export const ActionInputJSON = {
     const _sentence_ = json["sentence"];
     if (_sentence_) {
       msg.sentence = _sentence_;
+    }
+    const _offer_ = json["offer"];
+    if (_offer_) {
+      module_offer.OfferJSON._readMessage(msg.offer, _offer_);
     }
     return msg;
   },

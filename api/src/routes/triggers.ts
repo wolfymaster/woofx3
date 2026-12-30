@@ -2,6 +2,7 @@ import type { WorkflowCatalog } from "@woofx3/api";
 import { type ActionDefinition, type TriggerDefinition, WEBHOOK_TRANSPORT } from "@woofx3/api/webhooks";
 import type * as module_action from "@woofx3/db/module_action.pb";
 import type * as module_trigger from "@woofx3/db/module_trigger.pb";
+import { catalogOffer } from "../catalog-offer";
 import { routeModule } from "./context";
 import { availableFunctions } from "./helpers";
 
@@ -27,15 +28,15 @@ export function moduleProjectionKey(
  * which stays inside the engine. An empty `sentence` is the column default,
  * not a declared template.
  */
-function triggerDefinition({ handler: _handler, sentence, ...rest }: module_trigger.Trigger): TriggerDefinition {
-  const definition = sentence ? { ...rest, sentence } : rest;
+function triggerDefinition({ handler: _handler, sentence, offer, ...rest }: module_trigger.Trigger): TriggerDefinition {
+  const definition = { ...rest, ...(sentence ? { sentence } : {}), ...catalogOffer(offer) };
   const projectionKey = moduleProjectionKey(definition, "trigger");
   return projectionKey ? { ...definition, projectionKey } : definition;
 }
 
 /** A stored action as clients see it; as for triggers, an empty `sentence` is the column default. */
-function actionDefinition({ sentence, ...rest }: module_action.Action): ActionDefinition {
-  const definition = sentence ? { ...rest, sentence } : rest;
+function actionDefinition({ sentence, offer, ...rest }: module_action.Action): ActionDefinition {
+  const definition = { ...rest, ...(sentence ? { sentence } : {}), ...catalogOffer(offer) };
   const projectionKey = moduleProjectionKey(definition, "action");
   return projectionKey ? { ...definition, projectionKey } : definition;
 }
