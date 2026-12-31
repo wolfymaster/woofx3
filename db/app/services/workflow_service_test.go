@@ -3,12 +3,14 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-gormigrate/gormigrate/v2"
 	"github.com/google/uuid"
+	"github.com/twitchtv/twirp"
 	client "github.com/wolfymaster/woofx3/clients/db"
 	"github.com/wolfymaster/woofx3/db/database"
 	"github.com/wolfymaster/woofx3/db/database/models"
@@ -399,7 +401,9 @@ func TestCreateWorkflow_RecordOnlyCreatesNothing(t *testing.T) {
 		t.Fatalf("%d workflow(s) stored, err %v", count, err)
 	}
 	record.CreatedByType = "USER"
-	if _, err := svc.CreateWorkflow(context.Background(), record); err == nil {
-		t.Fatal("a streamer's workflow was accepted")
+	_, err := svc.CreateWorkflow(context.Background(), record)
+	var refused twirp.Error
+	if !errors.As(err, &refused) || refused.Code() != twirp.InvalidArgument || refused.Meta("argument") != "created_by_type" {
+		t.Fatalf("a streamer's workflow: err = %v, want created_by_type refused", err)
 	}
 }

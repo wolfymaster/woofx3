@@ -595,6 +595,14 @@ pub struct CreateCommandJson {
     pub record_only: bool,
 }
 
+/// What `create_command` does with the command it is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommandWrite {
+    Register,
+    /// See CreateCommandRequest.record_only.
+    RecordOnly,
+}
+
 /// Who may invoke a command a module registers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandAccess {
@@ -829,7 +837,7 @@ pub async fn create_command(
     actions_json: &str,
     module_name: &str,
     access: CommandAccess,
-    record_only: bool,
+    write: CommandWrite,
 ) -> Result<()> {
     let url = format!(
         "{}/twirp/command.CommandService/CreateCommand",
@@ -852,7 +860,7 @@ pub async fn create_command(
         manifest_id: manifest_id.to_string(),
         visibility: visibility.to_string(),
         group_ids,
-        record_only,
+        record_only: write == CommandWrite::RecordOnly,
     };
 
     let client = http_client()?;

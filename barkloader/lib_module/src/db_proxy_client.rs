@@ -584,7 +584,7 @@ impl ModuleDbProxy for HttpDbProxyClient {
             actions_json,
             module_name,
             access,
-            false,
+            db_proxy::CommandWrite::Register,
         )
         .await
     }
@@ -604,7 +604,7 @@ impl ModuleDbProxy for HttpDbProxyClient {
             actions_json,
             module_name,
             access,
-            true,
+            db_proxy::CommandWrite::RecordOnly,
         )
         .await
     }

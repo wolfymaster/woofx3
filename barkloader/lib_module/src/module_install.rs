@@ -690,7 +690,8 @@ async fn record_previous_content<R: Repository>(
             command_decisions: Vec::new(),
         }
         .record_content(db_proxy)
-        .await
+        .await;
+        Ok::<(), anyhow::Error>(())
     }
     .await;
     if let Err(e) = recorded {
@@ -1520,34 +1521,53 @@ impl<'a, R: Repository> SagaState<'a, R> {
     }
 
     /// Records the manifest's version of every workflow and command as the
-    /// module's own, for rows registered before that was kept.
-    async fn record_content(&self, db_proxy: &dyn ModuleDbProxy) -> Result<()> {
+    /// module's own, for rows registered before that was kept. One that fails
+    /// is logged and counts as edited, so the upgrade leaves it as it is.
+    async fn record_content(&self, db_proxy: &dyn ModuleDbProxy) {
         for resolved in &self.resolved.workflows {
-            let (wf, trigger, steps) = self
-                .resolve_workflow(&resolved.canonical_id, db_proxy)
-                .await?;
-            wf.record(
-                self.module_key,
-                db_proxy,
-                &trigger,
-                &steps,
-                &self.asset_repo_keys,
-            )
-            .await?;
+            if let Err(e) = self.record_workflow(&resolved.canonical_id, db_proxy).await {
+                warn!("could not record {}: {}", resolved.canonical_id, e);
+            }
         }
         for (cmd, resolved) in self.manifest.commands.iter().zip(&self.resolved.commands) {
-            let actions_json = self.command_actions(cmd, resolved, db_proxy).await?;
-            db_proxy
-                .record_command(
-                    &cmd.id,
-                    &cmd.command_name(),
-                    &actions_json,
-                    self.module_key,
-                    cmd.command_access(),
-                )
-                .await?;
+            if let Err(e) = self.record_command(cmd, resolved, db_proxy).await {
+                warn!("could not record {}: {}", resolved.canonical_id, e);
+            }
         }
-        Ok(())
+    }
+
+    async fn record_workflow(
+        &self,
+        canonical_id: &CanonicalId,
+        db_proxy: &dyn ModuleDbProxy,
+    ) -> Result<()> {
+        let (wf, trigger, steps) = self.resolve_workflow(canonical_id, db_proxy).await?;
+        wf.record(
+            self.module_key,
+            db_proxy,
+            &trigger,
+            &steps,
+            &self.asset_repo_keys,
+        )
+        .await
+    }
+
+    async fn record_command(
+        &self,
+        cmd: &ManifestCommand,
+        resolved: &ResolvedCommand,
+        db_proxy: &dyn ModuleDbProxy,
+    ) -> Result<()> {
+        let actions_json = self.command_actions(cmd, resolved, db_proxy).await?;
+        db_proxy
+            .record_command(
+                &cmd.id,
+                &cmd.command_name(),
+                &actions_json,
+                self.module_key,
+                cmd.command_access(),
+            )
+            .await
     }
 
     /// The JSON array of actions `cmd` runs.
@@ -2687,7 +2707,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_upgrade_first_records_what_the_previous_version_registered() {
+    async fn test_upgrade_first_records_what_the_previous_version_registered() {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = FileRepository::new(FileRepositoryConfig {
             destination: dir.path().to_path_buf(),
