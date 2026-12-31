@@ -111,6 +111,12 @@ export class ApiGateway {
           : "Registration is open until the first client registers, then requires the registration token"
       );
     }
+    if (registration.unusableTokenFile !== undefined) {
+      logger.warn(
+        "The registration token file cannot be used, so this engine has no registration token until it restarts with a usable one",
+        registration.unusableTokenFile
+      );
+    }
     if (registration.tokenFile !== undefined) {
       logger.info("The registration token is read from a file", { path: registration.tokenFile });
     }

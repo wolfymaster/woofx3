@@ -30,6 +30,11 @@ export interface RegistrationPolicy {
    * that replacing its content takes effect without a restart.
    */
   tokenFile?: string;
+  /**
+   * The default token file, when it could not be created or read at startup:
+   * the engine then runs with no token.
+   */
+  unusableTokenFile?: { path: string; reason: string };
 }
 
 export interface RegistrationSettings {
@@ -68,6 +73,10 @@ function blankToUndefined(value: string | undefined): string | undefined {
  * stays in `first`: it belongs to the first client that registers (the
  * dashboard's one-time handshake), and the file admits later ones. `open` is
  * never a default.
+ *
+ * A configured token file that cannot be used stops startup. So does the
+ * default one in `token` mode; otherwise the engine starts without it, since
+ * the operator asked for no token and the engine can run with none.
  */
 export function resolveRegistrationPolicy(settings: RegistrationSettings): RegistrationPolicy {
   const envToken = blankToUndefined(settings.token);
@@ -90,10 +99,19 @@ export function resolveRegistrationPolicy(settings: RegistrationSettings): Regis
     settings.hosting === "self" && envToken === undefined && configuredFile === undefined && requestedMode !== "open";
   const path = usesDefaultFile ? resolveDataPath(DEFAULT_TOKEN_FILE) : configuredFile;
   let tokenFile: string | undefined;
+  let unusableTokenFile: RegistrationPolicy["unusableTokenFile"];
   if (path !== undefined) {
     tokenFile = resolve(path);
-    // Creates the file, and stops startup on one that cannot be used.
-    readOrCreateTokenFile(tokenFile);
+    try {
+      // Creates the file when it does not exist.
+      readOrCreateTokenFile(tokenFile);
+    } catch (err) {
+      if (!usesDefaultFile || requestedMode === "token") {
+        throw err;
+      }
+      unusableTokenFile = { path: tokenFile, reason: err instanceof Error ? err.message : String(err) };
+      tokenFile = undefined;
+    }
   }
 
   const mode = requestedMode ?? (envToken !== undefined || configuredFile !== undefined ? "token" : "first");
@@ -108,7 +126,12 @@ export function resolveRegistrationPolicy(settings: RegistrationSettings): Regis
       "Config error: WOOFX3_REGISTRATION_MODE=token needs WOOFX3_REGISTRATION_TOKEN or WOOFX3_REGISTRATION_TOKEN_FILE"
     );
   }
-  return { mode, token: envToken ?? null, ...(tokenFile !== undefined ? { tokenFile } : {}) };
+  return {
+    mode,
+    token: envToken ?? null,
+    ...(tokenFile !== undefined ? { tokenFile } : {}),
+    ...(unusableTokenFile !== undefined ? { unusableTokenFile } : {}),
+  };
 }
 
 /**

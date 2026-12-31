@@ -549,7 +549,11 @@ in `data/secrets/registration-token` under the data directory
 production image this is `/app/data/secrets/registration-token`, on the
 `/app/data` volume. A token file of its own does not change the mode: it stays
 `first` unless `WOOFX3_REGISTRATION_MODE` says otherwise. The api logs the path
-at startup, never the token. The image does not set `WOOFX3_HOSTING`, so set it
+at startup, never the token. If the file cannot be created or read at startup,
+the api logs a warning with the path and the reason and starts with no token:
+the first client can still register, and no later one. Fix the file and restart.
+In `token` mode, or for a file named by `WOOFX3_REGISTRATION_TOKEN_FILE`, the
+api stops instead. The image does not set `WOOFX3_HOSTING`, so set it
 to `self` on the container.
 
 - **First sign-in:** connect the dashboard to the new engine. The first client

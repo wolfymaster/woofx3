@@ -24,7 +24,7 @@ function fakeLogger() {
  * A gateway over a db that registers successfully. With no mode, the policy is
  * the one an unset WOOFX3_REGISTRATION_MODE derives from `registrationToken`.
  */
-function gateway(registrationToken: string | null, mode?: RegistrationMode, tokenFile?: string) {
+function gateway(registrationToken: string | null, mode?: RegistrationMode, tokenFile?: string, hosting?: "self") {
   const clients: { clientId: string }[] = [];
   const createClient = mock(async () => {
     // Yields first, so concurrent registrations interleave as they would against the db proxy.
@@ -54,7 +54,7 @@ function gateway(registrationToken: string | null, mode?: RegistrationMode, toke
       {} as never,
       db,
       logger,
-      resolveRegistrationPolicy({ token: registrationToken ?? undefined, tokenFile, mode }),
+      resolveRegistrationPolicy({ token: registrationToken ?? undefined, tokenFile, mode, hosting }),
       new ClientSessions(logger),
       null
     ),
@@ -195,6 +195,29 @@ describe("registerClient with a token file", () => {
     const { gateway: gw } = gateway(null, "first", path);
 
     expect((await gw.registerClient("desktop", {})).clientId).toBe("c1");
+  });
+
+  it("warns and admits only the first client when the default file cannot be created", async () => {
+    const dataDirBefore = process.env.WOOFX3_DATA_DIR;
+    process.env.WOOFX3_DATA_DIR = dir;
+    writeFileSync(join(dir, "data"), "");
+    try {
+      const { gateway: gw, createClient, logger } = gateway(null, undefined, undefined, "self");
+
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect((await gw.registerClient("desktop", {})).clientId).toBe("c1");
+      for (const registrationToken of [TOKEN, "", undefined]) {
+        const err = await refusal(gw.registerClient("intruder", { registrationToken }));
+        expect(isRegistrationRefused(err)).toBe(true);
+      }
+      expect(createClient).toHaveBeenCalledTimes(1);
+    } finally {
+      if (dataDirBefore === undefined) {
+        delete process.env.WOOFX3_DATA_DIR;
+      } else {
+        process.env.WOOFX3_DATA_DIR = dataDirBefore;
+      }
+    }
   });
 
   it("logs the path at startup and never the token", () => {

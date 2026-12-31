@@ -1,7 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   assertRegistrationExposure,
   type RegistrationMode,
@@ -121,6 +131,71 @@ describe("the default token file", () => {
     expect(written).toMatch(/^[A-Za-z0-9_-]{43}\n$/);
     expect(readFileSync(defaultFile, "utf8")).toBe(written);
   });
+});
+
+describe("a default token file that cannot be used", () => {
+  const dataDirBefore = process.env.WOOFX3_DATA_DIR;
+  let defaultFile: string;
+
+  beforeEach(() => {
+    process.env.WOOFX3_DATA_DIR = dir;
+    defaultFile = join(dir, "data", "secrets", "registration-token");
+  });
+
+  afterEach(() => {
+    if (dataDirBefore === undefined) {
+      delete process.env.WOOFX3_DATA_DIR;
+    } else {
+      process.env.WOOFX3_DATA_DIR = dataDirBefore;
+    }
+  });
+
+  // A file where a directory belongs, and a directory where the file belongs, fail for root too.
+  const broken: { name: string; breakPath: (path: string) => void; skip?: boolean }[] = [
+    { name: "its directory cannot be made", breakPath: () => writeFileSync(join(dir, "data"), "") },
+    { name: "it cannot be read", breakPath: (path) => mkdirSync(path, { recursive: true }) },
+    {
+      name: "it is empty",
+      breakPath: (path) => {
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, "");
+      },
+    },
+    {
+      name: "its directory is read-only",
+      breakPath: (path) => {
+        mkdirSync(dirname(path), { recursive: true });
+        chmodSync(dirname(path), 0o500);
+      },
+      skip: process.platform === "win32" || process.getuid?.() === 0,
+    },
+  ];
+
+  for (const { name, breakPath, skip } of broken) {
+    for (const mode of [undefined, "first"] as const) {
+      it.skipIf(skip === true)(`starts with no token in mode ${mode ?? "unset"} when ${name}`, () => {
+        breakPath(defaultFile);
+
+        expect(resolveRegistrationPolicy({ hosting: "self", mode })).toEqual({
+          mode: "first",
+          token: null,
+          unusableTokenFile: { path: defaultFile, reason: expect.any(String) },
+        });
+      });
+    }
+
+    it.skipIf(skip === true)(`stops startup in token mode when ${name}`, () => {
+      breakPath(defaultFile);
+
+      expect(() => resolveRegistrationPolicy({ hosting: "self", mode: "token" })).toThrow();
+    });
+
+    it.skipIf(skip === true)(`stops startup when the file is configured and ${name}`, () => {
+      breakPath(defaultFile);
+
+      expect(() => resolveRegistrationPolicy({ hosting: "self", tokenFile: defaultFile })).toThrow();
+    });
+  }
 });
 
 describe("assertRegistrationExposure", () => {
