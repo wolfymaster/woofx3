@@ -511,10 +511,11 @@ Who may register is set by `WOOFX3_REGISTRATION_MODE`:
 
 Unset, the mode follows from the token: `token` when one is configured, `first`
 when not. Managed engines are given `WOOFX3_REGISTRATION_TOKEN` by maintenance
-and no mode, so they require it. A bring-your-own engine given neither belongs
-to the first client that registers, normally the dashboard's one-time
-handshake; to register another client later (a second dashboard, or the same
-one after it lost its credentials), set `WOOFX3_REGISTRATION_TOKEN` or
+and no mode, so they require it. An engine given neither belongs to the first
+client that registers, normally the dashboard's one-time handshake. To register
+another client later, see
+[The self-hosted token file](#the-self-hosted-token-file); on an engine that is
+not self-hosted, set `WOOFX3_REGISTRATION_TOKEN` or
 `WOOFX3_REGISTRATION_TOKEN_FILE` and present it.
 
 `open` is never a default, and it is only allowed on an engine reachable over
@@ -535,7 +536,35 @@ The token comes from one of:
   `%LOCALAPPDATA%`.
 
 Setting both is a startup error, as are `open` with a token and `token`
-without one.
+without one. A token file is read again at every registration, so replacing its
+contents takes effect at once. While it is missing, empty or unreadable the api
+refuses any registration that needs the token; it only generates one when it
+starts.
+
+#### The self-hosted token file
+
+An engine with `WOOFX3_HOSTING=self` and neither variable above keeps a token
+in `data/secrets/registration-token` under the data directory
+(`WOOFX3_DATA_DIR`), or under the working directory when that is unset. In the
+production image this is `/app/data/secrets/registration-token`, on the
+`/app/data` volume. A token file of its own does not change the mode: it stays
+`first` unless `WOOFX3_REGISTRATION_MODE` says otherwise. The api logs the path
+at startup, never the token. The image does not set `WOOFX3_HOSTING`, so set it
+to `self` on the container.
+
+- **First sign-in:** connect the dashboard to the new engine. The first client
+  needs no token.
+- **Adding another tool:** read the token on the server and give it to the tool
+  as its registration token. Under Docker:
+  `docker exec <container> cat /app/data/secrets/registration-token`.
+- **Replacing the token:** write a new long random value to the file, keeping it
+  readable by the engine's user (UID 65532 in the image). The old token stops
+  working at once. Clients already registered keep working, because they use
+  their own credentials.
+
+The `woofx3` command-line tool can also show the token with
+`woofx3 engine token show` and replace it with
+`woofx3 engine token rotate --file <path>`.
 
 A client may register a `callbackUrl`, where the engine POSTs every event with
 the client's callback token. It must be `https`, or plain `http` to a loopback

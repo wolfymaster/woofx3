@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { closeSync, fsyncSync, linkSync, mkdirSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import type { EngineHosting } from "@woofx3/api";
 import type { Exposure } from "@woofx3/common/http/request-guard";
+import { resolveDataPath } from "@woofx3/common/runtime";
 
 /**
  * Who may call `registerClient`:
@@ -17,8 +19,17 @@ export const REGISTRATION_MODES: readonly RegistrationMode[] = ["open", "token",
 
 export interface RegistrationPolicy {
   mode: RegistrationMode;
-  /** The secret a caller presents; required in `token` mode, optional in `first`, absent in `open`. */
+  /**
+   * The secret a caller presents, when it is fixed for the life of the
+   * process (`WOOFX3_REGISTRATION_TOKEN`); null when there is none or it lives
+   * in `tokenFile`.
+   */
   token: string | null;
+  /**
+   * Absolute path of the file holding the secret, read at each registration so
+   * that replacing its content takes effect without a restart.
+   */
+  tokenFile?: string;
 }
 
 export interface RegistrationSettings {
@@ -28,7 +39,17 @@ export interface RegistrationSettings {
   token?: string;
   /** `WOOFX3_REGISTRATION_TOKEN_FILE`. */
   tokenFile?: string;
+  /** `WOOFX3_HOSTING`. */
+  hosting?: EngineHosting | null;
 }
+
+/**
+ * The token file of a self-hosted engine that configures no token: beside the
+ * secrets the orchestrator generates, under the data directory
+ * (`WOOFX3_DATA_DIR`) or else the working directory. Operators and the
+ * `woofx3` command-line tool rely on this path.
+ */
+const DEFAULT_TOKEN_FILE = "data/secrets/registration-token";
 
 /** 32 random bytes: as strong as the session secrets the db issues to clients. */
 const GENERATED_TOKEN_BYTES = 32;
@@ -41,42 +62,53 @@ function blankToUndefined(value: string | undefined): string | undefined {
  * Resolves the registration policy, throwing at startup on a contradiction
  * rather than running with a policy the operator did not ask for.
  *
- * With no mode set, a token means `token` and no token means `first`. Managed
- * engines are given `WOOFX3_REGISTRATION_TOKEN` alone and so stay in `token`
- * mode; a bring-your-own engine given nothing belongs to the first client that
- * registers (the dashboard's one-time handshake). `open` is never a default.
+ * With no mode set, a configured token means `token` and none means `first`.
+ * Managed engines are given `WOOFX3_REGISTRATION_TOKEN` alone and so stay in
+ * `token` mode. A self-hosted engine given nothing also gets a token file, but
+ * stays in `first`: it belongs to the first client that registers (the
+ * dashboard's one-time handshake), and the file admits later ones. `open` is
+ * never a default.
  */
 export function resolveRegistrationPolicy(settings: RegistrationSettings): RegistrationPolicy {
   const envToken = blankToUndefined(settings.token);
-  const tokenFile = blankToUndefined(settings.tokenFile);
-  if (envToken !== undefined && tokenFile !== undefined) {
+  const configuredFile = blankToUndefined(settings.tokenFile);
+  if (envToken !== undefined && configuredFile !== undefined) {
     throw new Error(
       "Config error: set WOOFX3_REGISTRATION_TOKEN or WOOFX3_REGISTRATION_TOKEN_FILE, not both; they could disagree"
     );
   }
-  const token = tokenFile !== undefined ? readOrCreateTokenFile(tokenFile) : (envToken ?? null);
 
   const rawMode = blankToUndefined(settings.mode)?.trim().toLowerCase();
-  if (rawMode === undefined) {
-    return { mode: token === null ? "first" : "token", token };
-  }
-  if (!REGISTRATION_MODES.includes(rawMode as RegistrationMode)) {
+  if (rawMode !== undefined && !REGISTRATION_MODES.includes(rawMode as RegistrationMode)) {
     throw new Error(
       `Config error: WOOFX3_REGISTRATION_MODE is "${settings.mode}"; expected one of ${REGISTRATION_MODES.join(", ")}`
     );
   }
-  const mode = rawMode as RegistrationMode;
-  if (mode === "open" && token !== null) {
+  const requestedMode = rawMode as RegistrationMode | undefined;
+
+  const usesDefaultFile =
+    settings.hosting === "self" && envToken === undefined && configuredFile === undefined && requestedMode !== "open";
+  const path = usesDefaultFile ? resolveDataPath(DEFAULT_TOKEN_FILE) : configuredFile;
+  let tokenFile: string | undefined;
+  if (path !== undefined) {
+    tokenFile = resolve(path);
+    // Creates the file, and stops startup on one that cannot be used.
+    readOrCreateTokenFile(tokenFile);
+  }
+
+  const mode = requestedMode ?? (envToken !== undefined || configuredFile !== undefined ? "token" : "first");
+  const hasToken = envToken !== undefined || tokenFile !== undefined;
+  if (mode === "open" && hasToken) {
     throw new Error(
       "Config error: WOOFX3_REGISTRATION_MODE=open but a registration token is configured; remove one of them"
     );
   }
-  if (mode === "token" && token === null) {
+  if (mode === "token" && !hasToken) {
     throw new Error(
       "Config error: WOOFX3_REGISTRATION_MODE=token needs WOOFX3_REGISTRATION_TOKEN or WOOFX3_REGISTRATION_TOKEN_FILE"
     );
   }
-  return { mode, token };
+  return { mode, token: envToken ?? null, ...(tokenFile !== undefined ? { tokenFile } : {}) };
 }
 
 /**
@@ -140,7 +172,7 @@ export function readOrCreateTokenFile(path: string): string {
 }
 
 /** The token in `path`, or null when the file does not exist. An empty file is an error. */
-function readTokenFile(path: string): string | null {
+export function readTokenFile(path: string): string | null {
   let contents: string;
   try {
     contents = readFileSync(path, "utf8");
