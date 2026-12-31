@@ -175,3 +175,34 @@ func TestModuleCommand_KnowsWhetherTheStreamerEditedIt(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateCommand_RecordOnlyMatchesWhatRegisteringStored(t *testing.T) {
+	f := newCommandPermFixture(t)
+	req := &client.CreateCommandRequest{
+		Command: "SR", ActionsJson: moduleSteps, Enabled: true, Visibility: "public",
+		CreatedByType: "MODULE", CreatedByRef: "spotify", ManifestId: "sr",
+	}
+	created, err := f.svc.CreateCommand(context.Background(), req)
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	content := func() string {
+		t.Helper()
+		var got string
+		if err := f.db.Raw("SELECT module_content FROM commands WHERE id = ?", created.Command.Id).Scan(&got).Error; err != nil {
+			t.Fatalf("read module_content: %v", err)
+		}
+		return got
+	}
+	registered := content()
+	if err := f.db.Exec("UPDATE commands SET module_content = ''").Error; err != nil {
+		t.Fatalf("forget the module's version: %v", err)
+	}
+	req.RecordOnly = true
+	if _, err := f.svc.CreateCommand(context.Background(), req); err != nil {
+		t.Fatalf("record: %v", err)
+	}
+	if got := content(); !equalJSON(got, registered) {
+		t.Fatalf("recorded %s, registering stored %s", got, registered)
+	}
+}

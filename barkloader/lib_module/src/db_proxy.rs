@@ -591,6 +591,8 @@ pub struct CreateCommandJson {
     pub manifest_id: String,
     pub visibility: String,
     pub group_ids: Vec<String>,
+    /// See CreateCommandRequest.record_only.
+    pub record_only: bool,
 }
 
 /// Who may invoke a command a module registers.
@@ -827,6 +829,7 @@ pub async fn create_command(
     actions_json: &str,
     module_name: &str,
     access: CommandAccess,
+    record_only: bool,
 ) -> Result<()> {
     let url = format!(
         "{}/twirp/command.CommandService/CreateCommand",
@@ -849,6 +852,7 @@ pub async fn create_command(
         manifest_id: manifest_id.to_string(),
         visibility: visibility.to_string(),
         group_ids,
+        record_only,
     };
 
     let client = http_client()?;

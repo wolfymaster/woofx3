@@ -102,6 +102,9 @@ func (s *workflowService) refuseCommandWorkflow(ctx context.Context, wf *models.
 }
 
 func (s *workflowService) CreateWorkflow(ctx context.Context, req *client.CreateWorkflowRequest) (*client.WorkflowResponse, error) {
+	if req.RecordOnly {
+		return s.recordModuleWorkflow(ctx, req)
+	}
 	if err := refuseCommandTrigger(req.TriggerJson); err != nil {
 		return nil, err
 	}
