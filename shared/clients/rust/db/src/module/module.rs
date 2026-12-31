@@ -76,15 +76,15 @@ pub struct ListBackgroundTasksResponse {
 /// never stored: shared/common/contracts/categories.json owns the placement.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Offer {
-    /// A topic id, kept even when this engine does not know it. Empty means the
+    /// A category id, kept even when this engine does not know it. Empty means the
     /// module declared none, so the entry is only found under its module.
     #[prost(string, tag="1")]
-    pub topic: ::prost::alloc::string::String,
-    /// The manifest's `"topic": false`: never offered to the user. Never set
-    /// together with topic.
+    pub category: ::prost::alloc::string::String,
+    /// The manifest's `"category": false`: never offered to the user. Never set
+    /// together with category.
     #[prost(bool, tag="2")]
     pub not_offered: bool,
-    /// Also list the entry in the shared category of its topic.
+    /// Also list the entry outside its module, by what it is about.
     #[prost(bool, tag="3")]
     pub in_category: bool,
     /// Empty means the module declared none.

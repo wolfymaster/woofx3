@@ -16,17 +16,17 @@ import * as protoscript from "protoscript";
  */
 export interface Offer {
   /**
-   * A topic id, kept even when this engine does not know it. Empty means the
+   * A category id, kept even when this engine does not know it. Empty means the
    * module declared none, so the entry is only found under its module.
    */
-  topic: string;
+  category: string;
   /**
-   * The manifest's `"topic": false`: never offered to the user. Never set
-   * together with topic.
+   * The manifest's `"category": false`: never offered to the user. Never set
+   * together with category.
    */
   notOffered: boolean;
   /**
-   * Also list the entry in the shared category of its topic.
+   * Also list the entry outside its module, by what it is about.
    */
   inCategory: boolean;
   /**
@@ -69,7 +69,7 @@ export const Offer = {
    */
   initialize: function (msg?: Partial<Offer>): Offer {
     return {
-      topic: "",
+      category: "",
       notOffered: false,
       inCategory: false,
       icon: "",
@@ -85,8 +85,8 @@ export const Offer = {
     msg: PartialDeep<Offer>,
     writer: protoscript.BinaryWriter,
   ): protoscript.BinaryWriter {
-    if (msg.topic) {
-      writer.writeString(1, msg.topic);
+    if (msg.category) {
+      writer.writeString(1, msg.category);
     }
     if (msg.notOffered) {
       writer.writeBool(2, msg.notOffered);
@@ -111,7 +111,7 @@ export const Offer = {
       const field = reader.getFieldNumber();
       switch (field) {
         case 1: {
-          msg.topic = reader.readString();
+          msg.category = reader.readString();
           break;
         }
         case 2: {
@@ -164,7 +164,7 @@ export const OfferJSON = {
    */
   initialize: function (msg?: Partial<Offer>): Offer {
     return {
-      topic: "",
+      category: "",
       notOffered: false,
       inCategory: false,
       icon: "",
@@ -178,8 +178,8 @@ export const OfferJSON = {
    */
   _writeMessage: function (msg: PartialDeep<Offer>): Record<string, unknown> {
     const json: Record<string, unknown> = {};
-    if (msg.topic) {
-      json["topic"] = msg.topic;
+    if (msg.category) {
+      json["category"] = msg.category;
     }
     if (msg.notOffered) {
       json["notOffered"] = msg.notOffered;
@@ -200,9 +200,9 @@ export const OfferJSON = {
    * @private
    */
   _readMessage: function (msg: Offer, json: any): Offer {
-    const _topic_ = json["topic"];
-    if (_topic_) {
-      msg.topic = _topic_;
+    const _category_ = json["category"];
+    if (_category_) {
+      msg.category = _category_;
     }
     const _notOffered_ = json["notOffered"] ?? json["not_offered"];
     if (_notOffered_) {

@@ -26,13 +26,13 @@ const (
 // never stored: shared/common/contracts/categories.json owns the placement.
 type Offer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A topic id, kept even when this engine does not know it. Empty means the
+	// A category id, kept even when this engine does not know it. Empty means the
 	// module declared none, so the entry is only found under its module.
-	Topic string `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
-	// The manifest's `"topic": false`: never offered to the user. Never set
-	// together with topic.
+	Category string `protobuf:"bytes,1,opt,name=category,proto3" json:"category,omitempty"`
+	// The manifest's `"category": false`: never offered to the user. Never set
+	// together with category.
 	NotOffered bool `protobuf:"varint,2,opt,name=not_offered,json=notOffered,proto3" json:"not_offered,omitempty"`
-	// Also list the entry in the shared category of its topic.
+	// Also list the entry outside its module, by what it is about.
 	InCategory bool `protobuf:"varint,3,opt,name=in_category,json=inCategory,proto3" json:"in_category,omitempty"`
 	// Empty means the module declared none.
 	Icon string `protobuf:"bytes,4,opt,name=icon,proto3" json:"icon,omitempty"`
@@ -72,9 +72,9 @@ func (*Offer) Descriptor() ([]byte, []int) {
 	return file_module_offer_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *Offer) GetTopic() string {
+func (x *Offer) GetCategory() string {
 	if x != nil {
-		return x.Topic
+		return x.Category
 	}
 	return ""
 }
@@ -111,9 +111,9 @@ var File_module_offer_proto protoreflect.FileDescriptor
 
 const file_module_offer_proto_rawDesc = "" +
 	"\n" +
-	"\x12module_offer.proto\x12\x06module\"\x89\x01\n" +
-	"\x05Offer\x12\x14\n" +
-	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1f\n" +
+	"\x12module_offer.proto\x12\x06module\"\x8f\x01\n" +
+	"\x05Offer\x12\x1a\n" +
+	"\bcategory\x18\x01 \x01(\tR\bcategory\x12\x1f\n" +
 	"\vnot_offered\x18\x02 \x01(\bR\n" +
 	"notOffered\x12\x1f\n" +
 	"\vin_category\x18\x03 \x01(\bR\n" +
