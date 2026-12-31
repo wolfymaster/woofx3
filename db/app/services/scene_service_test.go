@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/twitchtv/twirp"
 	client "github.com/wolfymaster/woofx3/clients/db"
+	"github.com/wolfymaster/woofx3/db/database/dbtest"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"github.com/wolfymaster/woofx3/db/database/repository"
 	"gorm.io/gorm"
@@ -516,5 +517,31 @@ func TestBuildSceneChangeData_CarriesTheScenesTimes(t *testing.T) {
 	data := buildSceneChangeData(&models.Scene{ID: uuid.New(), CreatedAt: created, UpdatedAt: updated})
 	if data["created_at"] != "2026-01-02T03:04:05.0000006Z" || data["updated_at"] != "2026-01-02T04:04:05.0000006Z" {
 		t.Fatalf("times not carried: %v, %v", data["created_at"], data["updated_at"])
+	}
+}
+
+// A scene saved by a release that recorded only themes still has to show up as
+// using the widgets it places.
+func TestSyncSceneReferences_CatchesUpScenesSavedEarlier(t *testing.T) {
+	db := dbtest.OpenSQLite(t)
+	placed := `[{"widgetCanonicalId": "timerpro:widget:countdown"}]`
+	for _, kind := range []string{models.SceneKindScene, models.SceneKindAlert} {
+		scene := &models.Scene{Kind: kind, Name: kind, WidgetsJSON: placed, LayoutJSON: "{}", BehaviorsJSON: "{}", InputsJSON: "[]", CreatedByType: "USER"}
+		if err := db.Create(scene).Error; err != nil {
+			t.Fatalf("store %s: %v", kind, err)
+		}
+	}
+	refs := repository.NewResourceReferenceRepository(db)
+	for range 2 {
+		if err := SyncSceneReferences(context.Background(), repository.NewSceneRepository(db), refs); err != nil {
+			t.Fatalf("sync: %v", err)
+		}
+	}
+	used, err := refs.FindExternalReferencesToModule(context.Background(), "timerpro", []string{"widget"}, []string{"timerpro:widget:countdown"})
+	if err != nil {
+		t.Fatalf("find references: %v", err)
+	}
+	if len(used) != 2 {
+		t.Fatalf("found %d reference(s), want one per scene: %+v", len(used), used)
 	}
 }

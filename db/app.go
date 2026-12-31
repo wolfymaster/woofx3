@@ -212,6 +212,11 @@ func (a *DatabaseApp) Init(ctx context.Context) error {
 			a.logger.Info("Linked commands to workflows", "linked", linked, "failed", failed)
 		}
 
+		if err := svc.SyncSceneReferences(ctx, repository.NewSceneRepository(a.db), repository.NewResourceReferenceRepository(a.db)); err != nil {
+			a.logger.Error("Failed to record what scenes use", "error", err)
+			return err
+		}
+
 		// Before merging, which leaves held workflows apart and so relies on
 		// every saved state being right.
 		repaired, err := svc.RepairHeldWorkflows(a.db, a.eventPublisher, a.logger)

@@ -34,8 +34,8 @@ type sceneService struct {
 	// Deleting a scene has to revoke the tokens that address it; without this
 	// they keep resolving to an id nothing answers for.
 	overlayTokenRepo *repo.OverlayTokenRepository
-	// Records the themes a scene's widgets select, which is what keeps an
-	// on-screen theme from being uninstalled. Optional, as for workflows.
+	// Records the widgets a scene places and the themes they select, so an
+	// uninstall knows what is on screen. Optional, as for workflows.
 	refRepo   *repo.ResourceReferenceRepository
 	publisher *workers.EventPublisher
 }
@@ -61,16 +61,37 @@ func (s *sceneService) syncSceneEdges(ctx context.Context, scene *models.Scene) 
 	if s.refRepo == nil {
 		return
 	}
+	if err := replaceSceneEdges(ctx, s.refRepo, scene); err != nil {
+		log.Printf("scene_service: ReplaceEdgesForSource failed for scene %s: %v", scene.ID, err)
+	}
+}
+
+// SyncSceneReferences recomputes what every scene and alert uses. Run at
+// startup, because edges are otherwise written only when a scene is saved: one
+// saved by a release that recorded less would hide what it uses.
+func SyncSceneReferences(ctx context.Context, scenes *repo.SceneRepository, refs *repo.ResourceReferenceRepository) error {
+	for _, kind := range []string{models.SceneKindScene, models.SceneKindAlert} {
+		stored, err := scenes.ListByKind(ctx, kind)
+		if err != nil {
+			return fmt.Errorf("list %ss: %w", kind, err)
+		}
+		for _, scene := range stored {
+			if err := replaceSceneEdges(ctx, refs, scene); err != nil {
+				return fmt.Errorf("record what %s %s uses: %w", kind, scene.ID, err)
+			}
+		}
+	}
+	return nil
+}
+
+func replaceSceneEdges(ctx context.Context, refs *repo.ResourceReferenceRepository, scene *models.Scene) error {
 	src := refsvc.SceneSource{
 		ID:                  scene.ID,
 		Name:                scene.Name,
 		SourceCreatedByType: scene.CreatedByType,
 		SourceCreatedByRef:  scene.CreatedByRef,
 	}
-	edges := refsvc.ExtractSceneEdges(src, scene.WidgetsJSON)
-	if err := s.refRepo.ReplaceEdgesForSource(ctx, "scene", scene.ID, edges); err != nil {
-		log.Printf("scene_service: ReplaceEdgesForSource failed for scene %s: %v", scene.ID, err)
-	}
+	return refs.ReplaceEdgesForSource(ctx, "scene", scene.ID, refsvc.ExtractSceneEdges(src, scene.WidgetsJSON))
 }
 
 func (s *sceneService) CreateScene(ctx context.Context, req *client.CreateSceneRequest) (*client.SceneResponse, error) {

@@ -193,4 +193,4 @@ A widget always renders. When the selected theme is uninstalled, is for another 
 
 #### Uninstalling
 
-Saving a scene records an edge from the scene to every theme its widgets select, so uninstalling a module whose theme is on screen is refused like any other in-use resource. Uninstalling a module that another installed module `requires` is refused too; the in-use list carries a `resource_type: "module"` entry naming each dependent and the range it requires.
+Saving a scene records an edge from the scene to every widget it places and every theme those widgets select, so uninstalling a module whose widget or theme is on screen is refused like any other in-use resource. Uninstalling a module that another installed module `requires` is refused too; the in-use list carries a `resource_type: "module"` entry naming each dependent and the range it requires.
