@@ -505,25 +505,16 @@ nested: a workflow reads `${trigger.data.facts.user.gifted_subs.before}`.
   is refused at save and lists as `invalid`. Otherwise an edge would move a
   fact, which would move segments, which would publish edges.
 
-### Segment triggers
+### Starting a workflow on one
 
-The bundled `woofx3` module declares a trigger for each edge:
-
-| Trigger | Event | Sentence |
-|---|---|---|
-| `woofx3:trigger:viewer_segment_entered` | `viewer.segment.entered` | a viewer enters {segment} |
-| `woofx3:trigger:viewer_segment_left` | `viewer.segment.left` | a viewer leaves {segment} |
-
-The optional `segment` field takes a full segment id, such as
-`user:segment:big_gifters`, and matches it against `segmentId`; left as "any
-segment", the trigger fires for every segment. Both emit the payload fields
-above, with `viewerId` annotated as the viewer's identity and `viewerName` as
-its display name, so `${viewer.*}` reads the facts of the viewer who moved. As
-a workflow trigger:
+No module offers these events as triggers, so no picker lists them. A workflow
+whose trigger names the event still runs on it, `viewer.segment.entered` or
+`viewer.segment.left`, with a condition on `segmentId` for one segment and none
+for every segment. The payload fields above are read as `${trigger.data.*}`, and
+`${viewer.*}` reads the facts of the viewer who moved:
 
 ```json
 {
-  "$ref": "woofx3:trigger:viewer_segment_entered",
   "type": "event",
   "event": "viewer.segment.entered",
   "conditions": [
@@ -736,7 +727,6 @@ them back:
 ```json
 {
   "trigger": {
-    "$ref": "woofx3:trigger:viewer_segment_left",
     "type": "event",
     "event": "viewer.segment.left",
     "conditions": [
@@ -798,7 +788,6 @@ by running only for the edge whose segment the `after` value picks:
 ```json
 {
   "trigger": {
-    "$ref": "woofx3:trigger:viewer_segment_entered",
     "type": "event",
     "event": "viewer.segment.entered",
     "conditions": [

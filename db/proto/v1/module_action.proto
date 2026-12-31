@@ -5,6 +5,7 @@ package module;
 option go_package = "github.com/wolfymaster/woofx3/db/gen/v1";
 
 import "common.proto";
+import "module_offer.proto";
 
 message Action {
   string id = 1;
@@ -51,6 +52,7 @@ message Action {
   // Validated at install: non-empty, braces balanced and unnested, every
   // placeholder a declared field id. Empty means the author declared none.
   string sentence = 15;
+  Offer offer = 16;
 }
 
 message ActionInput {
@@ -65,6 +67,7 @@ message ActionInput {
   reserved "output_schema";
   string returns = 9;  // JSON string — see Action.returns
   string sentence = 10;  // see Action.sentence
+  Offer offer = 11;
 }
 
 message RegisterActionsRequest {

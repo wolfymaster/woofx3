@@ -105,6 +105,22 @@ pub struct CreateModuleFunctionJson {
     pub runtime: String,
 }
 
+/// How the UI offers a trigger or action. Matches `Offer` in
+/// db/proto/v1/module_offer.proto; see `ManifestOffer`.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfferJson {
+    /// "" when the manifest declared none.
+    pub category: String,
+    /// `{module}:{kind}`, or "" when the manifest declared none.
+    pub resource_kind: String,
+    pub internal: bool,
+    pub lookup: bool,
+    pub also_outside_app: bool,
+    pub icon: String,
+    pub label: String,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TriggerInputJson {
@@ -123,6 +139,7 @@ pub struct TriggerInputJson {
     /// The trigger's sentence template. "" when the manifest declared none -
     /// see `ManifestTrigger::sentence`.
     pub sentence: String,
+    pub offer: OfferJson,
     pub allow_variants: bool,
     /// Stable manifest-local id (e.g. "channel_subscribe"). Forms the
     /// canonical id `{moduleId}:trigger:{manifest_id}` together with the
@@ -154,6 +171,7 @@ pub struct ActionInputJson {
     /// The action's sentence template. "" when the manifest declared none -
     /// see `ManifestAction::sentence`.
     pub sentence: String,
+    pub offer: OfferJson,
     /// Open, multi-valued classification (dotted hierarchical strings, e.g.
     /// `platform.govee`, `function.lighting`). See
     /// `TriggerInputJson::taxonomy`.

@@ -33,6 +33,13 @@ export const ENGINE_CAPABILITIES = {
    */
   clientsPairing: "clients.pairing",
   /**
+   * How entries are offered: the fields of `CatalogOffer` on triggers and
+   * actions, the bundled triggers for events several platforms
+   * send, and conditions on `${trigger.platform}` and, in a wait,
+   * `${event.platform}`.
+   */
+  catalogCategories: "catalog.categories",
+  /**
    * Events targets: `registerClient`'s `eventsUrl` and `eventsToken`, and
    * `setEventsTarget`. A client with a target gets its events in batches
    * there instead of on its callback URL.

@@ -1,7 +1,8 @@
 import { isWidgetSurface, parseFieldList } from "@woofx3/api/ui-schema";
-import { EngineEventType, type ModuleCommandConflict } from "@woofx3/api/webhooks";
+import { type CatalogOffer, EngineEventType, type ModuleCommandConflict } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
+import { catalogOffer } from "./catalog-offer";
 import { asString } from "./outbox";
 import { subscribeProjections } from "./projection";
 import type {
@@ -45,6 +46,7 @@ interface RawTrigger {
   config_schema?: unknown;
   emits?: unknown;
   sentence?: unknown;
+  offer?: unknown;
   allow_variants?: unknown;
   created_by_type?: unknown;
   created_by_ref?: unknown;
@@ -63,6 +65,7 @@ interface RawAction {
   params_schema?: unknown;
   returns?: unknown;
   sentence?: unknown;
+  offer?: unknown;
   created_by_type?: unknown;
   created_by_ref?: unknown;
 }
@@ -146,6 +149,19 @@ const asBool = (v: unknown): boolean => v === true;
 const asStringArray = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
 
+function mapOffer(raw: unknown): CatalogOffer {
+  const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  return catalogOffer({
+    category: asString(record.category),
+    resourceKind: asString(record.resource_kind),
+    internal: asBool(record.internal),
+    lookup: asBool(record.lookup),
+    alsoOutsideApp: asBool(record.also_outside_app),
+    icon: asString(record.icon),
+    label: asString(record.label),
+  });
+}
+
 function mapTrigger(raw: RawTrigger): TriggerDefinition {
   const def: TriggerDefinition = {
     id: asString(raw.id),
@@ -157,6 +173,7 @@ function mapTrigger(raw: RawTrigger): TriggerDefinition {
     allowVariants: asBool(raw.allow_variants),
     createdByType: asString(raw.created_by_type),
     createdByRef: asString(raw.created_by_ref),
+    ...mapOffer(raw.offer),
   };
   // Only carried when the module declared one. An empty object is what the
   // db column defaults to, and forwarding it would make every trigger look
@@ -197,6 +214,7 @@ function mapAction(raw: RawAction): ActionDefinition {
     paramsSchema: asString(raw.params_schema),
     createdByType: asString(raw.created_by_type),
     createdByRef: asString(raw.created_by_ref),
+    ...mapOffer(raw.offer),
   };
   // Same "{}" rule as a trigger's emits, above.
   const returns = asString(raw.returns);

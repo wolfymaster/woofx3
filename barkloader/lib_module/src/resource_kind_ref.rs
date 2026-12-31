@@ -99,11 +99,17 @@ fn for_each_kind_ref(
     visit: &mut dyn FnMut(&mut String, &str) -> Result<()>,
 ) -> Result<()> {
     for trigger in &mut manifest.triggers {
+        if let Some(kind) = trigger.offer.resource_kind.as_mut() {
+            visit(kind, &format!("trigger `{}`", trigger.id))?;
+        }
         if let Some(schema) = trigger.schema.as_mut() {
             visit_fields(schema, &format!("trigger `{}`", trigger.id), visit)?;
         }
     }
     for action in &mut manifest.actions {
+        if let Some(kind) = action.offer.resource_kind.as_mut() {
+            visit(kind, &format!("action `{}`", action.id))?;
+        }
         visit_fields(
             &mut action.schema,
             &format!("action `{}`", action.id),
@@ -364,7 +370,7 @@ mod tests {
                 "id": "mine", "name": "mine", "version": "1.0.0",
                 "resources": [{ "kind": "wheel", "name": "Wheel",
                     "schema": [{ "id": "linked", "label": "L", "type": "resource_ref", "resourceKind": "timer" }] }],
-                "triggers": [{ "id": "landed", "name": "Landed", "type": "eventbus", "event": "x.landed",
+                "triggers": [{ "id": "landed", "name": "Landed", "type": "eventbus", "event": "x.landed", "resourceKind": "timer",
                     "schema": [{ "id": "wheel", "label": "W", "type": "resource_ref", "resourceKind": "wheel" }] }],
                 "widgets": [{ "id": "w", "name": "W",
                     "settingsSchema": [{ "id": "wheel", "label": "W", "type": "resource_ref", "resourceKind": "wheel" }] }],
@@ -381,6 +387,10 @@ mod tests {
                 .resource_kind
                 .as_deref(),
             Some("mine:wheel")
+        );
+        assert_eq!(
+            q.triggers[0].offer.resource_kind.as_deref(),
+            Some("woofx3:timer")
         );
         assert_eq!(
             q.widgets[0].settings_schema.as_ref().unwrap()[0]

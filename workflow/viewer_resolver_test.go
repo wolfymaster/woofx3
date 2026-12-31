@@ -203,6 +203,23 @@ func TestViewerFactReaderMapsFactIDsToPaths(t *testing.T) {
 	}
 }
 
+func TestViewerOfASegmentEdgeNeedsNoTrigger(t *testing.T) {
+	facts := &fakeViewerReads{respond: func(*dbv1.GetViewerFactsRequest) *dbv1.GetViewerFactsResponse {
+		return &dbv1.GetViewerFactsResponse{Values: []*dbv1.ViewerFactValue{
+			{FactId: "user:fact:points", WindowKind: "lifetime", ValueKind: "number", Value: num(5)},
+		}}
+	}}
+	reader := newViewerFactReader(facts, catalogOf(t), &factLogger{})
+	want := map[string]any{"id": "u1", "platform": "twitch", "name": "wolfy", "user": map[string]any{"points": 5.0}}
+	for _, edge := range []string{"viewer.segment.entered", "viewer.segment.left"} {
+		got, err := reader.Viewer(context.Background(), edge, &types.Event{ID: edge, Type: edge, Platform: "twitch",
+			Data: map[string]any{"viewerId": "u1", "viewerName": "wolfy", "segmentId": "user:segment:fans"}})
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("Viewer of %s = %v (%v), want %v", edge, got, err, want)
+		}
+	}
+}
+
 func TestViewerNameFallsBackToTheEventsDisplayName(t *testing.T) {
 	reader := chatReader(t, &fakeViewerReads{}, &factLogger{})
 	got, err := reader.Viewer(context.Background(), chatTrigger, chatEvent("e1", map[string]any{"chatterId": "u1", "chatterName": "wolfy"}))

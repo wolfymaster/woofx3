@@ -5,6 +5,7 @@ package module;
 option go_package = "github.com/wolfymaster/woofx3/db/gen/v1";
 
 import "common.proto";
+import "module_offer.proto";
 
 message Trigger {
   string id = 1;
@@ -55,6 +56,7 @@ message Trigger {
   // Empty means the author declared none. Never set on a webhook trigger,
   // which nothing configures.
   string sentence = 17;
+  Offer offer = 18;
 }
 
 message TriggerInput {
@@ -71,6 +73,7 @@ message TriggerInput {
   string transport = 10;  // see Trigger.transport
   string handler = 11;    // see Trigger.handler
   string sentence = 12;   // see Trigger.sentence
+  Offer offer = 13;
 }
 
 message RegisterTriggersRequest {

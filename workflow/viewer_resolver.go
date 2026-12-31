@@ -10,6 +10,7 @@ import (
 	"time"
 
 	dbv1 "github.com/wolfymaster/woofx3/clients/db"
+	"github.com/wolfymaster/woofx3/common/cloudevents"
 	"github.com/wolfymaster/woofx3/common/eventrules"
 	"github.com/wolfymaster/woofx3/workflow/internal/expression"
 	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
@@ -106,6 +107,19 @@ func (c *triggerIdentityCatalog) replace(triggers []*dbv1.Trigger) map[string]er
 	return failed
 }
 
+// engineEventIdentity is where the viewer sits in the events the engine
+// publishes about a viewer with no trigger to declare it; empty for any other.
+// Must match ViewerSegmentEdge, which db/app/services/viewer_segment_service.go
+// writes.
+func engineEventIdentity(pattern string) triggerIdentity {
+	switch cloudevents.Subject(pattern) {
+	case cloudevents.SubjectViewerSegmentEntered, cloudevents.SubjectViewerSegmentLeft:
+		return triggerIdentity{pattern: pattern, path: "viewerId", displayName: "viewerName"}
+	default:
+		return triggerIdentity{}
+	}
+}
+
 // identityOf reads where a trigger's events name their viewer, as the event
 // rules read its emits. marked is false when the trigger marks no identity
 // field; a marked trigger that names no single viewer has an empty path.
@@ -147,6 +161,9 @@ func (c *triggerIdentityCatalog) lookup(pattern string) (triggerIdentity, identi
 		}
 	}
 	if len(matched) == 0 {
+		if engineEvent := engineEventIdentity(pattern); engineEvent.path != "" {
+			return engineEvent, identityFound, nil
+		}
 		return triggerIdentity{}, identityNone, nil
 	}
 	first := matched[0]

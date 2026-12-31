@@ -30,7 +30,7 @@ Sections are by purpose, not by the module shipping the action, so file an actio
 
 On install, every action `taxonomy` entry must be a dotted path of names, each of `[A-Za-z0-9_-]` (`platform.obs`, not `platform.`, `platform..obs` or `platform obs`), and no entry may appear twice on one action. The vocabulary itself is not checked.
 
-`taxonomy` replaces the older single-value `category` field, which is still accepted on manifests for backward compatibility: when a manifest sets `category` but not `taxonomy`, the engine folds it into a single-element `taxonomy` array at parse time. Everything downstream of the manifest (the DB row, the outbox events, the API) carries only `taxonomy` — `category` is not persisted.
+A trigger's or action's `category` is a separate field and never feeds its `taxonomy`. See [Offering an entry](./offering-entries.md). A widget or module that sets an older free-text `category` but no `taxonomy` still has it folded into a single-element `taxonomy` array.
 
 ### Field declarations
 
@@ -59,6 +59,7 @@ What legitimately differs per surface is where the *value* is stored — module 
 | `itemFields` | array | no | Required for `list`, and only allowed there — the fields of one row. See [list fields](#list-fields). |
 | `action` | object | no | Required for `button` — the request the button fires. See [module-level settings](./resources-and-settings.md#module-level-settings-settings). |
 | `eventPath` | string | no | Trigger `schema` only. Dot path into the event payload this field maps to. |
+| `scope` | string | no | Trigger `schema` only. `"envelope"` makes `eventPath` read the envelope around the event's data. Only `platform` can be read there. |
 | `operator` | string | no | Trigger `schema` only. Comparison emitted with this field's value (e.g. `gte`, `eq`). |
 | `operators` | string[] | no | Trigger `schema` only, `number` fields only. Comparisons the user chooses between, e.g. `["gte", "eq"]` for "at least" or "exactly". At least two of `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, no repeats; `operator` is required alongside and names the default. |
 | `description` | string | no | Short prose rendered as muted helper text below the input. Always visible. |
@@ -66,6 +67,7 @@ What legitimately differs per surface is where the *value* is stored — module 
 | `examplePayload` | string | no | JSON-encoded **example** of the event payload this field reads from, rendered with syntax highlighting in the info-icon popover. An illustration, not a declaration: nothing reads its keys. |
 | `anyText` | string | no | Trigger `schema` only. The words a [trigger sentence](./triggers.md#trigger-sentences) shows in place of this field when it is set to "any". `""` drops that part of the sentence; whitespace alone is rejected. Rejected on an action field, which is never set to "any". |
 | `missingText` | string | no | Trigger and action `schema` only. The words a [trigger sentence](./triggers.md#trigger-sentences) or [action sentence](./actions-and-commands.md#action-sentences) shows in place of this field while it has no value: for a required field, until one is set; for an optional action field, whenever the step leaves it empty, so they say what the action does then. Must be non-empty when present. |
+| `prefix` | string | no | Trigger `schema` only. Words a [trigger sentence](./triggers.md#trigger-sentences) puts before this field's value, such as `"on"` before a platform. Left out with the value when the field is "any". |
 | `visibleWhen` | object | no | `{ "field": "<sibling id>", "oneOf": ["a", "b"] }`. Shows the field only while that sibling holds one of the listed values. A form must drop a hidden field's value on save and skip its `required`. |
 
 The info icon next to a field's label appears if and only if `hint` or `examplePayload` is present. `description` renders independently below the input.
@@ -159,12 +161,13 @@ These `type` values render dedicated pickers in the UI rather than freeform inpu
 
 Independent of the `type` value, **any field can carry a `source` property to load its options dynamically from a live data source**. This is how the Twitch channel-point trigger's "Reward" dropdown gets populated from the broadcaster's actual rewards instead of asking the user to paste a UUID. The form renderer short-circuits the type lookup whenever `source.kind` is recognized, so the field's `type` becomes documentation rather than a renderer selector.
 
-Two source kinds are supported today:
+These source kinds can supply any field's options:
 
 | `source.kind` | What it does | Where it dispatches |
 |----------------|---------------|----------------------|
 | `"internal"` | Generic NATS request/reply against any subject. The engine wraps the descriptor's `payload` in a CloudEvent envelope, fires `nats.request(<event>, ...)`, unwraps the worker's reply (CloudEvent envelope or bare JSON), and forwards through `engine.response.received` to land in the UI's `transientEvents`. The default UI transform expects a `[{value, label}, ...]` shape; workers may include extra fields. | Worker subscribed to `descriptor.request.event` (e.g. `barkloader.field_options.get`). |
 | `"commands"` | UI-only specialisation that lists registered chat commands. Renderer resolves locally without a NATS round-trip. | Convex `commands` table. |
+| `"platforms"` | UI-only: the streaming platforms, for a `select` on the envelope's `platform` (`scope: "envelope"`). The value is a platform id, such as `twitch`. Renderer resolves locally. | The platform ids in `platform-gateway.gen.ts`. |
 
 The UI never sends the descriptor. It names the field (`FieldOptionsReference` in `shared/clients/typescript/api/api.ts`: the module id, the declaration holding the field — `trigger`, `action`, `widget`, `resource` or `setting` — that declaration's id, and the field id), and the api's `dispatchFieldOptionsRequest` reads the installed module's stored manifest and sends exactly the request declared there. A reference to a module that is not installed or is disabled, to a field that does not exist, or to one that declares no `internal` request is refused (only top-level fields resolve; a list's `itemFields` cannot declare an `internal` source), and so is a request descriptor in place of a reference: a caller cannot choose the subject or payload, only ask for a request some installed module declared. A settings `button` whose `action` is `internal` goes through the same path, addressed as `{ moduleId, declaration: "setting", fieldId }`.
 

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -755,6 +756,150 @@ func TestParseISODuration(t *testing.T) {
 			got, err := parseISODuration(tc.value)
 			if (err == nil) != tc.ok || got != tc.want {
 				t.Fatalf("parseISODuration(%q) = %d, %v; want %d, ok %v", tc.value, got, err, tc.want, tc.ok)
+			}
+		})
+	}
+}
+
+const (
+	categoriesContractPath   = "../categories.json"
+	categoriesTSOutputPath   = "../placement/categories.gen.ts"
+	categoriesRustOutputPath = "../../../../barkloader/lib_module/src/contracts/categories.gen.rs"
+)
+
+func TestCategoriesGoldenOutputs(t *testing.T) {
+	contract, err := readCategories(categoriesContractPath)
+	if err != nil {
+		t.Fatalf("reading contract: %v", err)
+	}
+	emitters := []struct {
+		name string
+		path string
+		emit func(categoryContract) ([]byte, error)
+	}{
+		{"ts", categoriesTSOutputPath, emitCategoriesTS},
+		{"rust", categoriesRustOutputPath, emitCategoriesRust},
+	}
+	for _, e := range emitters {
+		t.Run(e.name, func(t *testing.T) {
+			want, err := os.ReadFile(e.path)
+			if err != nil {
+				t.Fatalf("reading committed output: %v", err)
+			}
+			got, err := e.emit(contract)
+			if err != nil {
+				t.Fatalf("emitting: %v", err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatalf("%s is stale; run scripts/gen-contracts.sh", e.path)
+			}
+		})
+	}
+}
+
+const validCategories = `{
+  "limits": {"firstQuestion": 3, "question": 2},
+  "groups": [
+    {"id": "money", "label": "M", "icon": "i"},
+    {"id": "talk", "label": "T", "icon": "i"},
+    {"id": "rest", "label": "R", "icon": "i"}
+  ],
+  "fallback": "rest",
+  "shelves": [
+    {"id": "viewer", "kind": "trigger", "groups": ["money"], "label": "V", "phrase": "p", "icon": "i"},
+    {"id": "made", "kind": "trigger", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "apps", "kind": "trigger", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "made_actions", "kind": "action", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "app_actions", "kind": "action", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "made_lookups", "kind": "lookup", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "app_lookups", "kind": "lookup", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "chat", "kind": "action", "groups": ["talk"], "label": "C", "phrase": "p", "icon": "i"}
+  ],
+  "categories": [
+    {"id": "bits.cheered", "kinds": ["trigger"], "description": "D", "group": "money"},
+    {"id": "ad_break", "kinds": ["trigger"], "description": "D", "group": "talk"},
+    {"id": "tip", "kinds": ["trigger", "action"], "description": "D", "group": "money"},
+    {"id": "chat.send", "kinds": ["action"], "description": "D", "group": "talk"},
+    {"id": "profile.read", "kinds": ["lookup"], "description": "D", "group": "talk"}
+  ]
+}`
+
+func testCategoryNames() categoryNames {
+	return categoryNames{
+		events:         []string{"bits.cheered", "ad_break.started", "ad_break.ended", "command.*.invoked"},
+		gatewayActions: []string{"chat.send", "chat.pin"},
+	}
+}
+
+func TestParseCategoriesAcceptsTheValidContract(t *testing.T) {
+	contract, err := parseCategories([]byte(validCategories), testCategoryNames())
+	if err != nil {
+		t.Fatalf("parsing: %v", err)
+	}
+	// A kind of a category is found outside its module when a shelf of that kind holds
+	// the category's group.
+	want := map[string][]string{"bits.cheered": {"trigger"}, "tip": {"trigger"}, "chat.send": {"action"}}
+	for _, category := range contract.Categories {
+		if got := contract.sharedKinds(category); !slices.Equal(got, want[category.ID]) {
+			t.Errorf("sharedKinds(%s) = %v, want %v", category.ID, got, want[category.ID])
+		}
+	}
+}
+
+func TestParseCategoriesRefusesBadContracts(t *testing.T) {
+	const first = `"shelves": [`
+	withShelf := func(fields string) string {
+		return first + `{` + fields + `, "label": "X", "phrase": "p", "icon": "i"},`
+	}
+	cases := []struct {
+		name    string
+		from    string
+		to      string
+		wantErr string
+	}{
+		{"unknown field", `"limits"`, `"layout": 1, "limits"`, "unknown field"},
+		{"trailing data", "\"talk\"}\n  ]\n}", "\"talk\"}\n  ]\n} {}", "trailing data"},
+		{"no limit", `"firstQuestion": 3, `, ``, "must be positive"},
+		{"group id casing", `"id": "rest"`, `"id": "theRest"`, "must match"},
+		{"duplicate group", `"id": "rest"`, `"id": "money"`, "duplicate id"},
+		{"group without a label", `"label": "R"`, `"label": ""`, "label"},
+		{"unknown fallback", `"fallback": "rest"`, `"fallback": "none"`, "not a group"},
+		{"shelf id casing", `"id": "chat"`, `"id": "inChat"`, "must match"},
+		{"duplicate shelf", first, withShelf(`"id": "chat", "kind": "lookup", "groups": ["rest"]`), "duplicate id"},
+		{"shelf without a label", `"label": "C"`, `"label": " "`, "label"},
+		{"unknown shelf kind", `"id": "chat", "kind": "action"`, `"id": "chat", "kind": "wish"`, "not one of"},
+		{"shelf that holds nothing", `"groups": ["talk"], `, ``, "needs groups or by"},
+		{"shelf that holds two things", `"groups": ["talk"]`, `"groups": ["talk"], "by": "module"`, "both groups and by"},
+		{"unknown split", `"groups": ["talk"]`, `"by": "colour"`, `by "colour"`},
+		{"shelf with an unknown group", `"groups": ["talk"]`, `"groups": ["gold"]`, "not a group"},
+		{"group listed twice", `"groups": ["talk"]`, `"groups": ["talk", "talk"]`, "already in"},
+		{"too many groups", `"groups": ["talk"]`, `"groups": ["talk", "rest", "money"]`, "more than 2 groups"},
+		{"no shelf for modules", `"id": "app_lookups", "kind": "lookup", "by": "module"`, `"id": "app_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by module"},
+		{"no shelf for kinds of thing", `"id": "made_lookups", "kind": "lookup", "by": "resourceKind"`, `"id": "made_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by resourceKind"},
+		{"too many shelves", first, withShelf(`"id": "more", "kind": "trigger", "groups": ["rest"]`), "more than 3 shelves"},
+		{"duplicate category", `"id": "ad_break"`, `"id": "bits.cheered"`, "duplicate id"},
+		{"category id casing", `"id": "profile.read"`, `"id": "profileRead"`, "must match"},
+		{"category without a description", `"kinds": ["lookup"], "description": "D"`, `"kinds": ["lookup"], "description": ""`, "description"},
+		{"unknown category kind", `"kinds": ["lookup"]`, `"kinds": ["wait"]`, "not one of"},
+		{"category of no kind", `"kinds": ["lookup"]`, `"kinds": []`, "kinds"},
+		{"category kind listed twice", `"kinds": ["lookup"]`, `"kinds": ["lookup", "lookup"]`, "listed twice"},
+		{"category without a group", `"kinds": ["lookup"], "description": "D", "group": "talk"`, `"kinds": ["lookup"], "description": "D"`, "not a group"},
+		{"coined trigger category in an event namespace", `"id": "ad_break"`, `"id": "bits.sent"`, "event type or a namespace"},
+		{"trigger category that only starts like an event", `"id": "ad_break"`, `"id": "bits.cheer"`, "event type or a namespace"},
+		{"coined action in a gateway namespace", `"id": "chat.send"`, `"id": "chat.say"`, "one of its action ids"},
+		{"category with an unknown group", `"description": "D", "group": "money"`, `"description": "D", "group": "gold"`, "not a group"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !strings.Contains(validCategories, tc.from) {
+				t.Fatalf("the case's anchor %q is not in the valid contract", tc.from)
+			}
+			_, err := parseCategories([]byte(strings.Replace(validCategories, tc.from, tc.to, 1)), testCategoryNames())
+			if err == nil {
+				t.Fatal("want an error")
+			}
+			if !strings.Contains(err.Error(), tc.wantErr) {
+				t.Fatalf("error %q does not mention %q", err, tc.wantErr)
 			}
 		})
 	}

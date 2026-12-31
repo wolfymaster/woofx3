@@ -567,6 +567,7 @@ func (s *moduleService) RegisterTriggers(ctx context.Context, req *client.Regist
 			ConfigSchema:  in.ConfigSchema,
 			Emits:         in.Emits,
 			Sentence:      in.Sentence,
+			Offer:         offerFromProto(in.Offer),
 			AllowVariants: in.AllowVariants,
 			CreatedByType: createdByType,
 			CreatedByRef:  createdByRef,
@@ -686,6 +687,31 @@ func (s *moduleService) DeleteTriggersByModuleId(ctx context.Context, req *clien
 	}, nil
 }
 
+// offerFromProto reads an absent offer as one that declares nothing.
+func offerFromProto(o *client.Offer) models.Offer {
+	return models.Offer{
+		Category:       o.GetCategory(),
+		ResourceKind:   o.GetResourceKind(),
+		Internal:       o.GetInternal(),
+		Lookup:         o.GetLookup(),
+		AlsoOutsideApp: o.GetAlsoOutsideApp(),
+		Icon:           o.GetIcon(),
+		Label:          o.GetLabel(),
+	}
+}
+
+func offerToProto(o models.Offer) *client.Offer {
+	return &client.Offer{
+		Category:       o.Category,
+		ResourceKind:   o.ResourceKind,
+		Internal:       o.Internal,
+		Lookup:         o.Lookup,
+		AlsoOutsideApp: o.AlsoOutsideApp,
+		Icon:           o.Icon,
+		Label:          o.Label,
+	}
+}
+
 func triggerToProto(t *models.Trigger) *client.Trigger {
 	var taxonomy []string
 	if t.Taxonomy != "" {
@@ -703,6 +729,7 @@ func triggerToProto(t *models.Trigger) *client.Trigger {
 		ConfigSchema:  t.ConfigSchema,
 		Emits:         t.Emits,
 		Sentence:      t.Sentence,
+		Offer:         offerToProto(t.Offer),
 		AllowVariants: t.AllowVariants,
 		CreatedByType: t.CreatedByType,
 		CreatedByRef:  t.CreatedByRef,
@@ -740,6 +767,7 @@ func (s *moduleService) RegisterActions(ctx context.Context, req *client.Registe
 			Taxonomy:      string(taxonomyJSON),
 			Returns:       in.Returns,
 			Sentence:      in.Sentence,
+			Offer:         offerFromProto(in.Offer),
 		}
 		if err := s.repo.UpsertAction(ctx, a); err != nil {
 			return nil, fmt.Errorf("upsert action %q: %w", in.Name, err)
@@ -879,6 +907,7 @@ func actionToProto(a *models.Action) *client.Action {
 		Taxonomy:      taxonomy,
 		Returns:       a.Returns,
 		Sentence:      a.Sentence,
+		Offer:         offerToProto(a.Offer),
 	}
 }
 

@@ -114,7 +114,34 @@ export type EngineEventType = (typeof EngineEventType)[keyof typeof EngineEventT
 export const EVENTBUS_TRANSPORT = "eventbus";
 export const WEBHOOK_TRANSPORT = "webhook";
 
-export interface TriggerDefinition {
+/**
+ * How a module asks for its trigger or action to be offered. Every field is
+ * absent when the module declared none, and on engines that predate it.
+ *
+ * It says what the entry is, never where it is shown: a consumer computes the
+ * place from the categories contract each time it shows the entry, and does
+ * not store the answer.
+ */
+export interface CatalogOffer {
+  /**
+   * What the entry is about: a category id, which this engine or its consumer may
+   * not know. At most one of this, `resourceKind` and `internal` is present.
+   */
+  category?: string;
+  /** The kind of thing the entry works on, as `{module}:{kind}`. */
+  resourceKind?: string;
+  /** Works, but is never offered to the user. */
+  internal?: true;
+  /** The action reads something for the steps after it. */
+  lookup?: true;
+  /** Also list the entry outside its module, by what it is about. */
+  alsoOutsideApp?: true;
+  icon?: string;
+  /** A short name for tight places. Absent means `name`. */
+  label?: string;
+}
+
+export interface TriggerDefinition extends CatalogOffer {
   id: string;
   /** Canonical id `{moduleId}:trigger:{event}`. Populated on
    * deregistration events; eventually on registration events too. */
@@ -179,7 +206,7 @@ export interface TriggerDefinition {
   transport?: string;
 }
 
-export interface ActionDefinition {
+export interface ActionDefinition extends CatalogOffer {
   id: string;
   /** Canonical id `{moduleId}:action:{manifest_id}`. Optional: not yet
    * derivable from the action row alone — see the deregistration payload

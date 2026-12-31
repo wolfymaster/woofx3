@@ -69,6 +69,7 @@ type Trigger struct {
 	// Empty means the author declared none. Never set on a webhook trigger,
 	// which nothing configures.
 	Sentence      string `protobuf:"bytes,17,opt,name=sentence,proto3" json:"sentence,omitempty"`
+	Offer         *Offer `protobuf:"bytes,18,opt,name=offer,proto3" json:"offer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -201,6 +202,13 @@ func (x *Trigger) GetSentence() string {
 	return ""
 }
 
+func (x *Trigger) GetOffer() *Offer {
+	if x != nil {
+		return x.Offer
+	}
+	return nil
+}
+
 type TriggerInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
@@ -214,6 +222,7 @@ type TriggerInput struct {
 	Transport     string                 `protobuf:"bytes,10,opt,name=transport,proto3" json:"transport,omitempty"` // see Trigger.transport
 	Handler       string                 `protobuf:"bytes,11,opt,name=handler,proto3" json:"handler,omitempty"`     // see Trigger.handler
 	Sentence      string                 `protobuf:"bytes,12,opt,name=sentence,proto3" json:"sentence,omitempty"`   // see Trigger.sentence
+	Offer         *Offer                 `protobuf:"bytes,13,opt,name=offer,proto3" json:"offer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -323,6 +332,13 @@ func (x *TriggerInput) GetSentence() string {
 		return x.Sentence
 	}
 	return ""
+}
+
+func (x *TriggerInput) GetOffer() *Offer {
+	if x != nil {
+		return x.Offer
+	}
+	return nil
 }
 
 type RegisterTriggersRequest struct {
@@ -533,7 +549,7 @@ var File_module_trigger_proto protoreflect.FileDescriptor
 
 const file_module_trigger_proto_rawDesc = "" +
 	"\n" +
-	"\x14module_trigger.proto\x12\x06module\x1a\fcommon.proto\"\xb6\x03\n" +
+	"\x14module_trigger.proto\x12\x06module\x1a\fcommon.proto\x1a\x12module_offer.proto\"\xdb\x03\n" +
 	"\aTrigger\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x05 \x01(\tR\x04name\x12 \n" +
@@ -550,7 +566,8 @@ const file_module_trigger_proto_rawDesc = "" +
 	"\x05emits\x18\x0e \x01(\tR\x05emits\x12\x1c\n" +
 	"\ttransport\x18\x0f \x01(\tR\ttransport\x12\x18\n" +
 	"\ahandler\x18\x10 \x01(\tR\ahandler\x12\x1a\n" +
-	"\bsentence\x18\x11 \x01(\tR\bsentenceJ\x04\b\x04\x10\x05R\bcategory\"\xdd\x02\n" +
+	"\bsentence\x18\x11 \x01(\tR\bsentence\x12#\n" +
+	"\x05offer\x18\x12 \x01(\v2\r.module.OfferR\x05offerJ\x04\b\x04\x10\x05R\bcategory\"\x82\x03\n" +
 	"\fTriggerInput\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x14\n" +
@@ -564,7 +581,8 @@ const file_module_trigger_proto_rawDesc = "" +
 	"\ttransport\x18\n" +
 	" \x01(\tR\ttransport\x12\x18\n" +
 	"\ahandler\x18\v \x01(\tR\ahandler\x12\x1a\n" +
-	"\bsentence\x18\f \x01(\tR\bsentenceJ\x04\b\x01\x10\x02R\bcategory\"\xa6\x02\n" +
+	"\bsentence\x18\f \x01(\tR\bsentence\x12#\n" +
+	"\x05offer\x18\r \x01(\v2\r.module.OfferR\x05offerJ\x04\b\x01\x10\x02R\bcategory\"\xa6\x02\n" +
 	"\x17RegisterTriggersRequest\x12\x1d\n" +
 	"\n" +
 	"module_key\x18\x01 \x01(\tR\tmoduleKey\x12\x1f\n" +
@@ -601,17 +619,20 @@ var file_module_trigger_proto_goTypes = []any{
 	(*RegisterTriggersRequest)(nil), // 2: module.RegisterTriggersRequest
 	(*ListTriggersRequest)(nil),     // 3: module.ListTriggersRequest
 	(*ListTriggersResponse)(nil),    // 4: module.ListTriggersResponse
-	(*ResponseStatus)(nil),          // 5: common.ResponseStatus
+	(*Offer)(nil),                   // 5: module.Offer
+	(*ResponseStatus)(nil),          // 6: common.ResponseStatus
 }
 var file_module_trigger_proto_depIdxs = []int32{
-	1, // 0: module.RegisterTriggersRequest.triggers:type_name -> module.TriggerInput
-	5, // 1: module.ListTriggersResponse.status:type_name -> common.ResponseStatus
-	0, // 2: module.ListTriggersResponse.triggers:type_name -> module.Trigger
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	5, // 0: module.Trigger.offer:type_name -> module.Offer
+	5, // 1: module.TriggerInput.offer:type_name -> module.Offer
+	1, // 2: module.RegisterTriggersRequest.triggers:type_name -> module.TriggerInput
+	6, // 3: module.ListTriggersResponse.status:type_name -> common.ResponseStatus
+	0, // 4: module.ListTriggersResponse.triggers:type_name -> module.Trigger
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_module_trigger_proto_init() }
@@ -620,6 +641,7 @@ func file_module_trigger_proto_init() {
 		return
 	}
 	file_common_proto_init()
+	file_module_offer_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

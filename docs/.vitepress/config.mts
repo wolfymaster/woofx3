@@ -149,11 +149,13 @@ export default defineConfig({
             { text: "Engine control subjects", link: "/contracts/cloudevents/engine-control" },
             { text: "Engine-internal subjects", link: "/contracts/cloudevents/engine-subjects" },
             { text: "Event rules", link: "/contracts/event-rules" },
+            { text: "Categories", link: "/contracts/categories" },
             { text: "Platform gateway contract", link: "/contracts/platform-gateway" },
             { text: "Companion gateway module requests", link: "/contracts/companion-module-requests" },
             { text: "Module Format", link: "/contracts/module-manifest/" },
             { text: "Module manifest: triggers", link: "/contracts/module-manifest/triggers" },
             { text: "Module manifest: trigger fields", link: "/contracts/module-manifest/trigger-fields" },
+            { text: "Module manifest: offering an entry", link: "/contracts/module-manifest/offering-entries" },
             { text: "Module manifest: actions and commands", link: "/contracts/module-manifest/actions-and-commands" },
             { text: "Module manifest: widgets and themes", link: "/contracts/module-manifest/widgets-and-themes" },
             {

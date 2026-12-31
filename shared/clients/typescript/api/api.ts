@@ -256,6 +256,8 @@ export interface Workflow {
   groupIds?: string[];
   /** The removed modules it needs. Not empty: it is off and cannot be switched on. */
   waitingFor?: WaitingModule[];
+  /** Set on a workflow that came with a module: `{moduleKey}:workflow:{manifestId}`. */
+  projectionKey?: string;
 }
 
 export interface WorkflowsQuery {

@@ -17,4 +17,5 @@ export interface WorkflowItem {
   taxonomy: string[];
   groupIds: string[];
   waitingFor: WaitingModule[];
+  projectionKey?: string;
 }

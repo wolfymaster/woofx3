@@ -7,10 +7,12 @@
 //
 //	gen platform-gateway <contract.json> <go-output> <ts-output> <rust-output>
 //	gen companion-gateway <contract.json> <ts-output> <rust-output>
+//	gen categories <categories.json> <ts-output> <rust-output>
 //	gen event-rules <event-rules.json> <go-output> <ts-output> <rust-output>
 //
 // event-rules reads platform-gateway.json from the rules file's directory for
-// the platform ids. The Go package of the event rules can also be emitted into
+// the platform ids; categories reads both, and the bundled module's manifest,
+// for the names a category may use. The Go package of the event rules can also be emitted into
 // another repository; see runEventRulesGo.
 package main
 
@@ -36,6 +38,10 @@ func generators() map[string]generator {
 		"companion-gateway": {
 			usage: "companion-gateway <contract.json> <ts-output> <rust-output>",
 			run:   runCompanionGateway,
+		},
+		"categories": {
+			usage: "categories <categories.json> <ts-output> <rust-output>",
+			run:   runCategories,
 		},
 		"event-rules": {
 			usage: "event-rules <event-rules.json> <go-output> <ts-output> <rust-output>",

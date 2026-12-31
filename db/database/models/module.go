@@ -119,6 +119,19 @@ type ModuleFunction struct {
 
 func (ModuleFunction) TableName() string { return "functions" }
 
+// Offer is how the UI offers a trigger or action, as its module's manifest
+// wrote it; see module_offer.proto. The table refuses a row with more
+// than one of Category, ResourceKind and Internal set.
+type Offer struct {
+	Category       string `gorm:"column:category;type:text;not null;default:''"`
+	ResourceKind   string `gorm:"column:resource_kind;type:text;not null;default:''"`
+	Internal       bool   `gorm:"column:internal;not null;default:false"`
+	Lookup         bool   `gorm:"column:lookup;not null;default:false"`
+	AlsoOutsideApp bool   `gorm:"column:also_outside_app;not null;default:false"`
+	Icon           string `gorm:"column:icon;type:text;not null;default:''"`
+	Label          string `gorm:"column:label;type:text;not null;default:''"`
+}
+
 type Trigger struct {
 	ID uuid.UUID `gorm:"type:uuid;default:uuid_generate_v4();primaryKey"`
 	// Taxonomy is a JSON-encoded string array of open, dotted hierarchical
@@ -139,6 +152,7 @@ type Trigger struct {
 	// each `{fieldId}` names a field in ConfigSchema. Empty means the author
 	// declared none. See module_trigger.proto Trigger.sentence.
 	Sentence      string `gorm:"column:sentence;type:text;not null;default:''"`
+	Offer         Offer  `gorm:"embedded"`
 	AllowVariants bool   `gorm:"column:allow_variants;default:false"`
 	CreatedByType string `gorm:"column:created_by_type;type:text;not null;default:'MODULE'"`
 	CreatedByRef  string `gorm:"column:created_by_ref;type:text;not null;default:''"`
@@ -187,6 +201,7 @@ type Action struct {
 	// where each `{fieldId}` names a field in ParamsSchema. Empty means the
 	// author declared none. See module_action.proto Action.sentence.
 	Sentence string `gorm:"column:sentence;type:text;not null;default:''"`
+	Offer    Offer  `gorm:"embedded"`
 	// ArchivedAt is set when a module upgrade drops this action from the
 	// manifest. Archived rows stay resolvable by canonical id (existing
 	// workflows keep working) but are excluded from catalog listings.
