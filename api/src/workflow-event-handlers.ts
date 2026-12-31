@@ -8,6 +8,7 @@ import type {
 import { EngineEventType } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
+import { readWaitingFor } from "./module-removal";
 import { asString, pickFirst, readRow } from "./outbox";
 import { subscribeProjections } from "./projection";
 import type { WebhookClient } from "./webhook-client";
@@ -35,6 +36,8 @@ interface RawWorkflowRow {
   Enabled?: unknown;
   enabled?: unknown;
   projection_key?: unknown;
+  former_projection_key?: unknown;
+  waiting_for?: unknown;
   projectionKey?: unknown;
   merged_into?: unknown;
   revision?: unknown;
@@ -116,6 +119,13 @@ function buildSnapshot(ce: Record<string, unknown>): WorkflowSnapshot | null {
   const projectionKey = pickFirst(row.projection_key, row.projectionKey);
   if (projectionKey !== "") {
     snapshot.projectionKey = projectionKey;
+  }
+  const formerProjectionKey = asString(row.former_projection_key);
+  if (formerProjectionKey !== "") {
+    snapshot.formerProjectionKey = formerProjectionKey;
+  }
+  if (Array.isArray(row.waiting_for)) {
+    snapshot.waitingFor = readWaitingFor(row.waiting_for);
   }
   if (typeof row.revision === "number") {
     snapshot.revision = row.revision;

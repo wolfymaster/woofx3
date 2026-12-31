@@ -25,6 +25,13 @@ import type { LogAccess, LogAccessScope, LogFileInfo, LogPage, LogQuery } from "
 import type { MarketplaceAuthorQuery, MarketplaceCatalogQuery } from "./marketplace-catalog";
 import type { ModerationActionRecord, ModerationConfig } from "./moderation-config";
 import type {
+  ModuleItemType,
+  ModuleItemVersion,
+  ModuleRemovalAnswers,
+  ModuleRemovalPlan,
+  WaitingModule,
+} from "./module-removal";
+import type {
   DecidePairingRequest,
   DecidePairingResponse,
   ListPendingPairingsResponse,
@@ -247,6 +254,8 @@ export interface Workflow {
   updatedAt: string;
   /** The workflow groups it belongs to. Absent from an engine without `workflows.groups`. */
   groupIds?: string[];
+  /** The removed modules it needs. Not empty: it is off and cannot be switched on. */
+  waitingFor?: WaitingModule[];
 }
 
 export interface WorkflowsQuery {
@@ -1311,8 +1320,7 @@ export interface UninstallModuleResponse {
  *   cooldown and enabled flag stay. The command becomes the module's, so
  *   uninstalling the module deletes it.
  * - `append`: the module's steps run after the command's. The command becomes
- *   the streamer's, and keeps the module from being uninstalled while the
- *   steps are in it.
+ *   the streamer's, so removing the module asks what to do with it.
  * - `rename`: the module's command is registered as `renameTo` instead.
  */
 export type ModuleCommandDecision = { manifestId: string; commandId: string } & (
@@ -2127,8 +2135,19 @@ export interface Woofx3EngineApi {
    * cross-engine identifier for an installed module. The engine
    * resolves it to the underlying module name and forwards the
    * uninstall to barkloader.
+   *
+   * Without `answers` it fails as in use when the removal has anything to ask.
    */
-  uninstallModule(moduleKey: string): Promise<UninstallModuleResponse>;
+  uninstallModule(moduleKey: string, answers?: ModuleRemovalAnswers): Promise<UninstallModuleResponse>;
+
+  /** What removing the module would do. Rejects for a module that ships with the engine. */
+  planModuleRemoval(moduleKey: string): Promise<ModuleRemovalPlan>;
+
+  /** The items of an installed module of which the streamer's version is used. */
+  listModuleItemVersions(moduleKey: string): Promise<ModuleItemVersion[]>;
+
+  /** Replaces the streamer's version of one with the module's. It is told of by the item's own `updated` event. */
+  useModuleItemVersion(moduleKey: string, item: { type: ModuleItemType; id: string }): Promise<void>;
 
   /** Lower-level equivalent of uninstallModule keyed on engine module name. */
   uninstallEngineModule(name: string, context?: { moduleKey?: string }): Promise<UninstallModuleResponse>;

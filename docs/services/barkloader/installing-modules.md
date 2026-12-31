@@ -62,7 +62,8 @@ install step has succeeded:
    functions in one database transaction, so it lands whole or not at all.
 3. On success, resources the installed version declared and the new manifest
    does not are archived (background tasks are deleted), and commands the new
-   manifest dropped are deleted.
+   manifest dropped are deleted. A dropped workflow is deleted, or becomes the
+   streamer's when they edited it.
 4. On failure after `CreateModule`:
    - an **upgrade** is restored: the commands the install created and the
      resources only the new manifest declares are removed, then the module row
@@ -92,7 +93,7 @@ An install compares the manifest's commands with the engine's before it writes a
 | Absent (bundled modules, rollbacks, a client that cannot ask) | The module's command is left out and the rest installs |
 | A list without an answer for the command, such as `[]` | The install fails with `command_conflicts` on `module.install_failed`. Nothing was written, so the client asks and sends the same upload again |
 | `overwrite` | The module's steps replace the command's. The command becomes the module's, so uninstalling the module deletes it. Its name, access, cooldown and enabled flag stay |
-| `append` | The module's steps run after the command's. The command becomes the streamer's, and the module cannot be uninstalled while the steps are in it |
+| `append` | The module's steps run after the command's. The command becomes the streamer's, so uninstalling the module asks what to do with it |
 | `rename` | The module's command is registered as `rename_to`, which is checked the same way |
 
 An answer names the command it is about, so it does not apply when another command has the name by then. Overwrites and appends are applied last, in one transaction, so a failed install never touches the streamer's command.

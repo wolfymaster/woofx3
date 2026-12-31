@@ -186,29 +186,37 @@ GET /functions/{name}
 |------|-----------|
 | 404 | Module not found in registry |
 
+### Plan a removal
+
+What removing the module would do, as `RemovalPlan`. See [Removing modules](./removing-modules.md).
+
+```
+GET /functions/{name}/removal-plan
+```
+
+| Code | Condition |
+|------|-----------|
+| 404 | The module is not installed |
+| 409 | The module ships with the engine |
+
 ### Delete Module
 
-Unregister a module and delete its files from the repository. Archives are preserved for rollback.
+Remove a module and its files.
 
 ```
 DELETE /functions/{name}
 ```
 
-**Response (200):**
+The body holds the streamer's answers. Without one, a removal that has anything to ask fails as in use.
 
 ```json
 {
-  "success": true,
-  "module": "my-module",
-  "message": "Module deleted successfully"
+  "decisions": [{ "type": "workflow", "id": "9d0c...", "action": "keep" }],
+  "delete_saved_data": false
 }
 ```
 
-**Error responses:**
-
-| Code | Condition |
-|------|-----------|
-| 404 | Module not found in registry |
+**Response (202):** the removal was accepted. Its outcome arrives as `module.deleted` or `module.delete_failed`.
 
 ### Set Module State
 

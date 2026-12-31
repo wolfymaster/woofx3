@@ -22,6 +22,7 @@ import type {
 } from "./api";
 import type { CommandSnapshot } from "./command";
 import type { DatabaseRecordChange } from "./databases";
+import type { WaitingModule } from "./module-removal";
 import type { StreamEventFrame } from "./stream-events";
 /**
  * Canonical event-type strings for every engine callback. Prefer
@@ -839,6 +840,13 @@ export interface WorkflowSnapshot {
    * know them; a mirror then keeps what it has.
    */
   groupIds?: string[];
+  /** The removed modules it needs. Not empty: it is off and cannot be switched on. */
+  waitingFor?: WaitingModule[];
+  /**
+   * The `projectionKey` it had until now, on the event that makes a module's
+   * workflow the streamer's own, for a mirror that stores it under that key.
+   */
+  formerProjectionKey?: string;
 }
 
 export interface WorkflowCreatedEvent {

@@ -7,6 +7,7 @@ import type {
   EventsTarget,
   MarketplaceInstallRequest,
   ModuleCommandDecisions,
+  ModuleRemovalAnswers,
   RelayConfig,
   StreamEventSubscriber,
   TwitchAccessToken,
@@ -139,8 +140,8 @@ export class ApiSession extends RpcTarget {
     return this.api.sendToPlatforms(params, { clientId: this.clientId });
   }
 
-  async uninstallModule(moduleKey: string) {
-    return this.api.uninstallModule(moduleKey, {
+  async uninstallModule(moduleKey: string, answers?: ModuleRemovalAnswers) {
+    return this.api.uninstallModule(moduleKey, answers, {
       clientId: this.clientId,
     });
   }
@@ -224,6 +225,9 @@ export const RPC_METHODS = [
   "uninstallModule",
   "uninstallEngineModule",
   "checkModuleResourceUsage",
+  "planModuleRemoval",
+  "listModuleItemVersions",
+  "useModuleItemVersion",
   "getModuleSettings",
   "updateModuleSetting",
   "getModuleManifest",

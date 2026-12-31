@@ -69,6 +69,7 @@ export default defineConfig({
         { text: "Sandbox & Runtimes", link: "/services/barkloader/sandbox" },
         { text: "API", link: "/services/barkloader/api" },
         { text: "Installing modules", link: "/services/barkloader/installing-modules" },
+        { text: "Removing modules", link: "/services/barkloader/removing-modules" },
         { text: "Module resource instances", link: "/services/barkloader/resources" },
         { text: "Writing functions", link: "/services/barkloader/functions" },
         { text: "Module storage and the registry", link: "/services/barkloader/storage-and-registry" },

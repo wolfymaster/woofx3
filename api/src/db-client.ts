@@ -8,6 +8,7 @@ import * as group from "@woofx3/db/group.pb";
 import * as local_ui_setting from "@woofx3/db/local_ui_setting.pb";
 import * as module from "@woofx3/db/module.pb";
 import type * as module_action from "@woofx3/db/module_action.pb";
+import * as module_removal from "@woofx3/db/module_removal.pb";
 import type * as module_resource_instance from "@woofx3/db/module_resource_instance.pb";
 import * as module_setting from "@woofx3/db/module_setting.pb";
 import type * as module_trigger from "@woofx3/db/module_trigger.pb";
@@ -997,6 +998,19 @@ export class DbClient {
       this.config
     );
     unwrapVoid("setModuleMarketplaceLicenseKey", { status });
+  }
+
+  /** `moduleId` is the manifest id. */
+  async listModuleItemVersions(moduleId: string): Promise<module_removal.ModuleVersion[]> {
+    const response = await module_removal.ListModuleVersions({ moduleId }, this.config);
+    unwrapVoid("listModuleItemVersions", response);
+    return response.versions;
+  }
+
+  async useModuleItemVersion(moduleId: string, type: module_removal.ModuleItemType, id: string): Promise<void> {
+    unwrapVoid("useModuleItemVersion", {
+      status: await module_removal.UseModuleVersion({ moduleId, type, id }, this.config),
+    });
   }
 
   /**

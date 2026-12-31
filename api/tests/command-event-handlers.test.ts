@@ -43,6 +43,7 @@ describe("parseCommandCreated", () => {
       workflowId: "",
       steps: [],
       workflowError: "",
+      waitingFor: [],
     });
   });
 

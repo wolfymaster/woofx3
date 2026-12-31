@@ -4,6 +4,10 @@ import {
   type ModuleFileContent,
   type ModuleFileEntry,
   type ModuleFileList,
+  type ModuleItemType,
+  type ModuleItemVersion,
+  type ModuleRemovalAnswers,
+  type ModuleRemovalPlan,
   type ModuleResourceUsage,
   type ModuleSetting,
   type ModuleSettingsResponse,
@@ -16,6 +20,13 @@ import type { SharedLogger } from "@woofx3/common/logging";
 import { type EngineModule, listEngineModules, type ModuleProvenance, moduleProvenance } from "../engine-modules";
 import { isSha256Hex } from "../guarded-download";
 import { handArchiveToBarkloader, sendAlreadyInstalled, sendInstallFailed } from "../module-install";
+import {
+  ITEM_TYPE_TO_WIRE,
+  type RemovalPlanBody,
+  toItemVersion,
+  toRemovalBody,
+  toRemovalPlan,
+} from "../module-removal";
 import { declaredResourceKinds } from "../resource-kinds";
 import { routeModule } from "./context";
 
@@ -31,7 +42,7 @@ async function requestEngineModuleUninstall(
   barkloaderRequest: (path: string, init?: RequestInit) => Promise<Response>,
   logger: SharedLogger,
   name: string,
-  context?: { clientId?: string; moduleKey?: string }
+  context?: { clientId?: string; moduleKey?: string; answers?: ModuleRemovalAnswers }
 ): Promise<UninstallModuleResponse> {
   const clientId = context?.clientId;
   const moduleKey = context?.moduleKey;
@@ -44,7 +55,10 @@ async function requestEngineModuleUninstall(
     params.set("module_key", moduleKey);
   }
   const qs = params.toString() ? `?${params.toString()}` : "";
-  await barkloaderRequest(`/functions/${encodeURIComponent(name)}${qs}`, { method: "DELETE" });
+  await barkloaderRequest(`/functions/${encodeURIComponent(name)}${qs}`, {
+    method: "DELETE",
+    ...(context?.answers ? { body: toRemovalBody(context.answers) } : {}),
+  });
   logger.info("Engine module uninstall request acknowledged", { name, clientId, moduleKey });
   // Success/failure is delivered asynchronously via webhook
   // (module.deleted or module.delete_failed), both carrying moduleKey.
@@ -357,7 +371,11 @@ export const modulesRoutes = routeModule({
    * eventual `module.deleted` / `module.delete_failed` webhook can be
    * correlated with the originating uninstall request.
    */
-  async uninstallModule(moduleKey: string, context?: { clientId?: string }): Promise<UninstallModuleResponse> {
+  async uninstallModule(
+    moduleKey: string,
+    answers?: ModuleRemovalAnswers,
+    context?: { clientId?: string }
+  ): Promise<UninstallModuleResponse> {
     if (!moduleKey) {
       throw new Error("uninstallModule: moduleKey is required");
     }
@@ -368,7 +386,37 @@ export const modulesRoutes = routeModule({
     return requestEngineModuleUninstall((path, init) => this.barkloaderRequest(path, init), this.logger, found.name, {
       ...(context ?? {}),
       moduleKey,
+      answers,
     });
+  },
+
+  async planModuleRemoval(moduleKey: string): Promise<ModuleRemovalPlan> {
+    const found = await this.db.getModuleByModuleKey(moduleKey);
+    if (!found) {
+      throw new Error(`planModuleRemoval: no module found for moduleKey "${moduleKey}"`);
+    }
+    const response = await this.barkloaderRequest(`/functions/${encodeURIComponent(found.name)}/removal-plan`);
+    return toRemovalPlan((await response.json()) as RemovalPlanBody);
+  },
+
+  async listModuleItemVersions(moduleKey: string): Promise<ModuleItemVersion[]> {
+    const found = await this.db.getModuleByModuleKey(moduleKey);
+    if (!found) {
+      throw new Error(`listModuleItemVersions: no module found for moduleKey "${moduleKey}"`);
+    }
+    return (await this.db.listModuleItemVersions(found.moduleId)).map(toItemVersion);
+  },
+
+  async useModuleItemVersion(moduleKey: string, item: { type: ModuleItemType; id: string }): Promise<void> {
+    const type = ITEM_TYPE_TO_WIRE[item.type];
+    if (type === undefined) {
+      throw new Error(`useModuleItemVersion: "${item.type}" is not a kind of module item`);
+    }
+    const found = await this.db.getModuleByModuleKey(moduleKey);
+    if (!found) {
+      throw new Error(`useModuleItemVersion: no module found for moduleKey "${moduleKey}"`);
+    }
+    await this.db.useModuleItemVersion(found.moduleId, type, item.id);
   },
 
   /**
