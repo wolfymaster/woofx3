@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { CreateApiKeyRequest, CreatedApiKey, EngineScope } from "@woofx3/api/api-keys";
 import {
   type CancelPairingRequest,
   type CancelPairingResponse,
@@ -25,6 +26,7 @@ import { EngineEventType } from "@woofx3/api/webhooks";
 import { comparableOriginOf } from "@woofx3/common/http/request-guard";
 import { secretsMatch } from "@woofx3/common/http/secrets";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { readRequestedScopes, scopesNotHeld } from "./api-key-clients";
 import type { DbClient } from "./db-client";
 import { type PairingConfig, validatePairingConfig } from "./pairing-config";
 
@@ -69,7 +71,11 @@ export function pairedClientCreator(db: Pick<DbClient, "createClient">): CreateP
 export interface PairingRegistryOptions {
   config: PairingConfig;
   logger: SharedLogger;
+  /** Whether browsers may pair. Devices may log in to any engine. */
+  offersBrowserPairing: boolean;
   createPairedClient: CreatePairedClient;
+  /** Creates the API key a claimed device login becomes. */
+  createApiKey: (request: CreateApiKeyRequest) => Promise<CreatedApiKey>;
   /** Announces a started pairing to the engine's clients. Best effort: it must not throw. */
   emit: (event: ClientPairingStartedEvent) => void;
   now?: () => number;
@@ -92,15 +98,26 @@ export interface PairingRegistryOptions {
   randomBytes?: (n: number) => Uint8Array;
 }
 
+/** The client deciding a pairing. Its scopes bound what a device it approves may have; null is full access. */
+export interface PairingApprover {
+  clientId: string;
+  scopes: readonly EngineScope[] | null;
+}
+
 type PairingStatus = "pending" | "approved" | "claiming";
 
+/** What started a pairing: a page at an origin, or a program that sent none and asks for scopes. */
+type Requester = { kind: "browser"; origin: string } | { kind: "device"; scopes: EngineScope[] };
+
+type StartRefusal = Extract<StartPairingResponse, { ok: false }>;
+
 /**
- * What is kept of a denied pairing so its browser can still learn it was
- * denied. A denied pairing leaves the pairings at once, so denying frees its
- * slot for a legitimate browser.
+ * What is kept of a denied pairing so whoever started it can still learn it
+ * was denied. A denied pairing leaves the pairings at once, so denying frees
+ * its slot for a legitimate one.
  */
 interface Denial {
-  origin: string;
+  requester: Requester;
   verifierHash: string;
   expiresAtMs: number;
 }
@@ -108,7 +125,7 @@ interface Denial {
 interface Pairing {
   id: string;
   userCode: string;
-  origin: string;
+  requester: Requester;
   description: string;
   verifierHash: string;
   startedAtMs: number;
@@ -225,14 +242,27 @@ class StartWindow {
 }
 
 /**
- * The engine's browser pairings, held in the api's memory.
+ * Whether a request with `requestOrigin` (an `Origin` header) comes from where
+ * `requester` started. A browser's comes from the same origin. A device's has
+ * none, which no page can send on the POST or WebSocket the gateway is
+ * reached by.
+ */
+function comesFrom(requester: Requester, requestOrigin: string | null): boolean {
+  if (requester.kind === "device") {
+    return requestOrigin === null;
+  }
+  return requestOrigin !== null && comparableOriginOf(requestOrigin) === requester.origin;
+}
+
+/**
+ * The engine's browser pairings and device logins, held in the api's memory.
  *
  * A pairing is a request waiting a few minutes for a human, not a record:
  * the client it may become is created through db-proxy, which owns clients,
- * only when the browser claims it. An api restart forgets every pairing, and
- * the browser, which polls, starts another. Nothing here outlives `ttlMs`,
- * and `maxPending` bounds what is held, so no sweeper runs: expiry is checked
- * whenever a pairing is touched.
+ * only when the browser or device claims it. An api restart forgets every
+ * pairing, and whoever polls for one starts another. Nothing here outlives
+ * `ttlMs`, and `maxPending` bounds what is held, so no sweeper runs: expiry is
+ * checked whenever a pairing is touched.
  *
  * Every refusal to an unauthenticated caller is a result, since an RPC error
  * carries only its message, and a wrong verifier or origin answers exactly
@@ -243,9 +273,11 @@ export class PairingRegistry {
   /** Denied pairings by id, oldest first, at most `maxDeniedRemembered`. */
   private denials = new Map<string, Denial>();
   private globalStarts: StartWindow;
+  private deviceStarts: StartWindow;
   private originStarts = new Map<string, StartWindow>();
   /** Keyed by the peer address the server saw. */
   private addressStarts = new Map<string, StartWindow>();
+  readonly offersBrowserPairing: boolean;
   private readonly config: PairingConfig;
   private readonly now: () => number;
   private readonly newId: () => string;
@@ -253,33 +285,30 @@ export class PairingRegistry {
 
   constructor(private readonly opts: PairingRegistryOptions) {
     this.config = validatePairingConfig(opts.config);
+    this.offersBrowserPairing = opts.offersBrowserPairing;
     this.now = opts.now ?? (() => Date.now());
     this.newId = opts.newId ?? (() => crypto.randomUUID());
     this.randomBytes = opts.randomBytes ?? ((n) => new Uint8Array(randomBytes(n)));
     this.globalStarts = new StartWindow(this.config.startsPerMinute);
+    this.deviceStarts = new StartWindow(this.config.deviceStartsPerMinute);
   }
 
-  /** Start a pairing for the browser at `requestOrigin`, the `Origin` header of the request that carried it. */
   /**
    * Start a pairing for the browser at `requestOrigin`, the `Origin` header
-   * of the request that carried it, from `remoteAddress`, the peer address
-   * the server saw (behind a reverse proxy, the proxy's; never a forwarded
-   * header).
+   * of the request that carried it, or for a device, whose request has none,
+   * from `remoteAddress`, the peer address the server saw (behind a reverse
+   * proxy, the proxy's; never a forwarded header).
    */
   async start(
     request: StartPairingRequest,
     requestOrigin: string | null,
     remoteAddress: string | null
   ): Promise<StartPairingResponse> {
-    const admission = admitPairingOrigin(requestOrigin, this.opts.isListedOrigin, this.opts.loopbackPairsUnlisted);
+    const admission = this.admitRequester(request, requestOrigin);
     if (!admission.ok) {
-      this.opts.logger.warn("Refused a pairing from an origin that may not pair", {
-        origin: requestOrigin,
-        reason: admission.error,
-      });
-      return { ok: false, code: "origin_refused", error: admission.error };
+      return admission;
     }
-    const origin = admission.origin;
+    const requester = admission.requester;
     if (!isDescription(request?.description) || !isPairingVerifierHash(request?.verifierHash)) {
       return {
         ok: false,
@@ -292,32 +321,32 @@ export class PairingRegistry {
     this.pruneExpired(now);
     // A peer the transport could not name shares one window.
     const peer = remoteAddress ?? "unknown";
-    const retryAfterMs = Math.max(
-      this.globalStarts.waitAt(now),
-      windowFor(this.originStarts, origin, this.config.startsPerOriginPerMinute).waitAt(now),
-      windowFor(this.addressStarts, peer, this.config.startsPerAddressPerMinute).waitAt(now)
-    );
+    const windows = [
+      this.globalStarts,
+      this.requesterStarts(requester),
+      windowFor(this.addressStarts, peer, this.config.startsPerAddressPerMinute),
+    ];
+    const retryAfterMs = Math.max(...windows.map((window) => window.waitAt(now)));
     if (retryAfterMs > 0) {
       this.opts.logger.warn("Refused a pairing over the start rate limit", {
-        origin,
+        ...requester,
         remoteAddress: peer,
         retryAfterMs,
       });
       return { ok: false, code: "rate_limited", error: "too many pairings were started recently", retryAfterMs };
     }
-    const fromOrigin = [...this.pairings.values()].filter((pairing) => pairing.origin === origin).length;
-    if (this.pairings.size >= this.config.maxPending || fromOrigin >= this.config.maxPendingPerOrigin) {
-      this.opts.logger.warn("Refused a pairing: too many are waiting", { origin, pending: this.pairings.size });
+    if (this.pairings.size >= this.config.maxPending || this.requesterIsFull(requester)) {
+      this.opts.logger.warn("Refused a pairing: too many are waiting", { ...requester, pending: this.pairings.size });
       return { ok: false, code: "too_many_pending", error: "too many pairings are waiting for approval" };
     }
 
-    this.globalStarts.record(now);
-    windowFor(this.originStarts, origin, this.config.startsPerOriginPerMinute).record(now);
-    windowFor(this.addressStarts, peer, this.config.startsPerAddressPerMinute).record(now);
+    for (const window of windows) {
+      window.record(now);
+    }
     const pairing: Pairing = {
       id: this.newId(),
       userCode: this.newUserCode(),
-      origin,
+      requester,
       description: request.description.trim(),
       verifierHash: request.verifierHash,
       startedAtMs: now,
@@ -333,7 +362,7 @@ export class PairingRegistry {
     // client of this engine. A headless operator reads it from this line.
     this.opts.logger.info("Pairing started", {
       pairingId: pairing.id,
-      origin,
+      ...requester,
       description: pairing.description,
       userCode: pairing.userCode,
       expiresAt,
@@ -341,7 +370,7 @@ export class PairingRegistry {
     this.opts.emit({
       type: EngineEventType.CLIENT_PAIRING_STARTED,
       pairingId: pairing.id,
-      origin,
+      ...requester,
       description: pairing.description,
       expiresAt,
     });
@@ -351,10 +380,68 @@ export class PairingRegistry {
     };
   }
 
+  /** What `request` may start a pairing as, or why it may not. */
+  private admitRequester(
+    request: StartPairingRequest,
+    requestOrigin: string | null
+  ): { ok: true; requester: Requester } | StartRefusal {
+    const kind: unknown = request?.kind ?? "browser";
+    if (kind === "device") {
+      return this.admitDevice((request as { scopes?: unknown }).scopes, requestOrigin);
+    }
+    if (!this.offersBrowserPairing) {
+      return { ok: false, code: "not_available", error: "this engine does not offer browser pairing" };
+    }
+    if (kind !== "browser") {
+      return { ok: false, code: "invalid_request", error: 'kind must be "browser" or "device"' };
+    }
+    const admission = admitPairingOrigin(requestOrigin, this.opts.isListedOrigin, this.opts.loopbackPairsUnlisted);
+    if (!admission.ok) {
+      return this.refuseOrigin(requestOrigin, admission.error);
+    }
+    return { ok: true, requester: { kind: "browser", origin: admission.origin } };
+  }
+
+  private admitDevice(
+    requestedScopes: unknown,
+    requestOrigin: string | null
+  ): { ok: true; requester: Requester } | StartRefusal {
+    if (requestOrigin !== null) {
+      return this.refuseOrigin(requestOrigin, "device login is not for web pages: the request carried an Origin");
+    }
+    const read = readRequestedScopes(requestedScopes);
+    if (!read.ok) {
+      return { ok: false, code: "invalid_request", error: read.error };
+    }
+    return { ok: true, requester: { kind: "device", scopes: read.scopes } };
+  }
+
+  private refuseOrigin(origin: string | null, error: string): StartRefusal {
+    this.opts.logger.warn("Refused a pairing from an origin that may not pair", { origin, reason: error });
+    return { ok: false, code: "origin_refused", error };
+  }
+
+  /** The window `requester`'s starts count in: its origin's, or the one every device shares. */
+  private requesterStarts(requester: Requester): StartWindow {
+    return requester.kind === "device"
+      ? this.deviceStarts
+      : windowFor(this.originStarts, requester.origin, this.config.startsPerOriginPerMinute);
+  }
+
+  /** Whether as many pairings wait from `requester`'s origin, or from devices, as may at once. */
+  private requesterIsFull(requester: Requester): boolean {
+    const waiting = [...this.pairings.values()].map((pairing) => pairing.requester);
+    if (requester.kind === "device") {
+      return waiting.filter((other) => other.kind === "device").length >= this.config.maxPendingDevices;
+    }
+    const fromOrigin = waiting.filter((other) => other.kind === "browser" && other.origin === requester.origin);
+    return fromOrigin.length >= this.config.maxPendingPerOrigin;
+  }
+
   /**
-   * The browser's poll. Once the pairing is approved, the first claim from
-   * the start origin with the right verifier creates the client and returns
-   * its credentials; the pairing is then gone.
+   * The poll of whoever started the pairing. Once it is approved, the first
+   * claim from the start origin (none, for a device) with the right verifier
+   * creates the client and returns its credentials; the pairing is then gone.
    */
   async claim(request: ClaimPairingRequest, requestOrigin: string | null): Promise<ClaimPairingResponse> {
     const now = this.now();
@@ -380,18 +467,21 @@ export class PairingRegistry {
     }
   }
 
-  /** The browser gives up its pairing. */
+  /** Whoever started the pairing gives it up. */
   async cancel(request: CancelPairingRequest, requestOrigin: string | null): Promise<CancelPairingResponse> {
+    if (requestOrigin !== null && !this.offersBrowserPairing) {
+      return { ok: false, code: "not_available" };
+    }
     const found = await this.ownPairing(request, requestOrigin, this.now());
     if (found.kind !== "found" || found.pairing.status === "claiming") {
       return { ok: false, code: "not_found" };
     }
     this.pairings.delete(found.pairing.id);
-    this.opts.logger.info("Pairing cancelled by its browser", { pairingId: found.pairing.id });
+    this.opts.logger.info("Pairing cancelled by its requester", { pairingId: found.pairing.id });
     return { ok: true };
   }
 
-  /** The pairing a browser shows `userCode` for, for an approver. */
+  /** The pairing a browser or device shows `userCode` for, for an approver. */
   lookup(request: LookupPairingRequest): LookupPairingResponse {
     const userCode = typeof request?.userCode === "string" ? normalizePairingCode(request.userCode) : null;
     if (userCode === null) {
@@ -406,8 +496,11 @@ export class PairingRegistry {
     return { ok: false, code: "not_found" };
   }
 
-  /** Approve or deny a pending pairing. `approverClientId` is the deciding client, for the log. */
-  decide(request: DecidePairingRequest, approverClientId: string): DecidePairingResponse {
+  /**
+   * Approve or deny a pending pairing. An approver cannot give a device a
+   * scope it lacks itself, as it cannot when it creates an API key.
+   */
+  decide(request: DecidePairingRequest, approver: PairingApprover): DecidePairingResponse {
     const pairingId = typeof request?.pairingId === "string" ? request.pairingId : null;
     const pairing = pairingId === null ? undefined : this.pairings.get(pairingId);
     if (request?.decision !== "approve" && request?.decision !== "deny") {
@@ -424,6 +517,16 @@ export class PairingRegistry {
       return { ok: false, code: "already_decided" };
     }
     if (request.decision === "approve") {
+      const missingScopes =
+        pairing.requester.kind === "device" ? scopesNotHeld(pairing.requester.scopes, approver.scopes) : [];
+      if (missingScopes.length > 0) {
+        this.opts.logger.warn("Refused an approval of scopes the approver lacks", {
+          pairingId: pairing.id,
+          missingScopes,
+          approverClientId: approver.clientId,
+        });
+        return { ok: false, code: "scope_not_held", missingScopes };
+      }
       pairing.status = "approved";
     } else {
       this.pairings.delete(pairing.id);
@@ -431,9 +534,9 @@ export class PairingRegistry {
     }
     this.opts.logger.info(request.decision === "approve" ? "Pairing approved" : "Pairing denied", {
       pairingId: pairing.id,
-      origin: pairing.origin,
+      ...pairing.requester,
       description: pairing.description,
-      approverClientId,
+      approverClientId: approver.clientId,
     });
     return { ok: true };
   }
@@ -446,11 +549,11 @@ export class PairingRegistry {
 
   /**
    * The pairing `request` names, if it belongs to the caller: same origin as
-   * its start, and the verifier its start committed to. A mismatch answers
-   * `not_found`, as a pairing that does not exist does, so neither a pairing
-   * id nor a user code seen elsewhere helps. A wrong verifier from the
-   * pairing's own origin counts against it; a call from any other origin
-   * does not, so knowing a pairing id (from the log or the event) is not
+   * its start (none, for a device), and the verifier its start committed to.
+   * A mismatch answers `not_found`, as a pairing that does not exist does, so
+   * neither a pairing id nor a user code seen elsewhere helps. A wrong
+   * verifier from the pairing's own origin counts against it; a call from any
+   * other origin does not, so knowing a pairing id (from the log or the event) is not
    * enough to cancel someone else's pairing.
    */
   private async ownPairing(
@@ -465,11 +568,14 @@ export class PairingRegistry {
       return { kind: "not_found" };
     }
     const presentedHash = isPairingVerifier(request.verifier) ? await pairingVerifierHash(request.verifier) : null;
-    const fromOwnOrigin = requestOrigin !== null && comparableOriginOf(requestOrigin) === (pairing ?? denial)?.origin;
     if (denial && pairingId !== null) {
-      // A denial answers its own browser once, while it would have been
-      // pending; nobody else learns anything from it.
-      if (!fromOwnOrigin || presentedHash === null || !secretsMatch(denial.verifierHash, presentedHash)) {
+      // A denial answers whoever started the pairing once, while it would have
+      // been pending; nobody else learns anything from it.
+      if (
+        !comesFrom(denial.requester, requestOrigin) ||
+        presentedHash === null ||
+        !secretsMatch(denial.verifierHash, presentedHash)
+      ) {
         return { kind: "not_found" };
       }
       this.denials.delete(pairingId);
@@ -480,7 +586,7 @@ export class PairingRegistry {
     if (!pairing || this.pairings.get(pairing.id) !== pairing) {
       return { kind: "not_found" };
     }
-    if (!fromOwnOrigin) {
+    if (!comesFrom(pairing.requester, requestOrigin)) {
       this.opts.logger.warn("Refused a pairing claim from another origin", {
         pairingId: pairing.id,
         origin: requestOrigin,
@@ -510,18 +616,18 @@ export class PairingRegistry {
   }
 
   /**
-   * Create the paired client. The pairing is marked `claiming` before the
-   * db-proxy call, in the same turn as the check, so a second claim meanwhile
+   * Create the paired client or API key. The pairing is marked `claiming`
+   * before the db-proxy call, in the same turn as the check, so a second claim meanwhile
    * cannot create a second client; it is deleted once the client exists.
    */
   private async createClient(pairing: Pairing): Promise<ClaimPairingResponse> {
     pairing.status = "claiming";
-    let credentials: { clientId: string; clientSecret: string };
+    let created: { clientId: string; response: ClaimPairingResponse };
     try {
-      credentials = await this.opts.createPairedClient({ description: pairing.description, origin: pairing.origin });
+      created = await this.createFor(pairing);
     } catch (err) {
       pairing.status = "approved";
-      // The detail is for the operator; the browser only needs to retry.
+      // The detail is for the operator; the caller only needs to retry.
       this.opts.logger.error("Could not create a paired client", {
         pairingId: pairing.id,
         error: err instanceof Error ? err.message : String(err),
@@ -531,10 +637,20 @@ export class PairingRegistry {
     this.pairings.delete(pairing.id);
     this.opts.logger.info("Pairing claimed", {
       pairingId: pairing.id,
-      clientId: credentials.clientId,
-      origin: pairing.origin,
+      clientId: created.clientId,
+      ...pairing.requester,
     });
-    return { status: "approved", credentials };
+    return created.response;
+  }
+
+  private async createFor(pairing: Pairing): Promise<{ clientId: string; response: ClaimPairingResponse }> {
+    const { requester, description } = pairing;
+    if (requester.kind === "device") {
+      const { clientId, apiKey } = await this.opts.createApiKey({ name: description, scopes: requester.scopes });
+      return { clientId, response: { status: "approved", kind: "device", apiKey } };
+    }
+    const credentials = await this.opts.createPairedClient({ description, origin: requester.origin });
+    return { clientId: credentials.clientId, response: { status: "approved", credentials } };
   }
 
   /** Forget `pairing` if it has expired, and say whether it had. One being claimed finishes its claim. */
@@ -549,12 +665,12 @@ export class PairingRegistry {
 
   private rememberDenial(pairing: Pairing): void {
     this.denials.set(pairing.id, {
-      origin: pairing.origin,
+      requester: pairing.requester,
       verifierHash: pairing.verifierHash,
       expiresAtMs: pairing.expiresAtMs,
     });
-    // Oldest first: past the bound, the oldest denial's browser sees
-    // `not_found` instead of `denied`, and starts again.
+    // Oldest first: past the bound, whoever started the oldest denied pairing
+    // sees `not_found` instead of `denied`, and starts again.
     for (const id of this.denials.keys()) {
       if (this.denials.size <= this.config.maxDeniedRemembered) {
         break;
@@ -628,7 +744,7 @@ function isListed(pairing: Pairing): boolean {
 function toPendingPairing(pairing: Pairing): PendingPairing {
   return {
     pairingId: pairing.id,
-    origin: pairing.origin,
+    ...pairing.requester,
     description: pairing.description,
     startedAt: new Date(pairing.startedAtMs).toISOString(),
     expiresAt: new Date(pairing.expiresAtMs).toISOString(),

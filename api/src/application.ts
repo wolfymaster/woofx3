@@ -62,6 +62,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       { ClientAuth },
       { ClientRevoker, ClientSessions },
       { PairingRegistry, pairedClientCreator },
+      { createApiKeyClient },
       { DEFAULT_PAIRING_CONFIG },
       { RequestGuard },
       { EngineEventStream },
@@ -109,6 +110,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       import("./auth"),
       import("./client-sessions"),
       import("./pairing"),
+      import("./api-key-clients"),
       import("./pairing-config"),
       import("@woofx3/common/http/request-guard"),
       import("./engine-event-stream"),
@@ -363,29 +365,27 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
     const auth = new ClientAuth(db, logger, { ttlMs: config.authCacheTtlMs });
     const sessions = new ClientSessions(logger);
     api.setClientRevocation(new ClientRevoker(auth, sessions, engineEventStream, webhookClient, api));
-    // Browser pairing only where the operator's own browser talks to the
-    // engine: a local or self-hosted engine, never a managed one.
     const pairingOriginList = new RequestGuard(config.requestGuard);
-    const pairing = hostingOffersPairing(config.hosting)
-      ? new PairingRegistry({
-          config: DEFAULT_PAIRING_CONFIG,
-          logger,
-          createPairedClient: pairedClientCreator(db),
-          isListedOrigin: (origin) => pairingOriginList.listsOrigin(origin),
-          loopbackPairsUnlisted: config.hosting === "local",
-          emit: (event) => {
-            webhookClient.send(event).catch((err) => {
-              logger.error("Failed to announce a started pairing", {
-                pairingId: event.pairingId,
-                error: err instanceof Error ? err.message : String(err),
-              });
-            });
-          },
-        })
-      : null;
-    if (pairing) {
-      api.setPairingRegistry(pairing);
-    }
+    const pairing = new PairingRegistry({
+      config: DEFAULT_PAIRING_CONFIG,
+      logger,
+      // Browser pairing only where the operator's own browser talks to the
+      // engine: a local or self-hosted engine, never a managed one.
+      offersBrowserPairing: hostingOffersPairing(config.hosting),
+      createPairedClient: pairedClientCreator(db),
+      createApiKey: (request) => createApiKeyClient(db, request),
+      isListedOrigin: (origin) => pairingOriginList.listsOrigin(origin),
+      loopbackPairsUnlisted: config.hosting === "local",
+      emit: (event) => {
+        webhookClient.send(event).catch((err) => {
+          logger.error("Failed to announce a started pairing", {
+            pairingId: event.pairingId,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        });
+      },
+    });
+    api.setPairingRegistry(pairing);
     const gateway = new ApiGateway(api, auth, db, logger, config.registration, sessions, pairing);
     gateway.setWebhookClient(webhookClient);
     const logs = createLogs({ directory: resolveLoggingConfig().logDir, logger });

@@ -68,6 +68,12 @@ describe("getEngineCapabilities", () => {
     }
   });
 
+  test("advertises clients.deviceLogin whatever the hosting", async () => {
+    for (const hosting of [null, "managed", "self", "local"] as const) {
+      expect((await getEngineCapabilities(hosting)).capabilities).toContain(ENGINE_CAPABILITIES.clientsDeviceLogin);
+    }
+  });
+
   test("advertises the same build capabilities whatever the hosting", async () => {
     const unset = (await getEngineCapabilities()).capabilities;
     for (const hosting of ["managed", "self", "local"] as const) {
