@@ -23,6 +23,7 @@ func SceneRoutes(mux *http.ServeMux, app *types.App, _ *middleware.CasbinMiddlew
 		repo.NewOverlayTokenRepository(app.Db),
 		repo.NewResourceReferenceRepository(app.Db),
 		app.EventPublisher,
+		app.Logger,
 	)
 	sceneHandler := client.NewSceneServiceServer(
 		sceneService,

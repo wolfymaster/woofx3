@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 
 	"github.com/google/uuid"
@@ -17,7 +18,7 @@ import (
 func newScenePostgresSvc(t *testing.T) (client.SceneService, *gorm.DB) {
 	t.Helper()
 	db := dbtest.OpenPostgres(t)
-	return NewSceneService(repository.NewSceneRepository(db), nil, nil, nil), db
+	return NewSceneService(repository.NewSceneRepository(db), nil, nil, nil, slog.New(slog.DiscardHandler)), db
 }
 
 func TestSceneService_EditorState_SQLite(t *testing.T) {

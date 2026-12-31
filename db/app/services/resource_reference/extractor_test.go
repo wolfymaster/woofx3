@@ -1,6 +1,7 @@
 package resource_reference
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/google/uuid"
@@ -181,8 +182,8 @@ func newSceneSrc() SceneSource {
 
 func TestExtractSceneEdges_SelectedThemeProducesThemeEdge(t *testing.T) {
 	widgets := `[
-		{"id": "a", "widgetCanonicalId": "timerpro:widget:countdown", "settings": {"theme": "neonpack:theme:neon"}},
-		{"id": "b", "widgetCanonicalId": "woofx3:widget:text", "settings": {"text": "hi"}}
+		{"id": "a", "settings": {"theme": "neonpack:theme:neon"}},
+		{"id": "b", "settings": {"text": "hi"}}
 	]`
 
 	edges := ExtractSceneEdges(newSceneSrc(), widgets)
@@ -233,5 +234,24 @@ func TestExtractSceneEdges_OneEdgePerTheme(t *testing.T) {
 
 	if edges := ExtractSceneEdges(newSceneSrc(), widgets); len(edges) != 1 {
 		t.Fatalf("expected 1 edge, got %d", len(edges))
+	}
+}
+
+func TestExtractSceneEdges_FindsPlacedWidgetsAtAnyDepth(t *testing.T) {
+	widgets := `[
+		{"widgetCanonicalId": "timerpro:widget:countdown"},
+		{"widgetCanonicalId": "timerpro:widget:countdown"},
+		{"widgetCanonicalId": "timerpro:theme:not-a-widget", "settings": {"layout": {"widgets": {"n1": {"widget": "confetti:widget:burst"}}}}}
+	]`
+
+	got := map[string]string{}
+	edges := ExtractSceneEdges(newSceneSrc(), widgets)
+	for _, edge := range edges {
+		got[edge.TargetName] = edge.TargetType
+	}
+
+	want := map[string]string{"timerpro:widget:countdown": TargetTypeWidget, "confetti:widget:burst": TargetTypeWidget}
+	if len(edges) != len(want) || !reflect.DeepEqual(got, want) {
+		t.Fatalf("edges = %+v, want %v", edges, want)
 	}
 }

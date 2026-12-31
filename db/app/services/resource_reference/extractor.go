@@ -213,19 +213,26 @@ type SceneSource struct {
 	SourceCreatedByRef  string
 }
 
-// themeSettingKey is the settings key of the theme picker barkloader adds to
-// a widget that declares a theme contract. Must match `THEME_SETTING_ID` in
-// barkloader's module_manifest.rs.
-const themeSettingKey = "theme"
+// sceneReferenceKeys are the keys in a scene's widgets document that name
+// another module's resource, with the kind of resource each names:
+//   - theme: the theme picker barkloader adds to a widget that declares a
+//     theme contract. Must match `THEME_SETTING_ID` in module_manifest.rs.
+//   - widgetCanonicalId: the widget a scene placement shows.
+//   - widget: the widget an alert layout places.
+var sceneReferenceKeys = map[string]string{
+	"theme":             TargetTypeTheme,
+	"widgetCanonicalId": TargetTypeWidget,
+	"widget":            TargetTypeWidget,
+}
 
-// ExtractSceneEdges records the theme each widget placement selects, so a
-// theme on screen cannot be uninstalled from under the scene.
+// ExtractSceneEdges records the widgets a scene places and the themes they
+// select, so neither can be uninstalled from under the scene unnoticed.
 //
 // The whole widgets document is walked rather than only its top-level
 // placements: a placement's settings can themselves hold widgets (an alert
-// layout field places widgets with settings of their own), and a theme
-// selected at any depth is equally on screen. A `theme` key only counts when
-// its value is a theme canonical id, so an unrelated setting that happens to
+// layout field places widgets with settings of their own), and what is placed
+// at any depth is equally on screen. A key only counts when its value is a
+// canonical id of the kind it names, so an unrelated setting that happens to
 // be called `theme` adds nothing. Malformed JSON yields no edges, as for
 // commands.
 func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceReference {
@@ -248,13 +255,9 @@ func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceRef
 		case map[string]interface{}:
 			for key, item := range v {
 				childPath := path + "." + key
-				if key == themeSettingKey {
-					if id, ok := item.(string); ok {
-						if kind, ok := kindFromCanonicalID(id); ok && kind == TargetTypeTheme && !seen[id] {
-							seen[id] = true
-							edges = append(edges, newEdgeFromScene(src, id, strings.TrimPrefix(childPath, ".")))
-						}
-					}
+				if kind, id, ok := sceneReference(key, item); ok && !seen[id] {
+					seen[id] = true
+					edges = append(edges, newEdgeFromScene(src, kind, id, strings.TrimPrefix(childPath, ".")))
 				}
 				walk(item, childPath)
 			}
@@ -264,14 +267,29 @@ func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceRef
 	return edges
 }
 
-func newEdgeFromScene(src SceneSource, targetName, context string) models.ResourceReference {
+// sceneReference is the resource an entry of a scene's widgets document names,
+// or ok = false when the entry names none.
+func sceneReference(key string, value any) (kind, id string, ok bool) {
+	want, ok := sceneReferenceKeys[key]
+	if !ok {
+		return "", "", false
+	}
+	id, ok = value.(string)
+	if !ok {
+		return "", "", false
+	}
+	kind, ok = kindFromCanonicalID(id)
+	return kind, id, ok && kind == want
+}
+
+func newEdgeFromScene(src SceneSource, targetType, targetName, context string) models.ResourceReference {
 	return models.ResourceReference{
 		SourceType:          "scene",
 		SourceID:            src.ID,
 		SourceName:          src.Name,
 		SourceCreatedByType: defaultString(src.SourceCreatedByType, "USER"),
 		SourceCreatedByRef:  src.SourceCreatedByRef,
-		TargetType:          TargetTypeTheme,
+		TargetType:          targetType,
 		TargetName:          targetName,
 		Context:             context,
 	}
