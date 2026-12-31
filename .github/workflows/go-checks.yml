@@ -26,8 +26,8 @@ on:
       - "shared/common/typescript/cloudevents/Companion/module-request.gen.ts"
       - "barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs"
       - "shared/common/rust/eventrules/src/rules_gen.rs"
-      - "barkloader/lib_module/src/contracts/topics.gen.rs"
-      # The categories contract checks its trigger topics against this file.
+      - "barkloader/lib_module/src/contracts/categories.gen.rs"
+      # The categories contract checks its trigger categories against this file.
       - "modules/woofx3/manifest.json"
       - "scripts/gen-contracts.sh"
       # Message-contract documents, their generators and the generated code
@@ -50,8 +50,8 @@ on:
       - "shared/common/typescript/cloudevents/Companion/module-request.gen.ts"
       - "barkloader/lib_sandbox/src/contracts/companion_gateway.gen.rs"
       - "shared/common/rust/eventrules/src/rules_gen.rs"
-      - "barkloader/lib_module/src/contracts/topics.gen.rs"
-      # The categories contract checks its trigger topics against this file.
+      - "barkloader/lib_module/src/contracts/categories.gen.rs"
+      # The categories contract checks its trigger categories against this file.
       - "modules/woofx3/manifest.json"
       - "scripts/gen-contracts.sh"
       - "shared/contracts/**"

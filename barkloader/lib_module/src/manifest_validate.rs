@@ -28,7 +28,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 use super::canonical_id::{
     CANONICAL_ID_SEPARATOR, CanonicalId, ResourceKind, looks_like_canonical_id, validate_segment,
 };
-use super::contracts::topics::{TOPICS, Topic, TopicKind};
+use super::contracts::categories::{CATEGORIES, Category, EntryKind};
 use super::db_proxy_client::ModuleDbProxy;
 use super::local_endpoint::LocalDiscover;
 use super::module_layout::ModuleDirectory;
@@ -38,9 +38,9 @@ use super::module_manifest::{
     DATABASE_COLUMNS_SOURCE, DATABASE_RESOURCE_KIND, DATABASE_VALUES_FIELD_TYPE,
     DEADLINES_MAX_PENDING_CAP, ENVELOPE_PATHS, EVENT_ENVELOPE_SCOPE, HOST_EFFECT_KINDS,
     HOST_TRANSITION_KINDS, LIST_ITEM_FIELD_TYPES, ManifestAction, ManifestActionImpl,
-    ManifestAsset, ManifestCommand, ManifestConfigField, ManifestDataShape, ManifestDataShapeField,
-    ManifestFunction, ManifestOffer, ManifestResourceKind, ManifestSetting, ManifestStepKind,
-    ManifestTheme, ManifestTopic, ManifestTrigger, ManifestWidgetBehaviorKind, ManifestWorkflow,
+    ManifestAsset, ManifestCategory, ManifestCommand, ManifestConfigField, ManifestDataShape,
+    ManifestDataShapeField, ManifestFunction, ManifestOffer, ManifestResourceKind, ManifestSetting,
+    ManifestStepKind, ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind, ManifestWorkflow,
     ManifestWorkflowStep, ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE, THEME_FIELD_TYPE,
     URL_SETTING_TYPE, WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE, WIDGET_BEHAVIOR_LABEL_MAX,
     WIDGET_SURFACES,
@@ -2939,8 +2939,8 @@ fn validate_action_taxonomies(actions: &[ManifestAction]) -> Result<()> {
     Ok(())
 }
 
-fn known_topic(id: &str) -> Option<&'static Topic> {
-    TOPICS.iter().find(|topic| topic.id == id)
+fn known_category(id: &str) -> Option<&'static Category> {
+    CATEGORIES.iter().find(|category| category.id == id)
 }
 
 /// Every trigger and action with how it is offered, labelled for a message.
@@ -2958,7 +2958,7 @@ fn offers(manifest: &ModuleManifest) -> impl Iterator<Item = (String, &ManifestO
     triggers.chain(actions)
 }
 
-/// Refuse what is wrong whatever engine reads it. A topic this engine does not
+/// Refuse what is wrong whatever engine reads it. A category this engine does not
 /// know is left to `offer_warnings`: it may come from a newer contract.
 fn validate_offers(manifest: &ModuleManifest, provenance: InstallProvenance) -> Result<()> {
     for (label, offer) in offers(manifest) {
@@ -2969,43 +2969,43 @@ fn validate_offers(manifest: &ModuleManifest, provenance: InstallProvenance) -> 
         }
         if offer.in_category && provenance == InstallProvenance::System {
             return Err(anyhow!(
-                "{label}: `inCategory` is for installed modules; a system module's entry is always in its topic's category"
+                "{label}: `inCategory` is for installed modules; a system module's entry is always listed by what it is about"
             ));
         }
     }
     for (i, t) in manifest.triggers.iter().enumerate() {
         let label = format!("trigger #{i} ({})", t.id);
-        let named = matches!(t.offer.topic, Some(ManifestTopic::Named(_)));
+        let named = matches!(t.offer.category, Some(ManifestCategory::Named(_)));
         if t.trigger_type == WEBHOOK_TRIGGER_TYPE && (named || t.offer.in_category) {
             return Err(anyhow!(
-                "{label}: a webhook trigger cannot be offered; put `topic` on the eventbus trigger its handler returns"
+                "{label}: a webhook trigger cannot be offered; put `category` on the eventbus trigger its handler returns"
             ));
         }
-        refuse_topic_kinds(&t.offer, &label, "trigger", |kind| {
-            kind == TopicKind::Trigger
+        refuse_category_kinds(&t.offer, &label, "trigger", |kind| {
+            kind == EntryKind::Trigger
         })?;
     }
     for (i, a) in manifest.actions.iter().enumerate() {
         let label = format!("action #{i} ({})", a.id);
-        refuse_topic_kinds(&a.offer, &label, "action", |kind| {
-            kind != TopicKind::Trigger
+        refuse_category_kinds(&a.offer, &label, "action", |kind| {
+            kind != EntryKind::Trigger
         })?;
     }
     Ok(())
 }
 
-fn refuse_topic_kinds(
+fn refuse_category_kinds(
     offer: &ManifestOffer,
     label: &str,
     entry_kind: &str,
-    fits: fn(TopicKind) -> bool,
+    fits: fn(EntryKind) -> bool,
 ) -> Result<()> {
-    let Some(ManifestTopic::Named(id)) = &offer.topic else {
+    let Some(ManifestCategory::Named(id)) = &offer.category else {
         return Ok(());
     };
-    match known_topic(id) {
-        Some(topic) if !fits(topic.kind) => Err(anyhow!(
-            "{label}: `topic` {id:?} is not a topic for {entry_kind}s"
+    match known_category(id) {
+        Some(category) if !fits(category.kind) => Err(anyhow!(
+            "{label}: `category` {id:?} is not a category for {entry_kind}s"
         )),
         _ => Ok(()),
     }
@@ -3016,16 +3016,16 @@ fn refuse_topic_kinds(
 pub fn offer_warnings(manifest: &ModuleManifest) -> Vec<String> {
     offers(manifest)
         .filter_map(|(label, offer)| {
-            let shown_outside = match &offer.topic {
-                Some(ManifestTopic::Named(id)) => match known_topic(id) {
-                    Some(topic) => topic.has_category,
+            let shown_outside = match &offer.category {
+                Some(ManifestCategory::Named(id)) => match known_category(id) {
+                    Some(category) => category.is_shared,
                     None => {
                         return Some(format!(
-                            "{label}: this engine does not know the topic {id:?}, so the entry may be listed under \"Everything else\""
+                            "{label}: this engine does not know the category {id:?}, so the entry may be listed under \"Everything else\""
                         ));
                     }
                 },
-                Some(ManifestTopic::NotOffered) => false,
+                Some(ManifestCategory::NotOffered) => false,
                 // Its event or the kind of thing it works on says where it goes.
                 None => true,
             };
@@ -5679,50 +5679,50 @@ mod tests {
         let cases: [(&str, &str, &str, &[&str]); 9] = [
             ("nothing said", "", "", &[]),
             (
-                "a topic of each kind",
-                r#", "topic": "follow.received""#,
-                r#", "topic": "chat.send""#,
+                "a category of each kind",
+                r#", "category": "follow.received""#,
+                r#", "category": "chat.send""#,
                 &[],
             ),
             (
                 "an action that looks something up",
                 "",
-                r#", "topic": "timer.read""#,
+                r#", "category": "timer.read""#,
                 &[],
             ),
             (
                 "never offered",
-                r#", "topic": false"#,
-                r#", "topic": false"#,
+                r#", "category": false"#,
+                r#", "category": false"#,
                 &[],
             ),
             (
                 "opted in, with an icon and a short name",
-                r#", "topic": "follow.received", "inCategory": true, "icon": "hand", "label": "Follow""#,
+                r#", "category": "follow.received", "inCategory": true, "icon": "hand", "label": "Follow""#,
                 "",
                 &[],
             ),
             (
-                "a topic from a newer contract",
-                r#", "topic": "follow.renamed", "inCategory": true"#,
+                "a category from a newer contract",
+                r#", "category": "follow.renamed", "inCategory": true"#,
                 "",
-                &["trigger #0 (t1): this engine does not know the topic \"follow.renamed\""],
+                &["trigger #0 (t1): this engine does not know the category \"follow.renamed\""],
             ),
             (
-                "opted in without a topic",
+                "opted in without a category",
                 r#", "inCategory": true"#,
                 "",
                 &[],
             ),
             (
-                "opted in with a topic only found under modules",
-                r#", "topic": "ad_break", "inCategory": true"#,
+                "opted in with a category only found under modules",
+                r#", "category": "ad_break", "inCategory": true"#,
                 "",
                 &["trigger #0 (t1): `inCategory` has no effect"],
             ),
             (
                 "opted in but never offered",
-                r#", "topic": false, "inCategory": true"#,
+                r#", "category": false, "inCategory": true"#,
                 "",
                 &["trigger #0 (t1): `inCategory` has no effect"],
             ),
@@ -5742,19 +5742,19 @@ mod tests {
     fn test_offers_refused() {
         let cases = [
             (
-                "a trigger topic on an action",
-                offered("", r#", "topic": "follow.received""#),
-                "action #0 (a1): `topic` \"follow.received\" is not a topic for actions",
+                "a trigger category on an action",
+                offered("", r#", "category": "follow.received""#),
+                "action #0 (a1): `category` \"follow.received\" is not a category for actions",
             ),
             (
-                "an action topic on a trigger",
-                offered(r#", "topic": "chat.send""#, ""),
-                "trigger #0 (t1): `topic` \"chat.send\" is not a topic for triggers",
+                "an action category on a trigger",
+                offered(r#", "category": "chat.send""#, ""),
+                "trigger #0 (t1): `category` \"chat.send\" is not a category for triggers",
             ),
             (
-                "a lookup topic on a trigger",
-                offered(r#", "topic": "timer.read""#, ""),
-                "trigger #0 (t1): `topic` \"timer.read\" is not a topic for triggers",
+                "a lookup category on a trigger",
+                offered(r#", "category": "timer.read""#, ""),
+                "trigger #0 (t1): `category` \"timer.read\" is not a category for triggers",
             ),
             (
                 "a blank icon",
@@ -5767,11 +5767,11 @@ mod tests {
                 "action #0 (a1): `label`",
             ),
             (
-                "a webhook trigger with a topic",
+                "a webhook trigger with a category",
                 minimal(
                     r#",
                     "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
-                    "triggers": [{ "id": "t1", "name": "T1", "type": "webhook", "handler": "f1", "topic": "follow.received" }]"#,
+                    "triggers": [{ "id": "t1", "name": "T1", "type": "webhook", "handler": "f1", "category": "follow.received" }]"#,
                 ),
                 "trigger #0 (t1): a webhook trigger cannot be offered",
             ),
@@ -5783,23 +5783,24 @@ mod tests {
     }
 
     #[test]
-    fn test_topic_must_be_an_id_or_false() {
-        for topic in ["true", "3", r#""""#, r#"["follow.received"]"#, "{}"] {
-            let raw =
-                format!(r#"{{ "id": "t1", "name": "T1", "type": "eventbus", "topic": {topic} }}"#);
+    fn test_category_must_be_an_id_or_false() {
+        for category in ["true", "3", r#""""#, r#"["follow.received"]"#, "{}"] {
+            let raw = format!(
+                r#"{{ "id": "t1", "name": "T1", "type": "eventbus", "category": {category} }}"#
+            );
             let err = serde_json::from_str::<ManifestTrigger>(&raw)
                 .expect_err("must not parse")
                 .to_string();
             assert!(
-                err.contains("`topic` must be a topic id or false"),
-                "{topic}: {err}"
+                err.contains("`category` must be a category id or false"),
+                "{category}: {err}"
             );
         }
     }
 
     #[test]
     fn test_a_system_module_cannot_opt_in() {
-        let manifest = offered(r#", "topic": "follow.received", "inCategory": true"#, "");
+        let manifest = offered(r#", "category": "follow.received", "inCategory": true"#, "");
         let msg = validate_with_provenance(&manifest, InstallProvenance::System)
             .expect_err("must be refused")
             .to_string();

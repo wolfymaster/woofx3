@@ -71,7 +71,7 @@
     }
   ],
   "fallback": "other",
-  "categories": [
+  "shelves": [
     {
       "id": "viewer",
       "kind": "trigger",
@@ -161,7 +161,7 @@
       "by": "module"
     }
   ],
-  "topics": [
+  "categories": [
     {
       "id": "follow.received",
       "kind": "trigger",

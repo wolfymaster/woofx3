@@ -5,8 +5,8 @@
 //! format checks never touch them; the generator already writes them in
 //! rustfmt's layout.
 
-/// What a manifest's `topic` can name. Where a topic is shown is left out on
+/// What a manifest's `category` can name. Where a category is shown is left out on
 /// purpose: the engine never decides that.
-pub mod topics {
-    include!("topics.gen.rs");
+pub mod categories {
+    include!("categories.gen.rs");
 }

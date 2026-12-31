@@ -23,7 +23,7 @@ function trigger(event: string, overrides: Partial<Trigger> = {}): Trigger {
     transport: "eventbus",
     handler: "",
     sentence: "",
-    offer: { topic: "", notOffered: false, inCategory: false, icon: "", label: "" },
+    offer: { category: "", notOffered: false, inCategory: false, icon: "", label: "" },
     ...overrides,
   };
 }

@@ -114,10 +114,10 @@ type ModuleFunction struct {
 func (ModuleFunction) TableName() string { return "functions" }
 
 // Offer is how the UI offers a trigger or action, as its module's manifest
-// wrote it; see module_offer.proto. The table refuses a row with both Topic
+// wrote it; see module_offer.proto. The table refuses a row with both Category
 // and NotOffered set.
 type Offer struct {
-	Topic      string `gorm:"column:topic;type:text;not null;default:''"`
+	Category   string `gorm:"column:category;type:text;not null;default:''"`
 	NotOffered bool   `gorm:"column:not_offered;not null;default:false"`
 	InCategory bool   `gorm:"column:in_category;not null;default:false"`
 	Icon       string `gorm:"column:icon;type:text;not null;default:''"`

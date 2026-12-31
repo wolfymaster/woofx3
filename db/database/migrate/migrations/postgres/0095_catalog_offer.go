@@ -8,10 +8,10 @@ import (
 )
 
 // offerColumns is ordered so that dropping them last to first removes
-// not_offered, whose check names topic, before topic.
+// not_offered, whose check names category, before category.
 var offerColumns = [...]struct{ name, definition string }{
-	{"topic", "TEXT NOT NULL DEFAULT ''"},
-	{"not_offered", "BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT (not_offered AND topic <> ''))"},
+	{"category", "TEXT NOT NULL DEFAULT ''"},
+	{"not_offered", "BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT (not_offered AND category <> ''))"},
 	{"in_category", "BOOLEAN NOT NULL DEFAULT FALSE"},
 	{"icon", "TEXT NOT NULL DEFAULT ''"},
 	{"label", "TEXT NOT NULL DEFAULT ''"},
@@ -20,7 +20,7 @@ var offerColumns = [...]struct{ name, definition string }{
 // AddCatalogOffer introduces how the UI offers a trigger or action, as its
 // module's manifest wrote it. Existing rows read as declaring nothing until
 // their module next registers. not_offered is a column of its own because
-// "never offered" and "no topic declared" are different answers.
+// "never offered" and "no category declared" are different answers.
 func AddCatalogOffer() *gormigrate.Migration {
 	tables := [...]string{"public.triggers", "public.actions"}
 	return &gormigrate.Migration{

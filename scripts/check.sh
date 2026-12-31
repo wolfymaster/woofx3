@@ -112,7 +112,7 @@ select_for_path() {
   # Generated contract code is checked against its contract wherever it lives.
   # The generated paths must match the outputs in CONTRACTS in
   # scripts/gen-contracts.sh. The bundled manifest is an input: it declares
-  # events a topic may be named after.
+  # events a category may be named after.
   case "$path" in
     contracts/ | scripts/gen-contracts.sh/ | \
       shared/common/golang/platformgateway/catalog_gen.go/ | \
@@ -123,7 +123,7 @@ select_for_path() {
       shared/common/contracts/eventrules/rules.gen.ts/ | \
       shared/common/rust/eventrules/src/rules_gen.rs/ | \
       shared/common/contracts/placement/categories.gen.ts/ | \
-      barkloader/lib_module/src/contracts/topics.gen.rs/ | \
+      barkloader/lib_module/src/contracts/categories.gen.rs/ | \
       modules/woofx3/manifest.json/)
       select_target "contracts:shared/common/contracts"
       ;;

@@ -8,9 +8,9 @@ import type { Offer } from "@woofx3/db/module_offer.pb";
 export function catalogOffer(offer: Partial<Offer> | undefined): CatalogOffer {
   const fields: CatalogOffer = {};
   if (offer?.notOffered) {
-    fields.topic = false;
-  } else if (offer?.topic) {
-    fields.topic = offer.topic;
+    fields.category = false;
+  } else if (offer?.category) {
+    fields.category = offer.category;
   }
   if (offer?.inCategory) {
     fields.inCategory = true;

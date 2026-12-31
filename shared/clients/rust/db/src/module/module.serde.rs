@@ -8537,7 +8537,7 @@ impl serde::Serialize for Offer {
     {
         use serde::ser::SerializeStruct;
         let mut len = 0;
-        if !self.topic.is_empty() {
+        if !self.category.is_empty() {
             len += 1;
         }
         if self.not_offered {
@@ -8553,8 +8553,8 @@ impl serde::Serialize for Offer {
             len += 1;
         }
         let mut struct_ser = serializer.serialize_struct("module.Offer", len)?;
-        if !self.topic.is_empty() {
-            struct_ser.serialize_field("topic", &self.topic)?;
+        if !self.category.is_empty() {
+            struct_ser.serialize_field("category", &self.category)?;
         }
         if self.not_offered {
             struct_ser.serialize_field("notOffered", &self.not_offered)?;
@@ -8578,7 +8578,7 @@ impl<'de> serde::Deserialize<'de> for Offer {
         D: serde::Deserializer<'de>,
     {
         const FIELDS: &[&str] = &[
-            "topic",
+            "category",
             "not_offered",
             "notOffered",
             "in_category",
@@ -8589,7 +8589,7 @@ impl<'de> serde::Deserialize<'de> for Offer {
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
-            Topic,
+            Category,
             NotOffered,
             InCategory,
             Icon,
@@ -8615,7 +8615,7 @@ impl<'de> serde::Deserialize<'de> for Offer {
                         E: serde::de::Error,
                     {
                         match value {
-                            "topic" => Ok(GeneratedField::Topic),
+                            "category" => Ok(GeneratedField::Category),
                             "notOffered" | "not_offered" => Ok(GeneratedField::NotOffered),
                             "inCategory" | "in_category" => Ok(GeneratedField::InCategory),
                             "icon" => Ok(GeneratedField::Icon),
@@ -8639,18 +8639,18 @@ impl<'de> serde::Deserialize<'de> for Offer {
                 where
                     V: serde::de::MapAccess<'de>,
             {
-                let mut topic__ = None;
+                let mut category__ = None;
                 let mut not_offered__ = None;
                 let mut in_category__ = None;
                 let mut icon__ = None;
                 let mut label__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
-                        GeneratedField::Topic => {
-                            if topic__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("topic"));
+                        GeneratedField::Category => {
+                            if category__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("category"));
                             }
-                            topic__ = Some(map_.next_value()?);
+                            category__ = Some(map_.next_value()?);
                         }
                         GeneratedField::NotOffered => {
                             if not_offered__.is_some() {
@@ -8679,7 +8679,7 @@ impl<'de> serde::Deserialize<'de> for Offer {
                     }
                 }
                 Ok(Offer {
-                    topic: topic__.unwrap_or_default(),
+                    category: category__.unwrap_or_default(),
                     not_offered: not_offered__.unwrap_or_default(),
                     in_category: in_category__.unwrap_or_default(),
                     icon: icon__.unwrap_or_default(),

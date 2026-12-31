@@ -8,13 +8,13 @@ option go_package = "github.com/wolfymaster/woofx3/db/gen/v1";
 // Where the entry is shown is computed from this when it is shown, and is
 // never stored: shared/common/contracts/categories.json owns the placement.
 message Offer {
-  // A topic id, kept even when this engine does not know it. Empty means the
+  // A category id, kept even when this engine does not know it. Empty means the
   // module declared none, so the entry is only found under its module.
-  string topic = 1;
-  // The manifest's `"topic": false`: never offered to the user. Never set
-  // together with topic.
+  string category = 1;
+  // The manifest's `"category": false`: never offered to the user. Never set
+  // together with category.
   bool not_offered = 2;
-  // Also list the entry in the shared category of its topic.
+  // Also list the entry outside its module, by what it is about.
   bool in_category = 3;
   // Empty means the module declared none.
   string icon = 4;
