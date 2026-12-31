@@ -217,14 +217,25 @@ func (s *commandService) recordModuleCommand(ctx context.Context, req *client.Cr
 		Usernames:       req.Usernames,
 	}
 	stored, err := s.registeredCommand(ctx, req.CreatedByRef, req.ManifestId, name)
-	switch {
-	case errors.Is(err, gorm.ErrRecordNotFound):
-	case err != nil:
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		// The streamer may have deleted the command since it was registered.
+		return &client.CommandResponse{Status: &client.ResponseStatus{
+			Code:    client.ResponseStatus_OK,
+			Message: "No such command; nothing recorded",
+		}}, nil
+	}
+	if err != nil {
 		return nil, twirpError(err)
-	case stored.ModuleContent == "":
-		if err := s.recordCommandContent(ctx, s.repo.DB(ctx), stored, registered); err != nil {
-			return nil, twirpError(err)
+	}
+	err = s.repo.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, err := lockCommand(ctx, s.repo.WithDB(tx), stored.ID)
+		if err != nil || locked.ModuleContent != "" {
+			return err
 		}
+		return s.recordCommandContent(ctx, tx, locked, registered)
+	})
+	if err != nil {
+		return nil, twirpError(err)
 	}
 	return &client.CommandResponse{Status: &client.ResponseStatus{
 		Code:    client.ResponseStatus_OK,
