@@ -27,6 +27,11 @@ const MODULE_EVENT = "giveaways.started";
 const INTERNAL_EVENT = "db.workflow.updated";
 const OFFERED = ["follow.received", "moderation.action.taken", MODULE_EVENT, INTERNAL_EVENT];
 
+function loggedEvent(eventType: string) {
+  const at = { seconds: 1_790_000_000n, nanos: 0 };
+  return { id: "row", eventId: `ce-${eventType}`, source: "test", eventType, eventValue: "{}", occurredAt: at };
+}
+
 /** An Api with both push paths live, and a session on it per call of `session`. */
 async function engine() {
   const handlers = new Map<string, (msg: Msg) => void>();
@@ -42,8 +47,18 @@ async function engine() {
     ),
     onChange() {},
   } as unknown as EventCatalog;
+  /** The event log: one moderation action, module event and follow, narrowed as db-proxy narrows it. */
+  const db = {
+    async listModules() {
+      return [];
+    },
+    async listRecentUserEvents({ eventTypes = [] }: { eventTypes?: string[] }) {
+      const events = OFFERED.filter((type) => eventTypes.length === 0 || eventTypes.includes(type)).map(loggedEvent);
+      return { events, total: 0n, more: false };
+    },
+  };
   const api = new Api({
-    db: {} as never,
+    db: db as never,
     nats: null,
     functions: null,
     barkloaderUrl: "http://b",
@@ -266,5 +281,40 @@ describe("subscribeStreamEvents with an API key", () => {
     await settle();
 
     expect(listener.types).toEqual(["follow.received"]);
+  });
+});
+
+describe("listEvents with an API key", () => {
+  const read = async (scopes: EngineScope[] | null, types?: string[]) => {
+    const { session } = await engine();
+    const page = await session(scopes).listEvents(types === undefined ? undefined : { types });
+    return page.events.map((event) => event.type);
+  };
+
+  test.each<[string, EngineScope[] | null, string[] | undefined, string[]]>([
+    ["a stream:read key gets no moderation, module or internal event", ["stream:read"], undefined, ["follow.received"]],
+    [
+      "chat:moderate adds moderation actions",
+      ["stream:read", "chat:moderate"],
+      undefined,
+      ["follow.received", "moderation.action.taken"],
+    ],
+    ["a type no scope covers is left out", ALL_SCOPES, ["follow.received", MODULE_EVENT], ["follow.received"]],
+    ["only types no scope covers read nothing, not everything", ALL_SCOPES, [MODULE_EVENT, INTERNAL_EVENT], []],
+    ["full access reads the whole log", null, undefined, OFFERED],
+    ["full access reads the types it names", null, [MODULE_EVENT], [MODULE_EVENT]],
+  ])("%s", async (_, scopes, types, expected) => {
+    expect(await read(scopes, types)).toEqual(expected);
+  });
+
+  test("naming a type outside its scopes is refused", async () => {
+    const err = await read(["stream:read"], ["follow.received", "moderation.action.taken"]).catch(
+      (thrown: unknown) => thrown as Error
+    );
+
+    expect(isScopeRefused(err)).toBe(true);
+    expect((err as Error).message).toBe(
+      "ScopeRefused: listEvents moderation.action.taken requires the scope chat:moderate"
+    );
   });
 });
