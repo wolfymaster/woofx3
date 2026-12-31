@@ -2943,25 +2943,31 @@ fn known_category(id: &str) -> Option<&'static Category> {
     CATEGORIES.iter().find(|category| category.id == id)
 }
 
-/// Every trigger and action with how it is offered, labelled for a message.
-fn offers(manifest: &ModuleManifest) -> impl Iterator<Item = (String, &ManifestOffer)> {
-    let triggers = manifest
-        .triggers
-        .iter()
-        .enumerate()
-        .map(|(i, t)| (format!("trigger #{i} ({})", t.id), &t.offer));
-    let actions = manifest
-        .actions
-        .iter()
-        .enumerate()
-        .map(|(i, a)| (format!("action #{i} ({})", a.id), &a.offer));
+/// Every trigger and action with what it is and how it is offered, labelled for a
+/// message.
+fn offers(manifest: &ModuleManifest) -> impl Iterator<Item = (String, EntryKind, &ManifestOffer)> {
+    let triggers = manifest.triggers.iter().enumerate().map(|(i, t)| {
+        (
+            format!("trigger #{i} ({})", t.id),
+            EntryKind::Trigger,
+            &t.offer,
+        )
+    });
+    let actions = manifest.actions.iter().enumerate().map(|(i, a)| {
+        let kind = if a.offer.lookup {
+            EntryKind::Lookup
+        } else {
+            EntryKind::Action
+        };
+        (format!("action #{i} ({})", a.id), kind, &a.offer)
+    });
     triggers.chain(actions)
 }
 
 /// Refuse what is wrong whatever engine reads it. A category this engine does not
 /// know is left to `offer_warnings`: it may come from a newer contract.
 fn validate_offers(manifest: &ModuleManifest, provenance: InstallProvenance) -> Result<()> {
-    for (label, offer) in offers(manifest) {
+    for (label, _, offer) in offers(manifest) {
         for (key, text) in [
             ("category", &offer.category),
             ("icon", &offer.icon),
@@ -3045,7 +3051,7 @@ fn refuse_category_kind(
 /// found under its module, only not everywhere the manifest asks for.
 pub fn offer_warnings(manifest: &ModuleManifest) -> Vec<String> {
     offers(manifest)
-        .filter_map(|(label, offer)| {
+        .filter_map(|(label, kind, offer)| {
             // Without a category, its event or the kind of thing it works on says
             // where it goes.
             let id = offer.category.as_ref()?;
@@ -3053,7 +3059,7 @@ pub fn offer_warnings(manifest: &ModuleManifest) -> Vec<String> {
                 None => Some(format!(
                     "{label}: this engine does not know the category {id:?}, so the entry may be listed under \"Everything else\""
                 )),
-                Some(category) if offer.also_outside_app && !category.is_shared => Some(format!(
+                Some(category) if offer.also_outside_app && !category.shared_kinds.contains(&kind) => Some(format!(
                     "{label}: `alsoOutsideApp` has no effect on an entry that is only found under its module"
                 )),
                 Some(_) => None,
@@ -5699,7 +5705,7 @@ mod tests {
 
     #[test]
     fn test_offers_accepted_with_their_warnings() {
-        let cases: [(&str, &str, &str, &[&str]); 9] = [
+        let cases: [(&str, &str, &str, &[&str]); 10] = [
             ("nothing said", "", "", &[]),
             (
                 "a category of each kind",
@@ -5748,6 +5754,12 @@ mod tests {
                 r#", "category": "ad_break", "alsoOutsideApp": true"#,
                 "",
                 &["trigger #0 (t1): `alsoOutsideApp` has no effect"],
+            ),
+            (
+                "opted in with a category only its triggers are shared by",
+                r#", "category": "points", "alsoOutsideApp": true"#,
+                r#", "category": "points", "alsoOutsideApp": true"#,
+                &["action #0 (a1): `alsoOutsideApp` has no effect"],
             ),
         ];
         for (case, trigger, action, expected) in cases {
