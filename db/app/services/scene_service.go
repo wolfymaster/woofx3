@@ -393,6 +393,8 @@ func (s *sceneService) DeleteScene(ctx context.Context, req *client.DeleteSceneR
 	}
 	if s.refRepo != nil {
 		if err := s.refRepo.DeleteEdgesBySource(ctx, "scene", scene.ID); err != nil {
+			// The scene is already gone. A record left behind can only make an
+			// uninstall name a scene that no longer exists.
 			s.logger.Error("Failed to forget what a deleted scene used", "scene_id", scene.ID, "error", err)
 		}
 	}
