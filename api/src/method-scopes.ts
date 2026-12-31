@@ -91,6 +91,7 @@ export const METHOD_SCOPES: Record<keyof Woofx3EngineApi, EngineScope | typeof A
 
   getTriggers: ENGINE_SCOPES.AUTOMATION_READ,
   getActions: ENGINE_SCOPES.AUTOMATION_READ,
+  subscribeTriggerChanges: ENGINE_SCOPES.AUTOMATION_READ,
   getWorkflowCatalog: ENGINE_SCOPES.AUTOMATION_READ,
   getWorkflows: ENGINE_SCOPES.AUTOMATION_READ,
   getWorkflow: ENGINE_SCOPES.AUTOMATION_READ,
@@ -201,7 +202,6 @@ export const METHOD_SCOPES: Record<keyof Woofx3EngineApi, EngineScope | typeof A
   listAlerts: ENGINE_SCOPES.STREAM_READ,
   getAlertOverview: ENGINE_SCOPES.STREAM_READ,
   getAlertQueue: ENGINE_SCOPES.STREAM_READ,
-  subscribeTriggerChanges: ENGINE_SCOPES.STREAM_READ,
   subscribeStreamEvents: ENGINE_SCOPES.STREAM_READ,
   subscribeEngineEvents: ENGINE_SCOPES.STREAM_READ,
   listEvents: ENGINE_SCOPES.STREAM_READ,
