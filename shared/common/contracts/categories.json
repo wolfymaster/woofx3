@@ -78,13 +78,7 @@
       "label": "A viewer does something",
       "phrase": "a viewer does something",
       "icon": "users-round",
-      "groups": [
-        "visits",
-        "subs",
-        "money",
-        "chat",
-        "rewards"
-      ]
+      "groups": ["visits", "subs", "money", "chat", "rewards"]
     },
     {
       "id": "stream",
@@ -92,9 +86,7 @@
       "label": "My stream",
       "phrase": "my stream changes",
       "icon": "radio",
-      "groups": [
-        "stream"
-      ]
+      "groups": ["stream"]
     },
     {
       "id": "made.events",
@@ -118,9 +110,7 @@
       "label": "On screen",
       "phrase": "do something on screen",
       "icon": "party-popper",
-      "groups": [
-        "screen"
-      ]
+      "groups": ["screen"]
     },
     {
       "id": "chat",
@@ -128,9 +118,7 @@
       "label": "Chat",
       "phrase": "say something in chat",
       "icon": "message-square-text",
-      "groups": [
-        "chat"
-      ]
+      "groups": ["chat"]
     },
     {
       "id": "made.actions",
@@ -154,9 +142,7 @@
       "label": "About a viewer",
       "phrase": "look up a viewer",
       "icon": "users-round",
-      "groups": [
-        "viewers"
-      ]
+      "groups": ["viewers"]
     },
     {
       "id": "made.lookups",
