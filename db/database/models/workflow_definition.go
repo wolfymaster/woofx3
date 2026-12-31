@@ -28,6 +28,12 @@ type WorkflowDefinition struct {
 	CreatedByRef  string `gorm:"column:created_by_ref;type:text;not null;default:''"`
 	ManifestID    string `gorm:"column:manifest_id;type:text;not null;default:''"`
 
+	// ModuleContent is the module's own version of this workflow, as written by
+	// services.workflowContent; "" for USER rows and for a MODULE row whose
+	// module version is not known. The row differs from it once the streamer
+	// edits the workflow, and an upgrade then moves only this.
+	ModuleContent string `gorm:"column:module_content;type:text;not null;default:''"`
+
 	// Taxonomy is a JSON-encoded string array of open, dotted hierarchical
 	// classification terms (e.g. `["platform.twitch.chat"]`). Auto-populated
 	// for MODULE-owned workflows from the manifest; settable directly for

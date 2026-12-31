@@ -28,9 +28,14 @@ type Command struct {
 	ManifestID string `gorm:"column:manifest_id;type:text;not null;default:''"`
 	// Additions records the module steps added to this command, a JSON array of
 	// services.commandAddition.
-	Additions  string            `gorm:"column:additions;type:text;not null;default:'[]'"`
-	CreatedAt  time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
-	Visibility CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
+	Additions string `gorm:"column:additions;type:text;not null;default:'[]'"`
+	// ModuleContent is this command as its module registered it, as written by
+	// services.commandContent; "" for USER rows and for a MODULE row whose
+	// module version is not known. The row differs from it once the streamer
+	// edits the command.
+	ModuleContent string            `gorm:"column:module_content;type:text;not null;default:''"`
+	CreatedAt     time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
+	Visibility    CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
 	// ArgumentPattern declares "{variable}" placeholders (e.g. "{songTitle}"
 	// or "{userA} {userB}") the command accepts as named arguments. Never
 	// contains the bare command word itself - see command.proto's field

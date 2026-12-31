@@ -138,3 +138,40 @@ func TestApplyCommandDecisions_AppliesAllOrNone(t *testing.T) {
 		t.Errorf("the first command changed although the second was refused: %+v", got)
 	}
 }
+
+func TestModuleCommand_KnowsWhetherTheStreamerEditedIt(t *testing.T) {
+	replacement := ownSteps
+	for name, tc := range map[string]struct {
+		change func(*client.UpdateCommandRequest)
+		edited bool
+	}{
+		"saved as it was": {change: func(*client.UpdateCommandRequest) {}},
+		"switched off":    {change: func(r *client.UpdateCommandRequest) { r.Enabled = false }},
+		"renamed":         {change: func(r *client.UpdateCommandRequest) { r.Command = "play" }, edited: true},
+		"slower":          {change: func(r *client.UpdateCommandRequest) { r.Cooldown = 90 }, edited: true},
+		"new steps":       {change: func(r *client.UpdateCommandRequest) { r.StepsJson = &replacement }, edited: true},
+		"other people":    {change: func(r *client.UpdateCommandRequest) { r.Usernames = []string{"vip"} }, edited: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newCommandPermFixture(t)
+			registered := registerModuleCommand(t, f, "spotify", "sr", moduleSteps)
+			req := &client.UpdateCommandRequest{
+				Id: registered.Id, Command: registered.Command, Enabled: true, StepsJson: &registered.StepsJson,
+				Cooldown: registered.Cooldown, Priority: registered.Priority, Visibility: registered.Visibility,
+				ArgumentPattern: registered.ArgumentPattern, GroupIds: registered.GroupIds, Usernames: registered.Usernames,
+			}
+			tc.change(req)
+			res, err := f.svc.UpdateCommand(context.Background(), req)
+			if err != nil {
+				t.Fatalf("update: %v", err)
+			}
+			var content string
+			if err := f.db.Raw("SELECT module_content FROM commands WHERE id = ?", registered.Id).Scan(&content).Error; err != nil {
+				t.Fatalf("read module_content: %v", err)
+			}
+			if got := commandEdited(res.Command, content); got != tc.edited {
+				t.Fatalf("edited = %v, want %v (module's %s)", got, tc.edited, content)
+			}
+		})
+	}
+}

@@ -167,7 +167,7 @@ func (s *workflowService) CreateWorkflow(ctx context.Context, req *client.Create
 	// USER-authored workflows always insert — ManifestID is empty and
 	// isn't covered by that unique index.
 	if moduleOwned {
-		err = s.workflowRepo.Upsert(ctx, wf)
+		wf, err = s.registerModuleWorkflow(ctx, wf)
 	} else {
 		err = s.workflowRepo.Create(ctx, wf)
 	}

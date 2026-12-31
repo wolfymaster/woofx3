@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -276,5 +277,76 @@ func TestCreateWorkflow_ModuleWorkflowWithUnreadableTriggerIsRefused(t *testing.
 	req.TriggerJson = "{"
 	if _, err := svc.CreateWorkflow(context.Background(), req); err == nil {
 		t.Fatal("expected the unreadable trigger to be refused")
+	}
+}
+
+func hypeBoardWorkflow(step string) *client.CreateWorkflowRequest {
+	return &client.CreateWorkflowRequest{
+		Name:          "Hype Board: count cheers",
+		Enabled:       true,
+		CreatedByType: "MODULE",
+		CreatedByRef:  "woofx3_hype_board",
+		ManifestId:    "count-cheers",
+		TriggerJson:   `{"type":"event","event":"bits.cheered"}`,
+		StepsJson:     `[{"id":"` + step + `","type":"action"}]`,
+	}
+}
+
+func TestCreateWorkflow_ModuleUpgradeReplacesOnlyWhatTheStreamerLeftAlone(t *testing.T) {
+	off := false
+	for name, tc := range map[string]struct {
+		edit *client.UpdateWorkflowRequest
+		kept bool
+	}{
+		"untouched":       {},
+		"switched off":    {edit: &client.UpdateWorkflowRequest{Enabled: &off}},
+		"steps changed":   {edit: &client.UpdateWorkflowRequest{StepsJson: `[{"id":"mine","type":"action"}]`}, kept: true},
+		"trigger changed": {edit: &client.UpdateWorkflowRequest{TriggerJson: `{"type":"event","event":"tip.received"}`}, kept: true},
+		"renamed":         {edit: &client.UpdateWorkflowRequest{Name: "Cheers!"}, kept: true},
+		"saved as it was": {edit: &client.UpdateWorkflowRequest{StepsJson: `[ { "type": "action", "id": "v1" } ]`}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			svc, _ := newWorkflowTestService(t)
+			first := createWorkflow(t, svc, hypeBoardWorkflow("v1"))
+			if tc.edit != nil {
+				tc.edit.Id = first.Id
+				if _, err := svc.UpdateWorkflow(context.Background(), tc.edit); err != nil {
+					t.Fatalf("edit: %v", err)
+				}
+			}
+			before := getWorkflow(t, svc, first.Id)
+
+			reported := createWorkflow(t, svc, hypeBoardWorkflow("v2"))
+
+			after := getWorkflow(t, svc, first.Id)
+			if reported.Id != first.Id || reported.StepsJson != after.StepsJson {
+				t.Fatalf("reported %s %s, stored %s %s", reported.Id, reported.StepsJson, first.Id, after.StepsJson)
+			}
+			if tc.kept {
+				if after.StepsJson != before.StepsJson || after.TriggerJson != before.TriggerJson || after.Name != before.Name {
+					t.Fatalf("the upgrade replaced an edited workflow: %+v -> %+v", before, after)
+				}
+				return
+			}
+			if !strings.Contains(after.StepsJson, "v2") {
+				t.Fatalf("the upgrade left an unedited workflow at %s", after.StepsJson)
+			}
+		})
+	}
+}
+
+// Undoing an edit hands the workflow back to the module's upgrades.
+func TestCreateWorkflow_ModuleUpgradeReachesAWorkflowPutBack(t *testing.T) {
+	svc, _ := newWorkflowTestService(t)
+	first := createWorkflow(t, svc, hypeBoardWorkflow("v1"))
+	for _, steps := range []string{`[{"id":"mine","type":"action"}]`, hypeBoardWorkflow("v2").StepsJson} {
+		if _, err := svc.UpdateWorkflow(context.Background(), &client.UpdateWorkflowRequest{Id: first.Id, StepsJson: steps}); err != nil {
+			t.Fatalf("edit: %v", err)
+		}
+		createWorkflow(t, svc, hypeBoardWorkflow("v2"))
+	}
+	createWorkflow(t, svc, hypeBoardWorkflow("v3"))
+	if got := getWorkflow(t, svc, first.Id).StepsJson; !strings.Contains(got, "v3") {
+		t.Fatalf("steps = %s, want the module's v3", got)
 	}
 }
