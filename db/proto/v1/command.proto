@@ -160,6 +160,11 @@ message CreateCommandRequest {
     string steps_json = 16;
     // See Command.manifest_id. Set only for a module's command.
     string manifest_id = 17;
+    // Records this as the module's own version of a command it registered
+    // before that version was kept, and changes nothing else. Without effect
+    // when there is no such command or its version is known. Only with
+    // created_by_type "MODULE" and a manifest_id.
+    bool record_only = 18;
 }
 
 // Request to update an existing command
