@@ -16,8 +16,8 @@ pub enum TopicKind {
 pub struct Topic {
     pub id: &'static str,
     pub kind: TopicKind,
-    /// True when a shared category shows the topic, so `inCategory` has an
-    /// effect.
+    /// True when an entry of the topic can be found outside its module, so
+    /// `inCategory` has an effect.
     pub has_category: bool,
 }
 
@@ -26,7 +26,7 @@ pub const TOPICS: [Topic; {{len .Topics}}] = [
     Topic {
         id: {{quote .ID}},
         kind: TopicKind::{{pascal .Kind}},
-        has_category: {{ne .Category ""}},
+        has_category: {{shared .}},
     },
 {{- end}}
 ];

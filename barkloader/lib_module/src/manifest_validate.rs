@@ -3016,20 +3016,22 @@ fn refuse_topic_kinds(
 pub fn offer_warnings(manifest: &ModuleManifest) -> Vec<String> {
     offers(manifest)
         .filter_map(|(label, offer)| {
-            let topic = match &offer.topic {
+            let shown_outside = match &offer.topic {
                 Some(ManifestTopic::Named(id)) => match known_topic(id) {
-                    Some(topic) => Some(topic),
+                    Some(topic) => topic.has_category,
                     None => {
                         return Some(format!(
-                            "{label}: this engine does not know the topic {id:?}, so the entry is only under its module"
+                            "{label}: this engine does not know the topic {id:?}, so the entry may be listed under \"Everything else\""
                         ));
                     }
                 },
-                Some(ManifestTopic::NotOffered) | None => None,
+                Some(ManifestTopic::NotOffered) => false,
+                // Its event or the kind of thing it works on says where it goes.
+                None => true,
             };
-            if offer.in_category && !topic.is_some_and(|topic| topic.has_category) {
+            if offer.in_category && !shown_outside {
                 return Some(format!(
-                    "{label}: `inCategory` has no effect without a `topic` that has a category"
+                    "{label}: `inCategory` has no effect on an entry that is only found under its module"
                 ));
             }
             None
@@ -5708,13 +5710,13 @@ mod tests {
             ),
             (
                 "opted in without a topic",
-                "",
                 r#", "inCategory": true"#,
-                &["action #0 (a1): `inCategory` has no effect"],
+                "",
+                &[],
             ),
             (
-                "opted in with a topic no category shows",
-                r#", "topic": "raid.cancelled", "inCategory": true"#,
+                "opted in with a topic only found under modules",
+                r#", "topic": "ad_break", "inCategory": true"#,
                 "",
                 &["trigger #0 (t1): `inCategory` has no effect"],
             ),

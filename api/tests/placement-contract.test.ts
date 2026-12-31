@@ -2,61 +2,59 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  type Category,
   type CategoryContract,
   type CategoryId,
   type Entry,
+  type Placement,
   place,
+  type ResourceKind,
   type TopicKind,
 } from "@woofx3/contracts/placement";
 import { CATEGORY_CONTRACT } from "@woofx3/contracts/placement/categories.gen";
 
 const REPO_ROOT = join(import.meta.dir, "../..");
-
-const id = (value: string) => value as CategoryId;
+const readJson = (path: string) => JSON.parse(readFileSync(join(REPO_ROOT, path), "utf8"));
 
 function entry(overrides: Partial<Entry> = {}): Entry {
   return { kind: "trigger", moduleId: "shop", builtIn: false, topic: null, inCategory: false, ...overrides };
 }
 
-function category(value: string, kind: TopicKind, byModule: boolean, parent: string | null = null): Category {
-  return {
-    id: id(value),
-    parent: parent === null ? null : id(parent),
-    kind,
-    byModule,
-    label: value,
-    title: value,
-    question: value,
-    phrase: null,
-    icon: value,
+const KINDS: ResourceKind[] = [
+  { id: "core:counter", label: "Counter", icon: "Tally5" },
+  { id: "shop:wheel", label: "Wheel", icon: "Disc" },
+];
+
+/** What a person reads on the way to an entry: "An app › Rewards and points". */
+function paths<E extends Entry>({ categories, placed }: Placement<E>): string[][] {
+  const pathOf = (id: CategoryId | null): string[] => {
+    const at = categories.find((category) => category.id === id);
+    return at ? [...pathOf(at.parent), at.label] : [];
   };
+  return placed.map(({ places }) => places.map((where) => pathOf(where).join(" › ")));
 }
 
-// A layout sharing no category id or depth with the real one, and with a lower
-// list limit, so a module is divided into groups sooner.
+const at = (given: Entry) => paths(place([given], KINDS))[0];
+
+// A layout sharing no category or group with the real one.
 const OTHER_LAYOUT: CategoryContract = {
-  limits: { firstQuestion: 2, question: 3 },
-  categories: [
-    category("a", "trigger", false),
-    category("a.b", "trigger", false, "a"),
-    category("a.b.c", "trigger", false, "a.b"),
-    category("mods_t", "trigger", true),
-    category("mods_t.g", "trigger", true, "mods_t"),
-    category("d", "action", false),
-    category("mods_a", "action", true),
-    category("e", "lookup", false),
-    category("mods_l", "lookup", true),
-  ],
-  topics: CATEGORY_CONTRACT.topics.map((topic, i) => ({
-    ...topic,
-    category: i % 5 === 0 ? null : id({ trigger: "a.b.c", action: "d", lookup: "e" }[topic.kind]),
-    group: topic.kind === "trigger" && i % 2 === 0 ? id("mods_t.g") : null,
-  })),
+  limits: { firstQuestion: 3, question: 3 },
+  groups: ["x", "y", "z"].map((id) => ({ id, label: id.toUpperCase(), icon: id })),
+  fallback: "z",
+  categories: (["trigger", "action", "lookup"] as const).flatMap((kind) =>
+    ([["y", "x"], "resourceKind", "module"] as const).map((holds) => ({
+      id: `${kind}_${holds}` as CategoryId,
+      kind,
+      holds,
+      label: `${kind} ${holds}`,
+      phrase: "?",
+      icon: "?",
+    }))
+  ),
+  topics: CATEGORY_CONTRACT.topics.map((topic, i) => ({ ...topic, group: [null, "x", "y", "z"][i % 4] ?? null })),
 };
 
 // Every topic as a built-in entry, an installed one and an installed one that
-// opted in, with the entries that name no usable topic.
+// asks to be listed outside its module, with entries that name no usable topic.
 const EVERY_ENTRY: Entry[] = [
   ...CATEGORY_CONTRACT.topics.flatMap((topic) => {
     const kind = topic.kind === "trigger" ? "trigger" : "action";
@@ -70,55 +68,94 @@ const EVERY_ENTRY: Entry[] = [
   entry({ kind: "action", inCategory: true }),
   entry({ topic: "from.a.newer.contract", inCategory: true }),
   entry({ builtIn: true, moduleId: "core" }),
+  entry({ resourceKind: "core:counter" }),
 ];
 
 describe("place", () => {
-  const cases: [string, Entry, TopicKind, string[]][] = [
-    ["built in: its topic's category", entry({ builtIn: true, topic: "subscription" }), "trigger", ["viewer.subs"]],
-    ["installed: under its module", entry({ topic: "bits.cheered" }), "trigger", ["app.events"]],
+  const cases: [string, Entry, string[]][] = [
     [
-      "installed and opted in: both",
+      "built in: by what it is about",
+      entry({ builtIn: true, topic: "subscription" }),
+      ["A viewer does something › Subs and memberships"],
+    ],
+    [
+      "built in, about something a person made",
+      entry({ builtIn: true, resourceKind: "core:counter" }),
+      ["Things I made › Counter"],
+    ],
+    ["installed: under its module", entry({ topic: "bits.cheered" }), ["An app › Cheers, tips and donations"]],
+    [
+      "installed, and asking to be listed outside its module",
       entry({ topic: "bits.cheered", inCategory: true }),
-      "trigger",
-      ["app.events", "viewer.money"],
+      ["An app › Cheers, tips and donations", "A viewer does something › Cheers, tips and donations"],
+    ],
+    ["a kind of thing its own module brings", entry({ resourceKind: "shop:wheel" }), ["An app › Wheel"]],
+    [
+      "a kind of thing, asking to be listed outside its module",
+      entry({ kind: "action", resourceKind: "shop:wheel", inCategory: true }),
+      ["An app › Wheel", "Things I made › Wheel"],
+    ],
+    ["asking, but its group is only inside modules", entry({ topic: "ad_break", inCategory: true }), ["An app › Ads"]],
+    ["no topic: its event's", entry({ event: "raid.received" }), ["An app › Follows and visits"]],
+    ["the closest namespace of its event", entry({ event: "subscription.gifted" }), ["An app › Subs and memberships"]],
+    ["an event named while installed", entry({ event: "command.*.invoked" }), ["An app › Chat"]],
+    ["its topic wins over its event", entry({ topic: "stream", event: "raid.received" }), ["An app › My stream"]],
+    [
+      "what it works on wins over its event",
+      entry({ resourceKind: "core:counter", event: "raid.received" }),
+      ["An app › Counter"],
     ],
     [
-      "opted in, but no category shows the topic",
-      entry({ topic: "raid.cancelled", inCategory: true }),
-      "trigger",
-      ["app.events"],
+      "a topic wins over what it works on",
+      entry({ topic: "stream", resourceKind: "core:counter" }),
+      ["An app › My stream"],
     ],
-    ["no topic", entry({ inCategory: true }), "trigger", ["app.events"]],
-    ["an unknown topic", entry({ kind: "action", topic: "new.thing", inCategory: true }), "action", ["app.actions"]],
-    ["a topic of the wrong kind", entry({ topic: "chat.send", inCategory: true }), "trigger", ["app.events"]],
-    ["an installed lookup", entry({ kind: "action", topic: "points.read" }), "lookup", ["app.lookups"]],
-    ["a built-in lookup", entry({ kind: "action", builtIn: true, topic: "timer.read" }), "lookup", ["look.mine"]],
-    ["built in without a topic: not lost", entry({ builtIn: true }), "trigger", ["app.events"]],
+    [
+      "a lookup of something a person made",
+      entry({ kind: "action", builtIn: true, topic: "timer.read", resourceKind: "core:counter" }),
+      ["Things I made › Counter"],
+    ],
+    ["a module's own event", entry({ event: "shop.opened", inCategory: true }), ["An app › Everything else"]],
+    ["an action's event says nothing", entry({ kind: "action", event: "raid.received" }), ["An app › Everything else"]],
+    ["an unknown topic", entry({ topic: "new.thing" }), ["An app › Everything else"]],
+    ["a topic of the wrong kind", entry({ topic: "chat.send" }), ["An app › Everything else"]],
+    ["a kind of thing nobody declares", entry({ resourceKind: "gone:thing" }), ["An app › Everything else"]],
+    ["built in and unplaced: not lost", entry({ builtIn: true }), ["Things I made › Everything else"]],
   ];
-  test.each(cases)("%s", (_name, given, kind, places) => {
-    expect(place([given])).toEqual([{ entry: given, kind, places: places.map(id) }]);
+  test.each(cases)("%s", (_name, given, want) => {
+    expect(at(given)).toEqual(want);
+  });
+
+  test("an action whose topic is a lookup is one", () => {
+    const kinds = ["points.read", "chat.send"].map(
+      (topic) => place([entry({ kind: "action", topic })], []).placed[0]?.kind
+    );
+    expect(kinds).toEqual(["lookup", "action"]);
   });
 
   test("leaves out an entry that is never offered", () => {
-    expect(place([entry({ topic: false, inCategory: true })])).toEqual([]);
+    const { placed } = place([entry({ topic: false, inCategory: true, event: "raid.received" })], KINDS);
+    expect(placed).toEqual([]);
   });
 
-  test("groups a module's entries only past the limit, counting what it offers of that kind", () => {
-    const { question } = CATEGORY_CONTRACT.limits;
-    const full = Array.from({ length: question }, () => entry({ topic: "follow.received" }));
-    const notCounted = [
-      entry({ topic: false }),
-      entry({ kind: "action" }),
-      entry({ moduleId: "other", topic: "follow.received" }),
-    ];
+  test("one group is the same group wherever it is, and only groups that hold something are listed", () => {
+    const { categories } = place([entry({ topic: "bits.cheered", inCategory: true })], KINDS);
+    const groups = categories.filter(({ parent }) => parent !== null);
+    expect(groups.map(({ group }) => group)).toEqual(["money", "money"]);
+    expect(new Set(groups.map(({ id }) => id)).size).toBe(2);
+  });
 
-    expect(place([...full, ...notCounted])[0]?.places).toEqual([id("app.events")]);
-
-    const crowded = place([...full, entry({ topic: "reward.redeemed" }), ...notCounted]);
-    expect(crowded[0]?.places).toEqual([id("app.events.viewers")]);
-    // A topic without a group stays directly under the module.
-    expect(crowded[question]?.places).toEqual([id("app.events")]);
-    expect(crowded.at(-1)?.places).toEqual([id("app.events")]);
+  test("lists kinds of thing first, then the contract's groups in order, whatever order entries come in", () => {
+    const { categories } = place(
+      [entry(), entry({ topic: "stream" }), entry({ topic: "subscription" }), entry({ resourceKind: "shop:wheel" })],
+      KINDS
+    );
+    expect(categories.filter(({ parent }) => parent !== null).map(({ label }) => label)).toEqual([
+      "Wheel",
+      "Subs and memberships",
+      "My stream",
+      "Everything else",
+    ]);
   });
 });
 
@@ -127,57 +164,144 @@ describe("the layout can change without its entries", () => {
     ["the real layout", CATEGORY_CONTRACT],
     ["a completely different one", OTHER_LAYOUT],
   ])("every offered entry is reachable in %s", (_name, contract) => {
-    const kinds = new Map(contract.categories.map((known) => [known.id, known.kind]));
-    const placed = place(EVERY_ENTRY, contract);
+    const { categories, placed } = place(EVERY_ENTRY, KINDS, contract);
+    const kinds = new Map(categories.map((known) => [known.id, known.kind]));
 
     expect(placed.map((item) => item.entry)).toEqual(EVERY_ENTRY);
     for (const { kind, places } of placed) {
       expect(places.length).toBeGreaterThan(0);
-      expect(places.every((place) => kinds.get(place) === kind)).toBe(true);
+      expect(places.every((where) => kinds.get(where) === kind)).toBe(true);
     }
-  });
-
-  test("the other layout shares no place with the real one", () => {
-    const real = new Set(place(EVERY_ENTRY).flatMap(({ places }) => places));
-    const other = place(EVERY_ENTRY, OTHER_LAYOUT).flatMap(({ places }) => places);
-
-    expect(other.filter((where) => real.has(where))).toEqual([]);
   });
 
   test("moving a topic moves its entries and nothing else", () => {
     const moved: CategoryContract = {
       ...CATEGORY_CONTRACT,
       topics: CATEGORY_CONTRACT.topics.map((topic) =>
-        topic.id === "bits.cheered" ? { ...topic, category: id("viewer.visits") } : topic
+        topic.id === "bits.cheered" ? { ...topic, group: "visits" } : topic
       ),
     };
-    const before = place(EVERY_ENTRY);
-    const changed = place(EVERY_ENTRY, moved).filter(
-      ({ places }, i) => JSON.stringify(places) !== JSON.stringify(before[i]?.places)
-    );
+    const before = paths(place(EVERY_ENTRY, KINDS));
+    const after = paths(place(EVERY_ENTRY, KINDS, moved));
+    const changed = EVERY_ENTRY.filter((_, i) => String(before[i]) !== String(after[i]));
 
-    expect(changed.map((item) => [item.entry.topic, item.entry.moduleId])).toEqual([
+    expect(changed.map(({ topic, moduleId }) => [topic, moduleId])).toEqual([
       ["bits.cheered", "core"],
+      ["bits.cheered", "shop"],
       ["bits.cheered", "lights"],
     ]);
   });
 
-  test("giving a topic a category never lists an installed entry that did not ask", () => {
-    const everywhere: CategoryContract = {
-      ...CATEGORY_CONTRACT,
-      topics: CATEGORY_CONTRACT.topics.map((topic) =>
-        topic.kind === "trigger" ? { ...topic, category: id("viewer.visits") } : topic
-      ),
-    };
-    const silent = place(EVERY_ENTRY, everywhere).filter((item) => !item.entry.builtIn && !item.entry.inCategory);
+  test("an installed entry that did not ask is only ever under its module", () => {
+    for (const contract of [CATEGORY_CONTRACT, OTHER_LAYOUT]) {
+      const { categories, placed } = place(EVERY_ENTRY, KINDS, contract);
+      const inModules = new Set(
+        categories.flatMap(({ id, parent }) =>
+          categories.some((top) => top.id === parent && top.byModule) ? [id] : []
+        )
+      );
+      const silent = placed.filter((item) => !item.entry.builtIn && !item.entry.inCategory);
 
-    expect(silent.length).toBeGreaterThan(0);
-    expect(silent.filter(({ places }) => places.includes(id("viewer.visits")))).toEqual([]);
+      expect(silent.length).toBeGreaterThan(0);
+      expect(silent.every(({ places }) => places.every((where) => inModules.has(where)))).toBe(true);
+    }
   });
 });
 
-// The generated file holds each topic's category. Code reading it directly
-// would place entries by a rule of its own.
+interface ManifestRow {
+  name: string;
+  event?: string;
+  topic?: string | false;
+  schema?: { type?: string; kind?: string; resourceKind?: string }[];
+}
+
+// The whole tree a person walks: a change to it has to be made here too.
+test("every built-in trigger, action and lookup has its place", () => {
+  const manifest = readJson("modules/woofx3/manifest.json");
+  const kinds: ResourceKind[] = manifest.resources.map((made: { kind: string; name: string; icon: string }) => ({
+    id: made.kind,
+    label: made.name,
+    icon: made.icon,
+  }));
+  const rows = (["trigger", "action"] as const).flatMap((kind) =>
+    (manifest[`${kind}s`] as ManifestRow[]).map((row) => ({
+      ...entry({ kind, moduleId: manifest.id, builtIn: true, topic: row.topic ?? null }),
+      name: row.name,
+      event: row.event,
+      resourceKind: row.schema?.find((field) => field.type === "resource_ref")?.resourceKind,
+    }))
+  );
+  const placement = place(rows, kinds);
+  const tree: Record<TopicKind, Record<string, string[]>> = { trigger: {}, action: {}, lookup: {} };
+  placement.placed.forEach(({ entry: row, kind }, i) => {
+    const [where] = paths(placement)[i] as [string];
+    tree[kind][where] = [...(tree[kind][where] ?? []), row.name];
+  });
+
+  expect(tree).toEqual({
+    trigger: {
+      "A viewer does something › Follows and visits": ["Someone follows"],
+      "A viewer does something › Subs and memberships": [
+        "Someone subscribes on any platform",
+        "A new sub",
+        "Someone gifts subs",
+        "Someone resubscribes",
+      ],
+      "A viewer does something › Chat": ["Chat command", "Someone sends a chat message"],
+      "A viewer does something › Rewards and points": ["Someone redeems a reward"],
+      "My stream › My stream": ["You go live", "You go offline"],
+      "Things I made › Counter": ["Counter changed", "Counter goal reached"],
+      "Things I made › Timer": ["Timer started", "Timer paused", "Timer ended"],
+      "Things I made › Queue": ["Added to queue", "Next in queue"],
+      "Things I made › Schedule": ["Schedule runs"],
+      "Things I made › Form": ["Form submitted"],
+    },
+    action: {
+      "On screen › On screen": ["Alert", "Set widget visibility"],
+      "Chat › Chat": ["Run command", "Send chat message", "Send announcement", "Pin message"],
+      "Things I made › Counter": ["Increment counter", "Decrement counter", "Set counter", "Reset counter"],
+      "Things I made › Timer": ["Start timer", "Pause timer", "Reset timer", "Add time to timer", "Set timer"],
+      "Things I made › Queue": [
+        "Add to queue",
+        "Take next from queue",
+        "Remove from queue",
+        "Clear queue",
+        "Move to another queue",
+      ],
+      "Things I made › Schedule": ["Start schedule", "Stop schedule"],
+      "Things I made › Database": ["Add a row", "Change a row"],
+    },
+    lookup: {
+      "About a viewer › About a viewer": ["Look up a viewer"],
+      "Things I made › Timer": ["Read timer"],
+      "Things I made › Schedule": ["Read schedule"],
+      "Things I made › Database": ["Read a row"],
+    },
+  });
+});
+
+test("a platform's module with every event a topic covers fills no group past what one question shows", () => {
+  const topics = CATEGORY_CONTRACT.topics.filter(({ kind }) => kind === "trigger").map(({ id }) => id);
+  const events: string[] = readJson("shared/common/contracts/event-rules.json")
+    .kinds.map((kind: { type: string }) => kind.type)
+    .filter((type: string) => topics.some((topic) => type === topic || type.startsWith(`${topic}.`)));
+  const counts = new Map<string, number>();
+  for (const [where = ""] of paths(
+    place(
+      events.map((event) => entry({ event })),
+      KINDS
+    )
+  )) {
+    counts.set(where, (counts.get(where) ?? 0) + 1);
+  }
+
+  expect(events.length).toBeGreaterThan(CATEGORY_CONTRACT.limits.question);
+  expect(counts.has("An app › Everything else")).toBe(false);
+  expect(Math.max(...counts.values())).toBeLessThanOrEqual(CATEGORY_CONTRACT.limits.question);
+});
+
+// The generated file holds each topic's group. Code reading it directly would
+// place entries by a rule of its own.
 test("only place() and this test import the generated categories", () => {
   const importers = ["api", "connectors", "sceneManager", "shared"].flatMap((root) =>
     readdirSync(join(REPO_ROOT, root), { recursive: true, encoding: "utf8" })
