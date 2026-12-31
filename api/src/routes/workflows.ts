@@ -95,11 +95,12 @@ export const workflowsRoutes = routeModule({
       timeoutSeconds: 0,
       createdByType: "USER",
       createdByRef: "",
-      // Empty for USER-authored workflows; both are MODULE-owned identity
-      // fields. protoscript defaults them to these values at the wire, so
+      // Empty for USER-authored workflows; the rest are for MODULE-owned
+      // rows. protoscript defaults them to these values at the wire, so
       // stating them changes nothing but lets the request typecheck.
       manifestId: "",
       taxonomy: [],
+      recordOnly: false,
     });
     const createdId = response.id ?? "";
     const storedDefinition: WorkflowDefinition = { id: createdId, ...data.definition };

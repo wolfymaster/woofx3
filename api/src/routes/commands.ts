@@ -280,6 +280,7 @@ export const commandsRoutes = routeModule({
       enabled: input.enabled,
       cooldown: input.cooldown,
       stepsJson: "",
+      recordOnly: false,
       ...stepsFields(input.command, input),
       priority: input.priority ?? 0,
       createdByType: "USER",
