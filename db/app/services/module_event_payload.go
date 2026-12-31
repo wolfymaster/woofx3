@@ -349,7 +349,8 @@ func buildWorkflowChangeData(wf *models.WorkflowDefinition, groupIDs []uuid.UUID
 	row := map[string]any{
 		"id":              wf.ID.String(),
 		"name":            wf.Name,
-		"enabled":         wf.Enabled,
+		"enabled":         wf.On(),
+		"waiting_for":     waitingProtos(wf.WaitingFor),
 		"steps_json":      wf.Steps,
 		"trigger_json":    wf.Trigger,
 		"revision":        wf.Revision,

@@ -280,6 +280,14 @@ func (s *commandService) currentWorkflow(ctx context.Context, tx *gorm.DB, cmd *
 	return nil, nil
 }
 
+// stepsOf is the steps of a command's workflow, which may be nil.
+func stepsOf(wf *models.WorkflowDefinition) string {
+	if wf == nil {
+		return "[]"
+	}
+	return wf.Steps
+}
+
 // linkedWorkflow is the workflow cmd links to, or nil when it links to none.
 // errLinkedWorkflowMissing when the row it links to does not exist.
 func linkedWorkflow(tx *gorm.DB, cmd *models.Command) (*models.WorkflowDefinition, error) {

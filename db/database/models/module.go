@@ -47,6 +47,12 @@ type Module struct {
 	EventNamespace string `gorm:"column:event_namespace;type:text;not null;default:''"`
 }
 
+// ModuleStateRemoved is the State of a module that was uninstalled while the
+// streamer kept what they made with it. The row stays only to hold its
+// resource instances until the module is installed again, and reads as absent
+// everywhere else.
+const ModuleStateRemoved = "removed"
+
 func (Module) TableName() string { return "modules" }
 
 func (m *Module) BeforeUpdate(tx *gorm.DB) error {
