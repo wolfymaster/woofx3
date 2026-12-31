@@ -156,7 +156,7 @@ export class ApiGateway {
       origin: connection.origin,
       remoteAddress: connection.remoteAddress,
     });
-    return new ApiSession(this.api, clientId, lease);
+    return new ApiSession(this.api, clientId, lease, client.scopes);
   }
 
   async registerClient(
@@ -215,6 +215,7 @@ export class ApiGateway {
       origin: "",
       eventsUrl: eventsUrl ?? "",
       eventsToken: eventsToken ?? "",
+      scopes: [],
     });
     if (!resp.client) {
       throw new Error("Failed to create client");

@@ -57,7 +57,7 @@ function session() {
   );
   api.setWebhookClient(webhooks);
   const rpc = (clientId: string) =>
-    new ApiSession(api, clientId, new SessionLease(() => {})) as unknown as Woofx3EngineApi;
+    new ApiSession(api, clientId, new SessionLease(() => {}), null) as unknown as Woofx3EngineApi;
   return { db, webhooks, shipped, shippedTypes, rpc };
 }
 

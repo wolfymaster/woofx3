@@ -444,8 +444,8 @@ describe("a revoked client's subscriptions", () => {
       api
     );
     const lease = new SessionLease(() => {});
-    const doomed = new ApiSession(api, "doomed", lease);
-    const kept = new ApiSession(api, "admin", new SessionLease(() => {}));
+    const doomed = new ApiSession(api, "doomed", lease, null);
+    const kept = new ApiSession(api, "admin", new SessionLease(() => {}), null);
     await doomed.subscribeTriggerChanges({ async onTriggerChange() {} });
     await kept.subscribeTriggerChanges({ async onTriggerChange() {} });
 
@@ -466,7 +466,7 @@ describe("a revoked client's subscriptions", () => {
       apiUrl: "http://api.test",
       logger,
     });
-    const session = new ApiSession(api, "c1", new SessionLease(() => {}));
+    const session = new ApiSession(api, "c1", new SessionLease(() => {}), null);
     await session.subscribeTriggerChanges({ async onTriggerChange() {} });
 
     session[Symbol.dispose]();

@@ -57,6 +57,7 @@ export function pairedClientCreator(db: Pick<DbClient, "createClient">): CreateP
       origin,
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
     });
     if (!resp.client?.clientId || !resp.client.clientSecret) {
       throw new Error(`db-proxy created no paired client: ${resp.status?.message ?? "no client in its answer"}`);

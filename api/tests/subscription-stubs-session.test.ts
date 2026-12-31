@@ -67,7 +67,9 @@ async function startEngine() {
     logger,
   });
   api.setStreamEventBroadcaster(broadcaster);
-  const auth = { validate: async () => ({ ok: true, value: { description: "dashboard", boundOrigin: null } }) };
+  const auth = {
+    validate: async () => ({ ok: true, value: { description: "dashboard", boundOrigin: null, scopes: null } }),
+  };
   const gateway = new ApiGateway(
     api,
     auth as never,

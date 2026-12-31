@@ -65,7 +65,9 @@ async function startEngine() {
   const webhooks = new WebhookClient(db as never, logger, stream, DEFAULT_WEBHOOK_CLIENT_CONFIG, NO_SHIPPER);
   api.setWebhookClient(webhooks);
   await webhooks.refreshCallbackUrls();
-  const auth = { validate: async () => ({ ok: true, value: { description: "desktop", boundOrigin: null } }) };
+  const auth = {
+    validate: async () => ({ ok: true, value: { description: "desktop", boundOrigin: null, scopes: null } }),
+  };
   const gateway = new ApiGateway(
     api,
     auth as never,

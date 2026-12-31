@@ -3,6 +3,7 @@ import { accountsRoutes } from "./accounts";
 import { actionsRoutes } from "./actions";
 import { alertsRoutes } from "./alerts";
 import { analyticsRoutes } from "./analytics";
+import { apiKeysRoutes } from "./api-keys";
 import { commandsRoutes } from "./commands";
 import { compositionsRoutes } from "./compositions";
 import { configBundlesRoutes } from "./config-bundles";
@@ -47,6 +48,7 @@ import { workflowsRoutes } from "./workflows";
 import { workflowsExecutionRoutes } from "./workflows-execution";
 
 export type RegisteredApiRoutes = typeof engineRoutes &
+  typeof apiKeysRoutes &
   typeof subscriptionsRoutes &
   typeof triggerSubscriptionRoutes &
   typeof streamEventsRoutes &
@@ -122,6 +124,7 @@ export function registerAllRoutes(host: ApiRouteHost): void {
   Object.assign(
     host,
     instrumentRoutes(engineRoutes),
+    instrumentRoutes(apiKeysRoutes),
     instrumentRoutes(pairingRoutes),
     instrumentRoutes(moderationRoutes),
     instrumentRoutes(subscriptionsRoutes),

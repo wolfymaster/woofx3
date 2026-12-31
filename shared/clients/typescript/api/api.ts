@@ -1,6 +1,7 @@
 // Shared API Types for woofx3 UI and Backend
 
 import type { PlatformAccessInfo } from "./action-access";
+import type { ApiKeySummary, CreateApiKeyRequest, CreatedApiKey, RevokeApiKeyResult } from "./api-keys";
 import type { EngineCapabilities } from "./capabilities";
 import type { ActionStep, CommandSnapshot, CommandVisibility } from "./command";
 import type {
@@ -1982,6 +1983,23 @@ export interface Woofx3EngineApi {
 
   // Client Management
   deleteClient(clientId: string): Promise<{ success: boolean; message: string }>;
+
+  // API keys. See ./api-keys.ts and the `clients.apiKeys` capability.
+
+  /**
+   * Create an API key. Rejects when the name or the scopes are not acceptable,
+   * and with an error `isScopeRefused` (./rpc) recognises when the caller is
+   * an API key asking for a scope it does not have.
+   */
+  createApiKey(request: CreateApiKeyRequest): Promise<CreatedApiKey>;
+  /** Every API key, oldest first. Never carries a secret. */
+  listApiKeys(): Promise<ApiKeySummary[]>;
+  /**
+   * Revoke an API key and end its live sessions. Revoking one that is already
+   * gone succeeds with `revoked: false`. Rejects for a client that is not an
+   * API key; `deleteClient` removes those.
+   */
+  revokeApiKey(clientId: string): Promise<RevokeApiKeyResult>;
 
   // Modules — catalog + async install/uninstall lifecycle
   getModules(query?: ModulesQuery): Promise<PaginatedModules>;
