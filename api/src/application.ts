@@ -61,7 +61,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       { Api },
       { ClientAuth },
       { ClientRevoker, ClientSessions },
-      { PairingRegistry, pairedClientCreator },
+      { announcePairing, PairingRegistry, pairedClientCreator },
       { createApiKeyClient },
       { DEFAULT_PAIRING_CONFIG },
       { RequestGuard },
@@ -376,14 +376,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       createApiKey: (request) => createApiKeyClient(db, request),
       isListedOrigin: (origin) => pairingOriginList.listsOrigin(origin),
       loopbackPairsUnlisted: config.hosting === "local",
-      emit: (event) => {
-        webhookClient.send(event).catch((err) => {
-          logger.error("Failed to announce a started pairing", {
-            pairingId: event.pairingId,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        });
-      },
+      emit: (event) => announcePairing(event, webhookClient, logger),
     });
     api.setPairingRegistry(pairing);
     const gateway = new ApiGateway(api, auth, db, logger, config.registration, sessions, pairing);

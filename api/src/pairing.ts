@@ -29,6 +29,7 @@ import type { SharedLogger } from "@woofx3/common/logging";
 import { readRequestedScopes, scopesNotHeld } from "./api-key-clients";
 import type { DbClient } from "./db-client";
 import { type PairingConfig, validatePairingConfig } from "./pairing-config";
+import type { WebhookClient } from "./webhook-client";
 
 /** How many user codes to draw before deciding the random source is broken. */
 const USER_CODE_ATTEMPTS = 16;
@@ -243,6 +244,29 @@ class StartWindow {
 
 /**
  * Whether a request with `requestOrigin` (an `Origin` header) comes from where
+/**
+ * Announce a started pairing to the engine's clients. A device login goes
+ * only to the clients connected now: whoever starts one is anonymous and may
+ * reach a managed engine, and must not be able to make it call out to every
+ * callback URL and events target.
+ */
+export function announcePairing(
+  event: ClientPairingStartedEvent,
+  webhooks: Pick<WebhookClient, "send" | "pushToStream">,
+  logger: SharedLogger
+): void {
+  if (event.kind === "device") {
+    webhooks.pushToStream(event);
+    return;
+  }
+  webhooks.send(event).catch((err) => {
+    logger.error("Failed to announce a started pairing", {
+      pairingId: event.pairingId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  });
+}
+
  * `requester` started. A browser's comes from the same origin. A device's has
  * none, which no page can send on the POST or WebSocket the gateway is
  * reached by.

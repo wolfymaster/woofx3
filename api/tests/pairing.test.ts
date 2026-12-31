@@ -10,7 +10,13 @@ import {
 } from "@woofx3/api/pairing";
 import type { ClientPairingStartedEvent } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { admitPairingOrigin, type CreatePairedClient, type PairingApprover, PairingRegistry } from "../src/pairing";
+import {
+  admitPairingOrigin,
+  announcePairing,
+  type CreatePairedClient,
+  type PairingApprover,
+  PairingRegistry,
+} from "../src/pairing";
 import { DEFAULT_PAIRING_CONFIG, type PairingConfig, validatePairingConfig } from "../src/pairing-config";
 
 const ORIGIN = "http://localhost:5173";

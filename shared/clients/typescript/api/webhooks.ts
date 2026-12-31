@@ -1582,7 +1582,8 @@ export type TwitchLinkChangedEvent = {
  * so an approver can tell the operator one is waiting. A notification, not a
  * record: `listPendingPairings` is the record, and an api restart forgets
  * pending pairings. It never carries the user code, which the operator must
- * read off the browser or device itself.
+ * read off the browser or device itself. A device's is pushed on the event
+ * stream only, never to a callback URL or an events target.
  */
 export type ClientPairingStartedEvent = PairingRequester & {
   type: typeof EngineEventType.CLIENT_PAIRING_STARTED;

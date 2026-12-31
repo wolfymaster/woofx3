@@ -263,6 +263,36 @@ describe("WebhookClient routing", () => {
     }
   });
 
+  it("pushToStream reaches subscriptions and calls no callback URL or events target", async () => {
+    const http = callbackServer({});
+    try {
+      const logger = fakeLogger();
+      const stream = new EngineEventStream(logger);
+      const shipped: unknown[] = [];
+      const wc = new WebhookClient(
+        fakeDb([
+          { clientId: "cloud", description: "d", callbackUrl: http.url, callbackToken: "" },
+          { clientId: "fleet", callbackUrl: "", eventsUrl: "https://events.test", eventsToken: "t" },
+        ]),
+        logger,
+        stream,
+        DEFAULT_WEBHOOK_CLIENT_CONFIG,
+        { ship: (...args: unknown[]) => shipped.push(args) } as never
+      );
+      await wc.refreshCallbackUrls();
+      const frames = answeringSubscriber(stream, "local", {});
+
+      wc.pushToStream({ type: EngineEventType.SCENE_DELETED, sceneId: "s1", kind: "scene" });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(frames.map((frame) => frame.envelope.type)).toEqual([EngineEventType.SCENE_DELETED]);
+      expect(http.received).toEqual([]);
+      expect(shipped).toEqual([]);
+    } finally {
+      http.stop();
+    }
+  });
+
   it("asks a client with no callback URL on its stream subscription", async () => {
     const logger = fakeLogger();
     const stream = new EngineEventStream(logger);
