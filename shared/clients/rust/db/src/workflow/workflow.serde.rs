@@ -157,6 +157,9 @@ impl serde::Serialize for CreateWorkflowRequest {
         if !self.taxonomy.is_empty() {
             len += 1;
         }
+        if self.record_only {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("workflow.CreateWorkflowRequest", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -200,6 +203,9 @@ impl serde::Serialize for CreateWorkflowRequest {
         if !self.taxonomy.is_empty() {
             struct_ser.serialize_field("taxonomy", &self.taxonomy)?;
         }
+        if self.record_only {
+            struct_ser.serialize_field("recordOnly", &self.record_only)?;
+        }
         struct_ser.end()
     }
 }
@@ -233,6 +239,8 @@ impl<'de> serde::Deserialize<'de> for CreateWorkflowRequest {
             "manifest_id",
             "manifestId",
             "taxonomy",
+            "record_only",
+            "recordOnly",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -251,6 +259,7 @@ impl<'de> serde::Deserialize<'de> for CreateWorkflowRequest {
             TriggerJson,
             ManifestId,
             Taxonomy,
+            RecordOnly,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -286,6 +295,7 @@ impl<'de> serde::Deserialize<'de> for CreateWorkflowRequest {
                             "triggerJson" | "trigger_json" => Ok(GeneratedField::TriggerJson),
                             "manifestId" | "manifest_id" => Ok(GeneratedField::ManifestId),
                             "taxonomy" => Ok(GeneratedField::Taxonomy),
+                            "recordOnly" | "record_only" => Ok(GeneratedField::RecordOnly),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -319,6 +329,7 @@ impl<'de> serde::Deserialize<'de> for CreateWorkflowRequest {
                 let mut trigger_json__ = None;
                 let mut manifest_id__ = None;
                 let mut taxonomy__ = None;
+                let mut record_only__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -411,6 +422,12 @@ impl<'de> serde::Deserialize<'de> for CreateWorkflowRequest {
                             }
                             taxonomy__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::RecordOnly => {
+                            if record_only__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("recordOnly"));
+                            }
+                            record_only__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CreateWorkflowRequest {
@@ -428,6 +445,7 @@ impl<'de> serde::Deserialize<'de> for CreateWorkflowRequest {
                     trigger_json: trigger_json__.unwrap_or_default(),
                     manifest_id: manifest_id__.unwrap_or_default(),
                     taxonomy: taxonomy__.unwrap_or_default(),
+                    record_only: record_only__.unwrap_or_default(),
                 })
             }
         }

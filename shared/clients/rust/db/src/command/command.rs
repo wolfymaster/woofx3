@@ -155,6 +155,12 @@ pub struct CreateCommandRequest {
     /// See Command.manifest_id. Set only for a module's command.
     #[prost(string, tag="17")]
     pub manifest_id: ::prost::alloc::string::String,
+    /// Records this as the module's own version of a command it registered
+    /// before that version was kept, and changes nothing else. Without effect
+    /// when there is no such command or its version is known. Only with
+    /// created_by_type "MODULE" and a manifest_id.
+    #[prost(bool, tag="18")]
+    pub record_only: bool,
 }
 /// Request to update an existing command
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

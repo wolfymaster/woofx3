@@ -195,6 +195,13 @@ export interface CreateWorkflowRequest {
    */
   manifestId: string;
   taxonomy: string[];
+  /**
+   * Records this as the module's own version of a workflow it registered
+   * before that version was kept, and changes nothing else. Without effect
+   * when there is no such workflow or its version is known. Only with
+   * created_by_type "MODULE" and a manifest_id.
+   */
+  recordOnly: boolean;
 }
 
 export declare namespace CreateWorkflowRequest {
@@ -1867,6 +1874,7 @@ export const CreateWorkflowRequest = {
       triggerJson: "",
       manifestId: "",
       taxonomy: [],
+      recordOnly: false,
       ...msg,
     };
   },
@@ -1926,6 +1934,9 @@ export const CreateWorkflowRequest = {
     }
     if (msg.taxonomy?.length) {
       writer.writeRepeatedString(17, msg.taxonomy);
+    }
+    if (msg.recordOnly) {
+      writer.writeBool(18, msg.recordOnly);
     }
     return writer;
   },
@@ -1996,6 +2007,10 @@ export const CreateWorkflowRequest = {
         }
         case 17: {
           msg.taxonomy.push(reader.readString());
+          break;
+        }
+        case 18: {
+          msg.recordOnly = reader.readBool();
           break;
         }
         default: {
@@ -4588,6 +4603,7 @@ export const CreateWorkflowRequestJSON = {
       triggerJson: "",
       manifestId: "",
       taxonomy: [],
+      recordOnly: false,
       ...msg,
     };
   },
@@ -4648,6 +4664,9 @@ export const CreateWorkflowRequestJSON = {
     }
     if (msg.taxonomy?.length) {
       json["taxonomy"] = msg.taxonomy;
+    }
+    if (msg.recordOnly) {
+      json["recordOnly"] = msg.recordOnly;
     }
     return json;
   },
@@ -4719,6 +4738,10 @@ export const CreateWorkflowRequestJSON = {
     const _taxonomy_ = json["taxonomy"];
     if (_taxonomy_) {
       msg.taxonomy = _taxonomy_;
+    }
+    const _recordOnly_ = json["recordOnly"] ?? json["record_only"];
+    if (_recordOnly_) {
+      msg.recordOnly = _recordOnly_;
     }
     return msg;
   },
