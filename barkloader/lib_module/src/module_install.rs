@@ -1419,7 +1419,7 @@ impl<'a, R: Repository> SagaState<'a, R> {
         let db_record_id = self
             .db_record_id
             .as_deref()
-            .expect("CreateModule runs before RegisterWorkflow");
+            .ok_or_else(|| anyhow!("internal: RegisterWorkflow ran before CreateModule"))?;
         let (wf, resolved_trigger_ctx, resolved_steps_ctx) =
             self.resolve_workflow(canonical_id, db_proxy).await?;
 

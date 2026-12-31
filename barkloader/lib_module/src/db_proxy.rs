@@ -591,7 +591,6 @@ pub struct CreateCommandJson {
     pub manifest_id: String,
     pub visibility: String,
     pub group_ids: Vec<String>,
-    /// See CreateCommandRequest.record_only.
     pub record_only: bool,
 }
 
@@ -599,7 +598,8 @@ pub struct CreateCommandJson {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CommandWrite {
     Register,
-    /// See CreateCommandRequest.record_only.
+    /// Keeps it as the module's own version of a command registered earlier,
+    /// and leaves that command alone.
     RecordOnly,
 }
 
