@@ -213,8 +213,7 @@ func (a *DatabaseApp) Init(ctx context.Context) error {
 		}
 
 		if err := svc.SyncSceneReferences(ctx, repository.NewSceneRepository(a.db), repository.NewResourceReferenceRepository(a.db)); err != nil {
-			a.logger.Error("Failed to record what scenes use", "error", err)
-			return err
+			a.logger.Error("Failed to record what some scenes use; an uninstall may not list them", "error", err)
 		}
 
 		// Before merging, which leaves held workflows apart and so relies on

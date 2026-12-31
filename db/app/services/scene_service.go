@@ -3,8 +3,9 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -38,6 +39,7 @@ type sceneService struct {
 	// uninstall knows what is on screen. Optional, as for workflows.
 	refRepo   *repo.ResourceReferenceRepository
 	publisher *workers.EventPublisher
+	logger    *slog.Logger
 }
 
 func NewSceneService(
@@ -45,12 +47,14 @@ func NewSceneService(
 	overlayTokenRepo *repo.OverlayTokenRepository,
 	refRepo *repo.ResourceReferenceRepository,
 	publisher *workers.EventPublisher,
+	logger *slog.Logger,
 ) client.SceneService {
 	return &sceneService{
 		repo:             sceneRepo,
 		overlayTokenRepo: overlayTokenRepo,
 		refRepo:          refRepo,
 		publisher:        publisher,
+		logger:           logger,
 	}
 }
 
@@ -62,27 +66,29 @@ func (s *sceneService) syncSceneEdges(ctx context.Context, scene *models.Scene) 
 		return
 	}
 	if err := replaceSceneEdges(ctx, s.refRepo, scene); err != nil {
-		// stylegate:ignore GO-LAY-002 reason="sceneService has no injected logger; giving it one is a separate change"
-		log.Printf("scene_service: ReplaceEdgesForSource failed for scene %s: %v", scene.ID, err)
+		s.logger.Error("Failed to record what a scene uses", "scene_id", scene.ID, "error", err)
 	}
 }
 
 // SyncSceneReferences recomputes what every scene and alert uses. Run at
 // startup, because edges are otherwise written only when a scene is saved: one
-// saved by a release that recorded less would hide what it uses.
+// saved by a release that recorded less would hide what it uses. A scene that
+// fails is in the returned error and the rest are still recorded.
 func SyncSceneReferences(ctx context.Context, scenes *repo.SceneRepository, refs *repo.ResourceReferenceRepository) error {
+	var failed []error
 	for _, kind := range []string{models.SceneKindScene, models.SceneKindAlert} {
 		stored, err := scenes.ListByKind(ctx, kind)
 		if err != nil {
-			return fmt.Errorf("list %ss: %w", kind, err)
+			failed = append(failed, fmt.Errorf("list %ss: %w", kind, err))
+			continue
 		}
 		for _, scene := range stored {
 			if err := replaceSceneEdges(ctx, refs, scene); err != nil {
-				return fmt.Errorf("record what %s %s uses: %w", kind, scene.ID, err)
+				failed = append(failed, fmt.Errorf("record what %s %s uses: %w", kind, scene.ID, err))
 			}
 		}
 	}
-	return nil
+	return errors.Join(failed...)
 }
 
 func replaceSceneEdges(ctx context.Context, refs *repo.ResourceReferenceRepository, scene *models.Scene) error {
@@ -387,7 +393,7 @@ func (s *sceneService) DeleteScene(ctx context.Context, req *client.DeleteSceneR
 	}
 	if s.refRepo != nil {
 		if err := s.refRepo.DeleteEdgesBySource(ctx, "scene", scene.ID); err != nil {
-			log.Printf("scene_service: DeleteEdgesBySource failed for scene %s: %v", scene.ID, err)
+			s.logger.Error("Failed to forget what a deleted scene used", "scene_id", scene.ID, "error", err)
 		}
 	}
 
