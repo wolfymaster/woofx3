@@ -80,18 +80,18 @@ type shelf struct {
 }
 
 type category struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	Description string `json:"description"`
-	// Group is empty when an entry goes with the kind of thing it works on.
-	Group string `json:"group"`
+	ID string `json:"id"`
+	// Kinds are what an entry of the category can be.
+	Kinds       []string `json:"kinds"`
+	Description string   `json:"description"`
+	Group       string   `json:"group"`
 }
 
 // isShared reports whether an entry of the category can also be found outside its
-// module: always for one that goes with a kind of thing.
+// module.
 func (c categoryContract) isShared(t category) bool {
-	return t.Group == "" || slices.ContainsFunc(c.Shelves, func(s shelf) bool {
-		return s.Kind == t.Kind && slices.Contains(s.Groups, t.Group)
+	return slices.ContainsFunc(c.Shelves, func(s shelf) bool {
+		return slices.Contains(t.Kinds, s.Kind) && slices.Contains(s.Groups, t.Group)
 	})
 }
 
@@ -242,41 +242,41 @@ func (c categoryContract) validateCategories(names categoryNames) error {
 		if err := requireTexts(key, requiredText{"description", t.Description}); err != nil {
 			return err
 		}
-		if !slices.Contains(entryKinds(), t.Kind) {
-			return fmt.Errorf("%s: kind %q is not one of %s", key, t.Kind, strings.Join(entryKinds(), ", "))
+		if len(t.Kinds) == 0 {
+			return fmt.Errorf("%s.kinds: %w", key, errRequired)
+		}
+		for i, kind := range t.Kinds {
+			if !slices.Contains(entryKinds(), kind) {
+				return fmt.Errorf("%s: kind %q is not one of %s", key, kind, strings.Join(entryKinds(), ", "))
+			}
+			if slices.Contains(t.Kinds[:i], kind) {
+				return fmt.Errorf("%s: kind %q is listed twice", key, kind)
+			}
 		}
 		if err := names.check(t); err != nil {
 			return fmt.Errorf("%s: %w", key, err)
 		}
-		if t.Group != "" && !c.hasGroup(t.Group) {
+		if !c.hasGroup(t.Group) {
 			return fmt.Errorf("%s: %q is not a group", key, t.Group)
 		}
 	}
 	return nil
 }
 
-// check holds a trigger category to the event contract: it is one event's type,
-// or the namespace the events it covers share. An action category in a namespace
-// of the platform gateway is one of the gateway's action ids.
+// check keeps a category from coining a second word for something another contract
+// names. A trigger category in a namespace of the event contract is one event's type,
+// or the namespace the events it covers share. An action category in a namespace of
+// the platform gateway is one of the gateway's action ids. Outside those namespaces a
+// category names what several modules' own events or actions have in common.
 func (n categoryNames) check(t category) error {
-	switch t.Kind {
-	case entryTrigger:
-		for _, event := range n.events {
-			if event == t.ID || strings.HasPrefix(event, t.ID+".") {
-				return nil
-			}
-		}
-		return errors.New("a trigger category must be an event type or a namespace of event types")
-	case entryAction:
-		if slices.Contains(n.gatewayActions, t.ID) {
-			return nil
-		}
-		namespace, _, _ := strings.Cut(t.ID, ".")
-		for _, action := range n.gatewayActions {
-			if strings.HasPrefix(action, namespace+".") {
-				return fmt.Errorf("%q is a platform gateway namespace, so the category must be one of its action ids", namespace)
-			}
-		}
+	namespace, _, _ := strings.Cut(t.ID, ".")
+	covers := func(name string) bool { return name == t.ID || strings.HasPrefix(name, t.ID+".") }
+	shares := func(name string) bool { return strings.HasPrefix(name, namespace+".") }
+	if slices.Contains(t.Kinds, entryTrigger) && !slices.ContainsFunc(n.events, covers) && slices.ContainsFunc(n.events, shares) {
+		return fmt.Errorf("%q is an event namespace, so the category must be an event type or a namespace of event types", namespace)
+	}
+	if slices.Contains(t.Kinds, entryAction) && !slices.Contains(n.gatewayActions, t.ID) && slices.ContainsFunc(n.gatewayActions, shares) {
+		return fmt.Errorf("%q is a platform gateway namespace, so the category must be one of its action ids", namespace)
 	}
 	return nil
 }

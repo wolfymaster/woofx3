@@ -153,8 +153,10 @@ function mapOffer(raw: unknown): CatalogOffer {
   const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   return catalogOffer({
     category: asString(record.category),
-    notOffered: asBool(record.not_offered),
-    inCategory: asBool(record.in_category),
+    resourceKind: asString(record.resource_kind),
+    internal: asBool(record.internal),
+    lookup: asBool(record.lookup),
+    alsoOutsideApp: asBool(record.also_outside_app),
     icon: asString(record.icon),
     label: asString(record.label),
   });

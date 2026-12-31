@@ -23,13 +23,17 @@ export interface Entry {
   readonly moduleId: string;
   /** True for a module that ships inside the engine. */
   readonly builtIn: boolean;
-  /** Null when the manifest names none; false when it is never offered. */
-  readonly category: string | false | null;
+  /** Null when the manifest names none. */
+  readonly category: string | null;
+  /** Never offered. */
+  readonly internal: boolean;
+  /** The action reads something for the steps after it. */
+  readonly lookup: boolean;
   /** The module asks for its entry to be listed outside the module as well. */
-  readonly inCategory: boolean;
+  readonly alsoOutsideApp: boolean;
   /** The event that starts a trigger. */
   readonly event?: string;
-  /** The `id` of the {@link ResourceKind} its settings pick one of. */
+  /** The `id` of the {@link ResourceKind} it works on: the one it names, else the one its settings pick. */
   readonly resourceKind?: string;
 }
 
@@ -57,7 +61,7 @@ export interface Shelf {
 
 export interface Placed<E extends Entry> {
   readonly entry: E;
-  /** `lookup` for an action whose category is one. */
+  /** `lookup` for an action that is one. */
   readonly kind: EntryKind;
   /** Every shelf it is listed on; at least one. */
   readonly places: readonly ShelfId[];
@@ -83,7 +87,7 @@ interface Group {
  * Places every offered entry in a group, and each group on a shelf.
  *
  * What an entry is about comes from the first of these that says: its category, the
- * kind of thing its settings pick, the category its event belongs to. Nothing on
+ * kind of thing it works on, the category its event belongs to. Nothing on
  * offer is ever lost: the rest is in the contract's fallback group.
  *
  * A built-in entry is found by what it is about. An installed one is found under
@@ -122,13 +126,12 @@ export function place<E extends Entry>(
   };
 
   const placed = entries.flatMap((entry): Placed<E>[] => {
-    if (entry.category === false) {
+    if (entry.internal) {
       return [];
     }
-    const named = entry.category === null ? undefined : categories.get(entry.category);
-    const fits = named?.kind === entry.kind || (named?.kind === "lookup" && entry.kind === "action");
-    const category = fits ? named : undefined;
-    const kind = category?.kind ?? entry.kind;
+    const kind = entry.kind === "action" && entry.lookup ? "lookup" : entry.kind;
+    const named = categories.get(entry.category ?? "");
+    const category = named?.kinds.includes(kind) ? named : undefined;
     const group =
       groupOf(category?.group ?? "") ??
       groupOf(`kind:${entry.resourceKind}`) ??
@@ -145,7 +148,7 @@ export function place<E extends Entry>(
       return [{ entry, kind, places: [childOf(shared ?? shelf("resourceKind"), group)] }];
     }
     const own = childOf(shelf("module"), group);
-    return [{ entry, kind, places: entry.inCategory && shared ? [own, childOf(shared, group)] : [own] }];
+    return [{ entry, kind, places: entry.alsoOutsideApp && shared ? [own, childOf(shared, group)] : [own] }];
   });
 
   const rank = new Map(groups.map((group, at) => [group.id, at]));
@@ -169,7 +172,7 @@ function eventCategory({ kind, event }: Entry, categories: ReadonlyMap<string, C
   const names = event.split(".");
   for (let length = names.length; length > 0; length--) {
     const category = categories.get(names.slice(0, length).join("."));
-    if (category?.kind === "trigger") {
+    if (category?.kinds.includes("trigger")) {
       return category;
     }
   }

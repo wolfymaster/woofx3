@@ -28,23 +28,25 @@ migration, reinstall or resync.
 | `fallback` | The group of an entry nothing else places. |
 | `shelves[]` | `id`, `kind`, `label`, `phrase` (the shelf inside a sentence), `icon`, and either `groups` or `by`. |
 | `shelves[].by` | `"module"` lists the installed modules, each divided into the groups. `"resourceKind"` lists the kinds of thing a person can make; a new kind appears there by itself. Each category kind has exactly one of both. |
-| `categories[]` | `id`, `kind`, `description` and `group`. One without a `group` goes with the kind of thing its entry works on. |
+| `categories[]` | `id`, `kinds` (what an entry of the category can be), `description` and `group`. |
 
-`kind` is `trigger`, `action` or `lookup`. A lookup is an action that reads something
-for the steps after it, so an action's `category` may be one.
+A kind is `trigger`, `action` or `lookup`. A lookup is an action that reads something
+for the steps after it, and its manifest marks it with `lookup`.
 
 ## Naming a category
 
-- A trigger category is the exact type of its event, from `event-rules.json` or the
-  bundled module's manifest. A category covering several events is the namespace they
+- A trigger category for an event in `event-rules.json` or the bundled module's manifest
+  is the exact type of that event. One covering several events is the namespace they
   share: `stream` covers `stream.started` and `stream.ended`. The generator refuses
-  any other name. The event contract is never changed to fit a category.
+  another name in one of those namespaces. The event contract is never changed to fit a
+  category.
+- What several modules' own events have in common gets a plain word: `tip`, `order`.
 - An action category uses a platform gateway action id where one applies (`chat.send`).
   The generator refuses another name in one of the gateway's namespaces.
 - Things that would always move together share a category. Things that might one day be
   shown apart get their own.
-- An entry that works on a kind of thing, through a `resource_ref` setting, needs no
-  category: the setting already says it.
+- An entry that works on a kind of thing a person makes names it with `resourceKind`,
+  not with a category.
 
 A category, a group and a shelf may share a word: `stream` is all three. They are
 separate lists.
@@ -58,7 +60,8 @@ and the places of each entry.
 What an entry is about comes from the first of these that says:
 
 1. its `category`;
-2. the resource kind of its first `resource_ref` setting;
+2. the kind of thing it works on: its `resourceKind`, else that of its first
+   `resource_ref` setting;
 3. for a trigger, its event: the category that is the event's type, or the longest
    namespace of it that is a category;
 4. the `fallback` group.
@@ -69,16 +72,16 @@ allow. An action with neither needs a category.
 | Entry | Listed in |
 | --- | --- |
 | Built in | The shelf that holds its group. |
-| From an installed module | Under its module, in its group. Also on the shelf that holds its group when the module sets `inCategory`. |
-| `"category": false` | Nowhere. |
+| From an installed module | Under its module, in its group. Also on the shelf that holds its group when the module sets `alsoOutsideApp`. |
+| `"internal": true` | Nowhere. |
 
 The module decides *whether* an entry is also listed outside it. This file decides
 *where*. Nothing names a module or an entry.
 
-The engine stores `category`, `inCategory`, `icon` and `label` on the trigger or action
-row as the manifest wrote them, and sends them to clients in the listings and in the
+The engine stores these fields on the trigger or action row as the manifest wrote them,
+with a kind of thing named in full (`module:kind`), and sends them to clients in the listings and in the
 registration events. A field the module left out is absent there. No client is sent a
-category, so moving a category needs no install, sync or migration. An update replaces the
+shelf or a group, so moving a category needs no install, sync or migration. An update replaces the
 fields and an uninstall removes them with the row.
 
 An entry is **built in** when its module ships with the engine. The engine records that

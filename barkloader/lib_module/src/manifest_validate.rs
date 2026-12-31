@@ -38,9 +38,9 @@ use super::module_manifest::{
     DATABASE_COLUMNS_SOURCE, DATABASE_RESOURCE_KIND, DATABASE_VALUES_FIELD_TYPE,
     DEADLINES_MAX_PENDING_CAP, ENVELOPE_PATHS, EVENT_ENVELOPE_SCOPE, HOST_EFFECT_KINDS,
     HOST_TRANSITION_KINDS, LIST_ITEM_FIELD_TYPES, ManifestAction, ManifestActionImpl,
-    ManifestAsset, ManifestCategory, ManifestCommand, ManifestConfigField, ManifestDataShape,
-    ManifestDataShapeField, ManifestFunction, ManifestOffer, ManifestResourceKind, ManifestSetting,
-    ManifestStepKind, ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind, ManifestWorkflow,
+    ManifestAsset, ManifestCommand, ManifestConfigField, ManifestDataShape, ManifestDataShapeField,
+    ManifestFunction, ManifestOffer, ManifestResourceKind, ManifestSetting, ManifestStepKind,
+    ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind, ManifestWorkflow,
     ManifestWorkflowStep, ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE, THEME_FIELD_TYPE,
     URL_SETTING_TYPE, WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE, WIDGET_BEHAVIOR_LABEL_MAX,
     WIDGET_SURFACES,
@@ -2962,50 +2962,80 @@ fn offers(manifest: &ModuleManifest) -> impl Iterator<Item = (String, &ManifestO
 /// know is left to `offer_warnings`: it may come from a newer contract.
 fn validate_offers(manifest: &ModuleManifest, provenance: InstallProvenance) -> Result<()> {
     for (label, offer) in offers(manifest) {
-        for (key, text) in [("icon", &offer.icon), ("label", &offer.label)] {
+        for (key, text) in [
+            ("category", &offer.category),
+            ("icon", &offer.icon),
+            ("label", &offer.label),
+        ] {
             if text.as_ref().is_some_and(|text| text.trim().is_empty()) {
                 return Err(anyhow!("{label}: `{key}` must be non-empty"));
             }
         }
-        if offer.in_category && provenance == InstallProvenance::System {
+        if let Some(kind) = &offer.resource_kind {
+            parse_kind_ref(kind, "resourceKind").map_err(|e| anyhow!("{label}: {e}"))?;
+        }
+        let answers = [
+            offer.category.is_some(),
+            offer.resource_kind.is_some(),
+            offer.internal,
+        ];
+        if answers.into_iter().filter(|given| *given).count() > 1 {
             return Err(anyhow!(
-                "{label}: `inCategory` is for installed modules; a system module's entry is always listed by what it is about"
+                "{label}: set only one of `category`, `resourceKind` and `internal`"
+            ));
+        }
+        if offer.also_outside_app && offer.internal {
+            return Err(anyhow!(
+                "{label}: `alsoOutsideApp` lists the entry, and `internal` keeps it from being listed"
+            ));
+        }
+        if offer.also_outside_app && provenance == InstallProvenance::System {
+            return Err(anyhow!(
+                "{label}: `alsoOutsideApp` is for installed modules; a system module's entry is always listed by what it is about"
             ));
         }
     }
     for (i, t) in manifest.triggers.iter().enumerate() {
         let label = format!("trigger #{i} ({})", t.id);
-        let named = matches!(t.offer.category, Some(ManifestCategory::Named(_)));
-        if t.trigger_type == WEBHOOK_TRIGGER_TYPE && (named || t.offer.in_category) {
+        if t.offer.lookup {
+            return Err(anyhow!("{label}: only an action can be a `lookup`"));
+        }
+        let placed = t.offer.category.is_some() || t.offer.resource_kind.is_some();
+        if t.trigger_type == WEBHOOK_TRIGGER_TYPE && (placed || t.offer.also_outside_app) {
             return Err(anyhow!(
                 "{label}: a webhook trigger cannot be offered; put `category` on the eventbus trigger its handler returns"
             ));
         }
-        refuse_category_kinds(&t.offer, &label, "trigger", |kind| {
-            kind == EntryKind::Trigger
-        })?;
+        refuse_category_kind(&t.offer, &label, EntryKind::Trigger, "triggers")?;
     }
     for (i, a) in manifest.actions.iter().enumerate() {
         let label = format!("action #{i} ({})", a.id);
-        refuse_category_kinds(&a.offer, &label, "action", |kind| {
-            kind != EntryKind::Trigger
-        })?;
+        if !a.offer.lookup {
+            refuse_category_kind(&a.offer, &label, EntryKind::Action, "actions")?;
+            continue;
+        }
+        if a.returns.is_none() {
+            return Err(anyhow!(
+                "{label}: a `lookup` needs `returns`, which says what later steps can use"
+            ));
+        }
+        refuse_category_kind(&a.offer, &label, EntryKind::Lookup, "lookups")?;
     }
     Ok(())
 }
 
-fn refuse_category_kinds(
+fn refuse_category_kind(
     offer: &ManifestOffer,
     label: &str,
-    entry_kind: &str,
-    fits: fn(EntryKind) -> bool,
+    kind: EntryKind,
+    kind_name: &str,
 ) -> Result<()> {
-    let Some(ManifestCategory::Named(id)) = &offer.category else {
+    let Some(id) = &offer.category else {
         return Ok(());
     };
     match known_category(id) {
-        Some(category) if !fits(category.kind) => Err(anyhow!(
-            "{label}: `category` {id:?} is not a category for {entry_kind}s"
+        Some(category) if !category.kinds.contains(&kind) => Err(anyhow!(
+            "{label}: `category` {id:?} is not a category for {kind_name}"
         )),
         _ => Ok(()),
     }
@@ -3016,25 +3046,18 @@ fn refuse_category_kinds(
 pub fn offer_warnings(manifest: &ModuleManifest) -> Vec<String> {
     offers(manifest)
         .filter_map(|(label, offer)| {
-            let shown_outside = match &offer.category {
-                Some(ManifestCategory::Named(id)) => match known_category(id) {
-                    Some(category) => category.is_shared,
-                    None => {
-                        return Some(format!(
-                            "{label}: this engine does not know the category {id:?}, so the entry may be listed under \"Everything else\""
-                        ));
-                    }
-                },
-                Some(ManifestCategory::NotOffered) => false,
-                // Its event or the kind of thing it works on says where it goes.
-                None => true,
-            };
-            if offer.in_category && !shown_outside {
-                return Some(format!(
-                    "{label}: `inCategory` has no effect on an entry that is only found under its module"
-                ));
+            // Without a category, its event or the kind of thing it works on says
+            // where it goes.
+            let id = offer.category.as_ref()?;
+            match known_category(id) {
+                None => Some(format!(
+                    "{label}: this engine does not know the category {id:?}, so the entry may be listed under \"Everything else\""
+                )),
+                Some(category) if offer.also_outside_app && !category.is_shared => Some(format!(
+                    "{label}: `alsoOutsideApp` has no effect on an entry that is only found under its module"
+                )),
+                Some(_) => None,
             }
-            None
         })
         .collect()
 }
@@ -5687,44 +5710,44 @@ mod tests {
             (
                 "an action that looks something up",
                 "",
-                r#", "category": "timer.read""#,
+                r#", "category": "points", "lookup": true, "returns": { "fields": [] }"#,
+                &[],
+            ),
+            (
+                "the kind of thing it works on",
+                r#", "resourceKind": "woofx3:counter""#,
+                r#", "resourceKind": "counter", "alsoOutsideApp": true"#,
                 &[],
             ),
             (
                 "never offered",
-                r#", "category": false"#,
-                r#", "category": false"#,
+                r#", "internal": true"#,
+                r#", "internal": true"#,
                 &[],
             ),
             (
                 "opted in, with an icon and a short name",
-                r#", "category": "follow.received", "inCategory": true, "icon": "hand", "label": "Follow""#,
+                r#", "category": "follow.received", "alsoOutsideApp": true, "icon": "hand", "label": "Follow""#,
                 "",
                 &[],
             ),
             (
                 "a category from a newer contract",
-                r#", "category": "follow.renamed", "inCategory": true"#,
+                r#", "category": "follow.renamed", "alsoOutsideApp": true"#,
                 "",
                 &["trigger #0 (t1): this engine does not know the category \"follow.renamed\""],
             ),
             (
                 "opted in without a category",
-                r#", "inCategory": true"#,
+                r#", "alsoOutsideApp": true"#,
                 "",
                 &[],
             ),
             (
                 "opted in with a category only found under modules",
-                r#", "category": "ad_break", "inCategory": true"#,
+                r#", "category": "ad_break", "alsoOutsideApp": true"#,
                 "",
-                &["trigger #0 (t1): `inCategory` has no effect"],
-            ),
-            (
-                "opted in but never offered",
-                r#", "category": false, "inCategory": true"#,
-                "",
-                &["trigger #0 (t1): `inCategory` has no effect"],
+                &["trigger #0 (t1): `alsoOutsideApp` has no effect"],
             ),
         ];
         for (case, trigger, action, expected) in cases {
@@ -5752,9 +5775,52 @@ mod tests {
                 "trigger #0 (t1): `category` \"chat.send\" is not a category for triggers",
             ),
             (
-                "a lookup category on a trigger",
-                offered(r#", "category": "timer.read""#, ""),
-                "trigger #0 (t1): `category` \"timer.read\" is not a category for triggers",
+                "a lookup category on an action that is not one",
+                offered("", r#", "category": "profile.read""#),
+                "action #0 (a1): `category` \"profile.read\" is not a category for actions",
+            ),
+            (
+                "an action category on a lookup",
+                offered(
+                    "",
+                    r#", "category": "chat.send", "lookup": true, "returns": { "fields": [] }"#,
+                ),
+                "action #0 (a1): `category` \"chat.send\" is not a category for lookups",
+            ),
+            (
+                "a lookup that returns nothing",
+                offered("", r#", "category": "points", "lookup": true"#),
+                "action #0 (a1): a `lookup` needs `returns`",
+            ),
+            (
+                "a trigger as a lookup",
+                offered(r#", "lookup": true"#, ""),
+                "trigger #0 (t1): only an action can be a `lookup`",
+            ),
+            (
+                "a category and a kind of thing",
+                offered(r#", "category": "tip", "resourceKind": "counter""#, ""),
+                "trigger #0 (t1): set only one of",
+            ),
+            (
+                "a category on an internal entry",
+                offered("", r#", "category": "chat.send", "internal": true"#),
+                "action #0 (a1): set only one of",
+            ),
+            (
+                "an internal entry listed outside its module",
+                offered(r#", "internal": true, "alsoOutsideApp": true"#, ""),
+                "trigger #0 (t1): `alsoOutsideApp` lists the entry",
+            ),
+            (
+                "a malformed kind of thing",
+                offered(r#", "resourceKind": "a:b:c""#, ""),
+                "trigger #0 (t1)",
+            ),
+            (
+                "a blank category",
+                offered(r#", "category": " ""#, ""),
+                "`category` must be non-empty",
             ),
             (
                 "a blank icon",
@@ -5783,29 +5849,16 @@ mod tests {
     }
 
     #[test]
-    fn test_category_must_be_an_id_or_false() {
-        for category in ["true", "3", r#""""#, r#"["follow.received"]"#, "{}"] {
-            let raw = format!(
-                r#"{{ "id": "t1", "name": "T1", "type": "eventbus", "category": {category} }}"#
-            );
-            let err = serde_json::from_str::<ManifestTrigger>(&raw)
-                .expect_err("must not parse")
-                .to_string();
-            assert!(
-                err.contains("`category` must be a category id or false"),
-                "{category}: {err}"
-            );
-        }
-    }
-
-    #[test]
     fn test_a_system_module_cannot_opt_in() {
-        let manifest = offered(r#", "category": "follow.received", "inCategory": true"#, "");
+        let manifest = offered(
+            r#", "category": "follow.received", "alsoOutsideApp": true"#,
+            "",
+        );
         let msg = validate_with_provenance(&manifest, InstallProvenance::System)
             .expect_err("must be refused")
             .to_string();
         assert!(
-            msg.contains("`inCategory` is for installed modules"),
+            msg.contains("`alsoOutsideApp` is for installed modules"),
             "{msg}"
         );
     }

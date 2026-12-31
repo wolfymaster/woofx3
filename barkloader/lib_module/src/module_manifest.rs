@@ -9,51 +9,31 @@ use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
 use super::module_layout::ModuleDirectory;
 
-/// A trigger's or action's `category`: what it is, never where it is shown.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "serde_json::Value", into = "serde_json::Value")]
-pub enum ManifestCategory {
-    /// An id from `shared/common/contracts/categories.json`. One this engine
-    /// does not know is kept, so a module can name a newer category.
-    Named(String),
-    /// `false`: never offered to the user.
-    NotOffered,
-}
-
-impl TryFrom<serde_json::Value> for ManifestCategory {
-    type Error = String;
-
-    fn try_from(value: serde_json::Value) -> std::result::Result<Self, Self::Error> {
-        match value {
-            serde_json::Value::String(id) if !id.trim().is_empty() => Ok(Self::Named(id)),
-            serde_json::Value::Bool(false) => Ok(Self::NotOffered),
-            other => Err(format!(
-                "`category` must be a category id or false, not {other}"
-            )),
-        }
-    }
-}
-
-impl From<ManifestCategory> for serde_json::Value {
-    fn from(category: ManifestCategory) -> Self {
-        match category {
-            ManifestCategory::Named(id) => Self::String(id),
-            ManifestCategory::NotOffered => Self::Bool(false),
-        }
-    }
-}
-
 /// How the UI offers a trigger or action. Flattened into both.
+///
+/// `category`, `resource_kind` and `internal` each answer what the entry is, so at
+/// most one is set.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ManifestOffer {
-    /// Absent means the entry is only found under its module.
+    /// What the entry is about, never where it is shown: an id from
+    /// `shared/common/contracts/categories.json`. One this engine does not know is
+    /// kept, so a module can name a newer category.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub category: Option<ManifestCategory>,
+    pub category: Option<String>,
+    /// The kind of thing the entry works on. Install rewrites it as `{module}:{kind}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_kind: Option<String>,
+    /// Works, but is never offered to the user.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub internal: bool,
+    /// The action reads something for the steps after it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lookup: bool,
     /// Also list the entry outside its module, by what it is about. An installed
     /// module's entry is under its module either way.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub in_category: bool,
+    pub also_outside_app: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
     /// A short name for tight places, starting with the word that tells the
@@ -64,15 +44,12 @@ pub struct ManifestOffer {
 
 impl ManifestOffer {
     fn to_input(&self) -> super::db_proxy::OfferJson {
-        let (category, not_offered) = match &self.category {
-            Some(ManifestCategory::Named(id)) => (id.clone(), false),
-            Some(ManifestCategory::NotOffered) => (String::new(), true),
-            None => (String::new(), false),
-        };
         super::db_proxy::OfferJson {
-            category,
-            not_offered,
-            in_category: self.in_category,
+            category: self.category.clone().unwrap_or_default(),
+            resource_kind: self.resource_kind.clone().unwrap_or_default(),
+            internal: self.internal,
+            lookup: self.lookup,
+            also_outside_app: self.also_outside_app,
             icon: self.icon.clone().unwrap_or_default(),
             label: self.label.clone().unwrap_or_default(),
         }
@@ -2905,20 +2882,19 @@ mod tests {
     #[test]
     fn test_to_input_keeps_every_offer_state() {
         let cases = [
-            (
-                serde_json::json!({}),
-                serde_json::json!({ "category": "", "notOffered": false, "inCategory": false, "icon": "", "label": "" }),
-            ),
-            (
-                serde_json::json!({ "category": false }),
-                serde_json::json!({ "category": "", "notOffered": true, "inCategory": false, "icon": "", "label": "" }),
-            ),
-            (
-                serde_json::json!({ "category": "chat.send", "inCategory": true, "icon": "message", "label": "Send" }),
-                serde_json::json!({ "category": "chat.send", "notOffered": false, "inCategory": true, "icon": "message", "label": "Send" }),
-            ),
+            serde_json::json!({}),
+            serde_json::json!({ "internal": true }),
+            serde_json::json!({ "resourceKind": "mod:wheel" }),
+            serde_json::json!({ "category": "points", "lookup": true, "alsoOutsideApp": true, "icon": "coins", "label": "Points" }),
         ];
-        for (offer, want) in cases {
+        for offer in cases {
+            let mut want = serde_json::json!({
+                "category": "", "resourceKind": "", "internal": false, "lookup": false,
+                "alsoOutsideApp": false, "icon": "", "label": ""
+            });
+            want.as_object_mut()
+                .expect("object")
+                .extend(offer.as_object().expect("object").clone());
             let mut trigger = serde_json::json!({ "id": "t", "name": "T", "event": "e" });
             let mut action = serde_json::json!({
                 "id": "a", "name": "A", "type": "native", "handler": "alert"

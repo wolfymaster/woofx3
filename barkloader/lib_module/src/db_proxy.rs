@@ -112,9 +112,11 @@ pub struct CreateModuleFunctionJson {
 pub struct OfferJson {
     /// "" when the manifest declared none.
     pub category: String,
-    /// The manifest's `"category": false`.
-    pub not_offered: bool,
-    pub in_category: bool,
+    /// `{module}:{kind}`, or "" when the manifest declared none.
+    pub resource_kind: String,
+    pub internal: bool,
+    pub lookup: bool,
+    pub also_outside_app: bool,
     pub icon: String,
     pub label: String,
 }

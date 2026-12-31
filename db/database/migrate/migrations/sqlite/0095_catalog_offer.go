@@ -7,12 +7,14 @@ import (
 	"gorm.io/gorm"
 )
 
-// offerColumns is ordered so that dropping them last to first removes
-// not_offered, whose check names category, before category.
+// offerColumns is ordered so that dropping them last to first removes a column
+// whose check names others before those others.
 var offerColumns = [...]struct{ name, definition string }{
 	{"category", "TEXT NOT NULL DEFAULT ''"},
-	{"not_offered", "BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT (not_offered AND category <> ''))"},
-	{"in_category", "BOOLEAN NOT NULL DEFAULT FALSE"},
+	{"resource_kind", "TEXT NOT NULL DEFAULT '' CHECK (resource_kind = '' OR category = '')"},
+	{"internal", "BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT internal OR (category = '' AND resource_kind = ''))"},
+	{"lookup", "BOOLEAN NOT NULL DEFAULT FALSE"},
+	{"also_outside_app", "BOOLEAN NOT NULL DEFAULT FALSE"},
 	{"icon", "TEXT NOT NULL DEFAULT ''"},
 	{"label", "TEXT NOT NULL DEFAULT ''"},
 }

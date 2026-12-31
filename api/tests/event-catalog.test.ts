@@ -23,7 +23,15 @@ function trigger(event: string, overrides: Partial<Trigger> = {}): Trigger {
     transport: "eventbus",
     handler: "",
     sentence: "",
-    offer: { category: "", notOffered: false, inCategory: false, icon: "", label: "" },
+    offer: {
+      category: "",
+      resourceKind: "",
+      internal: false,
+      lookup: false,
+      alsoOutsideApp: false,
+      icon: "",
+      label: "",
+    },
     ...overrides,
   };
 }

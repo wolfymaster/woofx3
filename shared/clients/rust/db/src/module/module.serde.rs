@@ -8540,10 +8540,16 @@ impl serde::Serialize for Offer {
         if !self.category.is_empty() {
             len += 1;
         }
-        if self.not_offered {
+        if !self.resource_kind.is_empty() {
             len += 1;
         }
-        if self.in_category {
+        if self.internal {
+            len += 1;
+        }
+        if self.lookup {
+            len += 1;
+        }
+        if self.also_outside_app {
             len += 1;
         }
         if !self.icon.is_empty() {
@@ -8556,11 +8562,17 @@ impl serde::Serialize for Offer {
         if !self.category.is_empty() {
             struct_ser.serialize_field("category", &self.category)?;
         }
-        if self.not_offered {
-            struct_ser.serialize_field("notOffered", &self.not_offered)?;
+        if !self.resource_kind.is_empty() {
+            struct_ser.serialize_field("resourceKind", &self.resource_kind)?;
         }
-        if self.in_category {
-            struct_ser.serialize_field("inCategory", &self.in_category)?;
+        if self.internal {
+            struct_ser.serialize_field("internal", &self.internal)?;
+        }
+        if self.lookup {
+            struct_ser.serialize_field("lookup", &self.lookup)?;
+        }
+        if self.also_outside_app {
+            struct_ser.serialize_field("alsoOutsideApp", &self.also_outside_app)?;
         }
         if !self.icon.is_empty() {
             struct_ser.serialize_field("icon", &self.icon)?;
@@ -8579,10 +8591,12 @@ impl<'de> serde::Deserialize<'de> for Offer {
     {
         const FIELDS: &[&str] = &[
             "category",
-            "not_offered",
-            "notOffered",
-            "in_category",
-            "inCategory",
+            "resource_kind",
+            "resourceKind",
+            "internal",
+            "lookup",
+            "also_outside_app",
+            "alsoOutsideApp",
             "icon",
             "label",
         ];
@@ -8590,8 +8604,10 @@ impl<'de> serde::Deserialize<'de> for Offer {
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Category,
-            NotOffered,
-            InCategory,
+            ResourceKind,
+            Internal,
+            Lookup,
+            AlsoOutsideApp,
             Icon,
             Label,
         }
@@ -8616,8 +8632,10 @@ impl<'de> serde::Deserialize<'de> for Offer {
                     {
                         match value {
                             "category" => Ok(GeneratedField::Category),
-                            "notOffered" | "not_offered" => Ok(GeneratedField::NotOffered),
-                            "inCategory" | "in_category" => Ok(GeneratedField::InCategory),
+                            "resourceKind" | "resource_kind" => Ok(GeneratedField::ResourceKind),
+                            "internal" => Ok(GeneratedField::Internal),
+                            "lookup" => Ok(GeneratedField::Lookup),
+                            "alsoOutsideApp" | "also_outside_app" => Ok(GeneratedField::AlsoOutsideApp),
                             "icon" => Ok(GeneratedField::Icon),
                             "label" => Ok(GeneratedField::Label),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
@@ -8640,8 +8658,10 @@ impl<'de> serde::Deserialize<'de> for Offer {
                     V: serde::de::MapAccess<'de>,
             {
                 let mut category__ = None;
-                let mut not_offered__ = None;
-                let mut in_category__ = None;
+                let mut resource_kind__ = None;
+                let mut internal__ = None;
+                let mut lookup__ = None;
+                let mut also_outside_app__ = None;
                 let mut icon__ = None;
                 let mut label__ = None;
                 while let Some(k) = map_.next_key()? {
@@ -8652,17 +8672,29 @@ impl<'de> serde::Deserialize<'de> for Offer {
                             }
                             category__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::NotOffered => {
-                            if not_offered__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("notOffered"));
+                        GeneratedField::ResourceKind => {
+                            if resource_kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("resourceKind"));
                             }
-                            not_offered__ = Some(map_.next_value()?);
+                            resource_kind__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::InCategory => {
-                            if in_category__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("inCategory"));
+                        GeneratedField::Internal => {
+                            if internal__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("internal"));
                             }
-                            in_category__ = Some(map_.next_value()?);
+                            internal__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Lookup => {
+                            if lookup__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("lookup"));
+                            }
+                            lookup__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::AlsoOutsideApp => {
+                            if also_outside_app__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("alsoOutsideApp"));
+                            }
+                            also_outside_app__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Icon => {
                             if icon__.is_some() {
@@ -8680,8 +8712,10 @@ impl<'de> serde::Deserialize<'de> for Offer {
                 }
                 Ok(Offer {
                     category: category__.unwrap_or_default(),
-                    not_offered: not_offered__.unwrap_or_default(),
-                    in_category: in_category__.unwrap_or_default(),
+                    resource_kind: resource_kind__.unwrap_or_default(),
+                    internal: internal__.unwrap_or_default(),
+                    lookup: lookup__.unwrap_or_default(),
+                    also_outside_app: also_outside_app__.unwrap_or_default(),
                     icon: icon__.unwrap_or_default(),
                     label: label__.unwrap_or_default(),
                 })

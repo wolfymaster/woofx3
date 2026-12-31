@@ -2,8 +2,8 @@
 //
 // Pulled into its module with include!, so it holds items only.
 
-/// What an entry can be. An action may name a lookup category: a lookup is an
-/// action that reads something for the steps after it.
+/// What an entry can be. A lookup is an action that reads something for the steps
+/// after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryKind {
     Trigger,
@@ -15,201 +15,267 @@ pub enum EntryKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Category {
     pub id: &'static str,
-    pub kind: EntryKind,
+    /// What an entry of the category can be.
+    pub kinds: &'static [EntryKind],
     /// True when an entry of the category can be found outside its module, so
-    /// `inCategory` has an effect.
+    /// `alsoOutsideApp` has an effect.
     pub is_shared: bool,
 }
 
-pub const CATEGORIES: [Category; 38] = [
+pub const CATEGORIES: [Category; 51] = [
     Category {
         id: "follow.received",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "raid.received",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "watch_streak.shared",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "subscription",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "subscription.gift_upgraded",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "subscription.prime_upgraded",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "subscription.gift_forwarded",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
+        is_shared: true,
+    },
+    Category {
+        id: "membership",
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "bits.cheered",
-        kind: EntryKind::Trigger,
-        is_shared: true,
-    },
-    Category {
-        id: "charity.donation.received",
-        kind: EntryKind::Trigger,
-        is_shared: true,
-    },
-    Category {
-        id: "chat.message.posted",
-        kind: EntryKind::Trigger,
-        is_shared: true,
-    },
-    Category {
-        id: "command",
-        kind: EntryKind::Trigger,
-        is_shared: true,
-    },
-    Category {
-        id: "reward.redeemed",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "bits.badge_tier.reached",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
-        id: "stream",
-        kind: EntryKind::Trigger,
+        id: "charity.donation.received",
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
-        id: "hype_train.started",
-        kind: EntryKind::Trigger,
+        id: "tip",
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
-        id: "ad_break",
-        kind: EntryKind::Trigger,
+        id: "order",
+        kinds: &[EntryKind::Trigger],
         is_shared: false,
     },
     Category {
-        id: "raid.cancelled",
-        kind: EntryKind::Trigger,
+        id: "gift",
+        kinds: &[EntryKind::Trigger],
+        is_shared: false,
+    },
+    Category {
+        id: "chat.message.posted",
+        kinds: &[EntryKind::Trigger],
+        is_shared: true,
+    },
+    Category {
+        id: "command",
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
         id: "chat.announcement.posted",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: true,
     },
     Category {
+        id: "reward.redeemed",
+        kinds: &[EntryKind::Trigger],
+        is_shared: true,
+    },
+    Category {
+        id: "points",
+        kinds: &[EntryKind::Trigger, EntryKind::Action, EntryKind::Lookup],
+        is_shared: true,
+    },
+    Category {
+        id: "game",
+        kinds: &[EntryKind::Trigger, EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "stream",
+        kinds: &[EntryKind::Trigger],
+        is_shared: true,
+    },
+    Category {
+        id: "hype_train.started",
+        kinds: &[EntryKind::Trigger],
+        is_shared: true,
+    },
+    Category {
+        id: "raid.cancelled",
+        kinds: &[EntryKind::Trigger],
+        is_shared: true,
+    },
+    Category {
+        id: "ad_break",
+        kinds: &[EntryKind::Trigger],
+        is_shared: false,
+    },
+    Category {
         id: "shared.subscription",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: false,
     },
     Category {
         id: "shared.raid.received",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: false,
     },
     Category {
         id: "shared.chat.announcement.posted",
-        kind: EntryKind::Trigger,
+        kinds: &[EntryKind::Trigger],
         is_shared: false,
     },
     Category {
         id: "alert.play",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
         is_shared: true,
     },
     Category {
         id: "widget.show",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
+        is_shared: true,
+    },
+    Category {
+        id: "scene.switch",
+        kinds: &[EntryKind::Action],
+        is_shared: true,
+    },
+    Category {
+        id: "source.show",
+        kinds: &[EntryKind::Action],
         is_shared: true,
     },
     Category {
         id: "chat.send",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
         is_shared: true,
     },
     Category {
         id: "command.run",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
         is_shared: true,
     },
     Category {
-        id: "joke.tell",
-        kind: EntryKind::Action,
-        is_shared: false,
-    },
-    Category {
-        id: "chance.play",
-        kind: EntryKind::Action,
-        is_shared: false,
-    },
-    Category {
-        id: "quote.say",
-        kind: EntryKind::Action,
-        is_shared: false,
-    },
-    Category {
-        id: "quote.edit",
-        kind: EntryKind::Action,
-        is_shared: false,
-    },
-    Category {
         id: "uptime.say",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
+        is_shared: true,
+    },
+    Category {
+        id: "message.post",
+        kinds: &[EntryKind::Action],
         is_shared: true,
     },
     Category {
         id: "lurk.announce",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
         is_shared: false,
     },
     Category {
         id: "chat.shoutout",
-        kind: EntryKind::Action,
+        kinds: &[EntryKind::Action],
         is_shared: false,
     },
     Category {
-        id: "lights.control",
-        kind: EntryKind::Action,
+        id: "viewer.timeout",
+        kinds: &[EntryKind::Action],
         is_shared: false,
     },
     Category {
         id: "profile.read",
-        kind: EntryKind::Lookup,
+        kinds: &[EntryKind::Lookup],
         is_shared: true,
     },
     Category {
-        id: "points.read",
-        kind: EntryKind::Lookup,
+        id: "joke.tell",
+        kinds: &[EntryKind::Action],
         is_shared: false,
     },
     Category {
-        id: "timer.read",
-        kind: EntryKind::Lookup,
-        is_shared: true,
+        id: "chance.play",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
     },
     Category {
-        id: "schedule.read",
-        kind: EntryKind::Lookup,
-        is_shared: true,
+        id: "quote.say",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
     },
     Category {
-        id: "table.read",
-        kind: EntryKind::Lookup,
-        is_shared: true,
+        id: "quote.edit",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "clip.make",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "stream.mark",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "stream.update",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "audio.mute",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "song.request",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "lights.control",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "supporters.reset",
+        kinds: &[EntryKind::Action],
+        is_shared: false,
+    },
+    Category {
+        id: "other",
+        kinds: &[EntryKind::Trigger, EntryKind::Action, EntryKind::Lookup],
+        is_shared: false,
     },
 ];

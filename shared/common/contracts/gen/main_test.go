@@ -815,11 +815,11 @@ const validCategories = `{
     {"id": "chat", "kind": "action", "groups": ["talk"], "label": "C", "phrase": "p", "icon": "i"}
   ],
   "categories": [
-    {"id": "bits.cheered", "kind": "trigger", "description": "D", "group": "money"},
-    {"id": "ad_break", "kind": "trigger", "description": "D", "group": "talk"},
-    {"id": "command", "kind": "trigger", "description": "D"},
-    {"id": "chat.send", "kind": "action", "description": "D", "group": "talk"},
-    {"id": "timer.read", "kind": "lookup", "description": "D"}
+    {"id": "bits.cheered", "kinds": ["trigger"], "description": "D", "group": "money"},
+    {"id": "ad_break", "kinds": ["trigger"], "description": "D", "group": "talk"},
+    {"id": "tip", "kinds": ["trigger", "action"], "description": "D", "group": "money"},
+    {"id": "chat.send", "kinds": ["action"], "description": "D", "group": "talk"},
+    {"id": "profile.read", "kinds": ["lookup"], "description": "D", "group": "talk"}
   ]
 }`
 
@@ -835,9 +835,9 @@ func TestParseCategoriesAcceptsTheValidContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsing: %v", err)
 	}
-	// A category is found outside its module when a shelf of its own kind holds
-	// its group, or when it goes with a kind of thing.
-	want := map[string]bool{"bits.cheered": true, "ad_break": false, "command": true, "chat.send": true, "timer.read": true}
+	// A category is found outside its module when a shelf of a kind it can be holds
+	// its group.
+	want := map[string]bool{"bits.cheered": true, "ad_break": false, "tip": true, "chat.send": true, "profile.read": false}
 	for _, category := range contract.Categories {
 		if got := contract.isShared(category); got != want[category.ID] {
 			t.Errorf("isShared(%s) = %v, want %v", category.ID, got, want[category.ID])
@@ -857,7 +857,7 @@ func TestParseCategoriesRefusesBadContracts(t *testing.T) {
 		wantErr string
 	}{
 		{"unknown field", `"limits"`, `"layout": 1, "limits"`, "unknown field"},
-		{"trailing data", "\"D\"}\n  ]\n}", "\"D\"}\n  ]\n} {}", "trailing data"},
+		{"trailing data", "\"talk\"}\n  ]\n}", "\"talk\"}\n  ]\n} {}", "trailing data"},
 		{"no limit", `"firstQuestion": 3, `, ``, "must be positive"},
 		{"group id casing", `"id": "rest"`, `"id": "theRest"`, "must match"},
 		{"duplicate group", `"id": "rest"`, `"id": "money"`, "duplicate id"},
@@ -877,11 +877,14 @@ func TestParseCategoriesRefusesBadContracts(t *testing.T) {
 		{"no shelf for kinds of thing", `"id": "made_lookups", "kind": "lookup", "by": "resourceKind"`, `"id": "made_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by resourceKind"},
 		{"too many shelves", first, withShelf(`"id": "more", "kind": "trigger", "groups": ["rest"]`), "more than 3 shelves"},
 		{"duplicate category", `"id": "ad_break"`, `"id": "bits.cheered"`, "duplicate id"},
-		{"category id casing", `"id": "timer.read"`, `"id": "timerRead"`, "must match"},
-		{"category without a description", `"kind": "lookup", "description": "D"`, `"kind": "lookup", "description": ""`, "description"},
-		{"unknown category kind", `"id": "timer.read", "kind": "lookup"`, `"id": "timer.read", "kind": "wait"`, "not one of"},
-		{"coined trigger category", `"id": "ad_break"`, `"id": "ads.changed"`, "event type or a namespace"},
-		{"trigger category that only starts like an event", `"id": "ad_break"`, `"id": "ad"`, "event type or a namespace"},
+		{"category id casing", `"id": "profile.read"`, `"id": "profileRead"`, "must match"},
+		{"category without a description", `"kinds": ["lookup"], "description": "D"`, `"kinds": ["lookup"], "description": ""`, "description"},
+		{"unknown category kind", `"kinds": ["lookup"]`, `"kinds": ["wait"]`, "not one of"},
+		{"category of no kind", `"kinds": ["lookup"]`, `"kinds": []`, "kinds"},
+		{"category kind listed twice", `"kinds": ["lookup"]`, `"kinds": ["lookup", "lookup"]`, "listed twice"},
+		{"category without a group", `"kinds": ["lookup"], "description": "D", "group": "talk"`, `"kinds": ["lookup"], "description": "D"`, "not a group"},
+		{"coined trigger category in an event namespace", `"id": "ad_break"`, `"id": "bits.sent"`, "event type or a namespace"},
+		{"trigger category that only starts like an event", `"id": "ad_break"`, `"id": "bits.cheer"`, "event type or a namespace"},
 		{"coined action in a gateway namespace", `"id": "chat.send"`, `"id": "chat.say"`, "one of its action ids"},
 		{"category with an unknown group", `"description": "D", "group": "money"`, `"description": "D", "group": "gold"`, "not a group"},
 	}

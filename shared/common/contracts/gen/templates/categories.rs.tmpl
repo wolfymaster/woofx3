@@ -2,8 +2,8 @@
 //
 // Pulled into its module with include!, so it holds items only.
 
-/// What an entry can be. An action may name a lookup category: a lookup is an
-/// action that reads something for the steps after it.
+/// What an entry can be. A lookup is an action that reads something for the steps
+/// after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EntryKind {
 {{- range kinds}}
@@ -15,9 +15,10 @@ pub enum EntryKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Category {
     pub id: &'static str,
-    pub kind: EntryKind,
+    /// What an entry of the category can be.
+    pub kinds: &'static [EntryKind],
     /// True when an entry of the category can be found outside its module, so
-    /// `inCategory` has an effect.
+    /// `alsoOutsideApp` has an effect.
     pub is_shared: bool,
 }
 
@@ -25,7 +26,7 @@ pub const CATEGORIES: [Category; {{len .Categories}}] = [
 {{- range .Categories}}
     Category {
         id: {{quote .ID}},
-        kind: EntryKind::{{pascal .Kind}},
+        kinds: &[{{range $i, $k := .Kinds}}{{if $i}}, {{end}}EntryKind::{{pascal $k}}{{end}}],
         is_shared: {{shared .}},
     },
 {{- end}}

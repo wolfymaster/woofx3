@@ -26,8 +26,9 @@ func TestOffersFollowTheirModuleOnEveryDialect(t *testing.T) {
 			sent *client.Offer
 			want *client.Offer
 		}{
-			{"install", &client.Offer{Category: "chat.send", InCategory: true, Icon: "message", Label: "Send"}, &client.Offer{Category: "chat.send", InCategory: true, Icon: "message", Label: "Send"}},
-			{"update to never offered", &client.Offer{NotOffered: true}, &client.Offer{NotOffered: true}},
+			{"install", &client.Offer{Category: "chat.send", Lookup: true, AlsoOutsideApp: true, Icon: "message", Label: "Send"}, &client.Offer{Category: "chat.send", Lookup: true, AlsoOutsideApp: true, Icon: "message", Label: "Send"}},
+			{"update to never offered", &client.Offer{Internal: true}, &client.Offer{Internal: true}},
+			{"update to a kind of thing", &client.Offer{ResourceKind: "greeter:wave"}, &client.Offer{ResourceKind: "greeter:wave"}},
 			{"update to a category again", &client.Offer{Category: "chat.reply"}, &client.Offer{Category: "chat.reply"}},
 			{"update by a registrar that sends none", nil, &client.Offer{}},
 		}
@@ -63,10 +64,10 @@ func TestOffersFollowTheirModuleOnEveryDialect(t *testing.T) {
 
 		_, err := svc.RegisterTriggers(ctx, &client.RegisterTriggersRequest{
 			ModuleId: "greeter",
-			Triggers: []*client.TriggerInput{{Name: "Both", ManifestId: "both", ConfigSchema: "[]", Offer: &client.Offer{Category: "chat.send", NotOffered: true}}},
+			Triggers: []*client.TriggerInput{{Name: "Both", ManifestId: "both", ConfigSchema: "[]", Offer: &client.Offer{Category: "chat.send", Internal: true}}},
 		})
 		if err == nil || !strings.Contains(strings.ToLower(err.Error()), "check constraint") {
-			t.Errorf("a category on a trigger never offered: got %v, want the table's check to refuse it", err)
+			t.Errorf("a category on an internal trigger: got %v, want the table's check to refuse it", err)
 		}
 
 		if _, err := svc.DeleteTriggersByModuleId(ctx, &client.DeleteByModuleIdRequest{ModuleId: "greeter"}); err != nil {
