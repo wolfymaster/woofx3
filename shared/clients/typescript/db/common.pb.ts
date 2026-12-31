@@ -36,6 +36,14 @@ export declare namespace ResponseStatus {
 }
 
 /**
+ * A removed module that a workflow or command is switched off for.
+ */
+export interface WaitingModule {
+  moduleId: string;
+  name: string;
+}
+
+/**
  * PingRequest is an empty request for the ping endpoint
  */
 export interface PingRequest {}
@@ -402,6 +410,82 @@ export const ResponseStatus = {
       }
     },
   } as const,
+};
+
+export const WaitingModule = {
+  /**
+   * Serializes WaitingModule to protobuf.
+   */
+  encode: function (msg: PartialDeep<WaitingModule>): Uint8Array {
+    return WaitingModule._writeMessage(
+      msg,
+      new protoscript.BinaryWriter(),
+    ).getResultBuffer();
+  },
+
+  /**
+   * Deserializes WaitingModule from protobuf.
+   */
+  decode: function (bytes: ByteSource): WaitingModule {
+    return WaitingModule._readMessage(
+      WaitingModule.initialize(),
+      new protoscript.BinaryReader(bytes),
+    );
+  },
+
+  /**
+   * Initializes WaitingModule with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<WaitingModule>): WaitingModule {
+    return {
+      moduleId: "",
+      name: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<WaitingModule>,
+    writer: protoscript.BinaryWriter,
+  ): protoscript.BinaryWriter {
+    if (msg.moduleId) {
+      writer.writeString(1, msg.moduleId);
+    }
+    if (msg.name) {
+      writer.writeString(2, msg.name);
+    }
+    return writer;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (
+    msg: WaitingModule,
+    reader: protoscript.BinaryReader,
+  ): WaitingModule {
+    while (reader.nextField()) {
+      const field = reader.getFieldNumber();
+      switch (field) {
+        case 1: {
+          msg.moduleId = reader.readString();
+          break;
+        }
+        case 2: {
+          msg.name = reader.readString();
+          break;
+        }
+        default: {
+          reader.skipField();
+          break;
+        }
+      }
+    }
+    return msg;
+  },
 };
 
 export const PingRequest = {
@@ -842,6 +926,67 @@ export const ResponseStatusJSON = {
       }
     },
   } as const,
+};
+
+export const WaitingModuleJSON = {
+  /**
+   * Serializes WaitingModule to JSON.
+   */
+  encode: function (msg: PartialDeep<WaitingModule>): string {
+    return JSON.stringify(WaitingModuleJSON._writeMessage(msg));
+  },
+
+  /**
+   * Deserializes WaitingModule from JSON.
+   */
+  decode: function (json: string): WaitingModule {
+    return WaitingModuleJSON._readMessage(
+      WaitingModuleJSON.initialize(),
+      JSON.parse(json),
+    );
+  },
+
+  /**
+   * Initializes WaitingModule with all fields set to their default value.
+   */
+  initialize: function (msg?: Partial<WaitingModule>): WaitingModule {
+    return {
+      moduleId: "",
+      name: "",
+      ...msg,
+    };
+  },
+
+  /**
+   * @private
+   */
+  _writeMessage: function (
+    msg: PartialDeep<WaitingModule>,
+  ): Record<string, unknown> {
+    const json: Record<string, unknown> = {};
+    if (msg.moduleId) {
+      json["moduleId"] = msg.moduleId;
+    }
+    if (msg.name) {
+      json["name"] = msg.name;
+    }
+    return json;
+  },
+
+  /**
+   * @private
+   */
+  _readMessage: function (msg: WaitingModule, json: any): WaitingModule {
+    const _moduleId_ = json["moduleId"] ?? json["module_id"];
+    if (_moduleId_) {
+      msg.moduleId = _moduleId_;
+    }
+    const _name_ = json["name"];
+    if (_name_) {
+      msg.name = _name_;
+    }
+    return msg;
+  },
 };
 
 export const PingRequestJSON = {

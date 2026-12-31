@@ -183,6 +183,59 @@ func (x *ResponseStatus) GetMessage() string {
 	return ""
 }
 
+// A removed module that a workflow or command is switched off for.
+type WaitingModule struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ModuleId      string                 `protobuf:"bytes,1,opt,name=module_id,json=moduleId,proto3" json:"module_id,omitempty"` // the manifest id
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`                         // its name when it was removed
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaitingModule) Reset() {
+	*x = WaitingModule{}
+	mi := &file_common_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaitingModule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaitingModule) ProtoMessage() {}
+
+func (x *WaitingModule) ProtoReflect() protoreflect.Message {
+	mi := &file_common_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaitingModule.ProtoReflect.Descriptor instead.
+func (*WaitingModule) Descriptor() ([]byte, []int) {
+	return file_common_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *WaitingModule) GetModuleId() string {
+	if x != nil {
+		return x.ModuleId
+	}
+	return ""
+}
+
+func (x *WaitingModule) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 // PingRequest is an empty request for the ping endpoint
 type PingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -192,7 +245,7 @@ type PingRequest struct {
 
 func (x *PingRequest) Reset() {
 	*x = PingRequest{}
-	mi := &file_common_proto_msgTypes[2]
+	mi := &file_common_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -204,7 +257,7 @@ func (x *PingRequest) String() string {
 func (*PingRequest) ProtoMessage() {}
 
 func (x *PingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[2]
+	mi := &file_common_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -217,7 +270,7 @@ func (x *PingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingRequest.ProtoReflect.Descriptor instead.
 func (*PingRequest) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{2}
+	return file_common_proto_rawDescGZIP(), []int{3}
 }
 
 // PingResponse returns a success status indicating the service is accessible
@@ -230,7 +283,7 @@ type PingResponse struct {
 
 func (x *PingResponse) Reset() {
 	*x = PingResponse{}
-	mi := &file_common_proto_msgTypes[3]
+	mi := &file_common_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -242,7 +295,7 @@ func (x *PingResponse) String() string {
 func (*PingResponse) ProtoMessage() {}
 
 func (x *PingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[3]
+	mi := &file_common_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -255,7 +308,7 @@ func (x *PingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PingResponse.ProtoReflect.Descriptor instead.
 func (*PingResponse) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{3}
+	return file_common_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PingResponse) GetStatus() *ResponseStatus {
@@ -273,7 +326,7 @@ type MigrationStatusRequest struct {
 
 func (x *MigrationStatusRequest) Reset() {
 	*x = MigrationStatusRequest{}
-	mi := &file_common_proto_msgTypes[4]
+	mi := &file_common_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +338,7 @@ func (x *MigrationStatusRequest) String() string {
 func (*MigrationStatusRequest) ProtoMessage() {}
 
 func (x *MigrationStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[4]
+	mi := &file_common_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +351,7 @@ func (x *MigrationStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MigrationStatusRequest.ProtoReflect.Descriptor instead.
 func (*MigrationStatusRequest) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{4}
+	return file_common_proto_rawDescGZIP(), []int{5}
 }
 
 // How much of its migration chain the database behind this db-proxy has
@@ -319,7 +372,7 @@ type MigrationStatusResponse struct {
 
 func (x *MigrationStatusResponse) Reset() {
 	*x = MigrationStatusResponse{}
-	mi := &file_common_proto_msgTypes[5]
+	mi := &file_common_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -331,7 +384,7 @@ func (x *MigrationStatusResponse) String() string {
 func (*MigrationStatusResponse) ProtoMessage() {}
 
 func (x *MigrationStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_common_proto_msgTypes[5]
+	mi := &file_common_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -344,7 +397,7 @@ func (x *MigrationStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MigrationStatusResponse.ProtoReflect.Descriptor instead.
 func (*MigrationStatusResponse) Descriptor() ([]byte, []int) {
-	return file_common_proto_rawDescGZIP(), []int{5}
+	return file_common_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *MigrationStatusResponse) GetStatus() *ResponseStatus {
@@ -392,7 +445,10 @@ const file_common_proto_rawDesc = "" +
 	"\x10INVALID_ARGUMENT\x10\x01\x12\r\n" +
 	"\tNOT_FOUND\x10\x02\x12\x15\n" +
 	"\x11PERMISSION_DENIED\x10\x03\x12\f\n" +
-	"\bINTERNAL\x10\x04\"\r\n" +
+	"\bINTERNAL\x10\x04\"@\n" +
+	"\rWaitingModule\x12\x1b\n" +
+	"\tmodule_id\x18\x01 \x01(\tR\bmoduleId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\r\n" +
 	"\vPingRequest\">\n" +
 	"\fPingResponse\x12.\n" +
 	"\x06status\x18\x01 \x01(\v2\x16.common.ResponseStatusR\x06status\"\x18\n" +
@@ -419,24 +475,25 @@ func file_common_proto_rawDescGZIP() []byte {
 }
 
 var file_common_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_common_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_common_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_common_proto_goTypes = []any{
 	(ResponseStatus_Code)(0),        // 0: common.ResponseStatus.Code
 	(*RequestContext)(nil),          // 1: common.RequestContext
 	(*ResponseStatus)(nil),          // 2: common.ResponseStatus
-	(*PingRequest)(nil),             // 3: common.PingRequest
-	(*PingResponse)(nil),            // 4: common.PingResponse
-	(*MigrationStatusRequest)(nil),  // 5: common.MigrationStatusRequest
-	(*MigrationStatusResponse)(nil), // 6: common.MigrationStatusResponse
+	(*WaitingModule)(nil),           // 3: common.WaitingModule
+	(*PingRequest)(nil),             // 4: common.PingRequest
+	(*PingResponse)(nil),            // 5: common.PingResponse
+	(*MigrationStatusRequest)(nil),  // 6: common.MigrationStatusRequest
+	(*MigrationStatusResponse)(nil), // 7: common.MigrationStatusResponse
 }
 var file_common_proto_depIdxs = []int32{
 	0, // 0: common.ResponseStatus.code:type_name -> common.ResponseStatus.Code
 	2, // 1: common.PingResponse.status:type_name -> common.ResponseStatus
 	2, // 2: common.MigrationStatusResponse.status:type_name -> common.ResponseStatus
-	3, // 3: common.CommonService.Ping:input_type -> common.PingRequest
-	5, // 4: common.CommonService.MigrationStatus:input_type -> common.MigrationStatusRequest
-	4, // 5: common.CommonService.Ping:output_type -> common.PingResponse
-	6, // 6: common.CommonService.MigrationStatus:output_type -> common.MigrationStatusResponse
+	4, // 3: common.CommonService.Ping:input_type -> common.PingRequest
+	6, // 4: common.CommonService.MigrationStatus:input_type -> common.MigrationStatusRequest
+	5, // 5: common.CommonService.Ping:output_type -> common.PingResponse
+	7, // 6: common.CommonService.MigrationStatus:output_type -> common.MigrationStatusResponse
 	5, // [5:7] is the sub-list for method output_type
 	3, // [3:5] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -455,7 +512,7 @@ func file_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_common_proto_rawDesc), len(file_common_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

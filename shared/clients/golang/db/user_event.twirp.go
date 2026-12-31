@@ -2208,7 +2208,7 @@ func (s *userEventServiceServer) serveCompactStreamSessionProtobuf(ctx context.C
 }
 
 func (s *userEventServiceServer) ServiceDescriptor() ([]byte, int) {
-	return twirpFileDescriptor20, 0
+	return twirpFileDescriptor21, 0
 }
 
 func (s *userEventServiceServer) ProtocGenTwirpVersion() string {
@@ -2222,7 +2222,7 @@ func (s *userEventServiceServer) PathPrefix() string {
 	return baseServicePath(s.pathPrefix, "user_event", "UserEventService")
 }
 
-var twirpFileDescriptor20 = []byte{
+var twirpFileDescriptor21 = []byte{
 	// 1411 bytes of a gzipped FileDescriptorProto
 	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xc4, 0x57, 0x4d, 0x8f, 0x1b, 0x45,
 	0x13, 0xce, 0x78, 0xfc, 0x59, 0x4e, 0x36, 0xde, 0x7e, 0x37, 0xc9, 0xc4, 0xbb, 0x79, 0xb3, 0x9a,

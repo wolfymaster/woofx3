@@ -27,6 +27,12 @@ message ResponseStatus {
   string message = 2;
 }
 
+// A removed module that a workflow or command is switched off for.
+message WaitingModule {
+  string module_id = 1;  // the manifest id
+  string name = 2;       // its name when it was removed
+}
+
 // PingRequest is an empty request for the ping endpoint
 message PingRequest {}
 

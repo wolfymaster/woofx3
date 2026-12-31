@@ -1,0 +1,159 @@
+syntax = "proto3";
+
+package module_removal;
+option go_package = "github.com/wolfymaster/woofx3/db/gen/v1";
+
+import "common.proto";
+
+// ModuleRemovalService takes a module out of the engine without losing what
+// the streamer made of it. Everything it writes for one removal commits in one
+// transaction, so a removal has happened whole or not at all.
+//
+// Only the item the streamer changed, or built on the module, is theirs to
+// decide about. What the module added and nobody touched goes with it.
+service ModuleRemovalService {
+  // What removing the module would do. Changes nothing.
+  rpc PlanModuleRemoval(PlanModuleRemovalRequest) returns (PlanModuleRemovalResponse);
+  // Fails with failed_precondition, changing nothing, when an item of the plan
+  // has no decision or another module needs this one.
+  rpc RemoveModule(RemoveModuleRequest) returns (common.ResponseStatus);
+  // Takes one workflow the module's new version no longer has out of the
+  // module: deleted when nobody changed it, otherwise the streamer's own.
+  rpc RetireModuleWorkflow(RetireModuleWorkflowRequest) returns (common.ResponseStatus);
+  // Puts back what waited for a module that is installed again: the items that
+  // could not run without it, and the instances the streamer made with it.
+  rpc RestoreModuleItems(RestoreModuleItemsRequest) returns (common.ResponseStatus);
+  // The items of an installed module of which the streamer's version is used.
+  rpc ListModuleVersions(ListModuleVersionsRequest) returns (ListModuleVersionsResponse);
+  // Replaces the streamer's version of an item with the module's.
+  rpc UseModuleVersion(UseModuleVersionRequest) returns (common.ResponseStatus);
+}
+
+enum ModuleItemType {
+  MODULE_ITEM_TYPE_UNSPECIFIED = 0;
+  MODULE_ITEM_TYPE_WORKFLOW = 1;
+  MODULE_ITEM_TYPE_COMMAND = 2;
+}
+
+enum RemovalAction {
+  REMOVAL_ACTION_UNSPECIFIED = 0;
+  // Stays, whole. Off until the module is back when it cannot run without it.
+  REMOVAL_ACTION_KEEP = 1;
+  // Stays on, without the module's steps. Only where can_keep_without is set.
+  REMOVAL_ACTION_KEEP_WITHOUT_STEPS = 2;
+  REMOVAL_ACTION_REMOVE = 3;
+}
+
+message PlanModuleRemovalRequest {
+  string module_id = 1;  // the manifest id
+}
+
+// A workflow or command the streamer decides about.
+message RemovalItem {
+  ModuleItemType type = 1;
+  string id = 2;
+  string name = 3;
+  // The module added it and the streamer changed it. False: they made it.
+  bool from_module = 4;
+  // What starts it is the module's.
+  bool uses_trigger = 5;
+  // How many of its steps are the module's, and how many it has.
+  int32 module_steps = 6;
+  int32 total_steps = 7;
+  // How many of the module's widgets its alerts show. An alert plays without
+  // a widget that is gone, so these alone do not stop it.
+  int32 module_widgets = 8;
+  bool can_keep_without_steps = 9;
+  // The module's files it uses, which a kept item needs a copy of.
+  repeated string file_keys = 10;
+}
+
+message RemovalOverlay {
+  string id = 1;
+  string name = 2;
+}
+
+message RemovalInstance {
+  string kind = 1;
+  string name = 2;
+}
+
+message PlanModuleRemovalResponse {
+  common.ResponseStatus status = 1;
+  repeated RemovalItem items = 2;
+  // How many workflows, commands, triggers, actions and widgets go unasked.
+  int32 untouched = 3;
+  // The overlays that lose a widget or a look.
+  repeated RemovalOverlay overlays = 4;
+  // What the streamer made with the module, such as counters.
+  repeated RemovalInstance instances = 5;
+  // The module has saved values or settings of its own.
+  bool has_saved_values = 6;
+  // The names of the modules with an item that uses this one.
+  repeated string used_by_modules = 7;
+  // The module's files that overlays and saved settings show. They are not
+  // copied, so they have to outlive the module.
+  repeated string shown_file_keys = 8;
+}
+
+message RemovalDecision {
+  ModuleItemType type = 1;
+  string id = 2;
+  RemovalAction action = 3;
+}
+
+// The copy of one of the module's files a kept item uses from now on.
+message RemovalFile {
+  string from_key = 1;
+  // The user file made for it, or empty when the module's file is gone and the
+  // reference stays as it is.
+  string resource_id = 2;
+  string repository_key = 3;
+  string name = 4;
+  string kind = 5;
+  string content_type = 6;
+  int64 size = 7;
+}
+
+message RemoveModuleRequest {
+  string module_id = 1;  // the manifest id
+  repeated RemovalDecision decisions = 2;
+  repeated RemovalFile files = 3;
+  // Also deletes instances, settings and saved values. Without it they stay
+  // and are there again when the module is.
+  bool delete_saved_data = 4;
+}
+
+message RetireModuleWorkflowRequest {
+  string module_id = 1;  // the manifest id
+  string manifest_id = 2;
+}
+
+message RestoreModuleItemsRequest {
+  string module_id = 1;  // the manifest id
+}
+
+message ListModuleVersionsRequest {
+  string module_id = 1;  // the manifest id
+}
+
+message ModuleVersion {
+  ModuleItemType type = 1;
+  string id = 2;
+  string name = 3;
+  string manifest_id = 4;
+  // False when the item now also holds something else, so the module's version
+  // cannot simply take its place.
+  bool can_swap = 5;
+}
+
+message ListModuleVersionsResponse {
+  common.ResponseStatus status = 1;
+  repeated ModuleVersion versions = 2;
+}
+
+message UseModuleVersionRequest {
+  string module_id = 1;  // the manifest id
+  ModuleItemType type = 2;
+  string id = 3;
+}

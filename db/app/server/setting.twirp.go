@@ -1903,7 +1903,7 @@ func (s *settingServiceServer) serveListSettingsByPrefixProtobuf(ctx context.Con
 }
 
 func (s *settingServiceServer) ServiceDescriptor() ([]byte, int) {
-	return twirpFileDescriptor14, 0
+	return twirpFileDescriptor15, 0
 }
 
 func (s *settingServiceServer) ProtocGenTwirpVersion() string {
@@ -1917,7 +1917,7 @@ func (s *settingServiceServer) PathPrefix() string {
 	return baseServicePath(s.pathPrefix, "setting", "SettingService")
 }
 
-var twirpFileDescriptor14 = []byte{
+var twirpFileDescriptor15 = []byte{
 	// 706 bytes of a gzipped FileDescriptorProto
 	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xbc, 0x54, 0xcd, 0x6e, 0xd3, 0x4c,
 	0x14, 0xfd, 0xec, 0xfc, 0x34, 0xb9, 0x6d, 0xd3, 0x74, 0x5a, 0x7d, 0x58, 0xa6, 0x11, 0x55, 0x36,
