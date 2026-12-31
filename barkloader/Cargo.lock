@@ -2646,6 +2646,7 @@ dependencies = [
  "cron",
  "lib_repository",
  "lib_sandbox",
+ "mime_guess",
  "reqwest 0.12.15",
  "semver",
  "serde",

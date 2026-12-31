@@ -19,6 +19,7 @@ use async_trait::async_trait;
 
 use super::command_conflicts::{CommandConflict, CommandDecisionJson};
 use super::manifest_validate::InstallProvenance;
+use super::module_removal::{self, RemovalPlan, RemoveModuleRequest};
 
 use super::db_proxy::{
     self, ActionInputJson, AssetInputJson, BackgroundTaskInputJson, CommandAccess, CommandRow,
@@ -109,7 +110,6 @@ pub trait ModuleDbProxy: Send + Sync {
         module_key: &str,
     ) -> Result<()>;
     async fn delete_workflows_by_module(&self, module_name: &str) -> Result<()>;
-    async fn delete_module_workflow(&self, module_name: &str, manifest_id: &str) -> Result<()>;
     async fn delete_commands_by_module(&self, module_name: &str) -> Result<()>;
     async fn list_commands(&self) -> Result<Vec<CommandRow>>;
     async fn list_commands_by_module(&self, module_name: &str) -> Result<Vec<ModuleCommandRow>>;
@@ -148,13 +148,11 @@ pub trait ModuleDbProxy: Send + Sync {
     async fn get_action_ref_by_canonical_id(&self, canonical_id: &str)
     -> Result<ResolvedActionRef>;
 
-    // module deletion (module_delete.rs)
-    async fn delete_module_resources(&self, module_id: &str) -> Result<()>;
-    async fn check_module_resource_usage(&self, module_id: &str) -> Result<Vec<ResourceUsage>>;
-    async fn list_resource_instances_by_module(
-        &self,
-        module_id: &str,
-    ) -> Result<Vec<ResourceInstanceJson>>;
+    // module removal (module_delete.rs); see module_removal.proto
+    async fn plan_module_removal(&self, module_id: &str) -> Result<RemovalPlan>;
+    async fn remove_module(&self, request: &RemoveModuleRequest) -> Result<()>;
+    async fn retire_module_workflow(&self, module_id: &str, manifest_id: &str) -> Result<()>;
+    async fn restore_module_items(&self, module_id: &str) -> Result<()>;
     async fn complete_module_delete(
         &self,
         module_id: &str,
@@ -424,10 +422,6 @@ impl ModuleDbProxy for HttpDbProxyClient {
         db_proxy::delete_workflows_by_module(&self.base_url, module_name).await
     }
 
-    async fn delete_module_workflow(&self, module_name: &str, manifest_id: &str) -> Result<()> {
-        db_proxy::delete_module_workflow(&self.base_url, module_name, manifest_id).await
-    }
-
     async fn delete_commands_by_module(&self, module_name: &str) -> Result<()> {
         db_proxy::delete_commands_by_module(&self.base_url, module_name).await
     }
@@ -514,19 +508,29 @@ impl ModuleDbProxy for HttpDbProxyClient {
         db_proxy::get_action_ref_by_canonical_id(&self.base_url, canonical_id).await
     }
 
-    async fn delete_module_resources(&self, module_id: &str) -> Result<()> {
-        db_proxy::delete_module_resources(&self.base_url, module_id).await
+    async fn plan_module_removal(&self, module_id: &str) -> Result<RemovalPlan> {
+        let body = serde_json::json!({ "module_id": module_id });
+        module_removal::call(&self.base_url, "PlanModuleRemoval", &body).await
     }
 
-    async fn check_module_resource_usage(&self, module_id: &str) -> Result<Vec<ResourceUsage>> {
-        db_proxy::check_module_resource_usage(&self.base_url, module_id).await
+    async fn remove_module(&self, request: &RemoveModuleRequest) -> Result<()> {
+        module_removal::call(&self.base_url, "RemoveModule", request)
+            .await
+            .map(|_: serde_json::Value| ())
     }
 
-    async fn list_resource_instances_by_module(
-        &self,
-        module_id: &str,
-    ) -> Result<Vec<ResourceInstanceJson>> {
-        db_proxy::list_resource_instances_by_module(&self.base_url, module_id).await
+    async fn retire_module_workflow(&self, module_id: &str, manifest_id: &str) -> Result<()> {
+        let body = serde_json::json!({ "module_id": module_id, "manifest_id": manifest_id });
+        module_removal::call(&self.base_url, "RetireModuleWorkflow", &body)
+            .await
+            .map(|_: serde_json::Value| ())
+    }
+
+    async fn restore_module_items(&self, module_id: &str) -> Result<()> {
+        let body = serde_json::json!({ "module_id": module_id });
+        module_removal::call(&self.base_url, "RestoreModuleItems", &body)
+            .await
+            .map(|_: serde_json::Value| ())
     }
 
     async fn complete_module_delete(
@@ -750,6 +754,10 @@ mod test_support {
         /// `module` of a `GetModuleByName` response: seeded ones and the one
         /// `create_module` writes.
         module_rows: Mutex<Vec<Value>>,
+        /// What `plan_module_removal` answers.
+        removal_plan: RemovalPlan,
+        /// Every `remove_module` request, in order.
+        removals: Mutex<Vec<RemoveModuleRequest>>,
     }
 
     impl FakeDbProxyClient {
@@ -778,6 +786,20 @@ mod test_support {
                 .expect("commands mutex poisoned")
                 .extend(rows);
             self
+        }
+
+        pub fn with_removal_plan(self, removal_plan: RemovalPlan) -> Self {
+            Self {
+                removal_plan,
+                ..self
+            }
+        }
+
+        pub fn removals(&self) -> Vec<RemoveModuleRequest> {
+            self.removals
+                .lock()
+                .expect("removals mutex poisoned")
+                .clone()
         }
 
         /// Seeds the commands `list_commands` answers.
@@ -1143,16 +1165,6 @@ mod test_support {
             self.record("delete_workflows_by_module")
         }
 
-        async fn delete_module_workflow(
-            &self,
-            _module_name: &str,
-            manifest_id: &str,
-        ) -> Result<()> {
-            self.record("delete_module_workflow")?;
-            self.record_removed("workflow", manifest_id);
-            Ok(())
-        }
-
         async fn delete_commands_by_module(&self, _module_name: &str) -> Result<()> {
             self.record("delete_commands_by_module")
         }
@@ -1246,24 +1258,28 @@ mod test_support {
             })
         }
 
-        async fn delete_module_resources(&self, _module_id: &str) -> Result<()> {
-            self.record("delete_module_resources")
+        async fn plan_module_removal(&self, _module_id: &str) -> Result<RemovalPlan> {
+            self.record("plan_module_removal")?;
+            Ok(self.removal_plan.clone())
         }
 
-        async fn check_module_resource_usage(
-            &self,
-            _module_id: &str,
-        ) -> Result<Vec<ResourceUsage>> {
-            self.record("check_module_resource_usage")?;
-            Ok(Vec::new())
+        async fn remove_module(&self, request: &RemoveModuleRequest) -> Result<()> {
+            self.record("remove_module")?;
+            self.removals
+                .lock()
+                .expect("removals mutex poisoned")
+                .push(request.clone());
+            Ok(())
         }
 
-        async fn list_resource_instances_by_module(
-            &self,
-            _module_id: &str,
-        ) -> Result<Vec<ResourceInstanceJson>> {
-            self.record("list_resource_instances_by_module")?;
-            Ok(Vec::new())
+        async fn retire_module_workflow(&self, _module_id: &str, manifest_id: &str) -> Result<()> {
+            self.record("retire_module_workflow")?;
+            self.record_removed("workflow", manifest_id);
+            Ok(())
+        }
+
+        async fn restore_module_items(&self, _module_id: &str) -> Result<()> {
+            self.record("restore_module_items")
         }
 
         async fn complete_module_delete(

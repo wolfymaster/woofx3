@@ -1,36 +1,21 @@
-// Module deletion pipeline.
-//
-// Mirrors the install architecture: `ModuleDeletePlan::build()` resolves the
-// module and its tracked resources from db-proxy, then `execute()` runs one
-// concrete `DeletableResource` per resource type in a fixed dependency-safe
-// order (commands → workflows → actions → triggers → widgets/overlays →
-// functions → archive → module resources ledger → module row).
-//
-// The usage check is performed before any deletion so callers can abort and
-// return `DeleteError::InUse(list)` without touching any state.
+//! Module removal. db-proxy decides what is touched and writes it all in one
+//! transaction (`module_removal.proto`). Files cannot be part of that, so the
+//! copies kept items need are made before it and the module's own files are
+//! deleted after it: a removal that fails at any point loses nothing.
 
 use anyhow::{Result, anyhow};
 use lib_repository::Repository;
 use lib_sandbox::ModuleRegistry;
-use std::sync::Arc;
-use tracing::{info, warn};
+use tracing::{error, warn};
 
-use super::db_proxy::{self, ResourceInstanceJson, ResourceUsage, UsageRef};
+use super::db_proxy::{self, ResourceUsage, UsageRef};
 use super::db_proxy_client::ModuleDbProxy;
+use super::module_install::record_installed_content;
+use super::module_removal::{
+    ModuleItemType, RemovalAction, RemovalAnswers, RemovalItem, RemovalPlan, RemoveModuleRequest,
+    copy_files,
+};
 use super::theme::{self, InstalledModule};
-
-pub struct DeleteContext<'a, R: Repository> {
-    pub db_proxy: &'a dyn ModuleDbProxy,
-    pub module_id: &'a str,
-    pub module_name: &'a str,
-    pub module_key: &'a str,
-    /// The manifest id (first segment of `module_key`). This is what child
-    /// resources — triggers, actions, commands, workflows — were registered
-    /// against as `created_by_ref`, so by-module deletes must filter on this,
-    /// not on `module_name` (which can differ from the manifest id).
-    pub manifest_id: &'a str,
-    pub repository: &'a R,
-}
 
 #[derive(Debug)]
 pub enum DeleteError {
@@ -67,199 +52,6 @@ impl std::fmt::Display for DeleteError {
 }
 
 impl std::error::Error for DeleteError {}
-
-/// Describes a single removal step. Higher `priority` runs first — dependents
-/// must be removed before the things they depend on so deletes never leave
-/// dangling references.
-#[allow(dead_code)]
-#[derive(Debug, Clone)]
-pub enum DeleteStep {
-    Commands,
-    Workflows,
-    Actions,
-    Triggers,
-    Widgets,
-    BackgroundTasks,
-    WidgetFiles,
-    OverlayFiles,
-    FunctionFiles,
-    Archive,
-    ModuleResourcesLedger,
-    ModuleRecord,
-    UnregisterSandbox,
-}
-
-impl DeleteStep {
-    fn priority(&self) -> u32 {
-        match self {
-            DeleteStep::Commands => 100,
-            DeleteStep::Workflows => 90,
-            DeleteStep::Actions => 80,
-            DeleteStep::Triggers => 70,
-            DeleteStep::Widgets => 65,
-            DeleteStep::BackgroundTasks => 63,
-            DeleteStep::WidgetFiles => 55,
-            DeleteStep::OverlayFiles => 50,
-            DeleteStep::FunctionFiles => 40,
-            DeleteStep::Archive => 30,
-            DeleteStep::ModuleResourcesLedger => 20,
-            DeleteStep::ModuleRecord => 10,
-            DeleteStep::UnregisterSandbox => 5,
-        }
-    }
-
-    fn kind(&self) -> &'static str {
-        match self {
-            DeleteStep::Commands => "commands",
-            DeleteStep::Workflows => "workflows",
-            DeleteStep::Actions => "actions",
-            DeleteStep::Triggers => "triggers",
-            DeleteStep::Widgets => "widgets",
-            DeleteStep::BackgroundTasks => "background_tasks",
-            DeleteStep::WidgetFiles => "widget_files",
-            DeleteStep::OverlayFiles => "overlay_files",
-            DeleteStep::FunctionFiles => "function_files",
-            DeleteStep::Archive => "archive",
-            DeleteStep::ModuleResourcesLedger => "module_resources_ledger",
-            DeleteStep::ModuleRecord => "module_record",
-            DeleteStep::UnregisterSandbox => "unregister_sandbox",
-        }
-    }
-}
-
-pub struct ModuleDeletePlan {
-    pub steps: Vec<DeleteStep>,
-}
-
-impl Default for ModuleDeletePlan {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl ModuleDeletePlan {
-    pub fn new() -> Self {
-        let mut steps = vec![
-            DeleteStep::Commands,
-            DeleteStep::Workflows,
-            DeleteStep::Actions,
-            DeleteStep::Triggers,
-            DeleteStep::Widgets,
-            DeleteStep::BackgroundTasks,
-            DeleteStep::WidgetFiles,
-            DeleteStep::OverlayFiles,
-            DeleteStep::FunctionFiles,
-            DeleteStep::Archive,
-            DeleteStep::ModuleResourcesLedger,
-            DeleteStep::UnregisterSandbox,
-            DeleteStep::ModuleRecord,
-        ];
-        steps.sort_by_key(|step| std::cmp::Reverse(step.priority()));
-        Self { steps }
-    }
-
-    pub async fn execute<R: Repository>(
-        &self,
-        ctx: &DeleteContext<'_, R>,
-        registry: Arc<ModuleRegistry>,
-    ) -> Result<()> {
-        for step in &self.steps {
-            info!(
-                "module delete step: {} (priority {})",
-                step.kind(),
-                step.priority()
-            );
-            if let Err(e) = self.run_step(step, ctx, &registry).await {
-                return Err(anyhow!("step {} failed: {}", step.kind(), e));
-            }
-        }
-        Ok(())
-    }
-
-    async fn run_step<R: Repository>(
-        &self,
-        step: &DeleteStep,
-        ctx: &DeleteContext<'_, R>,
-        registry: &Arc<ModuleRegistry>,
-    ) -> Result<()> {
-        match step {
-            DeleteStep::Commands => {
-                ctx.db_proxy
-                    .delete_commands_by_module(ctx.manifest_id)
-                    .await
-            }
-            DeleteStep::Workflows => {
-                ctx.db_proxy
-                    .delete_workflows_by_module(ctx.manifest_id)
-                    .await
-            }
-            DeleteStep::Actions => {
-                ctx.db_proxy
-                    .delete_actions_by_module_id(ctx.manifest_id, ctx.module_key)
-                    .await
-            }
-            DeleteStep::Triggers => {
-                ctx.db_proxy
-                    .delete_triggers_by_module_id(ctx.manifest_id, ctx.module_key)
-                    .await
-            }
-            DeleteStep::Widgets => {
-                ctx.db_proxy
-                    .delete_widgets_by_module_id(ctx.manifest_id, ctx.module_key)
-                    .await
-            }
-            DeleteStep::BackgroundTasks => {
-                ctx.db_proxy
-                    .delete_background_tasks_by_module_id(ctx.manifest_id, ctx.module_key)
-                    .await
-            }
-            DeleteStep::WidgetFiles => {
-                let prefix = format!("modules/{}/widgets/", ctx.module_key);
-                ctx.repository
-                    .delete_prefix(&prefix)
-                    .await
-                    .map_err(|e| anyhow!("delete widget prefix {}: {}", prefix, e))
-            }
-            DeleteStep::OverlayFiles => {
-                let prefix = format!("modules/{}/overlays/", ctx.module_key);
-                ctx.repository
-                    .delete_prefix(&prefix)
-                    .await
-                    .map_err(|e| anyhow!("delete overlay prefix {}: {}", prefix, e))
-            }
-            DeleteStep::FunctionFiles => {
-                // The install path uploads function files under modules/{module_key}/functions/
-                // and the whole module tree lives under modules/{module_key}. We clear the
-                // entire module tree here so stray files (e.g. accidentally retained assets)
-                // do not linger after delete.
-                let prefix = format!("modules/{}", ctx.module_key);
-                ctx.repository
-                    .delete_prefix(&prefix)
-                    .await
-                    .map_err(|e| anyhow!("delete module file prefix {}: {}", prefix, e))
-            }
-            DeleteStep::Archive => {
-                let key = format!("archives/{}.zip", ctx.module_key);
-                // delete_prefix handles single files too after the lib_repository change.
-                ctx.repository
-                    .delete_prefix(&key)
-                    .await
-                    .map_err(|e| anyhow!("delete archive {}: {}", key, e))
-            }
-            DeleteStep::ModuleResourcesLedger => {
-                ctx.db_proxy.delete_module_resources(ctx.module_id).await
-            }
-            DeleteStep::ModuleRecord => ctx.db_proxy.delete_module(ctx.module_name).await,
-            DeleteStep::UnregisterSandbox => {
-                if let Err(e) = registry.unregister_module(ctx.module_name) {
-                    // Not fatal: the module may never have been registered in this process.
-                    warn!("unregister_module({}) failed: {}", ctx.module_name, e);
-                }
-                Ok(())
-            }
-        }
-    }
-}
 
 /// Identity for a module we have looked up, returned by `resolve_module`.
 /// Callers use this to populate the `RequestContext` before any work that
@@ -354,125 +146,155 @@ pub async fn resolve_module(
     }))
 }
 
-/// Run the usage check and execute the delete plan for a module whose identity
-/// has already been resolved. The resolution step is deliberately factored out
-/// so callers can set `request_context.module_key` before entering this
-/// function — any error here still reports with the key populated.
-pub async fn run_delete_resolved<R: Repository>(
+/// What removing a module would do. Changes nothing the streamer sees.
+pub async fn plan_removal<R: Repository>(
     resolved: &ResolvedModule,
     module_name: &str,
     db_proxy: &dyn ModuleDbProxy,
     repository: &R,
-    registry: Arc<ModuleRegistry>,
-) -> Result<(), DeleteError> {
-    // 0) provenance guard — before the usage check, deliberately. Whether a
-    // system module is currently referenced is beside the point: a fresh
-    // install has authored no workflows, so nothing references
-    // `woofx3:action:alert` at exactly the moment deleting it does the most
-    // damage. Refusing on provenance is the only check that holds then.
+) -> Result<RemovalPlan, DeleteError> {
+    // Before anything is read: a fresh engine has nothing that uses the
+    // built-in module, exactly when losing it does the most damage.
     if resolved.is_system() {
         return Err(DeleteError::SystemModule);
     }
-
-    // 1) usage check — abort if any external references exist OR if the
-    // module owns runtime-created resource instances. Instance presence
-    // is folded into the same `InUse` channel so the UI's existing
-    // "still in use" surface handles both cases; the synthetic
-    // `resource_type` ("instance:<kind>") lets the UI render an
-    // instance-specific affordance ("Delete this counter first").
-    let mut usage = db_proxy
-        .check_module_resource_usage(&resolved.module_id)
-        .await
-        .map_err(DeleteError::Other)?;
-
-    let instances = db_proxy
-        .list_resource_instances_by_module(&resolved.module_id)
-        .await
-        .map_err(DeleteError::Other)?;
-    if !instances.is_empty() {
-        info!(
-            "module {} has {} resource instance(s); blocking uninstall (delete instances first or use the delete commands)",
-            module_name,
-            instances.len()
-        );
-        usage.extend(instances.into_iter().map(instance_to_usage));
-    }
+    record_installed_content(db_proxy, &resolved.manifest_id, module_name, repository).await?;
+    let mut plan = db_proxy.plan_module_removal(&resolved.manifest_id).await?;
 
     let installed: Vec<InstalledModule> = db_proxy
         .list_modules()
-        .await
-        .map_err(DeleteError::Other)?
+        .await?
         .into_iter()
         .filter_map(InstalledModule::from_record)
         .collect();
-    let dependents = theme::dependents_of(&installed, &resolved.manifest_id);
-    if !dependents.is_empty() {
-        info!(
-            "module {} is required by {} installed module(s); blocking uninstall",
-            module_name,
-            dependents.len()
-        );
-        usage.push(dependents_to_usage(&resolved.manifest_id, dependents));
+    for (module_id, _) in theme::dependents_of(&installed, &resolved.manifest_id) {
+        if !plan.used_by_modules.contains(&module_id) {
+            plan.used_by_modules.push(module_id);
+        }
     }
+    Ok(plan)
+}
 
-    if !usage.is_empty() {
-        return Err(DeleteError::InUse(usage));
+/// Removes a module whose identity has been resolved, which callers do first
+/// so that any error here is reported with the module's key.
+///
+/// Without `answers`, as a dashboard that cannot ask sends it, a module is
+/// refused when there is anything to ask about.
+pub async fn run_delete_resolved<R: Repository>(
+    resolved: &ResolvedModule,
+    module_name: &str,
+    answers: Option<RemovalAnswers>,
+    db_proxy: &dyn ModuleDbProxy,
+    repository: &R,
+    registry: &ModuleRegistry,
+) -> Result<(), DeleteError> {
+    let plan = plan_removal(resolved, module_name, db_proxy, repository).await?;
+    let blocking = blocking_usage(&resolved.manifest_id, &plan, answers.is_none());
+    if !blocking.used_by.is_empty() {
+        return Err(DeleteError::InUse(vec![blocking]));
     }
+    let answers = answers.unwrap_or_default();
 
-    // 2) execute plan
-    let plan = ModuleDeletePlan::new();
-    let ctx = DeleteContext {
-        db_proxy,
-        module_id: &resolved.module_id,
-        module_name,
-        module_key: &resolved.module_key,
-        manifest_id: &resolved.manifest_id,
-        repository,
-    };
-    plan.execute(&ctx, registry)
-        .await
-        .map_err(DeleteError::Other)?;
+    let mut file_keys = Vec::new();
+    for item in &plan.items {
+        let kept = answers.decisions.iter().any(|decision| {
+            decision.item_type == item.item_type
+                && decision.id == item.id
+                && decision.action != RemovalAction::Remove
+        });
+        if kept {
+            file_keys.extend_from_slice(&item.file_keys);
+        }
+    }
+    let files = copy_files(repository, &file_keys).await?;
+    db_proxy
+        .remove_module(&RemoveModuleRequest {
+            module_id: resolved.manifest_id.clone(),
+            decisions: answers.decisions,
+            files,
+            delete_saved_data: answers.delete_saved_data,
+        })
+        .await?;
 
+    if let Err(e) = registry.unregister_module(&resolved.manifest_id) {
+        // Not fatal: a module that never loaded is not registered.
+        warn!("unregister_module({}): {}", resolved.manifest_id, e);
+    }
+    // The module is gone from here on. Files that stay behind cost space and
+    // nothing else, so they do not turn the removal into a failure.
+    if let Err(e) = delete_files(resolved, &plan.shown_file_keys, repository).await {
+        error!("files of the removed module {module_name} stayed: {e}");
+    }
     Ok(())
 }
 
-/// Project the modules whose `requires` names this one into the in-use
-/// channel. `resource_type` is `"module"` because the whole module, not one
-/// of its resources, is what they need; each dependent is a `module` source
-/// whose context carries the range it requires.
-fn dependents_to_usage(manifest_id: &str, dependents: Vec<(String, String)>) -> ResourceUsage {
+/// Deletes the files of every version of a module, all but the ones in `shown`.
+async fn delete_files<R: Repository>(
+    resolved: &ResolvedModule,
+    shown: &[String],
+    repository: &R,
+) -> Result<()> {
+    // The slash keeps `timer` from matching the files of `timerpro`.
+    let root = format!("modules/{}/", resolved.manifest_id);
+    let mut doomed = vec![format!("archives/{}.zip", resolved.module_key)];
+    if shown.is_empty() {
+        doomed.push(root);
+    } else {
+        let files = repository
+            .list_prefix(&root)
+            .await
+            .map_err(|e| anyhow!("list {root}: {e}"))?;
+        doomed.extend(files.into_iter().filter(|key| !shown.contains(key)));
+    }
+    for prefix in doomed {
+        repository
+            .delete_prefix(&prefix)
+            .await
+            .map_err(|e| anyhow!("delete {prefix}: {e}"))?;
+    }
+    Ok(())
+}
+
+/// What stands in the way of a removal: other modules always, and what the
+/// streamer has to decide about when they were not asked.
+fn blocking_usage(manifest_id: &str, plan: &RemovalPlan, not_asked: bool) -> ResourceUsage {
+    let modules = plan.used_by_modules.iter().map(|id| ("module", id, id));
+    let mut used_by: Vec<UsageRef> = modules.map(usage_ref).collect();
+    if not_asked {
+        used_by.extend(plan.items.iter().map(
+            |RemovalItem {
+                 item_type,
+                 id,
+                 name,
+                 ..
+             }| {
+                let source_type = match item_type {
+                    ModuleItemType::Workflow => "workflow",
+                    ModuleItemType::Command => "command",
+                };
+                usage_ref((source_type, id, name))
+            },
+        ));
+        used_by.extend(
+            plan.overlays
+                .iter()
+                .map(|overlay| usage_ref(("scene", &overlay.id, &overlay.name))),
+        );
+    }
     ResourceUsage {
         resource_id: String::new(),
         resource_type: "module".to_string(),
         resource_name: manifest_id.to_string(),
-        used_by: dependents
-            .into_iter()
-            .map(|(module_id, range)| UsageRef {
-                source_type: "module".to_string(),
-                source_id: module_id.clone(),
-                source_name: module_id,
-                context: format!("requires {range}"),
-            })
-            .collect(),
+        used_by,
     }
 }
 
-/// Project a `ResourceInstanceJson` into the `ResourceUsage` shape so
-/// instance presence rides the existing in-use channel back to the UI.
-/// `resource_type` is namespaced as `instance:<kind>` to distinguish
-/// from the surface kinds the engine reserves (trigger / action / etc.);
-/// `used_by` is empty because instances are owned, not externally
-/// referenced — the row itself blocks the uninstall.
-fn instance_to_usage(inst: ResourceInstanceJson) -> ResourceUsage {
-    ResourceUsage {
-        resource_id: inst.id,
-        resource_type: format!("instance:{}", inst.kind),
-        resource_name: if inst.canonical_id.is_empty() {
-            inst.instance_id
-        } else {
-            inst.canonical_id
-        },
-        used_by: Vec::<UsageRef>::new(),
+fn usage_ref((source_type, id, name): (&str, &String, &String)) -> UsageRef {
+    UsageRef {
+        source_type: source_type.to_string(),
+        source_id: id.clone(),
+        source_name: name.clone(),
+        context: String::new(),
     }
 }
 
@@ -510,213 +332,198 @@ mod tests {
     use super::super::db_proxy_client::FakeDbProxyClient;
     use super::*;
     use lib_repository::{FileRepository, FileRepositoryConfig};
-    use lib_sandbox::ModuleRegistry;
+    use serde_json::json;
 
-    fn resolved_module(id: &str) -> ResolvedModule {
-        ResolvedModule {
-            module_id: format!("{id}-record"),
-            module_key: format!("{id}:1.0.0:abc123"),
-            manifest_id: id.to_string(),
-            created_by_type: "USER".to_string(),
+    const HORN: &str = "modules/hype/abc123/assets/horn.mp3";
+    const GAUGE: &str = "modules/hype/abc123/assets/gauge.png";
+    const OLD: &str = "modules/hype/old/main.lua";
+    const OTHER: &str = "modules/hypertrain/abc123/main.lua";
+    const ARCHIVE: &str = "archives/hype:1.0.0:abc123.zip";
+
+    struct Fixture {
+        dir: tempfile::TempDir,
+        repository: FileRepository,
+        registry: ModuleRegistry,
+        module: ResolvedModule,
+    }
+
+    impl Fixture {
+        fn new() -> Self {
+            let dir = tempfile::tempdir().expect("tempdir");
+            for key in [HORN, GAUGE, OLD, OTHER, ARCHIVE] {
+                let path = dir.path().join(key);
+                std::fs::create_dir_all(path.parent().expect("parent")).expect("create dir");
+                std::fs::write(path, "file").expect("write file");
+            }
+            Self {
+                repository: FileRepository::new(FileRepositoryConfig {
+                    destination: dir.path().to_path_buf(),
+                }),
+                dir,
+                registry: ModuleRegistry::new(),
+                module: ResolvedModule {
+                    module_id: "hype-record".to_string(),
+                    module_key: "hype:1.0.0:abc123".to_string(),
+                    manifest_id: "hype".to_string(),
+                    created_by_type: "USER".to_string(),
+                },
+            }
+        }
+
+        fn has(&self, key: &str) -> bool {
+            self.dir.path().join(key).exists()
+        }
+
+        async fn remove(
+            &self,
+            db_proxy: &FakeDbProxyClient,
+            answers: Option<serde_json::Value>,
+        ) -> Result<(), DeleteError> {
+            let answers = answers.map(|a| serde_json::from_value(a).expect("answers"));
+            run_delete_resolved(
+                &self.module,
+                "Hype Board",
+                answers,
+                db_proxy,
+                &self.repository,
+                &self.registry,
+            )
+            .await
         }
     }
 
-    fn system_module(id: &str) -> ResolvedModule {
-        ResolvedModule {
-            created_by_type: "SYSTEM".to_string(),
-            ..resolved_module(id)
-        }
+    /// A plan with one item that plays the module's horn.
+    fn plan_with_item() -> RemovalPlan {
+        serde_json::from_value(json!({
+            "items": [{
+                "type": "MODULE_ITEM_TYPE_WORKFLOW", "id": "w1", "name": "Raid", "from_module": false,
+                "uses_trigger": false, "module_steps": 0, "total_steps": 1, "module_widgets": 0,
+                "can_keep_without_steps": false, "file_keys": [HORN],
+            }],
+            "untouched": 0, "overlays": [], "instances": [], "has_saved_values": false,
+            "used_by_modules": [], "shown_file_keys": [],
+        }))
+        .expect("plan")
     }
 
     #[test]
-    fn provenance_marks_only_system_rows() {
-        assert!(system_module("woofx3").is_system());
-        assert!(!resolved_module("counter").is_system());
-        // The db-proxy writes "SYSTEM"; a differently-cased row must not slip
-        // past a guard that exists to be absolute.
-        let odd = ResolvedModule {
-            created_by_type: "System".to_string(),
-            ..resolved_module("woofx3")
-        };
-        assert!(odd.is_system());
-        // An older row with no provenance recorded is not a system module.
-        let blank = ResolvedModule {
-            created_by_type: String::new(),
-            ..resolved_module("m")
-        };
-        assert!(!blank.is_system());
+    fn test_is_system_ignores_case() {
+        for (created_by_type, want) in [
+            ("SYSTEM", true),
+            ("System", true),
+            ("USER", false),
+            ("", false),
+        ] {
+            let module = ResolvedModule {
+                created_by_type: created_by_type.to_string(),
+                ..Fixture::new().module
+            };
+            assert_eq!(module.is_system(), want, "{created_by_type:?}");
+        }
     }
 
     #[tokio::test]
-    async fn refuses_to_delete_a_system_module_and_touches_nothing() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let repo = FileRepository::new(FileRepositoryConfig {
-            destination: dir.path().to_path_buf(),
-        });
+    async fn test_remove_refuses_the_built_in_module_before_reading_anything() {
+        let mut fixture = Fixture::new();
+        fixture.module.created_by_type = "SYSTEM".to_string();
         let db_proxy = FakeDbProxyClient::new();
-        let registry = Arc::new(ModuleRegistry::new());
-
-        let err = run_delete_resolved(
-            &system_module("woofx3"),
-            "woofx3",
-            &db_proxy,
-            &repo,
-            registry,
-        )
-        .await
-        .expect_err("a system module must not be deletable");
-
+        let err = fixture.remove(&db_proxy, None).await.expect_err("refused");
         assert!(matches!(err, DeleteError::SystemModule), "got {err:?}");
-        assert!(err.to_string().contains("system module"), "{err}");
-
-        // The guard runs before the usage check, so nothing was consulted and
-        // nothing was deleted - not even the read that decides whether the
-        // module is in use.
-        assert!(
-            db_proxy.calls().is_empty(),
-            "expected no db-proxy calls, got {:?}",
-            db_proxy.calls()
-        );
-    }
-
-    // The point of guarding on provenance rather than references: a freshly
-    // installed engine has authored no workflows, so nothing points at
-    // `woofx3:action:alert` at exactly the moment losing it hurts most.
-    #[tokio::test]
-    async fn refuses_a_system_module_even_when_nothing_references_it() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let repo = FileRepository::new(FileRepositoryConfig {
-            destination: dir.path().to_path_buf(),
-        });
-        let db_proxy = FakeDbProxyClient::new();
-        let registry = Arc::new(ModuleRegistry::new());
-
-        // Same fake that lets an ordinary module delete cleanly below.
-        let err = run_delete_resolved(
-            &system_module("woofx3"),
-            "woofx3",
-            &db_proxy,
-            &repo,
-            registry,
-        )
-        .await
-        .expect_err("provenance refusal does not depend on usage");
-
-        assert!(matches!(err, DeleteError::SystemModule));
+        assert!(db_proxy.calls().is_empty(), "{:?}", db_proxy.calls());
     }
 
     #[tokio::test]
-    async fn run_delete_resolved_runs_db_proxy_steps_in_priority_order() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let repo = FileRepository::new(FileRepositoryConfig {
-            destination: dir.path().to_path_buf(),
-        });
-
+    async fn test_remove_deletes_every_version_and_no_other_module() {
+        let fixture = Fixture::new();
         let db_proxy = FakeDbProxyClient::new();
-        let resolved = resolved_module("del-mod-1");
-        let registry = Arc::new(ModuleRegistry::new());
+        fixture.remove(&db_proxy, None).await.expect("removed");
+        assert_eq!(db_proxy.removals().len(), 1);
+        for (key, left) in [(HORN, false), (OLD, false), (ARCHIVE, false), (OTHER, true)] {
+            assert_eq!(fixture.has(key), left, "{key}");
+        }
+    }
 
-        run_delete_resolved(&resolved, "Del Mod 1", &db_proxy, &repo, registry)
+    #[tokio::test]
+    async fn test_remove_leaves_a_file_an_overlay_shows() {
+        let fixture = Fixture::new();
+        let db_proxy = FakeDbProxyClient::new().with_removal_plan(RemovalPlan {
+            shown_file_keys: vec![GAUGE.to_string()],
+            ..RemovalPlan::default()
+        });
+        fixture.remove(&db_proxy, None).await.expect("removed");
+        assert!(fixture.has(GAUGE) && !fixture.has(HORN) && !fixture.has(OLD));
+    }
+
+    #[tokio::test]
+    async fn test_remove_unasked_is_refused_when_there_is_something_to_ask() {
+        let fixture = Fixture::new();
+        let db_proxy = FakeDbProxyClient::new().with_removal_plan(plan_with_item());
+        let err = fixture.remove(&db_proxy, None).await.expect_err("refused");
+        let DeleteError::InUse(usage) = err else {
+            panic!("got {err:?}");
+        };
+        assert_eq!(usage[0].used_by[0].source_name, "Raid");
+        assert!(db_proxy.removals().is_empty() && fixture.has(HORN));
+    }
+
+    #[tokio::test]
+    async fn test_remove_copies_the_files_of_what_is_kept() {
+        for (action, copied) in [("keep", 1), ("remove", 0)] {
+            let fixture = Fixture::new();
+            let db_proxy = FakeDbProxyClient::new().with_removal_plan(plan_with_item());
+            let answers =
+                json!({ "decisions": [{ "type": "workflow", "id": "w1", "action": action }] });
+            fixture
+                .remove(&db_proxy, Some(answers))
+                .await
+                .expect("removed");
+            let removal = &db_proxy.removals()[0];
+            assert_eq!(removal.files.len(), copied, "{action}");
+            assert!(!removal.delete_saved_data);
+            for file in &removal.files {
+                assert_eq!(
+                    (file.kind, file.content_type.as_str(), file.size),
+                    ("audio", "audio/mpeg", 4)
+                );
+                assert!(fixture.has(&file.repository_key), "{}", file.repository_key);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_remove_that_the_db_refuses_deletes_no_file() {
+        let fixture = Fixture::new();
+        let db_proxy = FakeDbProxyClient::failing_on(["remove_module"]);
+        let err = fixture
+            .remove(&db_proxy, Some(json!({ "decisions": [] })))
             .await
-            .expect("delete should succeed against a fake with no configured failures");
-
-        // check_module_resource_usage and list_resource_instances_by_module
-        // run first (the usage check), then the db-proxy-touching delete
-        // steps in `DeleteStep::priority()` order — commands, workflows,
-        // actions, triggers, widgets, background_tasks — then the ledger
-        // and module row last. File-repository deletes and sandbox
-        // unregistration aren't db-proxy calls, so they don't appear here.
-        assert_eq!(
-            db_proxy.calls(),
-            vec![
-                "check_module_resource_usage",
-                "list_resource_instances_by_module",
-                "list_modules",
-                "delete_commands_by_module",
-                "delete_workflows_by_module",
-                "delete_actions_by_module_id",
-                "delete_triggers_by_module_id",
-                "delete_widgets_by_module_id",
-                "delete_background_tasks_by_module_id",
-                "delete_module_resources",
-                "delete_module",
-            ]
-        );
+            .expect_err("fails");
+        assert!(matches!(err, DeleteError::Other(_)), "got {err:?}");
+        assert!(fixture.has(HORN) && fixture.has(ARCHIVE));
     }
 
     #[tokio::test]
-    async fn refuses_to_delete_a_module_another_installed_module_requires() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let repo = FileRepository::new(FileRepositoryConfig {
-            destination: dir.path().to_path_buf(),
-        });
-        let pack: db_proxy::ModuleRecord = serde_json::from_value(serde_json::json!({
+    async fn test_remove_refuses_a_module_another_one_requires() {
+        let fixture = Fixture::new();
+        let pack: db_proxy::ModuleRecord = serde_json::from_value(json!({
             "id": "row-2",
             "module_id": "neonpack",
             "module_key": "neonpack:1.0.0:def5678",
             "name": "Neon Pack",
             "version": "1.0.0",
             "state": "active",
-            "manifest": r#"{"id":"neonpack","name":"Neon Pack","requires":{"timerpro":"^1.2.0"}}"#
+            "manifest": r#"{"id":"neonpack","name":"Neon Pack","requires":{"hype":"^1.0.0"}}"#
         }))
         .expect("module record");
         let db_proxy = FakeDbProxyClient::new().with_installed([pack]);
-        let mut resolved = resolved_module("row-1");
-        resolved.manifest_id = "timerpro".to_string();
-
-        let err = run_delete_resolved(
-            &resolved,
-            "Timer Pro",
-            &db_proxy,
-            &repo,
-            Arc::new(ModuleRegistry::new()),
-        )
-        .await
-        .expect_err("a required module stays installed");
-        let DeleteError::InUse(usage) = err else {
-            panic!("expected InUse, got {err:?}");
-        };
-        assert_eq!(usage.len(), 1);
-        assert_eq!(usage[0].resource_type, "module");
-        assert_eq!(usage[0].used_by[0].source_name, "neonpack");
-        assert_eq!(usage[0].used_by[0].context, "requires ^1.2.0");
-        assert!(
-            !db_proxy.calls().iter().any(|c| c.starts_with("delete_")),
-            "nothing is deleted"
-        );
-    }
-
-    #[tokio::test]
-    async fn run_delete_resolved_stops_at_the_first_failing_step() {
-        // Deletion has no rollback contract (unlike install) — a failing
-        // step must simply stop the plan, leaving whatever ran before it
-        // done and nothing after it attempted.
-        let dir = tempfile::tempdir().expect("tempdir");
-        let repo = FileRepository::new(FileRepositoryConfig {
-            destination: dir.path().to_path_buf(),
-        });
-
-        let db_proxy = FakeDbProxyClient::failing_on(["delete_actions_by_module_id"]);
-        let resolved = resolved_module("del-mod-2");
-        let registry = Arc::new(ModuleRegistry::new());
-
-        let err = run_delete_resolved(&resolved, "Del Mod 2", &db_proxy, &repo, registry)
+        let err = fixture
+            .remove(&db_proxy, Some(json!({ "decisions": [] })))
             .await
-            .expect_err("delete should fail when delete_actions_by_module_id fails");
-        assert!(matches!(err, DeleteError::Other(_)));
-
-        let calls = db_proxy.calls();
-        assert_eq!(
-            calls,
-            vec![
-                "check_module_resource_usage",
-                "list_resource_instances_by_module",
-                "list_modules",
-                "delete_commands_by_module",
-                "delete_workflows_by_module",
-                "delete_actions_by_module_id",
-            ],
-            "steps after the failing one must never run, and there is no compensating rollback to record"
-        );
+            .expect_err("refused");
+        let DeleteError::InUse(usage) = err else {
+            panic!("got {err:?}");
+        };
+        assert_eq!(usage[0].used_by[0].source_name, "neonpack");
+        assert!(db_proxy.removals().is_empty());
     }
 }
