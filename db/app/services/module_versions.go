@@ -193,7 +193,7 @@ func (s *moduleRemovalService) useModuleWorkflow(ctx context.Context, tx *gorm.D
 	wf.CreatedByType, wf.CreatedByRef, wf.ManifestID, wf.ModuleContent = ownerModule, moduleID, from.ManifestID, from.ModuleContent
 	wf.KeptFrom, wf.WaitingFor = "", ""
 	wf.Revision++
-	return s.saveWorkflow(ctx, tx, wf, "")
+	return s.saveWorkflow(ctx, tx, wf)
 }
 
 func (s *moduleRemovalService) useModuleCommand(ctx context.Context, tx *gorm.DB, moduleID string, id uuid.UUID) (func(), error) {
@@ -274,7 +274,7 @@ func (s *moduleRemovalService) resumeWorkflows(ctx context.Context, tx *gorm.DB,
 		}
 		wf.WaitingFor = waiting
 		// Its steps are as they were, so there are no edges to record again.
-		if _, err := s.saveWorkflow(ctx, tx, wf, ""); err != nil {
+		if _, err := s.saveWorkflow(ctx, tx, wf); err != nil {
 			return fmt.Errorf("workflow %s: %w", wf.ID, err)
 		}
 	}

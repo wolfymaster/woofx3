@@ -39,7 +39,7 @@ pub struct RemovalDecision {
 }
 
 /// The streamer's answers to a removal, as the api sends them.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct RemovalAnswers {
     pub decisions: Vec<RemovalDecision>,
     #[serde(default)]

@@ -227,7 +227,7 @@ export const RPC_METHODS = [
   "checkModuleResourceUsage",
   "planModuleRemoval",
   "listModuleItemVersions",
-  "useModuleItemVersion",
+  "swapModuleItemVersion",
   "getModuleSettings",
   "updateModuleSetting",
   "getModuleManifest",

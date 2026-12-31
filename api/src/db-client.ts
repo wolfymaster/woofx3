@@ -1007,8 +1007,8 @@ export class DbClient {
     return response.versions;
   }
 
-  async useModuleItemVersion(moduleId: string, type: module_removal.ModuleItemType, id: string): Promise<void> {
-    unwrapVoid("useModuleItemVersion", {
+  async swapModuleItemVersion(moduleId: string, type: module_removal.ModuleItemType, id: string): Promise<void> {
+    unwrapVoid("swapModuleItemVersion", {
       status: await module_removal.UseModuleVersion({ moduleId, type, id }, this.config),
     });
   }

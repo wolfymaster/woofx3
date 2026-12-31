@@ -1264,6 +1264,51 @@ pub struct ResourceUsage {
     pub used_by: Vec<UsageRef>,
 }
 
+/// Twirp JSON for `module.ModuleService/CheckModuleResourceUsage`.
+pub async fn check_module_resource_usage(
+    db_proxy_url: &str,
+    module_id: &str,
+) -> Result<Vec<ResourceUsage>> {
+    let url = format!(
+        "{}/twirp/module.ModuleService/CheckModuleResourceUsage",
+        db_proxy_url
+    );
+    let body = serde_json::json!({
+        "module_id": module_id,
+    });
+
+    let client = http_client()?;
+    let response = client
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .json(&body)
+        .send()
+        .await
+        .map_err(|e| anyhow!("CheckModuleResourceUsage request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let text = response.text().await.unwrap_or_default();
+        return Err(anyhow!(
+            "CheckModuleResourceUsage failed {}: {}",
+            status,
+            text
+        ));
+    }
+
+    let text = response.text().await.unwrap_or_default();
+    let value: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|e| anyhow!("parse CheckModuleResourceUsage response: {}", e))?;
+
+    let in_use = value
+        .get("in_use")
+        .cloned()
+        .unwrap_or(serde_json::Value::Array(vec![]));
+    let list: Vec<ResourceUsage> =
+        serde_json::from_value(in_use).map_err(|e| anyhow!("parse in_use array: {}", e))?;
+    Ok(list)
+}
+
 /// Twirp JSON for `module.ModuleService/CompleteModuleDelete`.
 pub async fn complete_module_delete(
     db_proxy_url: &str,

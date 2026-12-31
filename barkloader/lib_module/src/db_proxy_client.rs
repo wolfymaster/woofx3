@@ -149,6 +149,8 @@ pub trait ModuleDbProxy: Send + Sync {
     -> Result<ResolvedActionRef>;
 
     // module removal (module_delete.rs); see module_removal.proto
+    /// Unlike the methods below, by the module row's id.
+    async fn check_module_resource_usage(&self, module_id: &str) -> Result<Vec<ResourceUsage>>;
     async fn plan_module_removal(&self, module_id: &str) -> Result<RemovalPlan>;
     async fn remove_module(&self, request: &RemoveModuleRequest) -> Result<()>;
     async fn retire_module_workflow(&self, module_id: &str, manifest_id: &str) -> Result<()>;
@@ -508,6 +510,10 @@ impl ModuleDbProxy for HttpDbProxyClient {
         db_proxy::get_action_ref_by_canonical_id(&self.base_url, canonical_id).await
     }
 
+    async fn check_module_resource_usage(&self, module_id: &str) -> Result<Vec<ResourceUsage>> {
+        db_proxy::check_module_resource_usage(&self.base_url, module_id).await
+    }
+
     async fn plan_module_removal(&self, module_id: &str) -> Result<RemovalPlan> {
         let body = serde_json::json!({ "module_id": module_id });
         module_removal::call(&self.base_url, "PlanModuleRemoval", &body).await
@@ -754,6 +760,8 @@ mod test_support {
         /// `module` of a `GetModuleByName` response: seeded ones and the one
         /// `create_module` writes.
         module_rows: Mutex<Vec<Value>>,
+        /// What `check_module_resource_usage` answers.
+        usage: Vec<ResourceUsage>,
         /// What `plan_module_removal` answers.
         removal_plan: RemovalPlan,
         /// Every `remove_module` request, in order.
@@ -786,6 +794,10 @@ mod test_support {
                 .expect("commands mutex poisoned")
                 .extend(rows);
             self
+        }
+
+        pub fn with_usage(self, usage: Vec<ResourceUsage>) -> Self {
+            Self { usage, ..self }
         }
 
         pub fn with_removal_plan(self, removal_plan: RemovalPlan) -> Self {
@@ -1256,6 +1268,14 @@ mod test_support {
                 action_type: "function".to_string(),
                 function_call: Some("fake:function:fake".to_string()),
             })
+        }
+
+        async fn check_module_resource_usage(
+            &self,
+            _module_id: &str,
+        ) -> Result<Vec<ResourceUsage>> {
+            self.record("check_module_resource_usage")?;
+            Ok(self.usage.clone())
         }
 
         async fn plan_module_removal(&self, _module_id: &str) -> Result<RemovalPlan> {

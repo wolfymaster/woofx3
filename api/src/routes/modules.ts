@@ -407,16 +407,16 @@ export const modulesRoutes = routeModule({
     return (await this.db.listModuleItemVersions(found.moduleId)).map(toItemVersion);
   },
 
-  async useModuleItemVersion(moduleKey: string, item: { type: ModuleItemType; id: string }): Promise<void> {
+  async swapModuleItemVersion(moduleKey: string, item: { type: ModuleItemType; id: string }): Promise<void> {
     const type = ITEM_TYPE_TO_WIRE[item.type];
     if (type === undefined) {
-      throw new Error(`useModuleItemVersion: "${item.type}" is not a kind of module item`);
+      throw new Error(`swapModuleItemVersion: "${item.type}" is not a kind of module item`);
     }
     const found = await this.db.getModuleByModuleKey(moduleKey);
     if (!found) {
-      throw new Error(`useModuleItemVersion: no module found for moduleKey "${moduleKey}"`);
+      throw new Error(`swapModuleItemVersion: no module found for moduleKey "${moduleKey}"`);
     }
-    await this.db.useModuleItemVersion(found.moduleId, type, item.id);
+    await this.db.swapModuleItemVersion(found.moduleId, type, item.id);
   },
 
   /**

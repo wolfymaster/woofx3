@@ -207,7 +207,7 @@ Remove a module and its files.
 DELETE /functions/{name}
 ```
 
-The body holds the streamer's answers. Without one, a removal that has anything to ask fails as in use.
+The body holds the streamer's answers. Without one, the removal fails as in use when something outside the module uses it, and otherwise keeps what the streamer edited.
 
 ```json
 {

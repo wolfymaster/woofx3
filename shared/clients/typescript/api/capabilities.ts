@@ -118,7 +118,7 @@ export const ENGINE_CAPABILITIES = {
   /**
    * Removing a module item by item (./module-removal.ts): `planModuleRemoval`,
    * `answers` on `uninstallModule`, `listModuleItemVersions`,
-   * `useModuleItemVersion`, and `waitingFor` on workflows and commands.
+   * `swapModuleItemVersion`, and `waitingFor` on workflows and commands.
    */
   modulesRemoval: "modules.removal",
   /**

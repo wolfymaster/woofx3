@@ -12,7 +12,7 @@ use super::db_proxy::{self, ResourceUsage, UsageRef};
 use super::db_proxy_client::ModuleDbProxy;
 use super::module_install::record_installed_content;
 use super::module_removal::{
-    ModuleItemType, RemovalAction, RemovalAnswers, RemovalItem, RemovalPlan, RemoveModuleRequest,
+    RemovalAction, RemovalAnswers, RemovalDecision, RemovalItem, RemovalPlan, RemoveModuleRequest,
     copy_files,
 };
 use super::theme::{self, InstalledModule};
@@ -178,8 +178,8 @@ pub async fn plan_removal<R: Repository>(
 /// Removes a module whose identity has been resolved, which callers do first
 /// so that any error here is reported with the module's key.
 ///
-/// Without `answers`, as a dashboard that cannot ask sends it, a module is
-/// refused when there is anything to ask about.
+/// Without `answers`, as a dashboard that cannot ask sends it, a module that
+/// something outside it uses is refused, and what the streamer edited is kept.
 pub async fn run_delete_resolved<R: Repository>(
     resolved: &ResolvedModule,
     module_name: &str,
@@ -189,11 +189,24 @@ pub async fn run_delete_resolved<R: Repository>(
     registry: &ModuleRegistry,
 ) -> Result<(), DeleteError> {
     let plan = plan_removal(resolved, module_name, db_proxy, repository).await?;
-    let blocking = blocking_usage(&resolved.manifest_id, &plan, answers.is_none());
-    if !blocking.used_by.is_empty() {
-        return Err(DeleteError::InUse(vec![blocking]));
+    let mut in_use = match answers {
+        Some(_) => Vec::new(),
+        None => {
+            db_proxy
+                .check_module_resource_usage(&resolved.module_id)
+                .await?
+        }
+    };
+    if !plan.used_by_modules.is_empty() {
+        in_use.push(dependents_to_usage(&resolved.manifest_id, &plan));
     }
-    let answers = answers.unwrap_or_default();
+    if !in_use.is_empty() {
+        return Err(DeleteError::InUse(in_use));
+    }
+    let answers = answers.unwrap_or_else(|| RemovalAnswers {
+        decisions: plan.items.iter().map(keep).collect(),
+        delete_saved_data: false,
+    });
 
     let mut file_keys = Vec::new();
     for item in &plan.items {
@@ -246,55 +259,43 @@ async fn delete_files<R: Repository>(
             .map_err(|e| anyhow!("list {root}: {e}"))?;
         doomed.extend(files.into_iter().filter(|key| !shown.contains(key)));
     }
+    let mut failed = Vec::new();
     for prefix in doomed {
-        repository
-            .delete_prefix(&prefix)
-            .await
-            .map_err(|e| anyhow!("delete {prefix}: {e}"))?;
+        if let Err(e) = repository.delete_prefix(&prefix).await {
+            failed.push(format!("{prefix}: {e}"));
+        }
+    }
+    if !failed.is_empty() {
+        return Err(anyhow!("delete {}", failed.join("; ")));
     }
     Ok(())
 }
 
-/// What stands in the way of a removal: other modules always, and what the
-/// streamer has to decide about when they were not asked.
-fn blocking_usage(manifest_id: &str, plan: &RemovalPlan, not_asked: bool) -> ResourceUsage {
-    let modules = plan.used_by_modules.iter().map(|id| ("module", id, id));
-    let mut used_by: Vec<UsageRef> = modules.map(usage_ref).collect();
-    if not_asked {
-        used_by.extend(plan.items.iter().map(
-            |RemovalItem {
-                 item_type,
-                 id,
-                 name,
-                 ..
-             }| {
-                let source_type = match item_type {
-                    ModuleItemType::Workflow => "workflow",
-                    ModuleItemType::Command => "command",
-                };
-                usage_ref((source_type, id, name))
-            },
-        ));
-        used_by.extend(
-            plan.overlays
-                .iter()
-                .map(|overlay| usage_ref(("scene", &overlay.id, &overlay.name))),
-        );
+fn keep(item: &RemovalItem) -> RemovalDecision {
+    RemovalDecision {
+        item_type: item.item_type,
+        id: item.id.clone(),
+        action: RemovalAction::Keep,
     }
+}
+
+/// The modules that need this one, as an in-use entry. `resource_type` is
+/// `"module"` because the whole module is what they need.
+fn dependents_to_usage(manifest_id: &str, plan: &RemovalPlan) -> ResourceUsage {
     ResourceUsage {
         resource_id: String::new(),
         resource_type: "module".to_string(),
         resource_name: manifest_id.to_string(),
-        used_by,
-    }
-}
-
-fn usage_ref((source_type, id, name): (&str, &String, &String)) -> UsageRef {
-    UsageRef {
-        source_type: source_type.to_string(),
-        source_id: id.clone(),
-        source_name: name.clone(),
-        context: String::new(),
+        used_by: plan
+            .used_by_modules
+            .iter()
+            .map(|module_id| UsageRef {
+                source_type: "module".to_string(),
+                source_id: module_id.clone(),
+                source_name: module_id.clone(),
+                context: String::new(),
+            })
+            .collect(),
     }
 }
 
@@ -455,15 +456,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_remove_unasked_is_refused_when_there_is_something_to_ask() {
+    async fn test_remove_unasked_is_refused_for_what_outside_items_use() {
         let fixture = Fixture::new();
-        let db_proxy = FakeDbProxyClient::new().with_removal_plan(plan_with_item());
+        let used: ResourceUsage = serde_json::from_value(json!({
+            "resource_type": "trigger",
+            "resource_name": "hype:trigger:full",
+            "used_by": [{ "source_type": "workflow", "source_id": "w1", "context": "trigger" }],
+        }))
+        .expect("usage");
+        let db_proxy = FakeDbProxyClient::new().with_usage(vec![used]);
         let err = fixture.remove(&db_proxy, None).await.expect_err("refused");
         let DeleteError::InUse(usage) = err else {
             panic!("got {err:?}");
         };
-        assert_eq!(usage[0].used_by[0].source_name, "Raid");
+        assert_eq!(usage[0].used_by[0].context, "trigger");
         assert!(db_proxy.removals().is_empty() && fixture.has(HORN));
+    }
+
+    #[tokio::test]
+    async fn test_remove_unasked_keeps_what_the_streamer_edited() {
+        let fixture = Fixture::new();
+        let db_proxy = FakeDbProxyClient::new().with_removal_plan(plan_with_item());
+        fixture.remove(&db_proxy, None).await.expect("removed");
+        let removal = &db_proxy.removals()[0];
+        assert_eq!(removal.decisions[0].action, RemovalAction::Keep);
+        assert_eq!(removal.files.len(), 1);
     }
 
     #[tokio::test]

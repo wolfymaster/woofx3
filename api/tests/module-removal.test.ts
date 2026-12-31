@@ -74,12 +74,11 @@ describe("module removal", () => {
     expect(() => toItemVersion(version)).toThrow("Unknown kind");
   });
 
-  test("events carry what an item waits for and the key it had", () => {
+  test("events carry what an item waits for", () => {
     const waiting_for = [{ module_id: "hype", name: "Hype Board" }];
-    const entity = { id: "w1", name: "Raid", trigger: "{}", steps: "[]", former_projection_key: "k", waiting_for };
+    const entity = { id: "w1", name: "Raid", trigger: "{}", steps: "[]", waiting_for };
     const workflow = parseWorkflowUpdated({ data: entity }).event?.workflow;
     expect(workflow?.waitingFor).toEqual([{ moduleId: "hype", name: "Hype Board" }]);
-    expect(workflow?.formerProjectionKey).toBe("k");
     const command = parseCommandUpdated({ data: { id: "c1", command: "hug", waiting_for } })?.command;
     expect(command?.waitingFor).toEqual([{ moduleId: "hype", name: "Hype Board" }]);
     expect(readWaitingFor(undefined)).toEqual([]);

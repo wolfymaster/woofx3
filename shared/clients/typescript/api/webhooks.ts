@@ -842,11 +842,6 @@ export interface WorkflowSnapshot {
   groupIds?: string[];
   /** The removed modules it needs. Not empty: it is off and cannot be switched on. */
   waitingFor?: WaitingModule[];
-  /**
-   * The `projectionKey` it had until now, on the event that makes a module's
-   * workflow the streamer's own, for a mirror that stores it under that key.
-   */
-  formerProjectionKey?: string;
 }
 
 export interface WorkflowCreatedEvent {

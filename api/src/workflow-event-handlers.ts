@@ -36,7 +36,6 @@ interface RawWorkflowRow {
   Enabled?: unknown;
   enabled?: unknown;
   projection_key?: unknown;
-  former_projection_key?: unknown;
   waiting_for?: unknown;
   projectionKey?: unknown;
   merged_into?: unknown;
@@ -119,10 +118,6 @@ function buildSnapshot(ce: Record<string, unknown>): WorkflowSnapshot | null {
   const projectionKey = pickFirst(row.projection_key, row.projectionKey);
   if (projectionKey !== "") {
     snapshot.projectionKey = projectionKey;
-  }
-  const formerProjectionKey = asString(row.former_projection_key);
-  if (formerProjectionKey !== "") {
-    snapshot.formerProjectionKey = formerProjectionKey;
   }
   if (Array.isArray(row.waiting_for)) {
     snapshot.waitingFor = readWaitingFor(row.waiting_for);

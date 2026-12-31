@@ -520,7 +520,6 @@ func (s *moduleRemovalService) settle(ctx context.Context, tx *gorm.DB, module *
 }
 
 func (s *moduleRemovalService) keepWorkflow(ctx context.Context, tx *gorm.DB, module *models.Module, wf *models.WorkflowDefinition, steps string, waits bool) (func(), error) {
-	formerKey := projectionKeyFor(wf.CreatedByType, wf.CreatedByRef, "workflow", wf.ManifestID)
 	var err error
 	if wf.CreatedByType == ownerModule {
 		kept := []keptItem{{ModuleID: wf.CreatedByRef, ManifestID: wf.ManifestID, ModuleContent: wf.ModuleContent}}
@@ -538,13 +537,11 @@ func (s *moduleRemovalService) keepWorkflow(ctx context.Context, tx *gorm.DB, mo
 		wf.Steps = steps
 		wf.Revision++
 	}
-	return s.saveWorkflow(ctx, tx, wf, formerKey)
+	return s.saveWorkflow(ctx, tx, wf)
 }
 
-// saveWorkflow writes a workflow whose owner may have changed and announces
-// it. formerKey is the projection key it had, for a reader that stored it
-// under that.
-func (s *moduleRemovalService) saveWorkflow(ctx context.Context, tx *gorm.DB, wf *models.WorkflowDefinition, formerKey string) (func(), error) {
+// saveWorkflow writes a workflow and announces it.
+func (s *moduleRemovalService) saveWorkflow(ctx context.Context, tx *gorm.DB, wf *models.WorkflowDefinition) (func(), error) {
 	if err := tx.WithContext(ctx).Save(wf).Error; err != nil {
 		return nil, fmt.Errorf("save: %w", err)
 	}
@@ -557,15 +554,11 @@ func (s *moduleRemovalService) saveWorkflow(ctx context.Context, tx *gorm.DB, wf
 	if err != nil {
 		return nil, fmt.Errorf("read groups: %w", err)
 	}
-	data := buildWorkflowChangeData(wf, groupIDs[wf.ID])
-	if formerKey != "" {
-		data["former_projection_key"] = formerKey
-	}
 	return sync, s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
 		EntityType:      "workflow",
 		EntityID:        wf.ID.String(),
 		Operation:       "updated",
-		Data:            data,
+		Data:            buildWorkflowChangeData(wf, groupIDs[wf.ID]),
 		AutoAcknowledge: true,
 	})
 }

@@ -30,7 +30,9 @@ A removal is refused, with nothing changed, when:
 - the module ships with the engine
 - another installed module `requires` it, or has an item that uses it
 - an item has no decision, including one that appeared since the plan was read
-- the request has no body and there is anything to ask
+- the request has no body and something outside the module uses it
+
+A client that cannot ask sends no body. Edited items are then kept.
 
 ## Order
 

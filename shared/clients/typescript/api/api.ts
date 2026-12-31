@@ -2136,7 +2136,8 @@ export interface Woofx3EngineApi {
    * resolves it to the underlying module name and forwards the
    * uninstall to barkloader.
    *
-   * Without `answers` it fails as in use when the removal has anything to ask.
+   * Without `answers` it fails as in use when something outside the module
+   * uses it, and otherwise keeps what the streamer edited.
    */
   uninstallModule(moduleKey: string, answers?: ModuleRemovalAnswers): Promise<UninstallModuleResponse>;
 
@@ -2147,7 +2148,7 @@ export interface Woofx3EngineApi {
   listModuleItemVersions(moduleKey: string): Promise<ModuleItemVersion[]>;
 
   /** Replaces the streamer's version of one with the module's. It is told of by the item's own `updated` event. */
-  useModuleItemVersion(moduleKey: string, item: { type: ModuleItemType; id: string }): Promise<void>;
+  swapModuleItemVersion(moduleKey: string, item: { type: ModuleItemType; id: string }): Promise<void>;
 
   /** Lower-level equivalent of uninstallModule keyed on engine module name. */
   uninstallEngineModule(name: string, context?: { moduleKey?: string }): Promise<UninstallModuleResponse>;
