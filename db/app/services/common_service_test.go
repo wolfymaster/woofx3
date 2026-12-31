@@ -102,7 +102,8 @@ func newTestDB(t *testing.T) *gorm.DB {
 			workflow_id TEXT,
 			workflow_error TEXT NOT NULL DEFAULT '',
 			manifest_id TEXT NOT NULL DEFAULT '',
-			additions TEXT NOT NULL DEFAULT '[]'
+			additions TEXT NOT NULL DEFAULT '[]',
+			module_content TEXT NOT NULL DEFAULT ''
 		)`,
 		`CREATE TABLE workflow_definitions (
 			id TEXT PRIMARY KEY,
@@ -113,6 +114,7 @@ func newTestDB(t *testing.T) *gorm.DB {
 			created_by_ref TEXT NOT NULL DEFAULT '',
 			manifest_id TEXT NOT NULL DEFAULT '',
 			taxonomy TEXT NOT NULL DEFAULT '[]',
+			module_content TEXT NOT NULL DEFAULT '',
 			enabled BOOLEAN NOT NULL DEFAULT 0,
 			revision INTEGER NOT NULL DEFAULT 1,
 			pre_group_enabled BOOLEAN,

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/wolfymaster/woofx3/db/database"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // WorkflowRepository represents the db functions for Workflows
@@ -23,6 +25,11 @@ func NewWorkflowRepository(db *gorm.DB, ids database.IDSource) *WorkflowReposito
 		panic("workflow repository: id source is required")
 	}
 	return &WorkflowRepository{db: db, ids: ids}
+}
+
+// WithDB returns the repository running on db, for use inside a transaction.
+func (r *WorkflowRepository) WithDB(db *gorm.DB) *WorkflowRepository {
+	return &WorkflowRepository{db: db, ids: r.ids}
 }
 
 // Create creates a new WorkflowDefinition
@@ -64,17 +71,18 @@ func (r *WorkflowRepository) Upsert(ctx context.Context, wf *models.WorkflowDefi
 	}
 	now := r.db.WithContext(ctx).NowFunc()
 	err := r.db.WithContext(ctx).Raw(`
-		INSERT INTO workflow_definitions (id, name, steps, trigger, created_by_type, created_by_ref, manifest_id, taxonomy, enabled, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO workflow_definitions (id, name, steps, trigger, created_by_type, created_by_ref, manifest_id, taxonomy, module_content, enabled, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE manifest_id <> '' DO UPDATE SET
 			name = EXCLUDED.name,
 			steps = EXCLUDED.steps,
 			trigger = EXCLUDED.trigger,
 			taxonomy = EXCLUDED.taxonomy,
+			module_content = EXCLUDED.module_content,
 			revision = workflow_definitions.revision + 1,
 			updated_at = EXCLUDED.updated_at
 		RETURNING id, enabled, revision, created_at, updated_at
-	`, rowID(r.ids, wf.ID), wf.Name, wf.Steps, wf.Trigger, wf.CreatedByType, wf.CreatedByRef, wf.ManifestID, wf.Taxonomy, wf.Enabled,
+	`, rowID(r.ids, wf.ID), wf.Name, wf.Steps, wf.Trigger, wf.CreatedByType, wf.CreatedByRef, wf.ManifestID, wf.Taxonomy, wf.ModuleContent, wf.Enabled,
 		now, now).Scan(&result).Error
 	if err != nil {
 		return err
@@ -85,6 +93,31 @@ func (r *WorkflowRepository) Upsert(ctx context.Context, wf *models.WorkflowDefi
 	wf.CreatedAt = result.CreatedAt
 	wf.UpdatedAt = result.UpdatedAt
 	return nil
+}
+
+// LockModuleWorkflow reads the workflow a module registered under manifestID,
+// locked until the transaction ends, or nil when there is none.
+func (r *WorkflowRepository) LockModuleWorkflow(ctx context.Context, moduleID, manifestID string) (*models.WorkflowDefinition, error) {
+	var wf models.WorkflowDefinition
+	err := r.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("created_by_type = 'MODULE' AND created_by_ref = ? AND manifest_id = ?", moduleID, manifestID).
+		First(&wf).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &wf, nil
+}
+
+// SetModuleContent records the module's own version of a workflow and leaves
+// what the workflow does alone.
+func (r *WorkflowRepository) SetModuleContent(ctx context.Context, wf *models.WorkflowDefinition, content string) error {
+	wf.ModuleContent = content
+	return r.db.WithContext(ctx).Model(&models.WorkflowDefinition{}).
+		Where("id = ?", wf.ID).
+		UpdateColumn("module_content", content).Error
 }
 
 // Update updates a WorkflowDefinition

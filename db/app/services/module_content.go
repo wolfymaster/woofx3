@@ -1,0 +1,144 @@
+package services
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"reflect"
+	"slices"
+
+	client "github.com/wolfymaster/woofx3/clients/db"
+	"github.com/wolfymaster/woofx3/db/database/models"
+	"gorm.io/gorm"
+)
+
+// workflowContentFields is what a streamer edits in a workflow. Whether it is
+// on and which groups hold it are not part of it.
+type workflowContentFields struct {
+	Name    string `json:"name"`
+	Steps   any    `json:"steps"`
+	Trigger any    `json:"trigger"`
+}
+
+// workflowContent is a workflow's editable content in the form
+// WorkflowDefinition.ModuleContent stores. The trigger's order is left out: the
+// engine assigns it.
+func workflowContent(name, stepsJSON, triggerJSON string) (string, error) {
+	content := workflowContentFields{Name: name}
+	if err := json.Unmarshal([]byte(stepsJSON), &content.Steps); err != nil {
+		return "", fmt.Errorf("read steps: %w", err)
+	}
+	if err := json.Unmarshal([]byte(triggerJSON), &content.Trigger); err != nil {
+		return "", fmt.Errorf("read trigger: %w", err)
+	}
+	if trigger, ok := content.Trigger.(map[string]any); ok {
+		delete(trigger, "order")
+	}
+	written, err := json.Marshal(content)
+	if err != nil {
+		return "", fmt.Errorf("write content: %w", err)
+	}
+	return string(written), nil
+}
+
+// workflowEdited reports whether the streamer changed a module's workflow. One
+// that cannot be compared counts as edited, so nothing replaces or deletes it
+// unasked.
+func workflowEdited(wf *models.WorkflowDefinition) bool {
+	content, err := workflowContent(wf.Name, wf.Steps, wf.Trigger)
+	return err != nil || !equalJSON(content, wf.ModuleContent)
+}
+
+func equalJSON(a, b string) bool {
+	var left, right any
+	if json.Unmarshal([]byte(a), &left) != nil || json.Unmarshal([]byte(b), &right) != nil {
+		return false
+	}
+	return reflect.DeepEqual(left, right)
+}
+
+// registerModuleWorkflow stores a workflow a module declares and returns the
+// stored row. One the streamer edited stays as they left it: only the module's
+// own version, kept beside it, moves.
+func (s *workflowService) registerModuleWorkflow(ctx context.Context, wf *models.WorkflowDefinition) (*models.WorkflowDefinition, error) {
+	content, err := workflowContent(wf.Name, wf.Steps, wf.Trigger)
+	if err != nil {
+		return nil, err
+	}
+	wf.ModuleContent = content
+	registered := wf
+	err = s.executionRepo.Transaction(func(tx *gorm.DB) error {
+		workflows := s.workflowRepo.WithDB(tx)
+		stored, err := workflows.LockModuleWorkflow(ctx, wf.CreatedByRef, wf.ManifestID)
+		if err != nil {
+			return fmt.Errorf("read the registered workflow: %w", err)
+		}
+		if stored != nil && workflowEdited(stored) {
+			registered = stored
+			return workflows.SetModuleContent(ctx, stored, content)
+		}
+		return workflows.Upsert(ctx, wf)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return registered, nil
+}
+
+// commandContentFields is what a streamer edits in a command. Whether it is on
+// is not part of it.
+type commandContentFields struct {
+	Command         string   `json:"command"`
+	Steps           any      `json:"steps"`
+	Cooldown        int32    `json:"cooldown"`
+	Priority        int32    `json:"priority"`
+	ArgumentPattern string   `json:"argumentPattern"`
+	Visibility      string   `json:"visibility"`
+	GroupIDs        []string `json:"groupIds"`
+	Usernames       []string `json:"usernames"`
+}
+
+// commandContent is a command's editable content in the form
+// Command.ModuleContent stores.
+func commandContent(cmd *client.Command) (string, error) {
+	content := commandContentFields{
+		Command:         cmd.Command,
+		Cooldown:        cmd.Cooldown,
+		Priority:        cmd.Priority,
+		ArgumentPattern: cmd.ArgumentPattern,
+		Visibility:      cmd.Visibility,
+		GroupIDs:        slices.Sorted(slices.Values(cmd.GroupIds)),
+		Usernames:       slices.Sorted(slices.Values(cmd.Usernames)),
+	}
+	steps := cmd.StepsJson
+	if steps == "" {
+		steps = "[]"
+	}
+	if err := json.Unmarshal([]byte(steps), &content.Steps); err != nil {
+		return "", fmt.Errorf("read the steps of command %q: %w", cmd.Command, err)
+	}
+	written, err := json.Marshal(content)
+	if err != nil {
+		return "", fmt.Errorf("write the content of command %q: %w", cmd.Command, err)
+	}
+	return string(written), nil
+}
+
+// commandEdited reports whether the streamer changed a module's command, with
+// the same rule for one that cannot be compared as workflowEdited.
+func commandEdited(cmd *client.Command, moduleContent string) bool {
+	content, err := commandContent(cmd)
+	return err != nil || !equalJSON(content, moduleContent)
+}
+
+// recordCommandContent keeps the command as it now is as its module's version.
+func (s *commandService) recordCommandContent(ctx context.Context, tx *gorm.DB, cmd *models.Command, now *client.Command) error {
+	content, err := commandContent(now)
+	if err != nil {
+		return err
+	}
+	cmd.ModuleContent = content
+	return tx.WithContext(ctx).Model(&models.Command{}).
+		Where("id = ?", cmd.ID).
+		UpdateColumn("module_content", content).Error
+}
