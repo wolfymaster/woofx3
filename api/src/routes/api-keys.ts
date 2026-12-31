@@ -1,5 +1,6 @@
 import type { ApiKeySummary, CreateApiKeyRequest, CreatedApiKey, RevokeApiKeyResult } from "@woofx3/api";
-import { API_KEY_NAME_MAX_LENGTH, type EngineScope, formatApiKey, isEngineScope } from "@woofx3/api/api-keys";
+import { API_KEY_NAME_MAX_LENGTH, type EngineScope } from "@woofx3/api/api-keys";
+import { createApiKeyClient, readRequestedScopes, scopesNotHeld } from "../api-key-clients";
 import { ScopeRefused } from "../scope-refused";
 import { routeModule } from "./context";
 import { timestampToIso } from "./helpers";
@@ -14,33 +15,13 @@ export const apiKeysRoutes = routeModule({
     caller: { clientId: string; scopes: readonly EngineScope[] | null }
   ): Promise<CreatedApiKey> {
     const { name, scopes } = readCreateRequest(request);
-    for (const scope of scopes) {
-      if (caller.scopes !== null && !caller.scopes.includes(scope)) {
-        throw new ScopeRefused("createApiKey with that scope", scope);
-      }
+    const [notHeld] = scopesNotHeld(scopes, caller.scopes);
+    if (notHeld !== undefined) {
+      throw new ScopeRefused("createApiKey with that scope", notHeld);
     }
-    const resp = await this.db.createClient({
-      description: name,
-      callbackUrl: "",
-      callbackToken: "",
-      kind: "CLIENT_KIND_API_KEY",
-      origin: "",
-      eventsUrl: "",
-      eventsToken: "",
-      scopes,
-    });
-    if (!resp.client) {
-      throw new Error(`db-proxy created no API key: ${resp.status?.message ?? "no client in its answer"}`);
-    }
-    const { clientId, clientSecret, createdAt } = resp.client;
-    this.logger.info("API key created", { clientId, name, scopes, createdBy: caller.clientId });
-    return {
-      clientId,
-      name,
-      scopes,
-      createdAt: timestampToIso(createdAt),
-      apiKey: formatApiKey(clientId, clientSecret),
-    };
+    const created = await createApiKeyClient(this.db, { name, scopes });
+    this.logger.info("API key created", { clientId: created.clientId, name, scopes, createdBy: caller.clientId });
+    return created;
   },
 
   async listApiKeys(): Promise<ApiKeySummary[]> {
@@ -94,15 +75,9 @@ function readCreateRequest(request: unknown): { name: string; scopes: EngineScop
   if (trimmed === "" || trimmed.length > API_KEY_NAME_MAX_LENGTH) {
     throw new Error(`An API key needs a name of 1 to ${API_KEY_NAME_MAX_LENGTH} characters.`);
   }
-  if (!Array.isArray(scopes) || scopes.length === 0) {
-    throw new Error("An API key needs at least one scope.");
+  const requested = readRequestedScopes(scopes);
+  if (!requested.ok) {
+    throw new Error(requested.error);
   }
-  const known: EngineScope[] = [];
-  for (const scope of new Set<unknown>(scopes)) {
-    if (!isEngineScope(scope)) {
-      throw new Error(`This engine has no scope ${JSON.stringify(scope)}.`);
-    }
-    known.push(scope);
-  }
-  return { name: trimmed, scopes: known };
+  return { name: trimmed, scopes: requested.scopes };
 }
