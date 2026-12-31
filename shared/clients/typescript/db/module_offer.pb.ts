@@ -13,22 +13,32 @@ import * as protoscript from "protoscript";
  * How the UI offers a trigger or action, as its module's manifest wrote it.
  * Where the entry is shown is computed from this when it is shown, and is
  * never stored: shared/common/contracts/categories.json owns the placement.
+ *
+ * At most one of category, resource_kind and internal is set.
  */
 export interface Offer {
   /**
-   * A topic id, kept even when this engine does not know it. Empty means the
-   * module declared none, so the entry is only found under its module.
+   * A category id, kept even when this engine does not know it. Empty means the
+   * module declared none.
    */
-  topic: string;
+  category: string;
   /**
-   * The manifest's `"topic": false`: never offered to the user. Never set
-   * together with topic.
+   * The kind of thing the entry works on, as `{module}:{kind}`. Empty means the
+   * module declared none.
    */
-  notOffered: boolean;
+  resourceKind: string;
   /**
-   * Also list the entry in the shared category of its topic.
+   * Works, but is never offered to the user.
    */
-  inCategory: boolean;
+  internal: boolean;
+  /**
+   * The action reads something for the steps after it. Never set on a trigger.
+   */
+  lookup: boolean;
+  /**
+   * Also list the entry outside its module, by what it is about.
+   */
+  alsoOutsideApp: boolean;
   /**
    * Empty means the module declared none.
    */
@@ -69,9 +79,11 @@ export const Offer = {
    */
   initialize: function (msg?: Partial<Offer>): Offer {
     return {
-      topic: "",
-      notOffered: false,
-      inCategory: false,
+      category: "",
+      resourceKind: "",
+      internal: false,
+      lookup: false,
+      alsoOutsideApp: false,
       icon: "",
       label: "",
       ...msg,
@@ -85,20 +97,26 @@ export const Offer = {
     msg: PartialDeep<Offer>,
     writer: protoscript.BinaryWriter,
   ): protoscript.BinaryWriter {
-    if (msg.topic) {
-      writer.writeString(1, msg.topic);
+    if (msg.category) {
+      writer.writeString(1, msg.category);
     }
-    if (msg.notOffered) {
-      writer.writeBool(2, msg.notOffered);
+    if (msg.resourceKind) {
+      writer.writeString(2, msg.resourceKind);
     }
-    if (msg.inCategory) {
-      writer.writeBool(3, msg.inCategory);
+    if (msg.internal) {
+      writer.writeBool(3, msg.internal);
+    }
+    if (msg.lookup) {
+      writer.writeBool(4, msg.lookup);
+    }
+    if (msg.alsoOutsideApp) {
+      writer.writeBool(5, msg.alsoOutsideApp);
     }
     if (msg.icon) {
-      writer.writeString(4, msg.icon);
+      writer.writeString(6, msg.icon);
     }
     if (msg.label) {
-      writer.writeString(5, msg.label);
+      writer.writeString(7, msg.label);
     }
     return writer;
   },
@@ -111,22 +129,30 @@ export const Offer = {
       const field = reader.getFieldNumber();
       switch (field) {
         case 1: {
-          msg.topic = reader.readString();
+          msg.category = reader.readString();
           break;
         }
         case 2: {
-          msg.notOffered = reader.readBool();
+          msg.resourceKind = reader.readString();
           break;
         }
         case 3: {
-          msg.inCategory = reader.readBool();
+          msg.internal = reader.readBool();
           break;
         }
         case 4: {
-          msg.icon = reader.readString();
+          msg.lookup = reader.readBool();
           break;
         }
         case 5: {
+          msg.alsoOutsideApp = reader.readBool();
+          break;
+        }
+        case 6: {
+          msg.icon = reader.readString();
+          break;
+        }
+        case 7: {
           msg.label = reader.readString();
           break;
         }
@@ -164,9 +190,11 @@ export const OfferJSON = {
    */
   initialize: function (msg?: Partial<Offer>): Offer {
     return {
-      topic: "",
-      notOffered: false,
-      inCategory: false,
+      category: "",
+      resourceKind: "",
+      internal: false,
+      lookup: false,
+      alsoOutsideApp: false,
       icon: "",
       label: "",
       ...msg,
@@ -178,14 +206,20 @@ export const OfferJSON = {
    */
   _writeMessage: function (msg: PartialDeep<Offer>): Record<string, unknown> {
     const json: Record<string, unknown> = {};
-    if (msg.topic) {
-      json["topic"] = msg.topic;
+    if (msg.category) {
+      json["category"] = msg.category;
     }
-    if (msg.notOffered) {
-      json["notOffered"] = msg.notOffered;
+    if (msg.resourceKind) {
+      json["resourceKind"] = msg.resourceKind;
     }
-    if (msg.inCategory) {
-      json["inCategory"] = msg.inCategory;
+    if (msg.internal) {
+      json["internal"] = msg.internal;
+    }
+    if (msg.lookup) {
+      json["lookup"] = msg.lookup;
+    }
+    if (msg.alsoOutsideApp) {
+      json["alsoOutsideApp"] = msg.alsoOutsideApp;
     }
     if (msg.icon) {
       json["icon"] = msg.icon;
@@ -200,17 +234,25 @@ export const OfferJSON = {
    * @private
    */
   _readMessage: function (msg: Offer, json: any): Offer {
-    const _topic_ = json["topic"];
-    if (_topic_) {
-      msg.topic = _topic_;
+    const _category_ = json["category"];
+    if (_category_) {
+      msg.category = _category_;
     }
-    const _notOffered_ = json["notOffered"] ?? json["not_offered"];
-    if (_notOffered_) {
-      msg.notOffered = _notOffered_;
+    const _resourceKind_ = json["resourceKind"] ?? json["resource_kind"];
+    if (_resourceKind_) {
+      msg.resourceKind = _resourceKind_;
     }
-    const _inCategory_ = json["inCategory"] ?? json["in_category"];
-    if (_inCategory_) {
-      msg.inCategory = _inCategory_;
+    const _internal_ = json["internal"];
+    if (_internal_) {
+      msg.internal = _internal_;
+    }
+    const _lookup_ = json["lookup"];
+    if (_lookup_) {
+      msg.lookup = _lookup_;
+    }
+    const _alsoOutsideApp_ = json["alsoOutsideApp"] ?? json["also_outside_app"];
+    if (_alsoOutsideApp_) {
+      msg.alsoOutsideApp = _alsoOutsideApp_;
     }
     const _icon_ = json["icon"];
     if (_icon_) {

@@ -102,11 +102,13 @@ func projectionKeyFor(createdByType, createdByRef, kind, manifestID string) stri
 
 // offerPayload is how an outbox event carries models.Offer.
 type offerPayload struct {
-	Topic      string `json:"topic"`
-	NotOffered bool   `json:"not_offered"`
-	InCategory bool   `json:"in_category"`
-	Icon       string `json:"icon"`
-	Label      string `json:"label"`
+	Category       string `json:"category"`
+	ResourceKind   string `json:"resource_kind"`
+	Internal       bool   `json:"internal"`
+	Lookup         bool   `json:"lookup"`
+	AlsoOutsideApp bool   `json:"also_outside_app"`
+	Icon           string `json:"icon"`
+	Label          string `json:"label"`
 }
 
 func buildTriggerRegisteredData(modulePrefix, moduleKey, moduleName, version string, triggers []*models.Trigger) map[string]any {

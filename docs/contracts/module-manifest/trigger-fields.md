@@ -30,7 +30,7 @@ Sections are by purpose, not by the module shipping the action, so file an actio
 
 On install, every action `taxonomy` entry must be a dotted path of names, each of `[A-Za-z0-9_-]` (`platform.obs`, not `platform.`, `platform..obs` or `platform obs`), and no entry may appear twice on one action. The vocabulary itself is not checked.
 
-`taxonomy` replaces the older single-value `category` field, which is still accepted on manifests for backward compatibility: when a manifest sets `category` but not `taxonomy`, the engine folds it into a single-element `taxonomy` array at parse time. Everything downstream of the manifest (the DB row, the outbox events, the API) carries only `taxonomy` — `category` is not persisted.
+A trigger's or action's `category` is a separate field and never feeds its `taxonomy`. See [Offering an entry](./offering-entries.md). A widget or module that sets an older free-text `category` but no `taxonomy` still has it folded into a single-element `taxonomy` array.
 
 ### Field declarations
 

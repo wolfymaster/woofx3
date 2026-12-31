@@ -111,10 +111,12 @@ pub struct CreateModuleFunctionJson {
 #[serde(rename_all = "camelCase")]
 pub struct OfferJson {
     /// "" when the manifest declared none.
-    pub topic: String,
-    /// The manifest's `"topic": false`.
-    pub not_offered: bool,
-    pub in_category: bool,
+    pub category: String,
+    /// `{module}:{kind}`, or "" when the manifest declared none.
+    pub resource_kind: String,
+    pub internal: bool,
+    pub lookup: bool,
+    pub also_outside_app: bool,
     pub icon: String,
     pub label: String,
 }

@@ -7,17 +7,23 @@ option go_package = "github.com/wolfymaster/woofx3/db/gen/v1";
 // How the UI offers a trigger or action, as its module's manifest wrote it.
 // Where the entry is shown is computed from this when it is shown, and is
 // never stored: shared/common/contracts/categories.json owns the placement.
+//
+// At most one of category, resource_kind and internal is set.
 message Offer {
-  // A topic id, kept even when this engine does not know it. Empty means the
-  // module declared none, so the entry is only found under its module.
-  string topic = 1;
-  // The manifest's `"topic": false`: never offered to the user. Never set
-  // together with topic.
-  bool not_offered = 2;
-  // Also list the entry in the shared category of its topic.
-  bool in_category = 3;
+  // A category id, kept even when this engine does not know it. Empty means the
+  // module declared none.
+  string category = 1;
+  // The kind of thing the entry works on, as `{module}:{kind}`. Empty means the
+  // module declared none.
+  string resource_kind = 2;
+  // Works, but is never offered to the user.
+  bool internal = 3;
+  // The action reads something for the steps after it. Never set on a trigger.
+  bool lookup = 4;
+  // Also list the entry outside its module, by what it is about.
+  bool also_outside_app = 5;
   // Empty means the module declared none.
-  string icon = 4;
+  string icon = 6;
   // A short name for tight places. Empty means `name`.
-  string label = 5;
+  string label = 7;
 }

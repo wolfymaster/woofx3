@@ -21,11 +21,17 @@ func TestCatalogOfferKeepsRowsBothWays(t *testing.T) {
 		t.Fatalf("migrate: %v", err)
 	}
 	for _, table := range []string{"triggers", "actions"} {
-		if n := count(t, db, `SELECT COUNT(*) FROM `+table+` WHERE topic = '' AND NOT not_offered AND NOT in_category AND icon = '' AND label = ''`); n != 1 {
+		if n := count(t, db, `SELECT COUNT(*) FROM `+table+` WHERE category = '' AND resource_kind = '' AND NOT internal AND NOT lookup AND NOT also_outside_app AND icon = '' AND label = ''`); n != 1 {
 			t.Errorf("%s: %d rows declare nothing after the upgrade, want 1", table, n)
 		}
-		if err := db.Exec(`UPDATE ` + table + ` SET topic = 'chat.send', not_offered = TRUE`).Error; err == nil {
-			t.Errorf("%s: a row was given a topic while never offered", table)
+		for _, both := range []string{
+			`category = 'chat.send', internal = TRUE`,
+			`category = 'chat.send', resource_kind = 'a:b'`,
+			`resource_kind = 'a:b', internal = TRUE`,
+		} {
+			if err := db.Exec(`UPDATE ` + table + ` SET ` + both).Error; err == nil {
+				t.Errorf("%s: a row was given %s", table, both)
+			}
 		}
 	}
 
@@ -36,8 +42,8 @@ func TestCatalogOfferKeepsRowsBothWays(t *testing.T) {
 		if n := count(t, db, `SELECT COUNT(*) FROM `+table); n != 1 {
 			t.Errorf("%s: %d rows after the rollback, want 1", table, n)
 		}
-		if err := db.Exec(`SELECT topic FROM ` + table).Error; err == nil {
-			t.Errorf("%s: topic is still a column after the rollback", table)
+		if err := db.Exec(`SELECT category FROM ` + table).Error; err == nil {
+			t.Errorf("%s: category is still a column after the rollback", table)
 		}
 	}
 }

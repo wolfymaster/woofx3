@@ -2,22 +2,31 @@ import { describe, expect, test } from "bun:test";
 import { parseModuleActionRegistered, parseModuleTriggerRegistered } from "../src/module-event-handlers";
 import { triggersRoutes } from "../src/routes/triggers";
 
-const none = { topic: "", notOffered: false, inCategory: false, icon: "", label: "" };
+const none = {
+  category: "",
+  resourceKind: "",
+  internal: false,
+  lookup: false,
+  alsoOutsideApp: false,
+  icon: "",
+  label: "",
+};
 
 const CASES = [
   { name: "nothing declared", stored: none, want: {} },
-  { name: "never offered", stored: { ...none, notOffered: true }, want: { topic: false } },
+  { name: "never offered", stored: { ...none, internal: true }, want: { internal: true } },
+  { name: "a kind of thing", stored: { ...none, resourceKind: "a:b" }, want: { resourceKind: "a:b" } },
   {
     name: "everything declared",
-    stored: { topic: "chat.send", notOffered: false, inCategory: true, icon: "message", label: "Send" },
-    want: { topic: "chat.send", inCategory: true, icon: "message", label: "Send" },
+    stored: { ...none, category: "points", lookup: true, alsoOutsideApp: true, icon: "message", label: "Send" },
+    want: { category: "points", lookup: true, alsoOutsideApp: true, icon: "message", label: "Send" },
   },
   { name: "a row from a db without offers", stored: undefined, want: {} },
 ];
 
 /** The offer fields a definition carries, under every name one could leak out as. */
 function offerOf(definition: object | undefined) {
-  const keys = ["topic", "inCategory", "icon", "label", "offer", "notOffered"];
+  const keys = [...Object.keys(none), "offer"];
   return Object.fromEntries(Object.entries(definition ?? {}).filter(([key]) => keys.includes(key)));
 }
 
@@ -33,9 +42,11 @@ describe("a stored offer", () => {
       const [action] = await routes.getActions.call({ db });
 
       const offer = stored && {
-        topic: stored.topic,
-        not_offered: stored.notOffered,
-        in_category: stored.inCategory,
+        category: stored.category,
+        resource_kind: stored.resourceKind,
+        internal: stored.internal,
+        lookup: stored.lookup,
+        also_outside_app: stored.alsoOutsideApp,
         icon: stored.icon,
         label: stored.label,
       };

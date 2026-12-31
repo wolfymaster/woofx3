@@ -24,20 +24,26 @@ const (
 // How the UI offers a trigger or action, as its module's manifest wrote it.
 // Where the entry is shown is computed from this when it is shown, and is
 // never stored: shared/common/contracts/categories.json owns the placement.
+//
+// At most one of category, resource_kind and internal is set.
 type Offer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A topic id, kept even when this engine does not know it. Empty means the
-	// module declared none, so the entry is only found under its module.
-	Topic string `protobuf:"bytes,1,opt,name=topic,proto3" json:"topic,omitempty"`
-	// The manifest's `"topic": false`: never offered to the user. Never set
-	// together with topic.
-	NotOffered bool `protobuf:"varint,2,opt,name=not_offered,json=notOffered,proto3" json:"not_offered,omitempty"`
-	// Also list the entry in the shared category of its topic.
-	InCategory bool `protobuf:"varint,3,opt,name=in_category,json=inCategory,proto3" json:"in_category,omitempty"`
+	// A category id, kept even when this engine does not know it. Empty means the
+	// module declared none.
+	Category string `protobuf:"bytes,1,opt,name=category,proto3" json:"category,omitempty"`
+	// The kind of thing the entry works on, as `{module}:{kind}`. Empty means the
+	// module declared none.
+	ResourceKind string `protobuf:"bytes,2,opt,name=resource_kind,json=resourceKind,proto3" json:"resource_kind,omitempty"`
+	// Works, but is never offered to the user.
+	Internal bool `protobuf:"varint,3,opt,name=internal,proto3" json:"internal,omitempty"`
+	// The action reads something for the steps after it. Never set on a trigger.
+	Lookup bool `protobuf:"varint,4,opt,name=lookup,proto3" json:"lookup,omitempty"`
+	// Also list the entry outside its module, by what it is about.
+	AlsoOutsideApp bool `protobuf:"varint,5,opt,name=also_outside_app,json=alsoOutsideApp,proto3" json:"also_outside_app,omitempty"`
 	// Empty means the module declared none.
-	Icon string `protobuf:"bytes,4,opt,name=icon,proto3" json:"icon,omitempty"`
+	Icon string `protobuf:"bytes,6,opt,name=icon,proto3" json:"icon,omitempty"`
 	// A short name for tight places. Empty means `name`.
-	Label         string `protobuf:"bytes,5,opt,name=label,proto3" json:"label,omitempty"`
+	Label         string `protobuf:"bytes,7,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -72,23 +78,37 @@ func (*Offer) Descriptor() ([]byte, []int) {
 	return file_module_offer_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *Offer) GetTopic() string {
+func (x *Offer) GetCategory() string {
 	if x != nil {
-		return x.Topic
+		return x.Category
 	}
 	return ""
 }
 
-func (x *Offer) GetNotOffered() bool {
+func (x *Offer) GetResourceKind() string {
 	if x != nil {
-		return x.NotOffered
+		return x.ResourceKind
+	}
+	return ""
+}
+
+func (x *Offer) GetInternal() bool {
+	if x != nil {
+		return x.Internal
 	}
 	return false
 }
 
-func (x *Offer) GetInCategory() bool {
+func (x *Offer) GetLookup() bool {
 	if x != nil {
-		return x.InCategory
+		return x.Lookup
+	}
+	return false
+}
+
+func (x *Offer) GetAlsoOutsideApp() bool {
+	if x != nil {
+		return x.AlsoOutsideApp
 	}
 	return false
 }
@@ -111,15 +131,15 @@ var File_module_offer_proto protoreflect.FileDescriptor
 
 const file_module_offer_proto_rawDesc = "" +
 	"\n" +
-	"\x12module_offer.proto\x12\x06module\"\x89\x01\n" +
-	"\x05Offer\x12\x14\n" +
-	"\x05topic\x18\x01 \x01(\tR\x05topic\x12\x1f\n" +
-	"\vnot_offered\x18\x02 \x01(\bR\n" +
-	"notOffered\x12\x1f\n" +
-	"\vin_category\x18\x03 \x01(\bR\n" +
-	"inCategory\x12\x12\n" +
-	"\x04icon\x18\x04 \x01(\tR\x04icon\x12\x14\n" +
-	"\x05label\x18\x05 \x01(\tR\x05labelB)Z'github.com/wolfymaster/woofx3/db/gen/v1b\x06proto3"
+	"\x12module_offer.proto\x12\x06module\"\xd0\x01\n" +
+	"\x05Offer\x12\x1a\n" +
+	"\bcategory\x18\x01 \x01(\tR\bcategory\x12#\n" +
+	"\rresource_kind\x18\x02 \x01(\tR\fresourceKind\x12\x1a\n" +
+	"\binternal\x18\x03 \x01(\bR\binternal\x12\x16\n" +
+	"\x06lookup\x18\x04 \x01(\bR\x06lookup\x12(\n" +
+	"\x10also_outside_app\x18\x05 \x01(\bR\x0ealsoOutsideApp\x12\x12\n" +
+	"\x04icon\x18\x06 \x01(\tR\x04icon\x12\x14\n" +
+	"\x05label\x18\a \x01(\tR\x05labelB)Z'github.com/wolfymaster/woofx3/db/gen/v1b\x06proto3"
 
 var (
 	file_module_offer_proto_rawDescOnce sync.Once

@@ -15,78 +15,94 @@ import (
 // generated files name it.
 const categoriesSource = "shared/common/contracts/categories.json"
 
-// splitByModule is the one way a top category can be split other than by its
-// own children: into the installed modules.
-const splitByModule = "module"
-
-// The kinds a topic can be. A manifest declares only triggers and actions: a
-// lookup is an action that reads something for the steps after it.
+// What a shelf can list in place of groups of its own.
 const (
-	topicTrigger = "trigger"
-	topicAction  = "action"
-	topicLookup  = "lookup"
+	// splitByModule lists the installed modules, each divided into groups.
+	splitByModule = "module"
+	// splitByResourceKind lists the kinds of thing a person can make.
+	splitByResourceKind = "resourceKind"
 )
 
-func topicKinds() []string {
-	return []string{topicTrigger, topicAction, topicLookup}
+// The kinds an entry can be. A manifest declares only triggers and actions: a
+// lookup is an action that reads something for the steps after it.
+const (
+	entryTrigger = "trigger"
+	entryAction  = "action"
+	entryLookup  = "lookup"
+)
+
+func entryKinds() []string {
+	return []string{entryTrigger, entryAction, entryLookup}
 }
 
-var categoryIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`)
+var idPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$`)
 
 // categoryContract is shared/common/contracts/categories.json: what a trigger,
-// action or lookup can be (topics), how the pickers are laid out (categories),
-// and which category each topic is shown in.
+// action or lookup can be (categories), what each of those is about (groups), and
+// which first answer a group is found behind (shelves).
 type categoryContract struct {
-	Limits     categoryLimits `json:"limits"`
-	Categories []category     `json:"categories"`
-	Topics     []topic        `json:"topics"`
+	Limits categoryLimits  `json:"limits"`
+	Groups []categoryGroup `json:"groups"`
+	// Fallback is the group of an entry nothing else places.
+	Fallback   string     `json:"fallback"`
+	Shelves    []shelf    `json:"shelves"`
+	Categories []category `json:"categories"`
 }
 
 // categoryLimits are the most answers a picker puts in front of a person.
 type categoryLimits struct {
-	// FirstQuestion bounds the top categories of one kind.
+	// FirstQuestion bounds the shelves of one kind.
 	FirstQuestion int `json:"firstQuestion"`
-	// Question bounds every deeper list.
+	// Question bounds every deeper list. Entries within it are shown together
+	// under their groups; past it the group is asked for first.
 	Question int `json:"question"`
 }
 
-type category struct {
-	ID string `json:"id"`
-	// Parent is empty on a top category.
-	Parent string `json:"parent"`
-	// Kind is set on a top category only; its descendants hold the same kind.
+// categoryGroup is what entries are about. The same groups divide a shared
+// shelf and a module.
+type categoryGroup struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+	Icon  string `json:"icon"`
+}
+
+type shelf struct {
+	ID   string `json:"id"`
 	Kind string `json:"kind"`
-	// By is splitByModule on the top category that lists installed modules. Its
-	// children are the groups a module with many entries is divided into.
+	// Groups are the ones found on this shelf. Set when By is not.
+	Groups []string `json:"groups"`
+	// By is splitByModule or splitByResourceKind.
 	By    string `json:"by"`
 	Label string `json:"label"`
-	// Title is the category's heading where Label, an answer to a question,
-	// does not read as one.
-	Title    string `json:"title"`
-	Question string `json:"question"`
-	// Phrase says the category inside a sentence.
+	// Phrase says the shelf inside a sentence.
 	Phrase string `json:"phrase"`
 	Icon   string `json:"icon"`
 }
 
-type topic struct {
-	ID          string `json:"id"`
-	Kind        string `json:"kind"`
-	Description string `json:"description"`
-	// Category is the shared category the topic is shown in. Empty means none.
-	Category string `json:"category"`
-	// Group divides a module with many entries. Empty means no group.
-	Group string `json:"group"`
+type category struct {
+	ID string `json:"id"`
+	// Kinds are what an entry of the category can be.
+	Kinds       []string `json:"kinds"`
+	Description string   `json:"description"`
+	Group       string   `json:"group"`
 }
 
-// topicNames is what topic ids are checked against, so a topic never coins a
+// isShared reports whether an entry of the category can also be found outside its
+// module.
+func (c categoryContract) isShared(t category) bool {
+	return slices.ContainsFunc(c.Shelves, func(s shelf) bool {
+		return slices.Contains(t.Kinds, s.Kind) && slices.Contains(s.Groups, t.Group)
+	})
+}
+
+// categoryNames is what category ids are checked against, so a category never coins a
 // second word for something another contract already names.
-type topicNames struct {
+type categoryNames struct {
 	events         []string
 	gatewayActions []string
 }
 
-func parseCategories(raw []byte, names topicNames) (categoryContract, error) {
+func parseCategories(raw []byte, names categoryNames) (categoryContract, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	var c categoryContract
@@ -96,140 +112,171 @@ func parseCategories(raw []byte, names topicNames) (categoryContract, error) {
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
 		return categoryContract{}, errors.New("decoding: trailing data after the contract object")
 	}
-	tops, err := c.validateCategories()
-	if err != nil {
+	if err := c.validateGroups(); err != nil {
 		return categoryContract{}, err
 	}
-	if err := c.validateTopics(tops, names); err != nil {
+	if err := c.validateShelves(); err != nil {
+		return categoryContract{}, err
+	}
+	if err := c.validateCategories(names); err != nil {
 		return categoryContract{}, err
 	}
 	return c, nil
 }
 
-// validateCategories returns the top category of every category id.
-func (c categoryContract) validateCategories() (map[string]category, error) {
-	if c.Limits.FirstQuestion < 1 || c.Limits.Question < 1 {
-		return nil, errors.New("limits: firstQuestion and question must be positive")
-	}
-	tops := map[string]category{}
-	topsOfKind := map[string]int{}
-	moduleTops := map[string]int{}
-	children := map[string]int{}
-	for i, cat := range c.Categories {
-		key := fmt.Sprintf("categories[%d] (%s)", i, cat.ID)
-		if !categoryIDPattern.MatchString(cat.ID) {
-			return nil, fmt.Errorf("%s: id must match %s", key, categoryIDPattern)
-		}
-		if _, ok := tops[cat.ID]; ok {
-			return nil, fmt.Errorf("%s: duplicate id", key)
-		}
-		for _, text := range []struct{ field, value string }{
-			{"label", cat.Label}, {"question", cat.Question}, {"icon", cat.Icon},
-		} {
-			if strings.TrimSpace(text.value) == "" {
-				return nil, fmt.Errorf("%s.%s: %w", key, text.field, errRequired)
-			}
-		}
-		if cat.Parent != "" {
-			// Parents come first, which also rules out a cycle.
-			top, ok := tops[cat.Parent]
-			if !ok {
-				return nil, fmt.Errorf("%s: parent %q is not a category listed before it", key, cat.Parent)
-			}
-			if cat.Kind != "" || cat.By != "" {
-				return nil, fmt.Errorf("%s: only a top category sets kind or by", key)
-			}
-			children[cat.Parent]++
-			if children[cat.Parent] > c.Limits.Question {
-				return nil, fmt.Errorf("%s: %q has more than %d categories", key, cat.Parent, c.Limits.Question)
-			}
-			tops[cat.ID] = top
-			continue
-		}
-		if !slices.Contains(topicKinds(), cat.Kind) {
-			return nil, fmt.Errorf("%s: kind %q is not one of %s", key, cat.Kind, strings.Join(topicKinds(), ", "))
-		}
-		if cat.By != "" && cat.By != splitByModule {
-			return nil, fmt.Errorf("%s: by %q is not %q", key, cat.By, splitByModule)
-		}
-		if cat.By == splitByModule {
-			moduleTops[cat.Kind]++
-		}
-		topsOfKind[cat.Kind]++
-		if topsOfKind[cat.Kind] > c.Limits.FirstQuestion {
-			return nil, fmt.Errorf("%s: more than %d top categories of kind %s", key, c.Limits.FirstQuestion, cat.Kind)
-		}
-		tops[cat.ID] = cat
-	}
-	for _, kind := range topicKinds() {
-		if moduleTops[kind] != 1 {
-			return nil, fmt.Errorf("categories: kind %s needs exactly one top category split by module, has %d", kind, moduleTops[kind])
+type requiredText struct{ field, value string }
+
+func requireTexts(key string, texts ...requiredText) error {
+	for _, text := range texts {
+		if strings.TrimSpace(text.value) == "" {
+			return fmt.Errorf("%s.%s: %w", key, text.field, errRequired)
 		}
 	}
-	return tops, nil
+	return nil
 }
 
-func (c categoryContract) validateTopics(tops map[string]category, names topicNames) error {
-	if len(c.Topics) == 0 {
-		return fmt.Errorf("topics: %w", errRequired)
+func (c categoryContract) hasGroup(id string) bool {
+	return slices.ContainsFunc(c.Groups, func(g categoryGroup) bool { return g.ID == id })
+}
+
+func (c categoryContract) validateGroups() error {
+	if c.Limits.FirstQuestion < 1 || c.Limits.Question < 1 {
+		return errors.New("limits: firstQuestion and question must be positive")
 	}
 	seen := map[string]bool{}
-	for i, t := range c.Topics {
-		key := fmt.Sprintf("topics[%d] (%s)", i, t.ID)
-		if !categoryIDPattern.MatchString(t.ID) {
-			return fmt.Errorf("%s: id must match %s", key, categoryIDPattern)
+	for i, g := range c.Groups {
+		key := fmt.Sprintf("groups[%d] (%s)", i, g.ID)
+		if !idPattern.MatchString(g.ID) {
+			return fmt.Errorf("%s: id must match %s", key, idPattern)
 		}
-		if seen[t.ID] {
+		if seen[g.ID] {
 			return fmt.Errorf("%s: duplicate id", key)
 		}
-		seen[t.ID] = true
-		if strings.TrimSpace(t.Description) == "" {
-			return fmt.Errorf("%s.description: %w", key, errRequired)
+		seen[g.ID] = true
+		if err := requireTexts(key, requiredText{"label", g.Label}, requiredText{"icon", g.Icon}); err != nil {
+			return err
 		}
-		if !slices.Contains(topicKinds(), t.Kind) {
-			return fmt.Errorf("%s: kind %q is not one of %s", key, t.Kind, strings.Join(topicKinds(), ", "))
+	}
+	if !seen[c.Fallback] {
+		return fmt.Errorf("fallback: %q is not a group", c.Fallback)
+	}
+	return nil
+}
+
+func (c categoryContract) validateShelves() error {
+	seen := map[string]bool{}
+	ofKind := map[string]int{}
+	splits := map[string]int{}
+	// The shelf a group is on, by kind: a second one would leave an entry
+	// with two places.
+	behind := map[string]string{}
+	for i, s := range c.Shelves {
+		key := fmt.Sprintf("shelves[%d] (%s)", i, s.ID)
+		if !idPattern.MatchString(s.ID) {
+			return fmt.Errorf("%s: id must match %s", key, idPattern)
 		}
-		if err := names.check(t); err != nil {
-			return fmt.Errorf("%s: %w", key, err)
+		if seen[s.ID] {
+			return fmt.Errorf("%s: duplicate id", key)
 		}
-		if t.Category != "" {
-			top, ok := tops[t.Category]
-			if !ok || top.Kind != t.Kind || top.By == splitByModule {
-				return fmt.Errorf("%s: category %q is not a shared %s category", key, t.Category, t.Kind)
+		seen[s.ID] = true
+		if err := requireTexts(key, requiredText{"label", s.Label}, requiredText{"phrase", s.Phrase}, requiredText{"icon", s.Icon}); err != nil {
+			return err
+		}
+		if !slices.Contains(entryKinds(), s.Kind) {
+			return fmt.Errorf("%s: kind %q is not one of %s", key, s.Kind, strings.Join(entryKinds(), ", "))
+		}
+		ofKind[s.Kind]++
+		if ofKind[s.Kind] > c.Limits.FirstQuestion {
+			return fmt.Errorf("%s: more than %d shelves of kind %s", key, c.Limits.FirstQuestion, s.Kind)
+		}
+		switch s.By {
+		case "":
+			if len(s.Groups) == 0 {
+				return fmt.Errorf("%s: needs groups or by", key)
 			}
+		case splitByModule, splitByResourceKind:
+			if len(s.Groups) > 0 {
+				return fmt.Errorf("%s: sets both groups and by", key)
+			}
+			splits[s.Kind+s.By]++
+		default:
+			return fmt.Errorf("%s: by %q is not %q or %q", key, s.By, splitByModule, splitByResourceKind)
 		}
-		if t.Group != "" {
-			top, ok := tops[t.Group]
-			if !ok || top.Kind != t.Kind || top.By != splitByModule || top.ID == t.Group {
-				return fmt.Errorf("%s: group %q is not a %s group inside a module", key, t.Group, t.Kind)
+		if len(s.Groups) > c.Limits.Question {
+			return fmt.Errorf("%s: more than %d groups", key, c.Limits.Question)
+		}
+		for _, group := range s.Groups {
+			if !c.hasGroup(group) {
+				return fmt.Errorf("%s: %q is not a group", key, group)
+			}
+			if other, ok := behind[s.Kind+group]; ok {
+				return fmt.Errorf("%s: group %q is already in %q", key, group, other)
+			}
+			behind[s.Kind+group] = s.ID
+		}
+	}
+	for _, kind := range entryKinds() {
+		for _, by := range []string{splitByModule, splitByResourceKind} {
+			if splits[kind+by] != 1 {
+				return fmt.Errorf("shelves: kind %s needs exactly one shelf by %s, has %d", kind, by, splits[kind+by])
 			}
 		}
 	}
 	return nil
 }
 
-// check holds a trigger topic to the event contract: it is one event's type,
-// or the namespace the events it covers share. An action topic in a namespace
-// of the platform gateway is one of the gateway's action ids.
-func (n topicNames) check(t topic) error {
-	switch t.Kind {
-	case topicTrigger:
-		for _, event := range n.events {
-			if event == t.ID || strings.HasPrefix(event, t.ID+".") {
-				return nil
+func (c categoryContract) validateCategories(names categoryNames) error {
+	if len(c.Categories) == 0 {
+		return fmt.Errorf("categories: %w", errRequired)
+	}
+	seen := map[string]bool{}
+	for i, t := range c.Categories {
+		key := fmt.Sprintf("categories[%d] (%s)", i, t.ID)
+		if !idPattern.MatchString(t.ID) {
+			return fmt.Errorf("%s: id must match %s", key, idPattern)
+		}
+		if seen[t.ID] {
+			return fmt.Errorf("%s: duplicate id", key)
+		}
+		seen[t.ID] = true
+		if err := requireTexts(key, requiredText{"description", t.Description}); err != nil {
+			return err
+		}
+		if len(t.Kinds) == 0 {
+			return fmt.Errorf("%s.kinds: %w", key, errRequired)
+		}
+		for i, kind := range t.Kinds {
+			if !slices.Contains(entryKinds(), kind) {
+				return fmt.Errorf("%s: kind %q is not one of %s", key, kind, strings.Join(entryKinds(), ", "))
+			}
+			if slices.Contains(t.Kinds[:i], kind) {
+				return fmt.Errorf("%s: kind %q is listed twice", key, kind)
 			}
 		}
-		return errors.New("a trigger topic must be an event type or a namespace of event types")
-	case topicAction:
-		if slices.Contains(n.gatewayActions, t.ID) {
-			return nil
+		if err := names.check(t); err != nil {
+			return fmt.Errorf("%s: %w", key, err)
 		}
-		namespace, _, _ := strings.Cut(t.ID, ".")
-		for _, action := range n.gatewayActions {
-			if strings.HasPrefix(action, namespace+".") {
-				return fmt.Errorf("%q is a platform gateway namespace, so the topic must be one of its action ids", namespace)
-			}
+		if !c.hasGroup(t.Group) {
+			return fmt.Errorf("%s: %q is not a group", key, t.Group)
 		}
+	}
+	return nil
+}
+
+// check keeps a category from coining a second word for something another contract
+// names. A trigger category in a namespace of the event contract is one event's type,
+// or the namespace the events it covers share. An action category in a namespace of
+// the platform gateway is one of the gateway's action ids. Outside those namespaces a
+// category names what several modules' own events or actions have in common.
+func (n categoryNames) check(t category) error {
+	namespace, _, _ := strings.Cut(t.ID, ".")
+	covers := func(name string) bool { return name == t.ID || strings.HasPrefix(name, t.ID+".") }
+	shares := func(name string) bool { return strings.HasPrefix(name, namespace+".") }
+	if slices.Contains(t.Kinds, entryTrigger) && !slices.ContainsFunc(n.events, covers) && slices.ContainsFunc(n.events, shares) {
+		return fmt.Errorf("%q is an event namespace, so the category must be an event type or a namespace of event types", namespace)
+	}
+	if slices.Contains(t.Kinds, entryAction) && !slices.Contains(n.gatewayActions, t.ID) && slices.ContainsFunc(n.gatewayActions, shares) {
+		return fmt.Errorf("%q is a platform gateway namespace, so the category must be one of its action ids", namespace)
 	}
 	return nil
 }

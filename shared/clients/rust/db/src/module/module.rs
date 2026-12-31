@@ -74,24 +74,32 @@ pub struct ListBackgroundTasksResponse {
 /// How the UI offers a trigger or action, as its module's manifest wrote it.
 /// Where the entry is shown is computed from this when it is shown, and is
 /// never stored: shared/common/contracts/categories.json owns the placement.
+///
+/// At most one of category, resource_kind and internal is set.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Offer {
-    /// A topic id, kept even when this engine does not know it. Empty means the
-    /// module declared none, so the entry is only found under its module.
+    /// A category id, kept even when this engine does not know it. Empty means the
+    /// module declared none.
     #[prost(string, tag="1")]
-    pub topic: ::prost::alloc::string::String,
-    /// The manifest's `"topic": false`: never offered to the user. Never set
-    /// together with topic.
-    #[prost(bool, tag="2")]
-    pub not_offered: bool,
-    /// Also list the entry in the shared category of its topic.
+    pub category: ::prost::alloc::string::String,
+    /// The kind of thing the entry works on, as `{module}:{kind}`. Empty means the
+    /// module declared none.
+    #[prost(string, tag="2")]
+    pub resource_kind: ::prost::alloc::string::String,
+    /// Works, but is never offered to the user.
     #[prost(bool, tag="3")]
-    pub in_category: bool,
+    pub internal: bool,
+    /// The action reads something for the steps after it. Never set on a trigger.
+    #[prost(bool, tag="4")]
+    pub lookup: bool,
+    /// Also list the entry outside its module, by what it is about.
+    #[prost(bool, tag="5")]
+    pub also_outside_app: bool,
     /// Empty means the module declared none.
-    #[prost(string, tag="4")]
+    #[prost(string, tag="6")]
     pub icon: ::prost::alloc::string::String,
     /// A short name for tight places. Empty means `name`.
-    #[prost(string, tag="5")]
+    #[prost(string, tag="7")]
     pub label: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

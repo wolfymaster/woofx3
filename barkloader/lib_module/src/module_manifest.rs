@@ -9,49 +9,31 @@ use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
 use super::module_layout::ModuleDirectory;
 
-/// A trigger's or action's `topic`: what it is, never where it is shown.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(try_from = "serde_json::Value", into = "serde_json::Value")]
-pub enum ManifestTopic {
-    /// An id from `shared/common/contracts/categories.json`. One this engine
-    /// does not know is kept, so a module can name a newer topic.
-    Named(String),
-    /// `false`: never offered to the user.
-    NotOffered,
-}
-
-impl TryFrom<serde_json::Value> for ManifestTopic {
-    type Error = String;
-
-    fn try_from(value: serde_json::Value) -> std::result::Result<Self, Self::Error> {
-        match value {
-            serde_json::Value::String(id) if !id.trim().is_empty() => Ok(Self::Named(id)),
-            serde_json::Value::Bool(false) => Ok(Self::NotOffered),
-            other => Err(format!("`topic` must be a topic id or false, not {other}")),
-        }
-    }
-}
-
-impl From<ManifestTopic> for serde_json::Value {
-    fn from(topic: ManifestTopic) -> Self {
-        match topic {
-            ManifestTopic::Named(id) => Self::String(id),
-            ManifestTopic::NotOffered => Self::Bool(false),
-        }
-    }
-}
-
 /// How the UI offers a trigger or action. Flattened into both.
+///
+/// `category`, `resource_kind` and `internal` each answer what the entry is, so at
+/// most one is set.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ManifestOffer {
-    /// Absent means the entry is only found under its module.
+    /// What the entry is about, never where it is shown: an id from
+    /// `shared/common/contracts/categories.json`. One this engine does not know is
+    /// kept, so a module can name a newer category.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub topic: Option<ManifestTopic>,
-    /// Also list the entry in the shared category of its topic. An installed
+    pub category: Option<String>,
+    /// The kind of thing the entry works on. Install rewrites it as `{module}:{kind}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_kind: Option<String>,
+    /// Works, but is never offered to the user.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub internal: bool,
+    /// The action reads something for the steps after it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lookup: bool,
+    /// Also list the entry outside its module, by what it is about. An installed
     /// module's entry is under its module either way.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub in_category: bool,
+    pub also_outside_app: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
     /// A short name for tight places, starting with the word that tells the
@@ -62,15 +44,12 @@ pub struct ManifestOffer {
 
 impl ManifestOffer {
     fn to_input(&self) -> super::db_proxy::OfferJson {
-        let (topic, not_offered) = match &self.topic {
-            Some(ManifestTopic::Named(id)) => (id.clone(), false),
-            Some(ManifestTopic::NotOffered) => (String::new(), true),
-            None => (String::new(), false),
-        };
         super::db_proxy::OfferJson {
-            topic,
-            not_offered,
-            in_category: self.in_category,
+            category: self.category.clone().unwrap_or_default(),
+            resource_kind: self.resource_kind.clone().unwrap_or_default(),
+            internal: self.internal,
+            lookup: self.lookup,
+            also_outside_app: self.also_outside_app,
             icon: self.icon.clone().unwrap_or_default(),
             label: self.label.clone().unwrap_or_default(),
         }
@@ -96,11 +75,6 @@ pub struct ManifestTrigger {
     /// subject — the two were conflated in earlier versions.
     #[serde(default)]
     pub event: String,
-    /// Legacy UX / registry grouping (e.g. `platform.twitch`). Superseded by
-    /// `taxonomy`; still accepted from older manifests and folded into
-    /// `taxonomy` at registration time (see `resolve_taxonomy`).
-    #[serde(default)]
-    pub category: Option<String>,
     /// Open, multi-valued classification for the UI catalog — each entry a
     /// dotted hierarchical path (e.g. `platform.twitch.chat`,
     /// `function.chat`). Multiple entries express independent
@@ -1705,22 +1679,13 @@ fn behavior_kinds_input(
 
 impl ManifestTrigger {
     /// Taxonomy for `RegisterTrigger` and install-time grouping: manifest
-    /// `taxonomy` when non-empty, otherwise the legacy `category` (trimmed,
-    /// wrapped in a single-element list) when set, otherwise transport/type
-    /// (`type` field, e.g. `eventbus`) as a last resort.
+    /// `taxonomy` when non-empty, otherwise transport/type (`type` field, e.g.
+    /// `eventbus`) as a last resort.
     pub fn resolve_taxonomy(&self) -> Vec<String> {
-        if !self.taxonomy.is_empty() {
-            return self.taxonomy.clone();
+        if self.taxonomy.is_empty() {
+            return vec![self.trigger_type.clone()];
         }
-        match self
-            .category
-            .as_ref()
-            .map(|s| s.trim())
-            .filter(|s| !s.is_empty())
-        {
-            Some(category) => vec![category.to_owned()],
-            None => vec![self.trigger_type.clone()],
-        }
+        self.taxonomy.clone()
     }
 
     /// Build the Twirp TriggerInput JSON for bulk registration.
@@ -2633,39 +2598,6 @@ mod tests {
     }
 
     #[test]
-    fn trigger_resolve_taxonomy_prefers_taxonomy_over_category() {
-        let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
-            "id": "twitch.foo",
-            "name": "Foo",
-            "description": "d",
-            "type": "eventbus",
-            "category": "platform.twitch",
-            "taxonomy": ["platform.twitch.chat", "function.chat"]
-        }))
-        .expect("parse");
-        assert_eq!(
-            t.resolve_taxonomy(),
-            vec![
-                "platform.twitch.chat".to_string(),
-                "function.chat".to_string()
-            ]
-        );
-    }
-
-    #[test]
-    fn trigger_resolve_taxonomy_falls_back_to_legacy_category() {
-        let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
-            "id": "twitch.foo",
-            "name": "Foo",
-            "description": "d",
-            "type": "eventbus",
-            "category": "platform.twitch"
-        }))
-        .expect("parse");
-        assert_eq!(t.resolve_taxonomy(), vec!["platform.twitch".to_string()]);
-    }
-
-    #[test]
     fn trigger_resolve_taxonomy_falls_back_to_type() {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "twitch.foo",
@@ -2678,30 +2610,17 @@ mod tests {
     }
 
     #[test]
-    fn trigger_resolve_taxonomy_ignores_blank_category() {
+    fn trigger_resolve_taxonomy_ignores_its_category() {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "twitch.foo",
             "name": "Foo",
             "description": "d",
             "type": "eventbus",
-            "category": "   "
-        }))
-        .expect("parse");
-        assert_eq!(t.resolve_taxonomy(), vec!["eventbus".to_string()]);
-    }
-
-    #[test]
-    fn trigger_resolve_taxonomy_ignores_empty_taxonomy_array() {
-        let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
-            "id": "twitch.foo",
-            "name": "Foo",
-            "description": "d",
-            "type": "eventbus",
-            "category": "platform.twitch",
+            "category": "follow.received",
             "taxonomy": []
         }))
         .expect("parse");
-        assert_eq!(t.resolve_taxonomy(), vec!["platform.twitch".to_string()]);
+        assert_eq!(t.resolve_taxonomy(), vec!["eventbus".to_string()]);
     }
 
     #[test]
@@ -2963,20 +2882,19 @@ mod tests {
     #[test]
     fn test_to_input_keeps_every_offer_state() {
         let cases = [
-            (
-                serde_json::json!({}),
-                serde_json::json!({ "topic": "", "notOffered": false, "inCategory": false, "icon": "", "label": "" }),
-            ),
-            (
-                serde_json::json!({ "topic": false }),
-                serde_json::json!({ "topic": "", "notOffered": true, "inCategory": false, "icon": "", "label": "" }),
-            ),
-            (
-                serde_json::json!({ "topic": "chat.send", "inCategory": true, "icon": "message", "label": "Send" }),
-                serde_json::json!({ "topic": "chat.send", "notOffered": false, "inCategory": true, "icon": "message", "label": "Send" }),
-            ),
+            serde_json::json!({}),
+            serde_json::json!({ "internal": true }),
+            serde_json::json!({ "resourceKind": "mod:wheel" }),
+            serde_json::json!({ "category": "points", "lookup": true, "alsoOutsideApp": true, "icon": "coins", "label": "Points" }),
         ];
-        for (offer, want) in cases {
+        for offer in cases {
+            let mut want = serde_json::json!({
+                "category": "", "resourceKind": "", "internal": false, "lookup": false,
+                "alsoOutsideApp": false, "icon": "", "label": ""
+            });
+            want.as_object_mut()
+                .expect("object")
+                .extend(offer.as_object().expect("object").clone());
             let mut trigger = serde_json::json!({ "id": "t", "name": "T", "event": "e" });
             let mut action = serde_json::json!({
                 "id": "a", "name": "A", "type": "native", "handler": "alert"

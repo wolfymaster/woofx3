@@ -123,13 +123,18 @@ export const WEBHOOK_TRANSPORT = "webhook";
  */
 export interface CatalogOffer {
   /**
-   * The entry's topic id, which this engine or its consumer may not know.
-   * `false` means the entry is never offered to the user. Absent means it is
-   * only found under its module.
+   * What the entry is about: a category id, which this engine or its consumer may
+   * not know. At most one of this, `resourceKind` and `internal` is present.
    */
-  topic?: string | false;
-  /** Also list the entry in the shared category of its topic. */
-  inCategory?: boolean;
+  category?: string;
+  /** The kind of thing the entry works on, as `{module}:{kind}`. */
+  resourceKind?: string;
+  /** Works, but is never offered to the user. */
+  internal?: true;
+  /** The action reads something for the steps after it. */
+  lookup?: true;
+  /** Also list the entry outside its module, by what it is about. */
+  alsoOutsideApp?: true;
   icon?: string;
   /** A short name for tight places. Absent means `name`. */
   label?: string;

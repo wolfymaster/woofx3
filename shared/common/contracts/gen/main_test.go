@@ -763,7 +763,7 @@ func TestParseISODuration(t *testing.T) {
 const (
 	categoriesContractPath   = "../categories.json"
 	categoriesTSOutputPath   = "../placement/categories.gen.ts"
-	categoriesRustOutputPath = "../../../../barkloader/lib_module/src/contracts/topics.gen.rs"
+	categoriesRustOutputPath = "../../../../barkloader/lib_module/src/contracts/categories.gen.rs"
 )
 
 func TestCategoriesGoldenOutputs(t *testing.T) {
@@ -777,7 +777,7 @@ func TestCategoriesGoldenOutputs(t *testing.T) {
 		emit func(categoryContract) ([]byte, error)
 	}{
 		{"ts", categoriesTSOutputPath, emitCategoriesTS},
-		{"rust", categoriesRustOutputPath, emitTopicsRust},
+		{"rust", categoriesRustOutputPath, emitCategoriesRust},
 	}
 	for _, e := range emitters {
 		t.Run(e.name, func(t *testing.T) {
@@ -797,48 +797,58 @@ func TestCategoriesGoldenOutputs(t *testing.T) {
 }
 
 const validCategories = `{
-  "limits": {"firstQuestion": 2, "question": 2},
-  "categories": [
-    {"id": "viewer", "kind": "trigger", "label": "V", "question": "Q", "icon": "i"},
-    {"id": "viewer.money", "parent": "viewer", "label": "M", "question": "Q", "icon": "i"},
-    {"id": "apps", "kind": "trigger", "by": "module", "label": "A", "question": "Q", "icon": "i"},
-    {"id": "apps.money", "parent": "apps", "label": "G", "question": "Q", "icon": "i"},
-    {"id": "chat", "kind": "action", "label": "C", "question": "Q", "icon": "i"},
-    {"id": "app_actions", "kind": "action", "by": "module", "label": "A", "question": "Q", "icon": "i"},
-    {"id": "app_lookups", "kind": "lookup", "by": "module", "label": "A", "question": "Q", "icon": "i"}
+  "limits": {"firstQuestion": 3, "question": 2},
+  "groups": [
+    {"id": "money", "label": "M", "icon": "i"},
+    {"id": "talk", "label": "T", "icon": "i"},
+    {"id": "rest", "label": "R", "icon": "i"}
   ],
-  "topics": [
-    {"id": "bits.cheered", "kind": "trigger", "description": "D", "category": "viewer.money", "group": "apps.money"},
-    {"id": "ad_break", "kind": "trigger", "description": "D"},
-    {"id": "command", "kind": "trigger", "description": "D"},
-    {"id": "chat.send", "kind": "action", "description": "D", "category": "chat"},
-    {"id": "timer.read", "kind": "lookup", "description": "D"}
+  "fallback": "rest",
+  "shelves": [
+    {"id": "viewer", "kind": "trigger", "groups": ["money"], "label": "V", "phrase": "p", "icon": "i"},
+    {"id": "made", "kind": "trigger", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "apps", "kind": "trigger", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "made_actions", "kind": "action", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "app_actions", "kind": "action", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "made_lookups", "kind": "lookup", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "app_lookups", "kind": "lookup", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
+    {"id": "chat", "kind": "action", "groups": ["talk"], "label": "C", "phrase": "p", "icon": "i"}
+  ],
+  "categories": [
+    {"id": "bits.cheered", "kinds": ["trigger"], "description": "D", "group": "money"},
+    {"id": "ad_break", "kinds": ["trigger"], "description": "D", "group": "talk"},
+    {"id": "tip", "kinds": ["trigger", "action"], "description": "D", "group": "money"},
+    {"id": "chat.send", "kinds": ["action"], "description": "D", "group": "talk"},
+    {"id": "profile.read", "kinds": ["lookup"], "description": "D", "group": "talk"}
   ]
 }`
 
-func testTopicNames() topicNames {
-	return topicNames{
+func testCategoryNames() categoryNames {
+	return categoryNames{
 		events:         []string{"bits.cheered", "ad_break.started", "ad_break.ended", "command.*.invoked"},
 		gatewayActions: []string{"chat.send", "chat.pin"},
 	}
 }
 
 func TestParseCategoriesAcceptsTheValidContract(t *testing.T) {
-	if _, err := parseCategories([]byte(validCategories), testTopicNames()); err != nil {
+	contract, err := parseCategories([]byte(validCategories), testCategoryNames())
+	if err != nil {
 		t.Fatalf("parsing: %v", err)
+	}
+	// A category is found outside its module when a shelf of a kind it can be holds
+	// its group.
+	want := map[string]bool{"bits.cheered": true, "ad_break": false, "tip": true, "chat.send": true, "profile.read": false}
+	for _, category := range contract.Categories {
+		if got := contract.isShared(category); got != want[category.ID] {
+			t.Errorf("isShared(%s) = %v, want %v", category.ID, got, want[category.ID])
+		}
 	}
 }
 
 func TestParseCategoriesRefusesBadContracts(t *testing.T) {
-	const lastCategory = `"icon": "i"}
-  ],`
-	withCategories := func(categories ...string) string {
-		more := `"icon": "i"}`
-		for _, fields := range categories {
-			more += `, {` + fields + `, "label": "X", "question": "Q", "icon": "i"}`
-		}
-		return more + `
-  ],`
+	const first = `"shelves": [`
+	withShelf := func(fields string) string {
+		return first + `{` + fields + `, "label": "X", "phrase": "p", "icon": "i"},`
 	}
 	cases := []struct {
 		name    string
@@ -847,37 +857,43 @@ func TestParseCategoriesRefusesBadContracts(t *testing.T) {
 		wantErr string
 	}{
 		{"unknown field", `"limits"`, `"layout": 1, "limits"`, "unknown field"},
-		{"trailing data", "\"D\"}\n  ]\n}", "\"D\"}\n  ]\n} {}", "trailing data"},
-		{"no limit", `"firstQuestion": 2, `, ``, "must be positive"},
-		{"category id casing", `"id": "chat"`, `"id": "inChat"`, "must match"},
-		{"duplicate category", lastCategory, withCategories(`"id": "chat", "kind": "action"`), "duplicate id"},
-		{"category without a label", `"label": "C"`, `"label": " "`, "label"},
-		{"unknown parent", `"parent": "viewer"`, `"parent": "nobody"`, "not a category listed before it"},
-		{"kind on a child", `"parent": "viewer"`, `"parent": "viewer", "kind": "trigger"`, "only a top category"},
-		{"unknown category kind", `"id": "chat", "kind": "action"`, `"id": "chat", "kind": "wish"`, "not one of"},
-		{"unknown split", `"kind": "lookup", "by": "module"`, `"kind": "lookup", "by": "colour"`, `by "colour"`},
-		{"no category for modules", `"kind": "lookup", "by": "module"`, `"kind": "lookup"`, "exactly one top category split by module"},
-		{"too many top categories", lastCategory, withCategories(`"id": "more", "kind": "trigger"`), "more than 2 top categories"},
-		{"too many categories in one", lastCategory, withCategories(`"id": "viewer.a", "parent": "viewer"`, `"id": "viewer.b", "parent": "viewer"`), "has more than 2 categories"},
-		{"duplicate topic", `"id": "ad_break"`, `"id": "bits.cheered"`, "duplicate id"},
-		{"topic id casing", `"id": "timer.read"`, `"id": "timerRead"`, "must match"},
-		{"topic without a description", `"kind": "lookup", "description": "D"`, `"kind": "lookup", "description": ""`, "description"},
-		{"unknown topic kind", `"id": "timer.read", "kind": "lookup"`, `"id": "timer.read", "kind": "wait"`, "not one of"},
-		{"coined trigger topic", `"id": "ad_break"`, `"id": "ads.changed"`, "event type or a namespace"},
-		{"trigger topic that only starts like an event", `"id": "ad_break"`, `"id": "ad"`, "event type or a namespace"},
+		{"trailing data", "\"talk\"}\n  ]\n}", "\"talk\"}\n  ]\n} {}", "trailing data"},
+		{"no limit", `"firstQuestion": 3, `, ``, "must be positive"},
+		{"group id casing", `"id": "rest"`, `"id": "theRest"`, "must match"},
+		{"duplicate group", `"id": "rest"`, `"id": "money"`, "duplicate id"},
+		{"group without a label", `"label": "R"`, `"label": ""`, "label"},
+		{"unknown fallback", `"fallback": "rest"`, `"fallback": "none"`, "not a group"},
+		{"shelf id casing", `"id": "chat"`, `"id": "inChat"`, "must match"},
+		{"duplicate shelf", first, withShelf(`"id": "chat", "kind": "lookup", "groups": ["rest"]`), "duplicate id"},
+		{"shelf without a label", `"label": "C"`, `"label": " "`, "label"},
+		{"unknown shelf kind", `"id": "chat", "kind": "action"`, `"id": "chat", "kind": "wish"`, "not one of"},
+		{"shelf that holds nothing", `"groups": ["talk"], `, ``, "needs groups or by"},
+		{"shelf that holds two things", `"groups": ["talk"]`, `"groups": ["talk"], "by": "module"`, "both groups and by"},
+		{"unknown split", `"groups": ["talk"]`, `"by": "colour"`, `by "colour"`},
+		{"shelf with an unknown group", `"groups": ["talk"]`, `"groups": ["gold"]`, "not a group"},
+		{"group listed twice", `"groups": ["talk"]`, `"groups": ["talk", "talk"]`, "already in"},
+		{"too many groups", `"groups": ["talk"]`, `"groups": ["talk", "rest", "money"]`, "more than 2 groups"},
+		{"no shelf for modules", `"id": "app_lookups", "kind": "lookup", "by": "module"`, `"id": "app_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by module"},
+		{"no shelf for kinds of thing", `"id": "made_lookups", "kind": "lookup", "by": "resourceKind"`, `"id": "made_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by resourceKind"},
+		{"too many shelves", first, withShelf(`"id": "more", "kind": "trigger", "groups": ["rest"]`), "more than 3 shelves"},
+		{"duplicate category", `"id": "ad_break"`, `"id": "bits.cheered"`, "duplicate id"},
+		{"category id casing", `"id": "profile.read"`, `"id": "profileRead"`, "must match"},
+		{"category without a description", `"kinds": ["lookup"], "description": "D"`, `"kinds": ["lookup"], "description": ""`, "description"},
+		{"unknown category kind", `"kinds": ["lookup"]`, `"kinds": ["wait"]`, "not one of"},
+		{"category of no kind", `"kinds": ["lookup"]`, `"kinds": []`, "kinds"},
+		{"category kind listed twice", `"kinds": ["lookup"]`, `"kinds": ["lookup", "lookup"]`, "listed twice"},
+		{"category without a group", `"kinds": ["lookup"], "description": "D", "group": "talk"`, `"kinds": ["lookup"], "description": "D"`, "not a group"},
+		{"coined trigger category in an event namespace", `"id": "ad_break"`, `"id": "bits.sent"`, "event type or a namespace"},
+		{"trigger category that only starts like an event", `"id": "ad_break"`, `"id": "bits.cheer"`, "event type or a namespace"},
 		{"coined action in a gateway namespace", `"id": "chat.send"`, `"id": "chat.say"`, "one of its action ids"},
-		{"unknown category", `"category": "viewer.money"`, `"category": "viewer.gold"`, "not a shared trigger category"},
-		{"category of another kind", `"category": "viewer.money"`, `"category": "chat"`, "not a shared trigger category"},
-		{"category for modules", `"category": "viewer.money"`, `"category": "apps"`, "not a shared trigger category"},
-		{"group outside a module", `"group": "apps.money"`, `"group": "viewer.money"`, "not a trigger group"},
-		{"group that is the module list", `"group": "apps.money"`, `"group": "apps"`, "not a trigger group"},
+		{"category with an unknown group", `"description": "D", "group": "money"`, `"description": "D", "group": "gold"`, "not a group"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if !strings.Contains(validCategories, tc.from) {
 				t.Fatalf("the case's anchor %q is not in the valid contract", tc.from)
 			}
-			_, err := parseCategories([]byte(strings.Replace(validCategories, tc.from, tc.to, 1)), testTopicNames())
+			_, err := parseCategories([]byte(strings.Replace(validCategories, tc.from, tc.to, 1)), testCategoryNames())
 			if err == nil {
 				t.Fatal("want an error")
 			}
