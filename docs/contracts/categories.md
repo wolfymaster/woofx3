@@ -83,3 +83,5 @@ topic's category.
 
 Then run `scripts/gen-contracts.sh` and commit its output. Barkloader's copy holds the
 topics alone: an install checks what an entry says it is, not where it is shown.
+
+Module authors: see [Offering an entry](./module-manifest/offering-entries.md) for how to pick a topic.
