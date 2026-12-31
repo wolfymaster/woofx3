@@ -87,12 +87,18 @@ type category struct {
 	Group       string   `json:"group"`
 }
 
-// isShared reports whether an entry of the category can also be found outside its
+// sharedKinds lists which of the category's kinds can also be found outside their
 // module.
-func (c categoryContract) isShared(t category) bool {
-	return slices.ContainsFunc(c.Shelves, func(s shelf) bool {
-		return slices.Contains(t.Kinds, s.Kind) && slices.Contains(s.Groups, t.Group)
-	})
+func (c categoryContract) sharedKinds(t category) []string {
+	var shared []string
+	for _, kind := range t.Kinds {
+		if slices.ContainsFunc(c.Shelves, func(s shelf) bool {
+			return s.Kind == kind && slices.Contains(s.Groups, t.Group)
+		}) {
+			shared = append(shared, kind)
+		}
+	}
+	return shared
 }
 
 // categoryNames is what category ids are checked against, so a category never coins a

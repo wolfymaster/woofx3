@@ -17,9 +17,9 @@ pub struct Category {
     pub id: &'static str,
     /// What an entry of the category can be.
     pub kinds: &'static [EntryKind],
-    /// True when an entry of the category can be found outside its module, so
-    /// `alsoOutsideApp` has an effect.
-    pub is_shared: bool,
+    /// The kinds that can be found outside their module, so `alsoOutsideApp` has an
+    /// effect on them.
+    pub shared_kinds: &'static [EntryKind],
 }
 
 pub const CATEGORIES: [Category; {{len .Categories}}] = [
@@ -27,7 +27,7 @@ pub const CATEGORIES: [Category; {{len .Categories}}] = [
     Category {
         id: {{quote .ID}},
         kinds: &[{{range $i, $k := .Kinds}}{{if $i}}, {{end}}EntryKind::{{pascal $k}}{{end}}],
-        is_shared: {{shared .}},
+        shared_kinds: &[{{range $i, $k := shared .}}{{if $i}}, {{end}}EntryKind::{{pascal $k}}{{end}}],
     },
 {{- end}}
 ];

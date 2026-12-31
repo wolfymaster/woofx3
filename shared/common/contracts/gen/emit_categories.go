@@ -19,7 +19,7 @@ func emitCategoriesTemplate(name, source string, c categoryContract) ([]byte, er
 		"quote":  strconv.Quote,
 		"pascal": pascalName,
 		"kinds":  entryKinds,
-		"shared": c.isShared,
+		"shared": c.sharedKinds,
 	}).Parse(source)
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s template: %w", name, err)

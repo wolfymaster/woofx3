@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -835,12 +836,12 @@ func TestParseCategoriesAcceptsTheValidContract(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsing: %v", err)
 	}
-	// A category is found outside its module when a shelf of a kind it can be holds
-	// its group.
-	want := map[string]bool{"bits.cheered": true, "ad_break": false, "tip": true, "chat.send": true, "profile.read": false}
+	// A kind of a category is found outside its module when a shelf of that kind holds
+	// the category's group.
+	want := map[string][]string{"bits.cheered": {"trigger"}, "tip": {"trigger"}, "chat.send": {"action"}}
 	for _, category := range contract.Categories {
-		if got := contract.isShared(category); got != want[category.ID] {
-			t.Errorf("isShared(%s) = %v, want %v", category.ID, got, want[category.ID])
+		if got := contract.sharedKinds(category); !slices.Equal(got, want[category.ID]) {
+			t.Errorf("sharedKinds(%s) = %v, want %v", category.ID, got, want[category.ID])
 		}
 	}
 }
