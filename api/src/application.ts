@@ -364,7 +364,6 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
 
     const auth = new ClientAuth(db, logger, { ttlMs: config.authCacheTtlMs });
     const sessions = new ClientSessions(logger);
-    api.setClientRevocation(new ClientRevoker(auth, sessions, engineEventStream, webhookClient, api));
     const pairingOriginList = new RequestGuard(config.requestGuard);
     const pairing = new PairingRegistry({
       config: DEFAULT_PAIRING_CONFIG,
@@ -379,6 +378,7 @@ export default class ApiApplication implements IApplication<ApiRuntimeContext, A
       emit: (event) => announcePairing(event, webhookClient, logger),
     });
     api.setPairingRegistry(pairing);
+    api.setClientRevocation(new ClientRevoker(auth, sessions, engineEventStream, webhookClient, api, pairing));
     const gateway = new ApiGateway(api, auth, db, logger, config.registration, sessions, pairing);
     gateway.setWebhookClient(webhookClient);
     const logs = createLogs({ directory: resolveLoggingConfig().logDir, logger });

@@ -164,7 +164,8 @@ export interface ClaimPairingRequest {
  * - `slow_down`: polled too soon; wait `pollIntervalMs`, which has grown.
  * - `approved`: here are the credentials, or a device's API key as
  *   `formatApiKey` writes it. They are not given again.
- * - `denied`: the operator refused.
+ * - `denied`: the operator refused or withdrew the approval, or the client
+ *   that approved was revoked.
  * - `expired`: no decision before the pairing expired.
  * - `not_found`: no such pairing for this caller. This also answers a wrong
  *   verifier or origin, so a guess learns nothing.

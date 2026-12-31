@@ -197,7 +197,7 @@ describe("ClientSessions hardening", () => {
 });
 
 describe("ClientRevoker", () => {
-  test("forgets the trusted credentials, ends the sessions and drops the event subscriptions", () => {
+  test("forgets the trusted credentials, ends the sessions, drops the event subscriptions and withdraws approvals", () => {
     const calls: string[] = [];
     const sessions = new ClientSessions(logger);
     const lease = sessions.register("c1", 0, socket().connection)!;
@@ -206,12 +206,13 @@ describe("ClientRevoker", () => {
       sessions,
       { dropClient: (clientId: string) => calls.push(`events:${clientId}`) },
       { dropClient: (clientId: string) => calls.push(`callbacks:${clientId}`) },
-      { dropClientSubscriptions: (clientId: string) => calls.push(`subscriptions:${clientId}`) }
+      { dropClientSubscriptions: (clientId: string) => calls.push(`subscriptions:${clientId}`) },
+      { withdrawApprovals: (clientId: string) => calls.push(`approvals:${clientId}`) }
     );
 
     revoker.revoke("c1");
 
-    expect(calls).toEqual(["cache", "events:c1", "callbacks:c1", "subscriptions:c1"]);
+    expect(calls).toEqual(["cache", "events:c1", "callbacks:c1", "subscriptions:c1", "approvals:c1"]);
     expect(isAuthenticationRefused(refusalOf(lease))).toBe(true);
   });
 });

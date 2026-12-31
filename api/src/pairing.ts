@@ -132,6 +132,8 @@ interface Pairing {
   startedAtMs: number;
   expiresAtMs: number;
   status: PairingStatus;
+  /** The client whose approval stands, or null while pending or once that approval is withdrawn. */
+  approverClientId: string | null;
   pollIntervalMs: number;
   lastPollAtMs: number | null;
   failedClaims: number;
@@ -243,8 +245,6 @@ class StartWindow {
 }
 
 /**
- * Whether a request with `requestOrigin` (an `Origin` header) comes from where
-/**
  * Announce a started pairing to the engine's clients. A device login goes
  * only to the clients connected now: whoever starts one is anonymous and may
  * reach a managed engine, and must not be able to make it call out to every
@@ -267,6 +267,8 @@ export function announcePairing(
   });
 }
 
+/**
+ * Whether a request with `requestOrigin` (an `Origin` header) comes from where
  * `requester` started. A browser's comes from the same origin. A device's has
  * none, which no page can send on the POST or WebSocket the gateway is
  * reached by.
@@ -376,6 +378,7 @@ export class PairingRegistry {
       startedAtMs: now,
       expiresAtMs: now + this.config.ttlMs,
       status: "pending",
+      approverClientId: null,
       pollIntervalMs: this.config.pollIntervalMs,
       lastPollAtMs: null,
       failedClaims: 0,
@@ -521,7 +524,8 @@ export class PairingRegistry {
   }
 
   /**
-   * Approve or deny a pending pairing. An approver cannot give a device a
+   * Approve or deny a pending pairing, or deny an approved one that is not
+   * being claimed, which withdraws the approval. An approver cannot give a device a
    * scope it lacks itself, as it cannot when it creates an API key.
    */
   decide(request: DecidePairingRequest, approver: PairingApprover): DecidePairingResponse {
@@ -537,7 +541,8 @@ export class PairingRegistry {
     if (this.expire(pairing, this.now())) {
       return { ok: false, code: "expired" };
     }
-    if (pairing.status !== "pending") {
+    const withdraws = pairing.status === "approved" && request.decision === "deny";
+    if (pairing.status !== "pending" && !withdraws) {
       return { ok: false, code: "already_decided" };
     }
     if (request.decision === "approve") {
@@ -552,9 +557,9 @@ export class PairingRegistry {
         return { ok: false, code: "scope_not_held", missingScopes };
       }
       pairing.status = "approved";
+      pairing.approverClientId = approver.clientId;
     } else {
-      this.pairings.delete(pairing.id);
-      this.rememberDenial(pairing);
+      this.deny(pairing);
     }
     this.opts.logger.info(request.decision === "approve" ? "Pairing approved" : "Pairing denied", {
       pairingId: pairing.id,
@@ -563,6 +568,28 @@ export class PairingRegistry {
       approverClientId: approver.clientId,
     });
     return { ok: true };
+  }
+
+  /**
+   * Deny every pairing `clientId` approved that nobody has claimed, so an
+   * approval does not outlive the client that gave it. A claim already
+   * creating its client finishes, as if it had come first, but is not retried.
+   */
+  withdrawApprovals(clientId: string): void {
+    for (const pairing of [...this.pairings.values()]) {
+      if (pairing.approverClientId !== clientId) {
+        continue;
+      }
+      pairing.approverClientId = null;
+      if (pairing.status === "approved") {
+        this.deny(pairing);
+      }
+      this.opts.logger.info("Pairing approval withdrawn: its approver was revoked", {
+        pairingId: pairing.id,
+        status: pairing.status,
+        approverClientId: clientId,
+      });
+    }
   }
 
   /** Every pairing waiting for a decision or a claim. */
@@ -656,6 +683,10 @@ export class PairingRegistry {
         pairingId: pairing.id,
         error: err instanceof Error ? err.message : String(err),
       });
+      if (pairing.approverClientId === null) {
+        this.pairings.delete(pairing.id);
+        return { status: "denied" };
+      }
       return { status: "failed", retryable: true, error: "the engine could not create the client; try again" };
     }
     this.pairings.delete(pairing.id);
@@ -685,6 +716,12 @@ export class PairingRegistry {
     this.pairings.delete(pairing.id);
     this.opts.logger.info("Pairing expired", { pairingId: pairing.id, status: pairing.status });
     return true;
+  }
+
+  /** Forget `pairing`, freeing its slot, and remember it was denied for whoever started it. */
+  private deny(pairing: Pairing): void {
+    this.pairings.delete(pairing.id);
+    this.rememberDenial(pairing);
   }
 
   private rememberDenial(pairing: Pairing): void {

@@ -659,6 +659,23 @@ describe("deciding a pairing", () => {
     });
   });
 
+  test("denying an approved pairing withdraws the approval; approving it again is refused", async () => {
+    const { pairings, created, advance } = registry();
+    const { verifier, response } = await startFrom(pairings);
+    const { pairingId } = started(response);
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
+
+    expect(pairings.decide({ pairingId, decision: "approve" }, DESKTOP)).toEqual({
+      ok: false,
+      code: "already_decided",
+    });
+    expect(pairings.decide({ pairingId, decision: "deny" }, { clientId: "other", scopes: null })).toEqual({ ok: true });
+
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "denied" });
+    expect(created).toEqual([]);
+  });
+
   test("logs who decided", async () => {
     const { pairings, lines } = registry();
     const { pairingId } = started((await startFrom(pairings)).response);
@@ -925,5 +942,77 @@ describe("device login", () => {
     expect((await startFrom(pairings, ORIGIN, "Chrome", proxy)).response.ok).toBe(true);
     advance(60_000);
     expect((await startDevice(pairings, {}, null, proxy)).response.ok).toBe(true);
+  });
+
+  test("revoking the approver denies what it approved and nobody claimed, and nothing else", async () => {
+    const { pairings, createdKeys, advance } = registry();
+    const leaked: PairingApprover = { clientId: "leaked-key", scopes: null };
+    const doomed = await startDevice(pairings);
+    const kept = await startDevice(pairings);
+    const undecided = await startDevice(pairings);
+    const claimOf = (login: typeof doomed) => ({
+      pairingId: started(login.response).pairingId,
+      verifier: login.verifier,
+    });
+    pairings.decide({ pairingId: claimOf(doomed).pairingId, decision: "approve" }, leaked);
+    pairings.decide({ pairingId: claimOf(kept).pairingId, decision: "approve" }, DESKTOP);
+
+    pairings.withdrawApprovals("leaked-key");
+
+    expect(await pairings.claim(claimOf(doomed), null)).toEqual({ status: "denied" });
+    expect(createdKeys).toEqual([]);
+    expect(await pairings.claim(claimOf(kept), null)).toMatchObject({ status: "approved" });
+    expect(await pairings.claim(claimOf(undecided), null)).toEqual({ status: "pending" });
+    advance(5_000);
+    expect(await pairings.claim(claimOf(doomed), null)).toEqual({ status: "not_found" });
+  });
+
+  test("a claim whose approver is revoked while it fails cannot be retried", async () => {
+    let fail = (_: Error) => {};
+    const create: CreatePairedClient = () => new Promise((_, reject) => (fail = reject));
+    const { pairings, advance } = registry({}, create);
+    const { verifier, response } = await startFrom(pairings);
+    const { pairingId } = started(response);
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
+    const claim = pairings.claim({ pairingId, verifier }, ORIGIN);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(pairings.decide({ pairingId, decision: "deny" }, DESKTOP)).toEqual({ ok: false, code: "already_decided" });
+    pairings.withdrawApprovals("desktop");
+    fail(new Error("db-proxy is down"));
+
+    expect(await claim).toEqual({ status: "denied" });
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "not_found" });
+  });
+
+  test("a cancelled login still counts as one of the six starts a minute", async () => {
+    const { pairings } = registry();
+    for (let i = 0; i < 6; i++) {
+      const { verifier, response } = await startDevice(pairings);
+      await pairings.cancel({ pairingId: started(response).pairingId, verifier }, null);
+    }
+
+    expect(pairings.listPending()).toEqual({ ok: true, pairings: [] });
+    expect((await startDevice(pairings)).response).toMatchObject({ code: "rate_limited", retryAfterMs: 60_000 });
+  });
+});
+
+describe("announcePairing", () => {
+  test("pushes a device login to connected clients only, and sends a browser's to every client", async () => {
+    const calls: string[] = [];
+    const webhooks = {
+      send: async (event: { type: string }) => void calls.push(`send ${(event as ClientPairingStartedEvent).kind}`),
+      pushToStream: (event: { type: string }) => void calls.push(`push ${(event as ClientPairingStartedEvent).kind}`),
+    };
+    const { pairings, events } = registry();
+    await startDevice(pairings);
+    await startFrom(pairings);
+
+    for (const event of events) {
+      announcePairing(event, webhooks, recordingLogger().logger);
+    }
+
+    expect(calls).toEqual(["push device", "send browser"]);
   });
 });

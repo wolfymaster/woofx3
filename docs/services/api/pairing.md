@@ -20,7 +20,7 @@ Browser pairing exists only on an engine whose deployment sets `WOOFX3_HOSTING` 
 | `pending` | Not decided yet. Poll again after the interval. |
 | `slow_down` | Polled too soon. Wait the returned `pollIntervalMs`, which grows by 5 seconds each time. |
 | `approved` | Here are the credentials. |
-| `denied` | The operator refused. |
+| `denied` | The operator refused, or withdrew the approval, or the client that approved was revoked. |
 | `expired` | Nothing was decided, or claimed, before the pairing expired. Start a new one. |
 | `not_found` | No such pairing for this browser: also the answer to a wrong verifier or origin. |
 | `failed` | The engine could not create the client. Retry when `retryable`. |
@@ -79,7 +79,9 @@ Each limit bounds what an unauthenticated caller can make the engine hold or do.
 | Wrong claims before a pairing ends | 3 | A wrong verifier on `claimPairing` or `cancelPairing` from the pairing's own origin (from any request with no `Origin`, for a device login). |
 | Denials remembered | 20 | So a denied browser learns it was denied; the oldest is forgotten first, and its browser then sees `not_found`. |
 
-A refused start says why (`rate_limited` with `retryAfterMs`, or `too_many_pending`), and the engine logs each refusal. Denying a pairing frees its slot at once, so an operator can clear a flood of unwanted requests without waiting for them to expire. Device logins can be held up this way on any engine that strangers can reach. Creating an [API key](./api-keys.md) from a client that is already signed in does not depend on them.
+A refused start says why (`rate_limited` with `retryAfterMs`, or `too_many_pending`), and the engine logs each refusal. Denying a pairing frees its slot at once, so an operator can clear a flood of unwanted requests without waiting for them to expire.
+
+**A stranger who can reach an engine can stop every device login on it for as long as they keep trying**, and denying does not help. All devices share the 6 starts a minute, and a start counts even when it is cancelled, so a caller that starts and cancels its own logins uses them all up while leaving nothing to deny. The engine's log shows it: a `Pairing started` and a `Pairing cancelled by its requester` line each time. Not counting cancelled starts would not fix this. Behind a reverse proxy, a managed engine's included, every caller shares one address and so its limit, and without either limit an anonymous caller could make the engine log and announce logins without end. Creating an [API key](./api-keys.md) from a client that is already signed in does not depend on them.
 
 ## Where pairings live
 

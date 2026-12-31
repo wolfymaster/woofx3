@@ -2507,7 +2507,9 @@ export interface Woofx3EngineApi {
   /**
    * Approve or deny a pairing. Once approved, the browser or device collects
    * its credentials on its next poll. An API key cannot approve a device that
-   * asks for a scope the key lacks (`scope_not_held`).
+   * asks for a scope the key lacks (`scope_not_held`). `deny` also withdraws an
+   * approval that has not been claimed; any other second decision answers
+   * `already_decided`.
    */
   decidePairing(request: DecidePairingRequest): Promise<DecidePairingResponse>;
   /** Every pairing not yet claimed or expired. */

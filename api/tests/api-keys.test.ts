@@ -114,7 +114,7 @@ function engine() {
     ship() {},
   } as never);
   api.setWebhookClient(webhooks);
-  api.setClientRevocation(new ClientRevoker(auth, sessions, stream, webhooks, api));
+  api.setClientRevocation(new ClientRevoker(auth, sessions, stream, webhooks, api, { withdrawApprovals() {} }));
   const gateway = new ApiGateway(api, auth, db as never, logger, resolveRegistrationPolicy({}), sessions, null);
   const signIn = async (clientId: string, clientSecret: string) =>
     (await gateway.authenticate(clientId, clientSecret, CONNECTION)) as unknown as Woofx3EngineApi;
