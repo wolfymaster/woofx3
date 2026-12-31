@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"errors"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -245,10 +246,10 @@ func (s *moduleRemovalService) RestoreModuleItems(ctx context.Context, req *clie
 		if err != nil {
 			return err
 		}
-		if err := s.resumeWorkflows(ctx, tx, req.ModuleId); err != nil {
+		if err := s.resumeCommands(ctx, tx, req.ModuleId); err != nil {
 			return err
 		}
-		if err := s.resumeCommands(ctx, tx, req.ModuleId); err != nil {
+		if err := s.resumeWorkflows(ctx, tx, req.ModuleId); err != nil {
 			return err
 		}
 		return s.announceInstances(ctx, tx, module, "created")
@@ -259,9 +260,50 @@ func (s *moduleRemovalService) RestoreModuleItems(ctx context.Context, req *clie
 	return okStatus("Module items restored"), nil
 }
 
+// RestoreWaitingItems restores what waits for a module that is installed. Run
+// at startup: an install that stopped before its own restore would otherwise
+// leave items off that nobody can switch on. A module that fails is in the
+// returned error and the rest are still restored.
+func (s *moduleRemovalService) RestoreWaitingItems(ctx context.Context) error {
+	var waiting []string
+	for _, model := range []any{&models.Command{}, &models.WorkflowDefinition{}} {
+		var lists []string
+		if err := s.db.WithContext(ctx).Model(model).Where("waiting_for <> ''").Pluck("waiting_for", &lists).Error; err != nil {
+			return fmt.Errorf("list what waits for modules: %w", err)
+		}
+		waiting = append(waiting, lists...)
+	}
+	var failed []error
+	tried := make(map[string]bool)
+	for _, list := range waiting {
+		modules, err := decodeList[waitingModule]("waiting_for", list)
+		if err != nil {
+			failed = append(failed, err)
+			continue
+		}
+		for _, module := range modules {
+			if tried[module.ModuleID] {
+				continue
+			}
+			tried[module.ModuleID] = true
+			_, err := s.modules.GetByModuleID(ctx, module.ModuleID)
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				continue
+			}
+			if err == nil {
+				_, err = s.RestoreModuleItems(ctx, &client.RestoreModuleItemsRequest{ModuleId: module.ModuleID})
+			}
+			if err != nil {
+				failed = append(failed, fmt.Errorf("module %s: %w", module.ModuleID, err))
+			}
+		}
+	}
+	return errors.Join(failed...)
+}
+
 func (s *moduleRemovalService) resumeWorkflows(ctx context.Context, tx *gorm.DB, moduleID string) error {
 	var workflows []*models.WorkflowDefinition
-	if err := tx.WithContext(ctx).Where("waiting_for <> ''").Find(&workflows).Error; err != nil {
+	if err := tx.WithContext(ctx).Clauses(forUpdate).Where("waiting_for <> ''").Find(&workflows).Error; err != nil {
 		return fmt.Errorf("list waiting workflows: %w", err)
 	}
 	for _, wf := range workflows {
@@ -283,7 +325,7 @@ func (s *moduleRemovalService) resumeWorkflows(ctx context.Context, tx *gorm.DB,
 
 func (s *moduleRemovalService) resumeCommands(ctx context.Context, tx *gorm.DB, moduleID string) error {
 	var commands []*models.Command
-	if err := tx.WithContext(ctx).Where("waiting_for <> ''").Find(&commands).Error; err != nil {
+	if err := tx.WithContext(ctx).Clauses(forUpdate).Where("waiting_for <> ''").Find(&commands).Error; err != nil {
 		return fmt.Errorf("list waiting commands: %w", err)
 	}
 	for _, cmd := range commands {

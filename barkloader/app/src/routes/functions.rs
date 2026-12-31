@@ -15,7 +15,8 @@ use lib_module::command_conflicts::{CommandConflict, CommandConflictError, Comma
 use lib_module::db_proxy;
 use lib_module::db_proxy_client::{HttpDbProxyClient, ModuleDbProxy};
 use lib_module::module_delete::{
-    DeleteError, notify_delete, plan_removal, resolve_module, run_delete_resolved,
+    DeleteError, manifest_id_from_module_key, notify_delete, plan_removal, resolve_module,
+    run_delete_resolved,
 };
 use lib_module::module_removal::RemovalAnswers;
 use lib_module::registry_loader;
@@ -736,6 +737,12 @@ async fn delete_handler(
                     "Module {} already absent (caller module_key={:?}), treating delete as no-op success",
                     module_name_task, request_context.module_key
                 );
+                // A removal that stopped halfway can have left it running.
+                let manifest_id = manifest_id_from_module_key(&caller_module_key);
+                if let Err(e) = ctx_clone.registry.unregister_module(&manifest_id) {
+                    debug!("unregister_module({manifest_id}): {e}");
+                }
+                registry_loader::unregister_schedule(&ctx_clone.scheduler, &manifest_id);
                 notify_delete(
                     &db_proxy,
                     "",

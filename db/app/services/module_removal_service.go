@@ -18,12 +18,16 @@ import (
 	"github.com/wolfymaster/woofx3/db/database/models"
 	repo "github.com/wolfymaster/woofx3/db/database/repository"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 const (
 	itemWorkflow = client.ModuleItemType_MODULE_ITEM_TYPE_WORKFLOW
 	itemCommand  = client.ModuleItemType_MODULE_ITEM_TYPE_COMMAND
 )
+
+// forUpdate locks the rows a transaction reads to write back.
+var forUpdate = clause.Locking{Strength: "UPDATE"}
 
 // moduleRemovalService takes modules out of the engine; see
 // module_removal.proto for the contract.
@@ -89,16 +93,31 @@ type removalPlan struct {
 	usedByModules      []string
 }
 
-// plan reads what removing moduleID would do, through tx.
-func (s *moduleRemovalService) plan(ctx context.Context, tx *gorm.DB, moduleID string) (*removalPlan, error) {
+// planLocked is plan for a transaction that carries it out: an edit waits for
+// it, so none is lost between reading a row and writing it back or deleting it.
+func (s *moduleRemovalService) planLocked(ctx context.Context, tx *gorm.DB, moduleID string) (*removalPlan, error) {
+	return s.plan(ctx, tx, tx.WithContext(ctx).Clauses(forUpdate), moduleID)
+}
+
+// plan reads what removing moduleID would do, through tx, and the rows of
+// workflows and commands through read.
+func (s *moduleRemovalService) plan(ctx context.Context, tx, read *gorm.DB, moduleID string) (*removalPlan, error) {
 	module, err := s.installedModule(ctx, tx, moduleID)
 	if err != nil {
 		return nil, err
 	}
 	plan := &removalPlan{module: module}
 
+	// Commands first, the order in which changing a command locks it and its
+	// workflow, so that the two cannot wait for each other.
+	read = read.Session(&gorm.Session{})
+	var commands []*models.Command
+	if err := read.Order("created_at, id").Find(&commands).Error; err != nil {
+		return nil, fmt.Errorf("list commands: %w", err)
+	}
+
 	var workflows []*models.WorkflowDefinition
-	if err := tx.WithContext(ctx).Order("created_at, id").Find(&workflows).Error; err != nil {
+	if err := read.Order("created_at, id").Find(&workflows).Error; err != nil {
 		return nil, fmt.Errorf("list workflows: %w", err)
 	}
 	for _, wf := range workflows {
@@ -117,10 +136,6 @@ func (s *moduleRemovalService) plan(ctx context.Context, tx *gorm.DB, moduleID s
 		}
 	}
 
-	commands, err := s.commands.repo.WithDB(tx).List(ctx, true)
-	if err != nil {
-		return nil, fmt.Errorf("list commands: %w", err)
-	}
 	protos, err := s.commands.commandProtos(ctx, tx, commands)
 	if err != nil {
 		return nil, err
@@ -188,7 +203,7 @@ func (s *moduleRemovalService) planRegistered(ctx context.Context, tx *gorm.DB, 
 			return fmt.Errorf("list %ss: %w", kind, err)
 		}
 		for _, scene := range rows {
-			edges := refsvc.ExtractSceneEdges(refsvc.SceneSource{ID: scene.ID, Name: scene.Name}, scene.WidgetsJSON)
+			edges := refsvc.ExtractSceneEdges(refsvc.SceneSource{ID: scene.ID, Name: scene.Name}, sceneWidgetDocuments(scene)...)
 			if slices.ContainsFunc(edges, func(edge models.ResourceReference) bool { return isOfModule(moduleID, edge.TargetName) }) {
 				plan.overlays = append(plan.overlays, &client.RemovalOverlay{Id: scene.ID.String(), Name: scene.Name})
 			}
@@ -241,7 +256,7 @@ func removalError(doing string, err error) error {
 }
 
 func (s *moduleRemovalService) PlanModuleRemoval(ctx context.Context, req *client.PlanModuleRemovalRequest) (*client.PlanModuleRemovalResponse, error) {
-	plan, err := s.plan(ctx, s.db, req.ModuleId)
+	plan, err := s.plan(ctx, s.db, s.db.WithContext(ctx), req.ModuleId)
 	if err != nil {
 		return nil, removalError("plan the removal", err)
 	}
@@ -316,7 +331,7 @@ func (s *moduleRemovalService) hasSavedValues(ctx context.Context, moduleID stri
 func (s *moduleRemovalService) RemoveModule(ctx context.Context, req *client.RemoveModuleRequest) (*client.ResponseStatus, error) {
 	var synced []func()
 	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		plan, err := s.plan(ctx, tx, req.ModuleId)
+		plan, err := s.planLocked(ctx, tx, req.ModuleId)
 		if err != nil {
 			return err
 		}
@@ -366,11 +381,13 @@ func (s *moduleRemovalService) RemoveModule(ctx context.Context, req *client.Rem
 	for _, sync := range synced {
 		sync()
 	}
+	// The module is gone, so neither failure is the removal's: the caller
+	// still has to stop what of it runs. Both are done again at startup.
 	if err := s.commands.reloadPolicy(); err != nil {
-		return nil, removalError("reload permissions", err)
+		s.logger.Error("Failed to reload permissions after removing a module", "module", req.ModuleId, "error", err)
 	}
 	if err := s.reconcileSegments(ctx); err != nil {
-		return nil, removalError("reconcile viewer segments", err)
+		s.logger.Error("Failed to reconcile viewer segments after removing a module", "module", req.ModuleId, "error", err)
 	}
 	return okStatus("Module removed"), nil
 }

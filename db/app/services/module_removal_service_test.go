@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"reflect"
 	"slices"
@@ -291,6 +292,31 @@ func TestRemoveModule_KeptItemWaitsAndComesBack(t *testing.T) {
 	if f.workflow(off).Enabled {
 		t.Error("a workflow that was off came back on")
 	}
+}
+
+func TestRestoreWaitingItems_OnlyForAnInstalledModule(t *testing.T) {
+	f := newRemovalFixture(t)
+	raid := f.own("Raid", "["+hypeStep+"]", followTrigger)
+	f.must(f.remove(nil, nil))
+	f.must(f.svc.RestoreWaitingItems(context.Background()))
+	if f.workflow(raid).Enabled {
+		t.Fatal("switched on without its module")
+	}
+	// An install that stopped before it restored anything.
+	_, err := f.modules.CreateModule(context.Background(), &client.CreateModuleRequest{
+		Name: "Hype Board", ModuleId: "hype", ModuleKey: hypeKey, Version: "1.0.0", Manifest: "{}", CreatedByType: "USER",
+	})
+	f.must(err)
+	f.must(f.svc.RestoreWaitingItems(context.Background()))
+	if wf := f.workflow(raid); !wf.Enabled || len(wf.WaitingFor) != 0 {
+		t.Errorf("after a start = %+v; want it on again", wf)
+	}
+}
+
+func TestRemoveModule_SucceedsOnceTheModuleIsGone(t *testing.T) {
+	f := newRemovalFixture(t)
+	f.svc.reconcileSegments = func(context.Context) error { return errors.New("no segments") }
+	f.must(f.remove(nil, nil))
 }
 
 func TestUpdateWorkflow_StaysOffOnceItNoLongerNeedsTheModule(t *testing.T) {

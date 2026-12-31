@@ -83,7 +83,7 @@ impl ResolvedModule {
 /// Extract the manifest id (first segment) from a composite module_key of
 /// the form `{id}:{version}:{hash}`. Falls back to the whole key if it is
 /// not colon-delimited (legacy rows written before the composite format).
-fn manifest_id_from_module_key(module_key: &str) -> String {
+pub fn manifest_id_from_module_key(module_key: &str) -> String {
     match module_key.split_once(':') {
         Some((id, _)) if !id.is_empty() => id.to_string(),
         _ => module_key.to_string(),
@@ -220,14 +220,22 @@ pub async fn run_delete_resolved<R: Repository>(
         }
     }
     let files = copy_files(repository, &file_keys).await?;
-    db_proxy
+    let removal = db_proxy
         .remove_module(&RemoveModuleRequest {
             module_id: resolved.manifest_id.clone(),
             decisions: answers.decisions,
             files,
             delete_saved_data: answers.delete_saved_data,
         })
-        .await?;
+        .await;
+    if let Err(e) = removal {
+        // The answer can be lost after the module is gone. What of it still
+        // runs has to stop then, and no second try would get this far.
+        if !matches!(db_proxy.get_module_by_name(module_name).await, Ok(None)) {
+            return Err(e.into());
+        }
+        warn!("module {module_name} was removed, but the answer was lost: {e}");
+    }
 
     if let Err(e) = registry.unregister_module(&resolved.manifest_id) {
         // Not fatal: a module that never loaded is not registered.
@@ -249,20 +257,22 @@ async fn delete_files<R: Repository>(
 ) -> Result<()> {
     // The slash keeps `timer` from matching the files of `timerpro`.
     let root = format!("modules/{}/", resolved.manifest_id);
-    let mut doomed = vec![format!("archives/{}.zip", resolved.module_key)];
+    let mut files = vec![format!("archives/{}.zip", resolved.module_key)];
+    let mut failed = Vec::new();
     if shown.is_empty() {
-        doomed.push(root);
+        if let Err(e) = repository.delete_prefix(&root).await {
+            failed.push(format!("{root}: {e}"));
+        }
     } else {
-        let files = repository
+        let stored = repository
             .list_prefix(&root)
             .await
             .map_err(|e| anyhow!("list {root}: {e}"))?;
-        doomed.extend(files.into_iter().filter(|key| !shown.contains(key)));
+        files.extend(stored.into_iter().filter(|key| !shown.contains(key)));
     }
-    let mut failed = Vec::new();
-    for prefix in doomed {
-        if let Err(e) = repository.delete_prefix(&prefix).await {
-            failed.push(format!("{prefix}: {e}"));
+    for key in files {
+        if let Err(e) = repository.delete_file(&key).await {
+            failed.push(format!("{key}: {e}"));
         }
     }
     if !failed.is_empty() {
@@ -510,13 +520,22 @@ mod tests {
     #[tokio::test]
     async fn test_remove_that_the_db_refuses_deletes_no_file() {
         let fixture = Fixture::new();
-        let db_proxy = FakeDbProxyClient::failing_on(["remove_module"]);
+        let db_proxy = FakeDbProxyClient::failing_on(["remove_module"])
+            .with_module_row(json!({ "module_id": "hype", "name": "Hype Board" }));
         let err = fixture
             .remove(&db_proxy, Some(json!({ "decisions": [] })))
             .await
             .expect_err("fails");
         assert!(matches!(err, DeleteError::Other(_)), "got {err:?}");
         assert!(fixture.has(HORN) && fixture.has(ARCHIVE));
+    }
+
+    #[tokio::test]
+    async fn test_remove_finishes_when_the_answer_is_lost() {
+        let fixture = Fixture::new();
+        let db_proxy = FakeDbProxyClient::failing_on(["remove_module"]);
+        fixture.remove(&db_proxy, None).await.expect("removed");
+        assert!(!fixture.has(HORN) && !fixture.has(ARCHIVE));
     }
 
     #[tokio::test]

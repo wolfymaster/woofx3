@@ -10,7 +10,7 @@ A workflow or chat command the module added keeps a copy of the module's own ver
 | --- | --- |
 | Added by the module, never edited | Deleted, counted in `untouched` |
 | Added by the module and edited, or made by the streamer and using the module | Listed in `items`; each needs a decision |
-| An overlay with one of the module's widgets or themes | Always stays, listed in `overlays` |
+| An overlay with one of the module's widgets or themes | Always stays, listed in `overlays`. One only in the overlay's unpublished draft counts too |
 | Instances such as counters, settings and saved values | Stay, unless `delete_saved_data` is set |
 
 An item uses the module when its trigger, a step or a widget in an alert layout is the module's. An alert plays without a widget that is gone, so widgets alone never switch an item off.

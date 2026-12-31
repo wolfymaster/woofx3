@@ -218,6 +218,22 @@ func (a *DatabaseApp) Init(ctx context.Context) error {
 			a.logger.Error("Failed to record what some scenes use; an uninstall may not list them", "error", err)
 		}
 
+		// Not fatal: a stream must not stay down over what one module left off.
+		modules := repository.NewModuleRepository(a.db, a.ids, a.now)
+		if err := svc.NewModuleRemovalService(
+			a.db,
+			repository.NewWorkflowRepository(a.db, a.ids),
+			modules,
+			commands,
+			repository.NewResourceReferenceRepository(a.db),
+			a.eventPublisher,
+			a.moduleStorage,
+			a.logger,
+			svc.NewSegmentReconciler(repository.NewViewerFactRepository(a.db), repository.NewViewerSegmentRepository(a.db), modules),
+		).RestoreWaitingItems(ctx); err != nil {
+			a.logger.Error("Failed to switch on some of what waited for an installed module", "error", err)
+		}
+
 		// Before merging, which leaves held workflows apart and so relies on
 		// every saved state being right.
 		repaired, err := svc.RepairHeldWorkflows(a.db, a.eventPublisher, a.logger)
