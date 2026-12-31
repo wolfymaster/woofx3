@@ -1,0 +1,34 @@
+{
+  "manifestVersion": "2026-12-31",
+  "meta": {
+    "id": "sample_dice",
+    "name": "Dice",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "Chat can type !roll to roll a die.",
+    "category": "tools",
+    "minEngineVersion": "0.105.0"
+  },
+  "functions": [{ "id": "roll", "name": "Roll", "path": "functions/roll.js" }],
+  "actions": [
+    {
+      "id": "roll",
+      "name": "Roll a die",
+      "category": "chance.play",
+      "type": "function",
+      "function": "roll",
+      "returns": { "fields": [{ "path": "message", "type": "string" }] }
+    }
+  ],
+  "commands": [
+    {
+      "id": "roll",
+      "name": "Roll",
+      "pattern": "!roll",
+      "actions": [
+        { "id": "run", "action": "roll" },
+        { "action": "woofx3:action:chat.reply", "parameters": { "message": "${run.message}" } }
+      ]
+    }
+  ]
+}

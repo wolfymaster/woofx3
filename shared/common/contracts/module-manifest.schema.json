@@ -1,0 +1,1314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "woofx3 module manifest",
+  "description": "The manifest of a package whose manifestVersion is a date. A manifest without manifestVersion is in the older format, which this does not describe.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "meta"],
+  "properties": {
+    "manifestVersion": {
+      "enum": ["2026-12-31"],
+      "description": "The format of this manifest. Readers take an exact match and never the nearest date. A new date is added only for a change that breaks existing manifests."
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    },
+    "minEngineVersion": {
+      "$ref": "#/$defs/engineVersion"
+    },
+    "requires": {
+      "type": "object",
+      "description": "Other packages this one needs: id to a semver range.",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "access": {
+      "$ref": "#/$defs/access"
+    },
+    "eventNamespace": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resourceKinds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/resourceKind"
+      }
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/packageSetting"
+      }
+    },
+    "triggers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/trigger"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    },
+    "functions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/function"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/command"
+      }
+    },
+    "workflows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/workflow"
+      }
+    },
+    "widgets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/widget"
+      }
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/theme"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "backgroundTasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/backgroundTask"
+      }
+    },
+    "deadlines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/deadline"
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/document"
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/document"
+      }
+    },
+    "downloads": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/download"
+      }
+    }
+  },
+  "$defs": {
+    "meta": {
+      "type": "object",
+      "description": "What describes the package: who it is and how the store shows it.",
+      "additionalProperties": false,
+      "required": ["id", "name", "version"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "enum": ["themes", "overlays", "alerts", "emotes", "integrations", "tools"],
+          "description": "The store category. The marketplace refuses to publish a package without one."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tier": {
+          "enum": ["public", "dev"]
+        },
+        "edition": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minEngineVersion": {
+          "$ref": "#/$defs/engineVersion"
+        }
+      }
+    },
+    "engineVersion": {
+      "type": "string",
+      "description": "The oldest engine release that runs this version: one exact semver version, no range and no v prefix.",
+      "minLength": 1
+    },
+    "access": {
+      "type": "object",
+      "description": "Everything the package's code may reach.",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "oauth": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/oauthProvider"
+          }
+        },
+        "local": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/localEndpoint"
+          }
+        }
+      }
+    },
+    "oauthProvider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "authorizeUrl", "tokenUrl", "clientIdSetting", "hosts"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authorizeUrl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tokenUrl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "clientIdSetting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "clientSecretSetting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hosts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "localEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "protocol", "hostSetting", "portSetting"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "protocol": {
+          "enum": ["websocket", "http"]
+        },
+        "hostSetting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "portSetting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "passwordSetting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "discover": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "mdns": {
+              "type": "string"
+            },
+            "known": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "triggerCategory": {
+      "enum": [
+        "ad_break",
+        "bits.badge_tier.reached",
+        "bits.cheered",
+        "charity.donation.received",
+        "chat.announcement.posted",
+        "chat.message.posted",
+        "command",
+        "follow.received",
+        "game",
+        "gift",
+        "hype_train.started",
+        "membership",
+        "order",
+        "other",
+        "points",
+        "raid.cancelled",
+        "raid.received",
+        "reward.redeemed",
+        "shared.chat.announcement.posted",
+        "shared.raid.received",
+        "shared.subscription",
+        "stream",
+        "subscription",
+        "subscription.gift_forwarded",
+        "subscription.gift_upgraded",
+        "subscription.prime_upgraded",
+        "tip",
+        "watch_streak.shared"
+      ],
+      "description": "What a trigger is about."
+    },
+    "actionCategory": {
+      "enum": [
+        "alert.play",
+        "audio.mute",
+        "chance.play",
+        "chat.send",
+        "chat.shoutout",
+        "clip.make",
+        "command.run",
+        "game",
+        "joke.tell",
+        "lights.control",
+        "lurk.announce",
+        "message.post",
+        "other",
+        "points",
+        "profile.read",
+        "quote.edit",
+        "quote.say",
+        "scene.switch",
+        "song.request",
+        "source.show",
+        "stream.mark",
+        "stream.update",
+        "supporters.reset",
+        "uptime.say",
+        "viewer.timeout",
+        "widget.show"
+      ],
+      "description": "What an action is about."
+    },
+    "widgetCategory": {
+      "enum": [
+        "text",
+        "alert",
+        "media.image",
+        "media.video",
+        "media.audio",
+        "media.animation",
+        "data.counter",
+        "data.timer",
+        "data.queue",
+        "data.database",
+        "data.app",
+        "panel",
+        "other"
+      ],
+      "description": "What a widget shows."
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event": {
+          "type": "string"
+        },
+        "handler": {
+          "type": "string"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "allowVariants": {
+          "type": "boolean"
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "emits": {
+          "$ref": "#/$defs/dataShape"
+        },
+        "category": {
+          "$ref": "#/$defs/triggerCategory"
+        },
+        "resourceKind": {
+          "type": "string",
+          "description": "The kind of thing this works on: one of this package's resourceKinds, or a built-in one.",
+          "minLength": 1
+        },
+        "internal": {
+          "const": true,
+          "description": "Works, but is never offered in a picker or listed on the alerts screens."
+        },
+        "alsoOutsideApp": {
+          "const": true,
+          "description": "Also listed at the top level, not only under its app."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["category"]
+        },
+        {
+          "required": ["resourceKind"]
+        },
+        {
+          "required": ["internal"],
+          "not": {
+            "required": ["alsoOutsideApp"]
+          }
+        }
+      ]
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "enum": ["function", "native"]
+        },
+        "function": {
+          "type": "string",
+          "minLength": 1
+        },
+        "handler": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "systemOnly": {
+          "type": "boolean"
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "returns": {
+          "$ref": "#/$defs/dataShape"
+        },
+        "category": {
+          "$ref": "#/$defs/actionCategory"
+        },
+        "resourceKind": {
+          "type": "string",
+          "description": "The kind of thing this works on: one of this package's resourceKinds, or a built-in one.",
+          "minLength": 1
+        },
+        "internal": {
+          "const": true,
+          "description": "Works, but is never offered in a picker or listed on the alerts screens."
+        },
+        "alsoOutsideApp": {
+          "const": true,
+          "description": "Also listed at the top level, not only under its app."
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lookup": {
+          "const": true,
+          "description": "Only reads something for later steps, so it needs returns."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["category"]
+        },
+        {
+          "required": ["resourceKind"]
+        },
+        {
+          "required": ["internal"],
+          "not": {
+            "required": ["alsoOutsideApp"]
+          }
+        }
+      ],
+      "dependentRequired": {
+        "lookup": ["returns"]
+      }
+    },
+    "field": {
+      "type": "object",
+      "description": "One field of a form a person fills in.",
+      "additionalProperties": false,
+      "required": ["id", "label", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "placeholder": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "source": true,
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "defaultValue": true,
+        "mediaType": {
+          "type": "string"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "resourceKind": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "action": true,
+        "itemFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "eventPath": {
+          "type": "string"
+        },
+        "operator": {
+          "type": "string"
+        },
+        "operators": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "hint": {
+          "type": "string"
+        },
+        "examplePayload": {
+          "type": "string"
+        },
+        "anyText": {
+          "type": "string"
+        },
+        "missingText": {
+          "type": "string"
+        },
+        "visibleWhen": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field", "oneOf"],
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1
+            },
+            "oneOf": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "label"],
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "packageSetting": {
+      "type": "object",
+      "description": "A setting of the package itself.",
+      "additionalProperties": false,
+      "required": ["id", "label", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "defaultValue": {
+          "type": ["string", "number", "boolean", "array"],
+          "description": "A real value: true, not \"true\"."
+        },
+        "action": true,
+        "resourceKind": {
+          "type": "string"
+        },
+        "create": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["instanceId", "displayName"],
+          "properties": {
+            "instanceId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "displayName": {
+              "type": "string",
+              "minLength": 1
+            },
+            "settings": true
+          }
+        },
+        "itemFields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        }
+      }
+    },
+    "dataShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dataField"
+          }
+        }
+      }
+    },
+    "dataField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "type"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": ["string", "number", "boolean", "array", "object", "unknown"]
+        },
+        "description": {
+          "type": "string"
+        },
+        "example": true,
+        "identity": {
+          "type": "string"
+        },
+        "anonymousWhen": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["value", "label"],
+            "properties": {
+              "value": {
+                "type": ["string", "number"]
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "function": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "path"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runtime": {
+          "type": "string",
+          "description": "The language. Needed only when the file ending does not say it.",
+          "minLength": 1
+        },
+        "entryPoint": {
+          "type": "string",
+          "description": "The function to call. Needed only when it is not the id.",
+          "minLength": 1
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "pattern"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "enum": ["prefix", "exact", "regex"]
+        },
+        "workflow": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "requiredRole": {
+          "enum": ["broadcaster", "moderator", "vip", "subscriber", "follower", "everyone"]
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "trigger"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        }
+      }
+    },
+    "step": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/actionStep"
+        },
+        {
+          "$ref": "#/$defs/conditionStep"
+        }
+      ]
+    },
+    "actionStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "const": "action"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": true
+      }
+    },
+    "conditionStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "conditions"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "const": "condition"
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field", "operator"],
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1
+              },
+              "operator": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": true
+            }
+          },
+          "minItems": 1
+        },
+        "conditionLogic": {
+          "enum": ["and", "or"]
+        },
+        "onTrue": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "onFalse": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "widget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "category"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/widgetCategory"
+        },
+        "path": {
+          "type": "string",
+          "description": "The widget's page.",
+          "minLength": 1
+        },
+        "folder": {
+          "type": "string",
+          "description": "The folder the widget lives in.",
+          "minLength": 1
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "enum": ["scene", "alert"]
+          },
+          "minItems": 1
+        },
+        "hostsSurface": {
+          "enum": ["scene", "alert"]
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/widgetBehavior"
+          }
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/widgetBehavior"
+          }
+        },
+        "theme": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["contractVersion"],
+          "properties": {
+            "contractVersion": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "variables": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "type", "default"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "type": {
+                    "enum": ["color", "text", "number"]
+                  },
+                  "default": true
+                }
+              }
+            },
+            "assetSlots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kinds"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "enum": ["image", "video", "audio", "font"]
+                    }
+                  },
+                  "default": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "widgetBehavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "target", "contractVersion"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contractVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "variables": {
+          "type": "object"
+        },
+        "assets": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "stylesheet": {
+          "type": "string",
+          "minLength": 1
+        },
+        "preview": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "path"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentType": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "resourceKind": {
+      "type": "object",
+      "description": "A new kind of thing the package adds.",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1
+        },
+        "settings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/field"
+          }
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "summary": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "backgroundTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "function", "schedule"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "function": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schedule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "runOnLoad": {
+          "type": "boolean"
+        }
+      }
+    },
+    "deadline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "function", "maxPending"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "function": {
+          "type": "string",
+          "minLength": 1
+        },
+        "maxPending": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "document": {
+      "type": "object",
+      "description": "An overlay or an alert, kept in its own file.",
+      "additionalProperties": false,
+      "required": ["id", "name", "path"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "download": {
+      "type": "object",
+      "description": "A file the buyer downloads.",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "path"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": ["emote", "file"]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

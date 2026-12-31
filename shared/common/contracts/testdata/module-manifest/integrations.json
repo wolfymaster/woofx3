@@ -1,0 +1,33 @@
+{
+  "manifestVersion": "2026-12-31",
+  "meta": {
+    "id": "sample_tip_jar",
+    "name": "Tip Jar",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "Know when someone tips you.",
+    "category": "integrations",
+    "minEngineVersion": "0.105.0"
+  },
+  "eventNamespace": "tipjar",
+  "functions": [{ "id": "receive", "name": "Receive tips", "path": "functions/receive.js" }],
+  "settings": [{ "id": "verificationToken", "label": "Verification code", "type": "secret", "required": true }],
+  "triggers": [
+    {
+      "id": "webhook",
+      "name": "Tip Jar link",
+      "internal": true,
+      "type": "webhook",
+      "handler": "receive"
+    },
+    {
+      "id": "tip",
+      "name": "Someone tips",
+      "category": "tip",
+      "type": "eventbus",
+      "event": "tipjar.tip.received",
+      "sentence": "Someone tips",
+      "emits": { "fields": [{ "path": "userName", "type": "string" }] }
+    }
+  ]
+}

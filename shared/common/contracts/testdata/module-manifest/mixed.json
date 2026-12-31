@@ -1,0 +1,95 @@
+{
+  "manifestVersion": "2026-12-31",
+  "requires": { "woofx3": ">=0.105.0" },
+  "meta": {
+    "id": "sample_winter_set",
+    "name": "Winter Set",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "The frame, the alert, three emotes and a wallpaper.",
+    "category": "overlays",
+    "minEngineVersion": "0.105.0"
+  },
+  "assets": [
+    { "id": "snowflake", "name": "Knitted snowflake", "path": "assets/snowflake.png", "kind": "image" },
+    { "id": "chime", "name": "Winter bells", "path": "assets/chime.wav", "kind": "audio" }
+  ],
+  "widgets": [
+    {
+      "id": "frame",
+      "name": "Winter Wool Frame",
+      "description": "A knitted camera frame, a name label and falling snow. Fill the whole screen with it and put your camera behind the opening.",
+      "path": "widgets/frame/index.html",
+      "folder": "widgets/frame",
+      "surfaces": ["scene"],
+      "settings": [
+        { "id": "name", "label": "Name on the label", "type": "text", "defaultValue": "Your name" },
+        {
+          "id": "corner",
+          "label": "Camera corner",
+          "type": "select",
+          "defaultValue": "bottom-left",
+          "options": [
+            { "value": "bottom-left", "label": "Bottom left" },
+            { "value": "bottom-right", "label": "Bottom right" },
+            { "value": "top-left", "label": "Top left" },
+            { "value": "top-right", "label": "Top right" }
+          ]
+        },
+        {
+          "id": "snow",
+          "label": "Snowfall",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "defaultValue": 45
+        }
+      ],
+      "category": "panel"
+    },
+    {
+      "id": "scarf",
+      "name": "Knitted Name",
+      "description": "A scarf that knits itself with a viewer's name in the stitches.",
+      "path": "widgets/scarf/index.html",
+      "folder": "widgets/scarf",
+      "surfaces": ["alert"],
+      "settings": [
+        { "id": "name", "label": "Name to knit", "type": "text", "defaultValue": "Someone" },
+        { "id": "message", "label": "Message", "type": "text", "defaultValue": "just followed" },
+        { "id": "yarn", "label": "Wool color", "type": "color", "defaultValue": "#a8263c" },
+        {
+          "id": "duration",
+          "label": "Seconds on screen",
+          "type": "number",
+          "min": 3,
+          "defaultValue": 7
+        }
+      ],
+      "category": "text"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "wool_frame",
+      "name": "Winter Wool Frame",
+      "description": "Camera frame with falling snow.",
+      "path": "scenes/wool_frame.json"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "knitted_name",
+      "name": "Knitted Name",
+      "description": "A name knitted into a scarf, stitch by stitch.",
+      "path": "alerts/knitted_name.json"
+    }
+  ],
+  "downloads": [
+    { "id": "gg", "name": "GG", "kind": "emote", "path": "emotes/gg-112.png" },
+    { "id": "lurk", "name": "LURK", "kind": "emote", "path": "emotes/lurk-112.png" },
+    { "id": "hype", "name": "HYPE", "kind": "emote", "path": "emotes/hype-112.png" },
+    { "id": "wallpaper", "name": "Phone wallpaper", "kind": "file", "path": "extras/wallpaper.png" }
+  ]
+}

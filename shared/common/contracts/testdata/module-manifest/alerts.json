@@ -1,0 +1,45 @@
+{
+  "manifestVersion": "2026-12-31",
+  "requires": { "woofx3": ">=0.105.0" },
+  "meta": {
+    "id": "sample_winter_alert",
+    "name": "Knitted Name",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "New followers get their name knitted into a scarf, stitch by stitch, with soft bells.",
+    "category": "alerts",
+    "minEngineVersion": "0.105.0"
+  },
+  "assets": [{ "id": "chime", "name": "Winter bells", "path": "assets/chime.wav", "kind": "audio" }],
+  "widgets": [
+    {
+      "id": "scarf",
+      "name": "Knitted Name",
+      "description": "A scarf that knits itself with a viewer's name in the stitches.",
+      "path": "widgets/scarf/index.html",
+      "folder": "widgets/scarf",
+      "surfaces": ["alert"],
+      "settings": [
+        { "id": "name", "label": "Name to knit", "type": "text", "defaultValue": "Someone" },
+        { "id": "message", "label": "Message", "type": "text", "defaultValue": "just followed" },
+        { "id": "yarn", "label": "Wool color", "type": "color", "defaultValue": "#a8263c" },
+        {
+          "id": "duration",
+          "label": "Seconds on screen",
+          "type": "number",
+          "min": 3,
+          "defaultValue": 7
+        }
+      ],
+      "category": "text"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "knitted_name",
+      "name": "Knitted Name",
+      "description": "A name knitted into a scarf, stitch by stitch.",
+      "path": "alerts/knitted_name.json"
+    }
+  ]
+}

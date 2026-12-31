@@ -1,0 +1,25 @@
+{
+  "manifestVersion": "2026-12-31",
+  "requires": { "woofx3_hype_board": ">=0.2.4" },
+  "meta": {
+    "id": "sample_winter_board",
+    "name": "Winter Hype Board",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "A knitted winter look for Hype Board.",
+    "category": "themes",
+    "minEngineVersion": "0.105.0"
+  },
+  "themes": [
+    {
+      "id": "winter",
+      "name": "Winter",
+      "target": "woofx3_hype_board:widget:board",
+      "contractVersion": 1,
+      "variables": { "accent": "#a8263c", "text": "#fff8ec" },
+      "assets": { "decoration": "themes/winter/snow.png" },
+      "stylesheet": "themes/winter/winter.css",
+      "preview": "themes/winter/preview.png"
+    }
+  ]
+}
