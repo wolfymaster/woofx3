@@ -1,9 +1,10 @@
 import { ENGINE_SCOPES, type EngineScope } from "@woofx3/api/api-keys";
 import { type CallbackEvent, EngineEventType } from "@woofx3/api/webhooks";
-import { Catalog, type Domain } from "@woofx3/contracts/eventrules";
+import { Catalog, type Domain, STATIC_ENTRIES } from "@woofx3/contracts/eventrules";
+import { ScopeRefused } from "./scope-refused";
 
-// Which scope an API key needs to be pushed each event, beyond the scope of
-// the subscribe call itself.
+// Which scope an API key needs to receive each event, pushed or read from the
+// event log, beyond the scope of the call itself.
 //
 // Choosing a scope for a new event: take the one METHOD_SCOPES gives the
 // method that reads what the event is about.
@@ -113,13 +114,36 @@ export function streamEventScope(type: string): EngineScope | null {
   return entry === null ? null : STREAM_EVENT_DOMAIN_SCOPES[entry.domain];
 }
 
-/** Whether a client with `scopes` (null is full access) may be pushed a stream event of `type`. */
+/** Whether a client with `scopes` (null is full access) may receive a stream event of `type`. */
 export function mayReceiveStreamEvent(scopes: readonly EngineScope[] | null, type: string): boolean {
   if (scopes === null) {
     return true;
   }
   const scope = streamEventScope(type);
   return scope !== null && scopes.includes(scope);
+}
+
+/**
+ * Throws `ScopeRefused` for the first of `types` that a scope the client lacks
+ * covers, naming it and `call`. A type no scope covers passes: the caller
+ * leaves it out, as it would a type nothing publishes.
+ */
+export function assertMayNameStreamEvents(
+  scopes: readonly EngineScope[] | null,
+  types: readonly string[],
+  call: string
+): void {
+  for (const type of types) {
+    const scope = streamEventScope(type);
+    if (scopes !== null && scope !== null && !scopes.includes(scope)) {
+      throw new ScopeRefused(`${call} ${type}`, scope);
+    }
+  }
+}
+
+/** Every stream event type a key with `scopes` may receive. */
+export function readableStreamEvents(scopes: readonly EngineScope[]): string[] {
+  return STATIC_ENTRIES.map((entry) => entry.type).filter((type) => mayReceiveStreamEvent(scopes, type));
 }
 
 /**

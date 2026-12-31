@@ -9,8 +9,7 @@ import type {
 import type { EngineScope } from "@woofx3/api/api-keys";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import type { DbClient } from "../db-client";
-import { streamEventScope } from "../event-scopes";
-import { ScopeRefused } from "../scope-refused";
+import { assertMayNameStreamEvents, mayReceiveStreamEvent, readableStreamEvents } from "../event-scopes";
 import { timestampToEpochMs } from "../stream-session-resolver";
 import { routeModule } from "./context";
 
@@ -41,12 +40,7 @@ export const streamEventsRoutes = routeModule({
       throw new Error("types must be a list of non-empty strings");
     }
     const scopes = context?.scopes ?? null;
-    for (const type of types ?? []) {
-      const scope = streamEventScope(type);
-      if (scopes !== null && scope !== null && !scopes.includes(scope)) {
-        throw new ScopeRefused(`subscribeStreamEvents ${type}`, scope);
-      }
-    }
+    assertMayNameStreamEvents(scopes, types ?? [], "subscribeStreamEvents");
     await this.streamEventBroadcaster.subscribe(
       callback,
       types,
@@ -70,8 +64,24 @@ export const streamEventsRoutes = routeModule({
     return this.eventLogSelection.setSelection(selection);
   },
 
-  async listEvents(query?: EventLogQuery): Promise<EventLogPage> {
-    const { types, before, limit } = readEventLogQuery(query);
+  /**
+   * The log holds the events `subscribeStreamEvents` pushes, so a key reads
+   * from it only what it would be pushed. The types are narrowed in the query
+   * rather than in its answer, which keeps every page full and its cursor right.
+   */
+  async listEvents(query?: EventLogQuery, context?: { scopes: readonly EngineScope[] | null }): Promise<EventLogPage> {
+    const { types: named, before, limit } = readEventLogQuery(query);
+    const scopes = context?.scopes ?? null;
+    assertMayNameStreamEvents(scopes, named, "listEvents");
+    let types = named;
+    if (scopes !== null) {
+      types =
+        named.length > 0 ? named.filter((type) => mayReceiveStreamEvent(scopes, type)) : readableStreamEvents(scopes);
+      if (types.length === 0) {
+        // An empty list would ask db-proxy for every type.
+        return { events: [], nextCursor: null };
+      }
+    }
     // A page needs no count of the whole span, which is a scan of every
     // matching row on each request.
     const page = await this.db.listRecentUserEvents({

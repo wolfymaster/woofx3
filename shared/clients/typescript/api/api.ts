@@ -3110,7 +3110,9 @@ export interface Woofx3EngineApi {
 
   /** Read the engine's event log, newest first; see `EventLogQuery`. The
    *  history behind `subscribeStreamEvents`: a client reads a page on load and
-   *  on reconnect, then merges live frames by `id`. */
+   *  on reconnect, then merges live frames by `id`. An API key reads
+   *  only the types it would be pushed; naming one another scope covers fails
+   *  with `ScopeRefused`. */
   listEvents(query?: EventLogQuery): Promise<EventLogPage>;
 
   /** The engine's event-type selection, its defaults, what may be selected

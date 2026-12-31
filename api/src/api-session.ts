@@ -4,6 +4,7 @@ import type {
   EngineEventSubscribeOptions,
   EngineEventSubscriber,
   EngineRequestAnswer,
+  EventLogQuery,
   EventsTarget,
   MarketplaceInstallRequest,
   ModuleCommandDecisions,
@@ -120,6 +121,11 @@ export class ApiSession extends RpcTarget {
       clientId: this.clientId,
       scopes: this.scopes,
     });
+  }
+
+  /** The session's scopes bound which logged events it reads. */
+  async listEvents(query?: EventLogQuery) {
+    return this.api.listEvents(query, { scopes: this.scopes });
   }
 
   /** The session's scopes bound what the new key may have. */
