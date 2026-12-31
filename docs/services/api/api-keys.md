@@ -60,7 +60,7 @@ Every engine method but `ping` needs exactly one scope. `METHOD_SCOPES` in `api/
 | `files:write` | Upload, change and delete files and folders. |
 | `data:read` | Read database records, dashboard settings and viewers. |
 | `data:write` | Change database records, dashboard settings and viewers. |
-| `stream:read` | Read the stream, its sessions, events, alerts and chatters, and subscribe to events. |
+| `stream:read` | Read the stream, its sessions, events, alerts and chatters, and subscribe to [events](#events). |
 | `stream:control` | Act on the live stream: run workflows and actions, control alerts, send chat, change the title. |
 | `chat:moderate` | Moderate chat: bans, blocked terms, chat settings, pins and the moderation config. |
 
@@ -73,8 +73,36 @@ Some scopes reach further than their name suggests:
 - `clients:admin` can approve a [browser pairing](./pairing.md), and a paired browser has full access. It can also delete the dashboard's own client. Treat a key with it as a key to the whole engine.
 - `modules:write` installs code that runs on the engine.
 - `stream:control` runs workflows, commands and module actions, which do whatever they were written to do, moderation included. `sendToPlatforms` is checked per action: pinning, deleting, warning, timing out and banning also need `chat:moderate`.
-- `stream:read` subscribes to the engine's events, which are not filtered by scope: a subscriber also sees changes to workflows, scenes, database records and dashboard settings. Client secrets, callback tokens and overlay tokens are never in an event.
+- `stream:read` reads the event log with `listEvents`, which is not filtered the way [subscriptions](#events) are: it returns every type the engine logs, which includes moderation actions and whatever else the streamer selected, a module's own events among them.
 - `logs:read` mints [log access tokens](./engine-logs.md). One issued before the key was revoked works until it expires, a minute after it was issued.
+
+## Events
+
+`subscribeEngineEvents` and `subscribeStreamEvents` both need `stream:read`. What a key is then pushed depends on its other scopes: the engine checks each event against them as it delivers it. A client that is not an API key is pushed everything.
+
+`ENGINE_EVENT_SCOPES` in `api/src/event-scopes.ts` gives each engine event the scope of the methods that read the same thing, and an event type without an entry does not compile:
+
+| Events | Scope |
+| --- | --- |
+| `alert.*`, `stream.*`, `session.*` | `stream:read` |
+| `workflow.*`, `workflow_group.*`, `command.*`, `group.*`, and a module's triggers, actions and functions (`module.trigger.*`, `module.action.*`, `module.function.*`) | `automation:read` |
+| `engine.response.received` | `automation:write` |
+| `module.installed`, `module.install_failed`, `module.deleted`, `module.delete_failed`, `module.asset.*`, `module.resource.instance.*`, `module.storage.changed` | `modules:read` |
+| `scene.*`, `module.widget.*` | `scenes:read` |
+| `overlay.token.*` | `scenes:write` |
+| `database.record.changed`, `ui.setting.changed` | `data:read` |
+| `twitch.link.changed`, `engine.capabilities.reported` | `engine:read` |
+| `client.pairing.started` | `clients:admin` |
+
+Stream events (`subscribeStreamEvents`, and the ones `stream.event.pushed` wraps) are the types in the event rules, `shared/common/contracts/event-rules.json`. Follows, subscriptions, cheers, raids, ad breaks and the rest need `stream:read`; `moderation.action.taken` needs `chat:moderate`.
+
+**An event the engine cannot place is never pushed to a key, whatever its scopes.** Stream event names are open-ended: a module names its own (`giveaways.started`), and a trigger can offer one of the engine's internal subjects (`db.workflow.updated`). Nothing says what those carry, so only a client with full access receives them.
+
+A subscription that names no types is pushed whatever the key may read, and the rest is left out silently. One that names a type outside the key's scopes is refused with `ScopeRefused: subscribeEngineEvents <type> requires the scope <scope>` and nothing is subscribed. A stream event type no scope covers is ignored, as one no installed module offers is.
+
+`subscribeTriggerChanges` needs `automation:read` alone, as `getTriggers` does. The engine sends its requests (`twitch.token.requested` and the others) only to a client that may answer them, which for a key means `engine:admin`.
+
+Client secrets, callback tokens and overlay tokens are never in an event.
 
 ## When a key is refused
 
