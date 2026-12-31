@@ -1,11 +1,15 @@
 //! The module manifest format: which format a manifest is in, and whether a
 //! dated one follows `shared/common/contracts/module-manifest.schema.json`.
 
+mod undated;
+
 use std::sync::LazyLock;
 
 use jsonschema::Validator;
 use jsonschema::error::{ValidationError, ValidationErrorKind};
 use serde_json::Value;
+
+pub use undated::OFFER_KEY;
 
 const SCHEMA: &str = include_str!("../../../contracts/module-manifest.schema.json");
 
@@ -44,6 +48,8 @@ pub enum ManifestError {
         version: String,
         problems: Vec<String>,
     },
+    #[error("{reason}")]
+    CannotInstall { reason: String },
 }
 
 fn unknown_version(found: &str, known: &[String], min_engine_version: Option<&str>) -> String {
@@ -59,6 +65,19 @@ fn unknown_version(found: &str, known: &[String], min_engine_version: Option<&st
             format!("{reads}; update woofx3 to {version} or newer to install this module")
         }
     }
+}
+
+/// Rewrites a dated manifest as the undated one the engine stores. `None` for a
+/// manifest that is undated already, which the caller reads as it is.
+pub fn to_undated(manifest: Value) -> Result<Option<Value>, ManifestError> {
+    let ManifestFormat::Dated(version) = format_of(&manifest)? else {
+        return Ok(None);
+    };
+    validate(&manifest, &version)?;
+    let Value::Object(object) = manifest else {
+        return Ok(None);
+    };
+    undated::rewrite(object).map(|rewritten| Some(Value::Object(rewritten)))
 }
 
 /// The dates this build reads, as the schema lists them.

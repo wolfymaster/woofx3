@@ -108,7 +108,25 @@ export function readModuleArchive(archive: Uint8Array): ModuleArchiveContents {
     throw new Error(`Module archive ${manifestName} is not a JSON object`);
   }
 
-  return { manifest: manifest as Record<string, unknown> };
+  return { manifest: withUndatedPlaces(manifest as Record<string, unknown>) };
+}
+
+/**
+ * A dated manifest (one with a `manifestVersion`) keeps its identity in `meta`
+ * and everything a user approves in `access`. Both are read here at the top,
+ * where an undated manifest has them. An undated manifest is left alone:
+ * barkloader ignores an `access` in one, so honoring it here would show the
+ * user other permissions than the install takes.
+ */
+function withUndatedPlaces(manifest: Record<string, unknown>): Record<string, unknown> {
+  if (!("manifestVersion" in manifest)) {
+    return manifest;
+  }
+  return { ...manifest, ...recordOf(manifest.meta), ...recordOf(manifest.access) };
+}
+
+function recordOf(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 /** What a manifest declares that an install approval does not cover. */

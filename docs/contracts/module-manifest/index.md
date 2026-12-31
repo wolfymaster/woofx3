@@ -205,6 +205,20 @@ After install, every persisted reference — entries in `module_resources`, edge
 
 How Barkloader installs a module and runs it is described in [Installing modules](../../services/barkloader/installing-modules.md), [Module resource instances](../../services/barkloader/resources.md) and [Writing functions](../../services/barkloader/functions.md).
 
+## The dated format
+
+A manifest that sets `manifestVersion` is in the dated format. The value is a date, such as `"2026-12-31"`, and must match one this engine knows exactly. A manifest without it is in the undated format the rest of these pages describe.
+
+The dated format is defined by `shared/common/contracts/module-manifest.schema.json`, with an example per store category in `shared/common/contracts/testdata/module-manifest/`. It differs from the undated one in these ways:
+
+- What describes the package (`id`, `name`, `version`, `author`, `description`, `category`, `icon`, `tags`, `minEngineVersion`) is in `meta`.
+- What the user approves (`permissions`, `hosts`, `oauth`, `local`) is in `access`.
+- `category` takes one value from a fixed list, and there is no `taxonomy`.
+- `settings` is the name of every list of fields, `path` of every file and `folder` of every directory.
+- An unknown name is refused rather than ignored.
+
+Barkloader rewrites a dated manifest as an undated one when it reads the archive (`shared/common/rust/modulemanifest`), so the stored manifest and everything that reads it have one shape. What a trigger or action says about how it is offered is stored under its `offer`. A package with `scenes` or `alerts`, or with nothing but `downloads`, is refused.
+
 ## Manifest sections
 
 Each page covers a group of manifest fields.
