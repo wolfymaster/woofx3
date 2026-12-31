@@ -16,12 +16,12 @@ pub enum TopicKind {
 pub struct Topic {
     pub id: &'static str,
     pub kind: TopicKind,
-    /// True when a shared category shows the topic, so `inCategory` has an
-    /// effect.
+    /// True when an entry of the topic can be found outside its module, so
+    /// `inCategory` has an effect.
     pub has_category: bool,
 }
 
-pub const TOPICS: [Topic; 49] = [
+pub const TOPICS: [Topic; 38] = [
     Topic {
         id: "follow.received",
         kind: TopicKind::Trigger,
@@ -45,17 +45,17 @@ pub const TOPICS: [Topic; 49] = [
     Topic {
         id: "subscription.gift_upgraded",
         kind: TopicKind::Trigger,
-        has_category: false,
+        has_category: true,
     },
     Topic {
         id: "subscription.prime_upgraded",
         kind: TopicKind::Trigger,
-        has_category: false,
+        has_category: true,
     },
     Topic {
         id: "subscription.gift_forwarded",
         kind: TopicKind::Trigger,
-        has_category: false,
+        has_category: true,
     },
     Topic {
         id: "bits.cheered",
@@ -83,37 +83,7 @@ pub const TOPICS: [Topic; 49] = [
         has_category: true,
     },
     Topic {
-        id: "userpage.form.submitted",
-        kind: TopicKind::Trigger,
-        has_category: true,
-    },
-    Topic {
         id: "bits.badge_tier.reached",
-        kind: TopicKind::Trigger,
-        has_category: false,
-    },
-    Topic {
-        id: "timer",
-        kind: TopicKind::Trigger,
-        has_category: true,
-    },
-    Topic {
-        id: "counter.changed",
-        kind: TopicKind::Trigger,
-        has_category: true,
-    },
-    Topic {
-        id: "goal.reached",
-        kind: TopicKind::Trigger,
-        has_category: true,
-    },
-    Topic {
-        id: "queue",
-        kind: TopicKind::Trigger,
-        has_category: true,
-    },
-    Topic {
-        id: "schedule.fired",
         kind: TopicKind::Trigger,
         has_category: true,
     },
@@ -130,17 +100,17 @@ pub const TOPICS: [Topic; 49] = [
     Topic {
         id: "ad_break",
         kind: TopicKind::Trigger,
-        has_category: true,
+        has_category: false,
     },
     Topic {
         id: "raid.cancelled",
         kind: TopicKind::Trigger,
-        has_category: false,
+        has_category: true,
     },
     Topic {
         id: "chat.announcement.posted",
         kind: TopicKind::Trigger,
-        has_category: false,
+        has_category: true,
     },
     Topic {
         id: "shared.subscription",
@@ -180,17 +150,17 @@ pub const TOPICS: [Topic; 49] = [
     Topic {
         id: "joke.tell",
         kind: TopicKind::Action,
-        has_category: true,
+        has_category: false,
     },
     Topic {
         id: "chance.play",
         kind: TopicKind::Action,
-        has_category: true,
+        has_category: false,
     },
     Topic {
         id: "quote.say",
         kind: TopicKind::Action,
-        has_category: true,
+        has_category: false,
     },
     Topic {
         id: "quote.edit",
@@ -205,37 +175,12 @@ pub const TOPICS: [Topic; 49] = [
     Topic {
         id: "lurk.announce",
         kind: TopicKind::Action,
-        has_category: true,
+        has_category: false,
     },
     Topic {
         id: "chat.shoutout",
         kind: TopicKind::Action,
-        has_category: true,
-    },
-    Topic {
-        id: "timer.control",
-        kind: TopicKind::Action,
-        has_category: true,
-    },
-    Topic {
-        id: "counter.control",
-        kind: TopicKind::Action,
-        has_category: true,
-    },
-    Topic {
-        id: "queue.control",
-        kind: TopicKind::Action,
-        has_category: true,
-    },
-    Topic {
-        id: "schedule.control",
-        kind: TopicKind::Action,
-        has_category: true,
-    },
-    Topic {
-        id: "table.edit",
-        kind: TopicKind::Action,
-        has_category: true,
+        has_category: false,
     },
     Topic {
         id: "lights.control",
