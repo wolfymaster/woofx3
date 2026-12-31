@@ -80,7 +80,7 @@ describe("EngineEventStream", () => {
   test("a subscription receives each envelope unchanged, in order, numbered from 1", async () => {
     const { stream } = newStream();
     const { frames, subscriber } = collector();
-    stream.subscribe(subscriber, undefined, {}, "local");
+    stream.subscribe(subscriber, undefined, {}, "local", null);
 
     const first = workflowDeleted("w1");
     const second = workflowDeleted("w2");
@@ -98,8 +98,8 @@ describe("EngineEventStream", () => {
     const { stream } = newStream();
     const mine = collector();
     const theirs = collector();
-    stream.subscribe(mine.subscriber, undefined, {}, "local");
-    stream.subscribe(theirs.subscriber, undefined, {}, "other");
+    stream.subscribe(mine.subscriber, undefined, {}, "local", null);
+    stream.subscribe(theirs.subscriber, undefined, {}, "other", null);
 
     expect(stream.publish(workflowDeleted("w1"), "local")).toBe(1);
     await settle();
@@ -111,7 +111,7 @@ describe("EngineEventStream", () => {
   test("a subscription that names types gets only those events", async () => {
     const { stream } = newStream();
     const { frames, subscriber } = collector();
-    stream.subscribe(subscriber, [EngineEventType.SCENE_DELETED], {}, "local");
+    stream.subscribe(subscriber, [EngineEventType.SCENE_DELETED], {}, "local", null);
 
     expect(stream.publish(workflowDeleted("w1"))).toBe(0);
     await settle();
@@ -124,8 +124,8 @@ describe("EngineEventStream", () => {
     const session = {};
     const first = collector();
     const second = collector();
-    stream.subscribe(first.subscriber, undefined, session, "local");
-    stream.subscribe(second.subscriber, undefined, session, "local");
+    stream.subscribe(first.subscriber, undefined, session, "local", null);
+    stream.subscribe(second.subscriber, undefined, session, "local", null);
 
     stream.publish(workflowDeleted("w1"));
     await settle();
@@ -141,7 +141,7 @@ describe("EngineEventStream", () => {
   test("a subscription is dropped when its session breaks", () => {
     const { stream } = newStream();
     const { subscriber, breakSession } = collector();
-    stream.subscribe(subscriber, undefined, {}, "local");
+    stream.subscribe(subscriber, undefined, {}, "local", null);
     expect(stream.clientIds()).toEqual(["local"]);
 
     breakSession();
@@ -163,7 +163,7 @@ describe("EngineEventStream", () => {
     };
     const stub = { onEngineEvent: async () => {}, dup: mock(() => held) };
 
-    stream.subscribe(stub, undefined, {}, "local");
+    stream.subscribe(stub, undefined, {}, "local", null);
     expect(stub.dup).toHaveBeenCalledTimes(1);
 
     broken?.(new Error("socket closed"));
@@ -174,8 +174,8 @@ describe("EngineEventStream", () => {
     const { stream, logger } = newStream({ bufferLimit: 2 });
     const slow = stalled();
     const fast = collector();
-    stream.subscribe(slow.subscriber, undefined, {}, "slow");
-    stream.subscribe(fast.subscriber, undefined, {}, "fast");
+    stream.subscribe(slow.subscriber, undefined, {}, "slow", null);
+    stream.subscribe(fast.subscriber, undefined, {}, "fast", null);
 
     const envelopes = ["w1", "w2", "w3", "w4", "w5"].map(workflowDeleted);
     for (const envelope of envelopes) {
@@ -201,7 +201,7 @@ describe("EngineEventStream", () => {
         throw new Error("handler blew up");
       }),
     };
-    stream.subscribe(subscriber, undefined, {}, "local");
+    stream.subscribe(subscriber, undefined, {}, "local", null);
 
     stream.publish(workflowDeleted("w1"));
     await settle();
@@ -227,7 +227,7 @@ describe("EngineEventStream", () => {
   test("a push that never settles drops the subscription after pushTimeoutMs", async () => {
     const { stream, logger } = newStream({ pushTimeoutMs: 20 });
     const slow = stalled();
-    stream.subscribe(slow.subscriber, undefined, {}, "local");
+    stream.subscribe(slow.subscriber, undefined, {}, "local", null);
 
     stream.publish(workflowDeleted("w1"));
     const answered = stream.request(tokenRequest(), "local", 60_000);
@@ -246,9 +246,9 @@ describe("EngineEventStream", () => {
     const first = collector();
     const second = collector();
     const other = collector();
-    stream.subscribe(first.subscriber, undefined, {}, "gone");
-    stream.subscribe(second.subscriber, undefined, {}, "gone");
-    stream.subscribe(other.subscriber, undefined, {}, "kept");
+    stream.subscribe(first.subscriber, undefined, {}, "gone", null);
+    stream.subscribe(second.subscriber, undefined, {}, "gone", null);
+    stream.subscribe(other.subscriber, undefined, {}, "kept", null);
     const answered = stream.request(tokenRequest(), "gone", 60_000);
 
     stream.dropClient("gone");
@@ -271,8 +271,8 @@ describe("EngineEventStream.stop", () => {
     const slow = stalled();
     const held = { ...slow.subscriber, [Symbol.dispose]: dispose };
     const stub = { onEngineEvent: async () => {}, dup: () => held };
-    stream.subscribe(stub, undefined, {}, "local");
-    stream.subscribe(collector().subscriber, undefined, {}, "other");
+    stream.subscribe(stub, undefined, {}, "local", null);
+    stream.subscribe(collector().subscriber, undefined, {}, "other", null);
     stream.publish(workflowDeleted("in flight"));
     const answered = stream.request(tokenRequest(), "other", 60_000);
 
@@ -292,7 +292,7 @@ describe("EngineEventStream.stop", () => {
     stream.stop();
     stream.stop();
 
-    expect(() => stream.subscribe(collector().subscriber, undefined, {}, "local")).toThrow(
+    expect(() => stream.subscribe(collector().subscriber, undefined, {}, "local", null)).toThrow(
       "The engine event stream has stopped"
     );
     await expect(stream.request(tokenRequest(), "local", 1_000)).rejects.toThrow(
@@ -305,7 +305,7 @@ describe("EngineEventStream requests", () => {
   test("a request is pushed with its envelope and resolves with the client's answer", async () => {
     const { stream } = newStream();
     const { frames, subscriber } = collector();
-    stream.subscribe(subscriber, [EngineEventType.SCENE_DELETED], {}, "local");
+    stream.subscribe(subscriber, [EngineEventType.SCENE_DELETED], {}, "local", null);
     const envelope = tokenRequest();
 
     const answered = stream.request(envelope, "local", 1_000);
@@ -321,8 +321,8 @@ describe("EngineEventStream requests", () => {
     const { stream } = newStream();
     const older = collector();
     const newer = collector();
-    stream.subscribe(older.subscriber, undefined, {}, "local");
-    stream.subscribe(newer.subscriber, undefined, {}, "local");
+    stream.subscribe(older.subscriber, undefined, {}, "local", null);
+    stream.subscribe(newer.subscriber, undefined, {}, "local", null);
 
     const envelope = tokenRequest();
     const answered = stream.request(envelope, "local", 1_000);
@@ -336,7 +336,7 @@ describe("EngineEventStream requests", () => {
 
   test("a refusal rejects with the client's reason", async () => {
     const { stream } = newStream();
-    stream.subscribe(collector().subscriber, undefined, {}, "local");
+    stream.subscribe(collector().subscriber, undefined, {}, "local", null);
     const envelope = tokenRequest();
 
     const answered = stream.request(envelope, "local", 1_000);
@@ -347,7 +347,7 @@ describe("EngineEventStream requests", () => {
 
   test("rejects when no answer comes in time, and refuses the late answer", async () => {
     const { stream } = newStream();
-    stream.subscribe(collector().subscriber, undefined, {}, "local");
+    stream.subscribe(collector().subscriber, undefined, {}, "local", null);
     const envelope = tokenRequest();
 
     await expect(stream.request(envelope, "local", 10)).rejects.toThrow("no answer on the event stream within 10ms");
@@ -356,8 +356,8 @@ describe("EngineEventStream requests", () => {
 
   test("another client cannot answer it", async () => {
     const { stream } = newStream();
-    stream.subscribe(collector().subscriber, undefined, {}, "local");
-    stream.subscribe(collector().subscriber, undefined, {}, "intruder");
+    stream.subscribe(collector().subscriber, undefined, {}, "local", null);
+    stream.subscribe(collector().subscriber, undefined, {}, "intruder", null);
     const envelope = tokenRequest();
 
     const answered = stream.request(envelope, "local", 1_000);
@@ -372,7 +372,7 @@ describe("EngineEventStream requests", () => {
   test("rejects at once when the subscription's session breaks", async () => {
     const { stream } = newStream();
     const { subscriber, breakSession } = collector();
-    stream.subscribe(subscriber, undefined, {}, "local");
+    stream.subscribe(subscriber, undefined, {}, "local", null);
 
     const answered = stream.request(tokenRequest(), "local", 60_000);
     breakSession();
@@ -383,7 +383,7 @@ describe("EngineEventStream requests", () => {
   test("rejects at once when the request is dropped unsent behind a slow subscriber", async () => {
     const { stream } = newStream({ bufferLimit: 1 });
     const slow = stalled();
-    stream.subscribe(slow.subscriber, undefined, {}, "local");
+    stream.subscribe(slow.subscriber, undefined, {}, "local", null);
     stream.publish(workflowDeleted("in flight"));
 
     const answered = stream.request(tokenRequest(), "local", 60_000);
@@ -396,7 +396,7 @@ describe("EngineEventStream requests", () => {
   test("a request whose caller stopped waiting before it was sent is not pushed", async () => {
     const { stream } = newStream();
     const slow = stalled();
-    stream.subscribe(slow.subscriber, undefined, {}, "local");
+    stream.subscribe(slow.subscriber, undefined, {}, "local", null);
     stream.publish(workflowDeleted("in flight"));
 
     await expect(stream.request(tokenRequest(), "local", 10)).rejects.toThrow("no answer on the event stream");

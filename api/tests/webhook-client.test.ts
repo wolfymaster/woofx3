@@ -229,7 +229,7 @@ function answeringSubscriber(stream: EngineEventStream, clientId: string, body: 
       }
     },
   };
-  stream.subscribe(subscriber, undefined, {}, clientId);
+  stream.subscribe(subscriber, undefined, {}, clientId, null);
   return frames;
 }
 

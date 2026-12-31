@@ -46,9 +46,12 @@ export interface EngineEventSubscriber {
 
 export interface EngineEventSubscribeOptions {
   /**
-   * The event types to push. Absent pushes every event. A type the engine
-   * does not know fails the subscribe call. Requests are pushed whatever this
-   * says: a client with a subscription is the one the engine asks.
+   * The event types to push. Absent pushes every event the client may read:
+   * all of them, or for an API key those its scopes cover. A type the engine
+   * does not know fails the subscribe call, and so does one outside the key's
+   * scopes, with `ScopeRefused`. Requests are pushed whatever this says: a
+   * client with a subscription is the one the engine asks, unless it is an
+   * API key that may not call `answerEngineRequest`.
    */
   types?: EngineEventType[];
 }

@@ -121,7 +121,7 @@ describe("the RPC surface a client sees", () => {
 
     await session.subscribeStreamEvents(callback, ["goal.reached"]);
 
-    expect(received).toEqual([[callback, ["goal.reached"], { session, clientId: "client-42" }]]);
+    expect(received).toEqual([[callback, ["goal.reached"], { session, clientId: "client-42", scopes: null }]]);
   });
 
   test("every method on Api is either published or a known internal", () => {

@@ -113,9 +113,13 @@ export class ApiSession extends RpcTarget {
     return this.api.setTwitchToken(token, convexUserId, { clientId: this.clientId });
   }
 
-  /** The session is the registration's key, so a second call replaces the first. */
+  /** The session is the registration's key, so a second call replaces the first; its scopes bound what it receives. */
   async subscribeStreamEvents(callback: StreamEventSubscriber, types?: string[]) {
-    return this.api.subscribeStreamEvents(callback, types, { session: this, clientId: this.clientId });
+    return this.api.subscribeStreamEvents(callback, types, {
+      session: this,
+      clientId: this.clientId,
+      scopes: this.scopes,
+    });
   }
 
   /** The session's scopes bound what the new key may have. */
@@ -140,9 +144,13 @@ export class ApiSession extends RpcTarget {
     return this.api.subscribeTriggerChanges(callback, { session: this, clientId: this.clientId });
   }
 
-  /** Keyed on the session like `subscribeStreamEvents`; the client id decides what it receives. */
+  /** Keyed on the session like `subscribeStreamEvents`; the client id and scopes decide what it receives. */
   async subscribeEngineEvents(callback: EngineEventSubscriber, options?: EngineEventSubscribeOptions) {
-    return this.api.subscribeEngineEvents(callback, options, { session: this, clientId: this.clientId });
+    return this.api.subscribeEngineEvents(callback, options, {
+      session: this,
+      clientId: this.clientId,
+      scopes: this.scopes,
+    });
   }
 
   /** A client answers only the requests sent to it, so the session supplies its client id. */

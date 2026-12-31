@@ -4,8 +4,11 @@ import type {
   EngineRequestAnswer,
   EventsTarget,
 } from "@woofx3/api";
+import type { EngineScope } from "@woofx3/api/api-keys";
 import { EngineEventType } from "@woofx3/api/webhooks";
 import { capabilitiesReportedEvent } from "../capability-report";
+import { ENGINE_EVENT_SCOPES } from "../event-scopes";
+import { ScopeRefused } from "../scope-refused";
 import { callbackUrlRefusal } from "../webhook-client";
 import { routeModule } from "./context";
 
@@ -14,18 +17,25 @@ export const engineEventsRoutes = routeModule({
    * Subscribe the session's client to its engine events and requests.
    * `ApiSession` passes itself and its client id as `context`, so a client's
    * later call replaces its earlier one, and what it receives is what its
-   * callback URL would be sent.
+   * callback URL would be sent, less what its scopes do not cover. Naming a
+   * type outside them is refused, as it could never be delivered.
    */
   async subscribeEngineEvents(
     callback: EngineEventSubscriber,
     options: EngineEventSubscribeOptions | undefined,
-    context: { session: object; clientId: string }
+    context: { session: object; clientId: string; scopes: readonly EngineScope[] | null }
   ): Promise<void> {
     if (!this.engineEventStream) {
       throw new Error("The engine event stream is unavailable");
     }
     const types = options?.types === undefined ? undefined : readTypes(options.types);
-    this.engineEventStream.subscribe(callback, types, context.session, context.clientId);
+    for (const type of types ?? []) {
+      const scope = ENGINE_EVENT_SCOPES[type];
+      if (context.scopes !== null && !context.scopes.includes(scope)) {
+        throw new ScopeRefused(`subscribeEngineEvents ${type}`, scope);
+      }
+    }
+    this.engineEventStream.subscribe(callback, types, context.session, context.clientId, context.scopes);
   },
 
   async answerEngineRequest(
