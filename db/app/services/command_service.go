@@ -426,10 +426,8 @@ func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCo
 		if protoCmd, err = s.commandProto(ctx, tx, &m); err != nil {
 			return err
 		}
-		if m.CreatedByType == "MODULE" {
-			if err := s.recordCommandContent(ctx, tx, &m, protoCmd); err != nil {
-				return err
-			}
+		if err := s.recordCommandContent(ctx, tx, &m, protoCmd); err != nil {
+			return err
 		}
 		if err := change.announceIn(ctx, tx, s.publisher); err != nil {
 			return err

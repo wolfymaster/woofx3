@@ -115,9 +115,13 @@ func (r *WorkflowRepository) LockModuleWorkflow(ctx context.Context, moduleID, m
 // what the workflow does alone.
 func (r *WorkflowRepository) SetModuleContent(ctx context.Context, wf *models.WorkflowDefinition, content string) error {
 	wf.ModuleContent = content
-	return r.db.WithContext(ctx).Model(&models.WorkflowDefinition{}).
+	res := r.db.WithContext(ctx).Model(&models.WorkflowDefinition{}).
 		Where("id = ?", wf.ID).
-		UpdateColumn("module_content", content).Error
+		UpdateColumn("module_content", content)
+	if res.Error == nil && res.RowsAffected != 1 {
+		return fmt.Errorf("record the module's version of workflow %s: %d rows matched", wf.ID, res.RowsAffected)
+	}
+	return res.Error
 }
 
 // Update updates a WorkflowDefinition

@@ -141,10 +141,8 @@ func (s *commandService) applyCommandDecision(ctx context.Context, tx *gorm.DB, 
 	if err != nil {
 		return nil, nil, err
 	}
-	if m.CreatedByType == "MODULE" {
-		if err := s.recordCommandContent(ctx, tx, m, protoCmd); err != nil {
-			return nil, nil, err
-		}
+	if err := s.recordCommandContent(ctx, tx, m, protoCmd); err != nil {
+		return nil, nil, err
 	}
 	if err := change.announceIn(ctx, tx, s.publisher); err != nil {
 		return nil, nil, err

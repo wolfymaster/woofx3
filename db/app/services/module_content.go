@@ -12,6 +12,9 @@ import (
 	"gorm.io/gorm"
 )
 
+// ownerModule is the created_by_type of a row a module registered.
+const ownerModule = "MODULE"
+
 // workflowContentFields is what a streamer edits in a workflow. Whether it is
 // on and which groups hold it are not part of it.
 type workflowContentFields struct {
@@ -131,14 +134,22 @@ func commandEdited(cmd *client.Command, moduleContent string) bool {
 	return err != nil || !equalJSON(content, moduleContent)
 }
 
-// recordCommandContent keeps the command as it now is as its module's version.
+// recordCommandContent keeps a module's command as it now is as the module's
+// version. A streamer's own command has none.
 func (s *commandService) recordCommandContent(ctx context.Context, tx *gorm.DB, cmd *models.Command, now *client.Command) error {
+	if cmd.CreatedByType != ownerModule {
+		return nil
+	}
 	content, err := commandContent(now)
 	if err != nil {
 		return err
 	}
 	cmd.ModuleContent = content
-	return tx.WithContext(ctx).Model(&models.Command{}).
+	res := tx.WithContext(ctx).Model(&models.Command{}).
 		Where("id = ?", cmd.ID).
-		UpdateColumn("module_content", content).Error
+		UpdateColumn("module_content", content)
+	if res.Error == nil && res.RowsAffected != 1 {
+		return fmt.Errorf("record the module's version of command %q: %d rows matched", cmd.Command, res.RowsAffected)
+	}
+	return res.Error
 }
