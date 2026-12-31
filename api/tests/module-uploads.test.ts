@@ -152,6 +152,28 @@ describe("installModuleFromResource", () => {
     expect(endpoint.forms).toHaveLength(0);
   });
 
+  test("holds a dated manifest to the approval of what its `access` declares", async () => {
+    const { permissions, local, ...meta } = MANIFEST;
+    const archive = moduleZip({ manifestVersion: "2026-12-31", meta, access: { permissions, local } });
+
+    const approved = host({ archive });
+    expect((await approved.install()).moduleKey).toBe(expectedKey(archive));
+    expect(approved.forms).toHaveLength(1);
+
+    const unapproved = host({ archive });
+    await expect(unapproved.install({ approvedPermissions: [], approvedLocalEndpoints: [] })).rejects.toThrow(
+      "declares what was not approved: chat.send, local:obs"
+    );
+    expect(unapproved.forms).toHaveLength(0);
+  });
+
+  test("does not let an `access` in an undated manifest hide what it declares", async () => {
+    const api = host({ archive: moduleZip({ ...MANIFEST, access: { permissions: [], local: [] } }) });
+    await expect(api.install({ approvedPermissions: [], approvedLocalEndpoints: [] })).rejects.toThrow(
+      "declares what was not approved: chat.send, local:obs"
+    );
+  });
+
   test("refuses approvals that are not lists of strings", async () => {
     await expect(host().install({ approvedPermissions: "chat.send", approvedLocalEndpoints: [] })).rejects.toThrow(
       "approvedPermissions must be an array of strings"

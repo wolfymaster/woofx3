@@ -2660,6 +2660,7 @@ dependencies = [
  "woofx3",
  "woofx3-cloudevents",
  "woofx3-eventrules",
+ "woofx3-modulemanifest",
  "woofx3-twirp",
 ]
 
@@ -5693,6 +5694,15 @@ dependencies = [
  "tracing-opentelemetry",
  "tracing-subscriber",
  "woofx3-runtime",
+]
+
+[[package]]
+name = "woofx3-modulemanifest"
+version = "0.1.0"
+dependencies = [
+ "jsonschema",
+ "serde_json",
+ "thiserror 2.0.12",
 ]
 
 [[package]]

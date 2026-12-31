@@ -91,11 +91,107 @@ impl ModuleFile {
         let content_str = std::str::from_utf8(&self.contents)
             .map_err(|_| anyhow!("File '{}' contents are not valid UTF-8", self.name))?;
 
+        // One that is not even JSON or YAML is left to the parse below, whose
+        // error names the line.
+        let value: Option<serde_json::Value> = match kind {
+            ModuleValidManifestKind::Json => serde_json::from_str(content_str).ok(),
+            ModuleValidManifestKind::Yaml => serde_yaml::from_str(content_str).ok(),
+        };
+        if let Some(value) = value
+            && let Some(undated) = woofx3_modulemanifest::to_undated(value)
+                .map_err(|e| anyhow!("Manifest '{}': {}", self.name, e))?
+        {
+            return serde_json::from_value(undated)
+                .map_err(|e| anyhow!("Failed to parse manifest '{}': {}", self.name, e));
+        }
+
         match kind {
             ModuleValidManifestKind::Json => serde_json::from_str(content_str)
                 .map_err(|e| anyhow!("Failed to parse JSON manifest '{}': {}", self.name, e)),
             ModuleValidManifestKind::Yaml => serde_yaml::from_str(content_str)
                 .map_err(|e| anyhow!("Failed to parse YAML manifest '{}': {}", self.name, e)),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(kind: ModuleValidManifestKind, contents: &str) -> Result<ModuleManifest> {
+        ModuleFile::new(
+            "manifest".to_owned(),
+            ModuleFileKind::MANIFEST(kind),
+            contents.as_bytes().to_vec(),
+        )
+        .parse_as_manifest()
+    }
+
+    const UNDATED: &str = r#"{
+        "id": "sample", "name": "Sample", "version": "1.0.0", "description": "A sample.",
+        "category": "tools", "minEngineVersion": "0.105.0",
+        "triggers": [{
+            "id": "followed", "name": "Followed", "type": "eventbus", "event": "follow.received",
+            "taxonomy": ["platform.twitch", "alert.follow"],
+            "schema": [{ "id": "name", "label": "Name", "type": "text" }]
+        }]
+    }"#;
+
+    #[test]
+    fn test_parse_as_manifest_reads_a_dated_manifest_as_its_undated_twin() {
+        let yaml = r#"
+manifestVersion: 2026-12-31
+meta:
+  id: sample
+  name: Sample
+  version: 1.0.0
+  description: A sample.
+  category: tools
+  minEngineVersion: 0.105.0
+triggers:
+  - id: followed
+    name: Followed
+    type: eventbus
+    event: follow.received
+    category: follow.received
+    platform: twitch
+    settings:
+      - { id: name, label: Name, type: text }
+"#;
+        let value: serde_json::Value = serde_yaml::from_str(yaml).expect("yaml");
+        let undated = parse(ModuleValidManifestKind::Json, UNDATED).expect("undated parses");
+        let stored = serde_json::to_string(&undated).expect("serializes");
+        for (kind, contents) in [
+            (ModuleValidManifestKind::Yaml, yaml.to_owned()),
+            (ModuleValidManifestKind::Json, value.to_string()),
+        ] {
+            let dated = parse(kind, &contents).expect("dated parses");
+            assert_eq!(serde_json::to_string(&dated).expect("serializes"), stored);
+            assert_eq!(
+                dated.compute_module_key(b"x"),
+                undated.compute_module_key(b"x")
+            );
+        }
+    }
+
+    #[test]
+    fn test_parse_as_manifest_ignores_an_unknown_name_only_when_undated() {
+        let undated = UNDATED.replacen('{', r#"{ "typo": 1,"#, 1);
+        parse(ModuleValidManifestKind::Json, &undated).expect("an undated typo is ignored");
+
+        let dated = r#"{ "manifestVersion": "2026-12-31", "typo": 1, "meta": {
+            "id": "s", "name": "S", "version": "1.0.0", "description": "S.", "category": "tools" } }"#;
+        let error = parse(ModuleValidManifestKind::Json, dated)
+            .expect_err("refused")
+            .to_string();
+        assert!(error.contains("unknown name typo"), "{error}");
+    }
+
+    #[test]
+    fn test_parse_as_manifest_names_the_line_of_broken_json() {
+        let error = parse(ModuleValidManifestKind::Json, "{\n  \"id\": }")
+            .expect_err("refused")
+            .to_string();
+        assert!(error.contains("line 2"), "{error}");
     }
 }
