@@ -1,9 +1,11 @@
 import type { StreamEventFrame, StreamEventSubscriber } from "@woofx3/api";
+import type { EngineScope } from "@woofx3/api/api-keys";
 import type { SharedLogger } from "@woofx3/common/logging";
 import { browserDefault, staticTypes } from "@woofx3/contracts/eventrules";
 import type NATSClient from "@woofx3/nats/src/client";
 import type { Msg } from "@woofx3/nats/src/types";
 import { type EventCatalog, eventPlatform, type LoggedEvent, SubjectSubscriptions } from "./event-catalog";
+import { mayReceiveStreamEvent } from "./event-scopes";
 import { holdStub, onStubBroken, releaseStub } from "./held-stub";
 
 /**
@@ -19,6 +21,8 @@ interface Registration {
   clientId: string | null;
   /** The types asked for, or null for `DEFAULT_STREAM_EVENT_TYPES`. */
   requested: ReadonlySet<string> | null;
+  /** What the client may read; null is everything. */
+  scopes: readonly EngineScope[] | null;
 }
 
 /**
@@ -63,9 +67,10 @@ export class StreamEventBroadcaster {
   /**
    * Register a client callback for the life of its session, pushing `types`
    * (those the catalog offers; others are ignored) or, without `types`, the
-   * `DEFAULT_STREAM_EVENT_TYPES`. A second call with the same `session`
-   * replaces the first: a client re-registers when what it wants changes, and
-   * the callback it passes is a new stub each time.
+   * `DEFAULT_STREAM_EVENT_TYPES`, in both cases only what `scopes` may read. A
+   * second call with the same `session` replaces the first: a client
+   * re-registers when what it wants changes, and the callback it passes is a
+   * new stub each time.
    *
    * Eviction is driven by `onRpcBroken`, the signal capnweb raises when the
    * peer goes away.
@@ -74,13 +79,15 @@ export class StreamEventBroadcaster {
     subscriber: StreamEventSubscriber,
     types: readonly string[] | undefined,
     session: object,
-    clientId: string | null
+    clientId: string | null,
+    scopes: readonly EngineScope[] | null
   ): Promise<void> {
     const held = holdStub(subscriber);
     const registration: Registration = {
       subscriber: held,
       clientId,
       requested: types === undefined ? null : new Set(types),
+      scopes,
     };
     const replaced = this.registrations.get(session);
     this.registrations.set(session, registration);
@@ -146,13 +153,14 @@ export class StreamEventBroadcaster {
   }
 
   private pushed(registration: Registration): Iterable<string> {
-    if (registration.requested === null) {
-      return DEFAULT_STREAM_EVENT_TYPES;
-    }
-    return [...registration.requested].filter((type) => this.catalog.events.has(type));
+    const candidates = registration.requested ?? DEFAULT_STREAM_EVENT_TYPES;
+    return [...candidates].filter((type) => this.wants(registration, type));
   }
 
   private wants(registration: Registration, subject: string): boolean {
+    if (!mayReceiveStreamEvent(registration.scopes, subject)) {
+      return false;
+    }
     if (registration.requested === null) {
       return DEFAULT_STREAM_EVENT_TYPES.includes(subject);
     }

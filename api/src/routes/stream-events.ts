@@ -6,8 +6,11 @@ import type {
   StreamEventFrame,
   StreamEventSubscriber,
 } from "@woofx3/api";
+import type { EngineScope } from "@woofx3/api/api-keys";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import type { DbClient } from "../db-client";
+import { streamEventScope } from "../event-scopes";
+import { ScopeRefused } from "../scope-refused";
 import { timestampToEpochMs } from "../stream-session-resolver";
 import { routeModule } from "./context";
 
@@ -22,12 +25,14 @@ export const streamEventsRoutes = routeModule({
    *
    * Throws rather than accepting a subscription it cannot serve: without NATS
    * the engine receives no events at all, and silently registering a callback
-   * that never fires looks identical to a quiet stream.
+   * that never fires looks identical to a quiet stream. Likewise a type the
+   * caller's scopes do not cover. A type no scope covers is ignored, like one
+   * no module offers.
    */
   async subscribeStreamEvents(
     callback: StreamEventSubscriber,
     types?: string[],
-    context?: { session: object; clientId: string }
+    context?: { session: object; clientId: string; scopes: readonly EngineScope[] | null }
   ): Promise<void> {
     if (!this.streamEventBroadcaster) {
       throw new Error("Stream events are unavailable: the engine has no NATS connection");
@@ -35,11 +40,19 @@ export const streamEventsRoutes = routeModule({
     if (types !== undefined && !isEventTypeList(types)) {
       throw new Error("types must be a list of non-empty strings");
     }
+    const scopes = context?.scopes ?? null;
+    for (const type of types ?? []) {
+      const scope = streamEventScope(type);
+      if (scopes !== null && scope !== null && !scopes.includes(scope)) {
+        throw new ScopeRefused(`subscribeStreamEvents ${type}`, scope);
+      }
+    }
     await this.streamEventBroadcaster.subscribe(
       callback,
       types,
       context?.session ?? callback,
-      context?.clientId ?? null
+      context?.clientId ?? null,
+      scopes
     );
   },
 

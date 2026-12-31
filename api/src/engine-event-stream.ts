@@ -6,8 +6,11 @@ import type {
   EngineRequestAnswer,
   RequestEnvelope,
 } from "@woofx3/api";
+import type { EngineScope } from "@woofx3/api/api-keys";
 import type { EngineEventType } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
+import { mayReceiveEngineEvent } from "./event-scopes";
+import { METHOD_SCOPES } from "./method-scopes";
 
 export interface EngineEventStreamLimits {
   /**
@@ -42,6 +45,8 @@ interface Subscription {
   subscriber: EngineEventSubscriber;
   /** The event types asked for, or null for every event. Requests ignore it. */
   types: ReadonlySet<string> | null;
+  /** What the client may read; null is everything. Events outside it are not pushed. */
+  scopes: readonly EngineScope[] | null;
   queue: EngineEventFrame[];
   /** The last `seq` handed out, delivered or not. */
   seq: number;
@@ -63,10 +68,18 @@ interface PendingRequest {
   timer: ReturnType<typeof setTimeout>;
 }
 
+/** Whether the subscription's client could call `answerEngineRequest`, so is worth asking. */
+function canAnswer(subscription: Subscription): boolean {
+  const needed = METHOD_SCOPES.answerEngineRequest;
+  return subscription.scopes === null || needed === null || subscription.scopes.includes(needed);
+}
+
 /**
  * Pushes engine events and requests to clients over their capnweb sessions.
  * The transport only: `WebhookClient` builds each envelope and decides which
- * clients get it, here and over HTTP alike, so the two cannot drift.
+ * clients get it, here and over HTTP alike, so the two cannot drift. What an
+ * API key's scopes keep from it is decided here, since only a session has
+ * scopes: a key has no callback URL.
  *
  * Each subscription has its own queue and at most one push in flight, so
  * frames arrive in order and a slow subscriber holds up only itself. Its queue
@@ -104,7 +117,8 @@ export class EngineEventStream {
     subscriber: EngineEventSubscriber,
     types: readonly EngineEventType[] | undefined,
     session: object,
-    clientId: string
+    clientId: string,
+    scopes: readonly EngineScope[] | null
   ): void {
     if (this.stopped) {
       throw new Error("The engine event stream has stopped");
@@ -117,6 +131,7 @@ export class EngineEventStream {
       clientId,
       subscriber: held,
       types: types === undefined ? null : new Set(types),
+      scopes,
       queue: [],
       seq: 0,
       pumping: false,
@@ -171,11 +186,12 @@ export class EngineEventStream {
     this.logger.info("EngineEventStream: stopped", { closed: closing.length });
   }
 
-  /** Engine client ids with a live subscription, in subscription order, each once. */
+  /** Engine client ids with a live subscription that can answer a request, in subscription order, each once. */
   clientIds(): string[] {
-    return [...new Set([...this.subscriptions.values()].map((s) => s.clientId))];
+    return [...new Set([...this.subscriptions.values()].filter(canAnswer).map((s) => s.clientId))];
   }
 
+  /** Whether `clientId` has a live subscription that can answer a request. */
   hasSubscriber(clientId: string): boolean {
     return this.newestFor(clientId) !== null;
   }
@@ -186,9 +202,9 @@ export class EngineEventStream {
   }
 
   /**
-   * Queue `envelope` for every subscription that wants it: those of
-   * `targetClientId` alone when one is given. Returns how many it was queued
-   * for; never waits on a subscriber.
+   * Queue `envelope` for every subscription that wants it and may read it:
+   * those of `targetClientId` alone when one is given. Returns how many it was
+   * queued for; never waits on a subscriber.
    */
   publish(envelope: CallbackEnvelope, targetClientId?: string): number {
     let queued = 0;
@@ -197,6 +213,9 @@ export class EngineEventStream {
         continue;
       }
       if (subscription.types !== null && !subscription.types.has(envelope.type)) {
+        continue;
+      }
+      if (!mayReceiveEngineEvent(subscription.scopes, envelope.data)) {
         continue;
       }
       this.enqueue(subscription, { kind: "event", envelope });
@@ -247,10 +266,11 @@ export class EngineEventStream {
     this.settle(requestId, new Error(`${request.type}: the client refused: ${answer.error}`));
   }
 
+  /** The newest subscription of `clientId` that can answer a request. */
   private newestFor(clientId: string): Subscription | null {
     let newest: Subscription | null = null;
     for (const subscription of this.subscriptions.values()) {
-      if (subscription.clientId === clientId) {
+      if (subscription.clientId === clientId && canAnswer(subscription)) {
         newest = subscription;
       }
     }

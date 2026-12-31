@@ -3075,6 +3075,10 @@ export interface Woofx3EngineApi {
    *  older clients relied on: follow, subscribe, gift, cheer, raid, stream
    *  online/offline and the three ad-break events.
    *
+   *  An API key is pushed only the types its scopes cover. Naming one another
+   *  scope covers fails with `ScopeRefused`. A type the event rules do not
+   *  catalogue, such as a module's own event, is ignored for any key.
+   *
    *  Events the api published itself (dashboard tests) are pushed too, with
    *  `source: "api"`; a client that wants only real activity drops those.
    *
@@ -3087,8 +3091,8 @@ export interface Woofx3EngineApi {
    *  session: the `CallbackEnvelope`s its callback URL would be sent, and the
    *  requests the engine needs it to answer (see `EngineEventFrame`). A client
    *  with a callback URL gets each event both ways; it is idempotent on the
-   *  envelope `id`. Calling again on the same session replaces the previous
-   *  subscription.
+   *  envelope `id`. An API key is pushed only the events its scopes cover.
+   *  Calling again on the same session replaces the previous subscription.
    *
    *  Delivery is at most once, in order, with no replay; `seq` shows a gap.
    *  See docs/services/api/engine-callbacks.md. */
