@@ -38,7 +38,7 @@ message bus, db-proxy and barkloader.
 | [Marketplace catalog](./marketplace-catalog.md) | Catalog reads through the engine |
 | [Marketplace installs](./marketplace-install.md) | Installing a listing by id |
 | [Module settings](./module-settings.md) | Reading and writing a module's configuration values |
-| [Browser pairing](./pairing.md) | Giving a web app its own client of an engine |
+| [Browser pairing](./pairing.md) | Giving a web app its own client of an engine, or a program its own API key |
 | [User page forms](./user-page-forms.md) | How form submissions from public pages reach the engine |
 
 ## APIs and contracts
