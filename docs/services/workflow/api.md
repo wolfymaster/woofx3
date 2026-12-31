@@ -686,7 +686,7 @@ webhook, and a caller watching the run's `triggerId` through
 
 ## Workflow groups
 
-A workflow group (shown to streamers as an *alert group*) is a named set of workflows switched on and off together. Groups are engine-owned (db-proxy `WorkflowGroupService`, `db/proto/v1/workflow_group.proto`) and advertised by the `workflows.groups` capability. They move nothing and change no workflow definition: a group switch writes its members' own `enabled`, which stays the only switch the runtime, `ListWorkflows` and merging read.
+A workflow group (shown to streamers as an *alert group*) is a named set of workflows switched on and off together. Groups are engine-owned (db-proxy `WorkflowGroupService`, `db/proto/v1/workflow_group.proto`) and advertised by the `workflows.groups` capability. They move nothing and change no workflow definition: a group switch writes its members' own `enabled`, which stays the only switch the runtime and `ListWorkflows` read.
 
 ### Methods
 
@@ -715,7 +715,6 @@ release(X): if no other group that is on contains X: enabled = saved; clear save
 
 - On always wins: a workflow stays on while any group that is on contains it, and goes back to its saved state when the last one lets go. The saved state is the one the earliest group took, so a later group never saves a state another forced.
 - A manual `setWorkflowEnabled` on a held workflow also replaces its saved state, so the manual choice is what comes back. The group does not force it on again while it stays on; another group switching on does.
-- Held workflows are never merged, and only workflows in exactly the same groups merge, so a duplicate put in another group to split its steps stays apart.
 - Every change, the member rows it moves and the outbox events commit in one transaction, locking the group row and then the member rows in id order, so overlapping switches serialize. db-proxy checks the saved states at start and repairs any that disagree with the groups that are on.
 
 ## Event-Driven Updates

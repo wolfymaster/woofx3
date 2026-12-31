@@ -212,8 +212,6 @@ func (a *DatabaseApp) Init(ctx context.Context) error {
 			a.logger.Info("Linked commands to workflows", "linked", linked, "failed", failed)
 		}
 
-		// Before merging, which leaves held workflows apart and so relies on
-		// every saved state being right.
 		repaired, err := svc.RepairHeldWorkflows(a.db, a.eventPublisher, a.logger)
 		if err != nil {
 			a.logger.Error("Failed to check the saved states of grouped workflows", "error", err)
@@ -223,14 +221,15 @@ func (a *DatabaseApp) Init(ctx context.Context) error {
 			a.logger.Info("Repaired the saved states of grouped workflows", "count", repaired)
 		}
 
-		merged, unmerged := svc.MergeOwnWorkflows(
+		// A workflow without its place still runs, so this never stops the start.
+		if err := svc.PlaceOwnWorkflows(
+			ctx,
 			repository.NewWorkflowRepository(a.db, database.RandomIDs{}),
 			a.db,
 			a.eventPublisher,
-			repository.NewResourceReferenceRepository(a.db),
-		)
-		if merged > 0 || unmerged > 0 {
-			a.logger.Info("Merged workflows sharing a trigger", "merged", merged, "failed", unmerged)
+			a.logger,
+		); err != nil {
+			a.logger.Error("Failed to place workflows in order", "error", err)
 		}
 	}
 

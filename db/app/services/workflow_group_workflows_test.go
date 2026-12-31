@@ -38,22 +38,6 @@ func (f *heldFixture) manual(workflowID string, enabled bool) {
 	}
 }
 
-func (f *heldFixture) mergeAll() int {
-	f.t.Helper()
-	merged, failed := MergeOwnWorkflows(repo.NewWorkflowRepository(f.db, database.RandomIDs{}), f.db, f.publisher, nil)
-	if failed != 0 {
-		f.t.Fatalf("MergeOwnWorkflows failed %d set(s)", failed)
-	}
-	return merged
-}
-
-func (f *heldFixture) cheerDuplicate(name string, enabled bool) string {
-	f.t.Helper()
-	return f.workflowWith(&models.WorkflowDefinition{
-		Name: name, Enabled: enabled, Trigger: cheerTrigger(""), Steps: `[` + reply + `]`,
-	})
-}
-
 func (f *heldFixture) exists(workflowID string) bool {
 	f.t.Helper()
 	var n int64
@@ -237,70 +221,6 @@ func TestRepairHeldWorkflowsAtStart(t *testing.T) {
 		again, err := RepairHeldWorkflows(db, f.publisher, slog.New(slog.DiscardHandler))
 		if err != nil || again != 0 {
 			t.Errorf("second repair = %d, %v; want nothing to do", again, err)
-		}
-	})
-}
-
-// Two copies of a trigger put in different groups are how a streamer splits
-// its steps between groups, so merging them would undo the split. The start-up
-// pass (MergeOwnWorkflows) and a save (UpdateWorkflow) both merge.
-func TestDuplicatesInDifferentGroupsNeverMerge(t *testing.T) {
-	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
-		f := newHeldFixture(t, db)
-		holiday := f.cheerDuplicate("holiday", true)
-		sponsor := f.cheerDuplicate("sponsor", true)
-		f.group("Holiday", holiday)
-		f.group("Sponsor", sponsor)
-		loose := f.cheerDuplicate("loose", true)
-		alsoLoose := f.cheerDuplicate("also loose", true)
-
-		if merged := f.mergeAll(); merged != 1 {
-			t.Errorf("start-up merged %d, want only the ungrouped pair", merged)
-		}
-		if !f.exists(holiday) || !f.exists(sponsor) {
-			t.Fatal("the start-up pass merged duplicates in different groups")
-		}
-		if f.exists(loose) == f.exists(alsoLoose) {
-			t.Error("the ungrouped duplicates did not merge")
-		}
-
-		f.manual(holiday, true)
-		if !f.exists(holiday) || !f.exists(sponsor) {
-			t.Fatal("a save merged duplicates in different groups")
-		}
-	})
-}
-
-func TestHeldDuplicatesMergeOnlyOnceReleased(t *testing.T) {
-	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
-		f := newHeldFixture(t, db)
-		first := f.cheerDuplicate("first", true)
-		second := f.cheerDuplicate("second", true)
-		a := f.group("A")
-		// Joining one at a time keeps the pair in different groups for a moment;
-		// nothing may merge then either.
-		f.add(a, first)
-		f.add(a, second)
-		f.setEnabled(a, true)
-
-		if merged := f.mergeAll(); merged != 0 {
-			t.Fatalf("start-up merged %d held workflow(s)", merged)
-		}
-		f.manual(first, true)
-		if !f.exists(first) || !f.exists(second) {
-			t.Fatal("a save merged held workflows")
-		}
-
-		f.setEnabled(a, false)
-		if merged := f.mergeAll(); merged != 1 {
-			t.Fatalf("merged %d once released, want 1", merged)
-		}
-		members, err := repo.NewWorkflowGroupRepository(db).MemberIDs(context.Background(), uuid.MustParse(a))
-		if err != nil {
-			t.Fatalf("members: %v", err)
-		}
-		if len(members) != 1 {
-			t.Errorf("group members after the merge = %v, want the survivor only", members)
 		}
 	})
 }
