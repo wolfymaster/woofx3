@@ -154,6 +154,7 @@ export default defineConfig({
             { text: "Module Format", link: "/contracts/module-manifest/" },
             { text: "Module manifest: triggers", link: "/contracts/module-manifest/triggers" },
             { text: "Module manifest: trigger fields", link: "/contracts/module-manifest/trigger-fields" },
+            { text: "Module manifest: offering an entry", link: "/contracts/module-manifest/offering-entries" },
             { text: "Module manifest: actions and commands", link: "/contracts/module-manifest/actions-and-commands" },
             { text: "Module manifest: widgets and themes", link: "/contracts/module-manifest/widgets-and-themes" },
             {

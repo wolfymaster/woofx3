@@ -210,6 +210,7 @@ How Barkloader installs a module and runs it is described in [Installing modules
 Each page covers a group of manifest fields.
 
 - [Triggers](./triggers.md): trigger entries, webhook triggers, fields, emits and returns
+- [Offering an entry](./offering-entries.md): picking a topic, shared categories and wording
 - [Trigger fields](./trigger-fields.md): taxonomy, field declarations and conditional fields
 - [Actions, functions, commands and workflows](./actions-and-commands.md): what a module can do
 - [Widgets and themes](./widgets-and-themes.md): overlay widgets and their themes
