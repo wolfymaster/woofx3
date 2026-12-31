@@ -38,7 +38,7 @@ readonly GO_MODULES=(
 )
 readonly RUST_ROOTS=(
   barkloader shared/common/rust/cloudevents shared/common/rust/eventrules shared/common/rust/logging
-  shared/common/rust/runtime
+  shared/common/rust/modulemanifest shared/common/rust/runtime
 )
 readonly TS_SERVICES=(api connectors sceneManager)
 # Shared packages with their own type check and tests, as the CI jobs of the
@@ -128,14 +128,15 @@ select_for_path() {
     contracts/ | scripts/gen-contracts.sh/) return ;;
     # The generator's golden test reads the committed outputs; the shared
     # fixtures are read by the platformgateway and eventrules modules, api,
-    # shared/common/typescript, the eventrules crate and barkloader; and the
-    # event rules decide the workflow engine's publish check.
+    # shared/common/typescript, the eventrules and modulemanifest crates and
+    # barkloader; and the event rules decide the workflow engine's publish check.
     shared/common/contracts/*)
       select_target "contracts:shared/common/contracts"
       select_target "go:shared/common/contracts/gen"
       select_target "go:shared/common/golang/platformgateway"
       select_target "go:shared/common/golang/eventrules"
       select_target "rust:shared/common/rust/eventrules"
+      select_target "rust:shared/common/rust/modulemanifest"
       select_target "go:workflow"
       select_target "ts:shared/common/typescript"
       select_target "ts:api"
@@ -148,6 +149,7 @@ select_for_path() {
       ;;
     shared/common/rust/cloudevents/*) select_target "rust:shared/common/rust/cloudevents" ;;
     shared/common/rust/eventrules/*) select_target "rust:shared/common/rust/eventrules" ;;
+    shared/common/rust/modulemanifest/*) select_target "rust:shared/common/rust/modulemanifest" ;;
     shared/common/rust/logging/*) select_target "rust:shared/common/rust/logging" ;;
     shared/common/rust/runtime/*) select_target "rust:shared/common/rust/runtime" ;;
   esac

@@ -1,0 +1,11 @@
+[package]
+name = "woofx3-modulemanifest"
+version = "0.1.0"
+edition = "2024"
+
+# A crate of its own, so the manifest format can be built and tested without
+# the sandbox and storage dependencies of the module loader.
+[dependencies]
+jsonschema = { version = "0.30", default-features = false }
+serde_json = "1.0"
+thiserror = "2.0"

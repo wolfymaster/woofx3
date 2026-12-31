@@ -51,6 +51,7 @@ jobs:
           - shared/common/rust/cloudevents
           - shared/common/rust/eventrules
           - shared/common/rust/logging
+          - shared/common/rust/modulemanifest
           - shared/common/rust/runtime
     steps:
       - uses: actions/checkout@v4

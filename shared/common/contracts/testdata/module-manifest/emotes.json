@@ -1,0 +1,16 @@
+{
+  "manifestVersion": "2026-12-31",
+  "meta": {
+    "id": "sample_word_emotes",
+    "name": "Word Emotes",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "Three chat emotes that act out the word: GG, LURK and HYPE.",
+    "category": "emotes"
+  },
+  "downloads": [
+    { "id": "gg", "name": "GG", "kind": "emote", "path": "emotes/gg-112.png" },
+    { "id": "lurk", "name": "LURK", "kind": "emote", "path": "emotes/lurk-112.png" },
+    { "id": "hype", "name": "HYPE", "kind": "emote", "path": "emotes/hype-112.png" }
+  ]
+}

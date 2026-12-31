@@ -18,7 +18,7 @@ checked. The pages below are the contracts themselves.
 | Command and action execution | `woofx3` | workflow and api request; connectors and barkloader act | `shared/contracts/` and the CloudEvents subjects | [Command and action execution](./cloudevents/command-execution.md) |
 | Twitch API commands | `woofx3` | api, workflow and barkloader request; connectors act | the CloudEvents subjects | [Twitch API commands](./cloudevents/twitch-api-commands.md) |
 | Engine control and engine-internal subjects | `woofx3` | api and the services it controls | the CloudEvents subjects | [Engine control subjects](./cloudevents/engine-control.md), [Engine-internal subjects](./cloudevents/engine-subjects.md) |
-| Module manifest | `woofx3` | barkloader parses and installs; api stores; the UI authors | `barkloader/lib_module` and the manifest schema | [Module manifest](./module-manifest/index.md) |
+| Module manifest | `woofx3` | barkloader parses and installs; api stores; the UI authors | `barkloader/lib_module`; the dated format in `shared/common/contracts/module-manifest.schema.json` | [Module manifest](./module-manifest/index.md) |
 | Platform gateway | `woofx3` | connectors serve it; api, workflow and the chat dispatcher call it | `shared/common/contracts/platform-gateway.json` | [Platform gateway](./platform-gateway.md) |
 | Companion gateway | `woofx3` | connectors serve it; barkloader's sandbox reaches it | `shared/common/contracts/companion-gateway.json` | [Companion gateway](../services/connectors/companion/gateway.md) |
 | Companion module requests | `woofx3` | module code requests; connectors answer | the companion gateway contract | [Companion module requests](./companion-module-requests.md) |

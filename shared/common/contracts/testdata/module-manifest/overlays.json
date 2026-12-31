@@ -1,0 +1,57 @@
+{
+  "manifestVersion": "2026-12-31",
+  "requires": { "woofx3": ">=0.105.0" },
+  "meta": {
+    "id": "sample_winter_frame",
+    "name": "Winter Wool Frame",
+    "version": "1.0.0",
+    "author": "WolfyMaster LLC",
+    "description": "A knitted frame for your camera, with snow that falls and settles on it while you stream.",
+    "category": "overlays",
+    "minEngineVersion": "0.105.0"
+  },
+  "assets": [{ "id": "snowflake", "name": "Knitted snowflake", "path": "assets/snowflake.png", "kind": "image" }],
+  "widgets": [
+    {
+      "id": "frame",
+      "name": "Winter Wool Frame",
+      "description": "A knitted camera frame, a name label and falling snow. Fill the whole screen with it and put your camera behind the opening.",
+      "path": "widgets/frame/index.html",
+      "folder": "widgets/frame",
+      "surfaces": ["scene"],
+      "settings": [
+        { "id": "name", "label": "Name on the label", "type": "text", "defaultValue": "Your name" },
+        {
+          "id": "corner",
+          "label": "Camera corner",
+          "type": "select",
+          "defaultValue": "bottom-left",
+          "options": [
+            { "value": "bottom-left", "label": "Bottom left" },
+            { "value": "bottom-right", "label": "Bottom right" },
+            { "value": "top-left", "label": "Top left" },
+            { "value": "top-right", "label": "Top right" }
+          ]
+        },
+        {
+          "id": "snow",
+          "label": "Snowfall",
+          "type": "range",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "defaultValue": 45
+        }
+      ],
+      "category": "panel"
+    }
+  ],
+  "scenes": [
+    {
+      "id": "wool_frame",
+      "name": "Winter Wool Frame",
+      "description": "Camera frame with falling snow.",
+      "path": "scenes/wool_frame.json"
+    }
+  ]
+}
