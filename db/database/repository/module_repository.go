@@ -196,7 +196,7 @@ func (r *ModuleRepository) UpsertTrigger(ctx context.Context, t *models.Trigger)
 	}
 	now := r.now().UTC()
 	err := r.db.WithContext(ctx).Raw(`
-		INSERT INTO triggers (id, taxonomy, name, description, event, config_schema, emits, sentence, topic, not_offered, in_category, icon, label, allow_variants, created_by_type, created_by_ref, manifest_id, transport, handler, created_at, updated_at)
+		INSERT INTO triggers (id, taxonomy, name, description, event, config_schema, emits, sentence, category, not_offered, in_category, icon, label, allow_variants, created_by_type, created_by_ref, manifest_id, transport, handler, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE archived_at IS NULL DO UPDATE SET
 			taxonomy = EXCLUDED.taxonomy,
@@ -206,7 +206,7 @@ func (r *ModuleRepository) UpsertTrigger(ctx context.Context, t *models.Trigger)
 			config_schema = EXCLUDED.config_schema,
 			emits = EXCLUDED.emits,
 			sentence = EXCLUDED.sentence,
-			topic = EXCLUDED.topic,
+			category = EXCLUDED.category,
 			not_offered = EXCLUDED.not_offered,
 			in_category = EXCLUDED.in_category,
 			icon = EXCLUDED.icon,
@@ -216,7 +216,7 @@ func (r *ModuleRepository) UpsertTrigger(ctx context.Context, t *models.Trigger)
 			handler = EXCLUDED.handler,
 			updated_at = EXCLUDED.updated_at
 		RETURNING id
-	`, rowID(r.ids, t.ID), t.Taxonomy, t.Name, t.Description, t.Event, t.ConfigSchema, emits, t.Sentence, t.Offer.Topic, t.Offer.NotOffered, t.Offer.InCategory, t.Offer.Icon, t.Offer.Label, t.AllowVariants, t.CreatedByType, t.CreatedByRef, t.ManifestID, t.Transport, t.Handler, now, now).Scan(&result).Error
+	`, rowID(r.ids, t.ID), t.Taxonomy, t.Name, t.Description, t.Event, t.ConfigSchema, emits, t.Sentence, t.Offer.Category, t.Offer.NotOffered, t.Offer.InCategory, t.Offer.Icon, t.Offer.Label, t.AllowVariants, t.CreatedByType, t.CreatedByRef, t.ManifestID, t.Transport, t.Handler, now, now).Scan(&result).Error
 	if err != nil {
 		return err
 	}
@@ -385,7 +385,7 @@ func (r *ModuleRepository) UpsertAction(ctx context.Context, a *models.Action) e
 	}
 	now := r.now().UTC()
 	err := r.db.WithContext(ctx).Raw(`
-		INSERT INTO actions (id, name, description, call, params_schema, returns, sentence, topic, not_offered, in_category, icon, label, created_by_type, created_by_ref, manifest_id, type, taxonomy, created_at, updated_at)
+		INSERT INTO actions (id, name, description, call, params_schema, returns, sentence, category, not_offered, in_category, icon, label, created_by_type, created_by_ref, manifest_id, type, taxonomy, created_at, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (created_by_type, created_by_ref, manifest_id) WHERE archived_at IS NULL DO UPDATE SET
 			name = EXCLUDED.name,
@@ -394,7 +394,7 @@ func (r *ModuleRepository) UpsertAction(ctx context.Context, a *models.Action) e
 			params_schema = EXCLUDED.params_schema,
 			returns = EXCLUDED.returns,
 			sentence = EXCLUDED.sentence,
-			topic = EXCLUDED.topic,
+			category = EXCLUDED.category,
 			not_offered = EXCLUDED.not_offered,
 			in_category = EXCLUDED.in_category,
 			icon = EXCLUDED.icon,
@@ -403,7 +403,7 @@ func (r *ModuleRepository) UpsertAction(ctx context.Context, a *models.Action) e
 			taxonomy = EXCLUDED.taxonomy,
 			updated_at = EXCLUDED.updated_at
 		RETURNING id
-	`, rowID(r.ids, a.ID), a.Name, a.Description, a.Call, a.ParamsSchema, a.Returns, a.Sentence, a.Offer.Topic, a.Offer.NotOffered, a.Offer.InCategory, a.Offer.Icon, a.Offer.Label, a.CreatedByType, a.CreatedByRef, a.ManifestID, a.Type, a.Taxonomy, now, now).Scan(&result).Error
+	`, rowID(r.ids, a.ID), a.Name, a.Description, a.Call, a.ParamsSchema, a.Returns, a.Sentence, a.Offer.Category, a.Offer.NotOffered, a.Offer.InCategory, a.Offer.Icon, a.Offer.Label, a.CreatedByType, a.CreatedByRef, a.ManifestID, a.Type, a.Taxonomy, now, now).Scan(&result).Error
 	if err != nil {
 		return err
 	}

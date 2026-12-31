@@ -2,10 +2,10 @@
 //
 // Pulled into its module with include!, so it holds items only.
 
-/// What a topic can be. An action may name a lookup topic: a lookup is an
+/// What an entry can be. An action may name a lookup category: a lookup is an
 /// action that reads something for the steps after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TopicKind {
+pub enum EntryKind {
 {{- range kinds}}
     {{pascal .}},
 {{- end}}
@@ -13,20 +13,20 @@ pub enum TopicKind {
 
 /// What a trigger, action or lookup is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Topic {
+pub struct Category {
     pub id: &'static str,
-    pub kind: TopicKind,
-    /// True when an entry of the topic can be found outside its module, so
+    pub kind: EntryKind,
+    /// True when an entry of the category can be found outside its module, so
     /// `inCategory` has an effect.
-    pub has_category: bool,
+    pub is_shared: bool,
 }
 
-pub const TOPICS: [Topic; {{len .Topics}}] = [
-{{- range .Topics}}
-    Topic {
+pub const CATEGORIES: [Category; {{len .Categories}}] = [
+{{- range .Categories}}
+    Category {
         id: {{quote .ID}},
-        kind: TopicKind::{{pascal .Kind}},
-        has_category: {{shared .}},
+        kind: EntryKind::{{pascal .Kind}},
+        is_shared: {{shared .}},
     },
 {{- end}}
 ];

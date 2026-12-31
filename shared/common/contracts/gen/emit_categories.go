@@ -11,14 +11,14 @@ import (
 //go:embed templates/categories.ts.tmpl
 var categoriesTSTemplate string
 
-//go:embed templates/topics.rs.tmpl
-var topicsRustTemplate string
+//go:embed templates/categories.rs.tmpl
+var categoriesRustTemplate string
 
 func emitCategoriesTemplate(name, source string, c categoryContract) ([]byte, error) {
 	tmpl, err := template.New(name).Funcs(template.FuncMap{
 		"quote":  strconv.Quote,
 		"pascal": pascalName,
-		"kinds":  topicKinds,
+		"kinds":  entryKinds,
 		"shared": c.isShared,
 		// A field absent from the contract is null in TypeScript.
 		"orNull": func(value string) string {
@@ -46,8 +46,8 @@ func emitCategoriesTS(c categoryContract) ([]byte, error) {
 	return emitCategoriesTemplate("categories.ts", categoriesTSTemplate, c)
 }
 
-// emitTopicsRust writes the topics alone: an install checks what an entry says
+// emitCategoriesRust writes the values alone: an install checks what an entry says
 // it is, and only a screen decides where that is shown.
-func emitTopicsRust(c categoryContract) ([]byte, error) {
-	return emitCategoriesTemplate("topics.rs", topicsRustTemplate, c)
+func emitCategoriesRust(c categoryContract) ([]byte, error) {
+	return emitCategoriesTemplate("categories.rs", categoriesRustTemplate, c)
 }

@@ -8,10 +8,10 @@ import (
 )
 
 // offerColumns is ordered so that dropping them last to first removes
-// not_offered, whose check names topic, before topic.
+// not_offered, whose check names category, before category.
 var offerColumns = [...]struct{ name, definition string }{
-	{"topic", "TEXT NOT NULL DEFAULT ''"},
-	{"not_offered", "BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT (not_offered AND topic <> ''))"},
+	{"category", "TEXT NOT NULL DEFAULT ''"},
+	{"not_offered", "BOOLEAN NOT NULL DEFAULT FALSE CHECK (NOT (not_offered AND category <> ''))"},
 	{"in_category", "BOOLEAN NOT NULL DEFAULT FALSE"},
 	{"icon", "TEXT NOT NULL DEFAULT ''"},
 	{"label", "TEXT NOT NULL DEFAULT ''"},

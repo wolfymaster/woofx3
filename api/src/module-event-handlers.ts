@@ -152,7 +152,7 @@ const asStringArray = (v: unknown): string[] =>
 function mapOffer(raw: unknown): CatalogOffer {
   const record = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   return catalogOffer({
-    topic: asString(record.topic),
+    category: asString(record.category),
     notOffered: asBool(record.not_offered),
     inCategory: asBool(record.in_category),
     icon: asString(record.icon),

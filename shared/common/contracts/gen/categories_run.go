@@ -8,18 +8,18 @@ import (
 )
 
 // Read beside the categories contract: the contracts and the bundled manifest
-// that own the names a topic may use.
+// that own the names a category may use.
 const (
 	eventRulesFile      = "event-rules.json"
 	bundledManifestFile = "../../../modules/woofx3/manifest.json"
 )
 
-func readTopicNames(contractDir string) (topicNames, error) {
+func readCategoryNames(contractDir string) (categoryNames, error) {
 	rules, err := readEventRules(filepath.Join(contractDir, eventRulesFile))
 	if err != nil {
-		return topicNames{}, err
+		return categoryNames{}, err
 	}
-	var names topicNames
+	var names categoryNames
 	for _, kind := range rules.Kinds {
 		names.events = append(names.events, kind.Type)
 	}
@@ -27,7 +27,7 @@ func readTopicNames(contractDir string) (topicNames, error) {
 	manifestPath := filepath.Join(contractDir, bundledManifestFile)
 	raw, err := os.ReadFile(manifestPath)
 	if err != nil {
-		return topicNames{}, fmt.Errorf("reading bundled manifest: %w", err)
+		return categoryNames{}, fmt.Errorf("reading bundled manifest: %w", err)
 	}
 	var manifest struct {
 		Triggers []struct {
@@ -35,7 +35,7 @@ func readTopicNames(contractDir string) (topicNames, error) {
 		} `json:"triggers"`
 	}
 	if err := json.Unmarshal(raw, &manifest); err != nil {
-		return topicNames{}, fmt.Errorf("%s: %w", manifestPath, err)
+		return categoryNames{}, fmt.Errorf("%s: %w", manifestPath, err)
 	}
 	for _, trigger := range manifest.Triggers {
 		names.events = append(names.events, trigger.Event)
@@ -44,11 +44,11 @@ func readTopicNames(contractDir string) (topicNames, error) {
 	gatewayPath := filepath.Join(contractDir, platformGatewayFile)
 	raw, err = os.ReadFile(gatewayPath)
 	if err != nil {
-		return topicNames{}, fmt.Errorf("reading %s: %w", gatewayPath, err)
+		return categoryNames{}, fmt.Errorf("reading %s: %w", gatewayPath, err)
 	}
 	gateway, err := parsePlatformGateway(raw)
 	if err != nil {
-		return topicNames{}, fmt.Errorf("%s: %w", gatewayPath, err)
+		return categoryNames{}, fmt.Errorf("%s: %w", gatewayPath, err)
 	}
 	for _, action := range gateway.Actions {
 		names.gatewayActions = append(names.gatewayActions, action.ID)
@@ -61,7 +61,7 @@ func readCategories(contractPath string) (categoryContract, error) {
 	if err != nil {
 		return categoryContract{}, fmt.Errorf("reading contract: %w", err)
 	}
-	names, err := readTopicNames(filepath.Dir(contractPath))
+	names, err := readCategoryNames(filepath.Dir(contractPath))
 	if err != nil {
 		return categoryContract{}, err
 	}
@@ -85,7 +85,7 @@ func runCategories(args []string) error {
 	if err != nil {
 		return err
 	}
-	rustSource, err := emitTopicsRust(contract)
+	rustSource, err := emitCategoriesRust(contract)
 	if err != nil {
 		return err
 	}

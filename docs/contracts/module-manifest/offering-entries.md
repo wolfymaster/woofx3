@@ -4,26 +4,26 @@ How to describe a trigger or an action so that people find it and understand it.
 fields are listed under [Triggers](./triggers.md) and [Actions](./actions-and-commands.md).
 Every one of them is optional.
 
-## Pick a topic
+## Pick a category
 
-`topic` says what the entry **is**, not where it should show. Look for one in
+`category` says what the entry **is**, not where it should show. Look for one in
 [`categories.json`](../categories.md) that is true of the entry:
 
-| The entry | `topic` |
+| The entry | `category` |
 | --- | --- |
 | A trigger for someone following | `follow.received` |
 | An action that sends a chat message | `chat.send` |
 | An action that starts one of the person's timers | none: its `resource_ref` setting says so |
 | A trigger for a pizza oven reaching temperature | none |
 
-To check that a topic fits, cover the module's name. If "someone follows" still says
-everything that matters, the topic fits.
+To check that a category fits, cover the module's name. If "someone follows" still says
+everything that matters, the category fits.
 
-Without a topic, a trigger is grouped by its event and an entry with a `resource_ref`
+Without a category, a trigger is grouped by its event and an entry with a `resource_ref`
 setting by the kind of thing it picks. Anything else is under "Everything else" in its
-module, so give an action a topic whenever one fits.
+module, so give an action a category whenever one fits.
 
-Do not pick a topic because of the group it is shown in today. Groups move; what an
+Do not pick a category because of the group it is shown in today. Groups move; what an
 entry is does not.
 
 ## Decide whether it is also listed outside the module
@@ -33,14 +33,14 @@ unless someone who has never heard of the module would look for the entry outsid
 and be glad to find it there.
 
 ```json
-{ "topic": "follow.received", "inCategory": true }
+{ "category": "follow.received", "inCategory": true }
 ```
 
 The module only opts in. Where that is comes from what the entry is about.
 
 ## Leave out what nobody should pick
 
-`"topic": false` keeps an entry installed and working but never offers it. Use it for
+`"category": false` keeps an entry installed and working but never offers it. Use it for
 wiring, and for an older entry kept so that saved automations go on running.
 
 ## Name it
@@ -83,9 +83,9 @@ See `scope` under [Trigger fields](./trigger-fields.md).
 
 ## What an install checks
 
-- A topic of the wrong kind, such as a trigger's topic on an action, refuses the
+- A category of the wrong kind, such as a trigger's category on an action, refuses the
   install.
-- A topic this engine does not know installs with a warning, so a newer module works
+- A category this engine does not know installs with a warning, so a newer module works
   on an older engine. The entry is then grouped as if it named none.
 - `inCategory` on an entry that is only ever found under its module installs with a
   warning.

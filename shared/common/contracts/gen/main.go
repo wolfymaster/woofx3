@@ -12,7 +12,7 @@
 //
 // event-rules reads platform-gateway.json from the rules file's directory for
 // the platform ids; categories reads both, and the bundled module's manifest,
-// for the names a topic may use. The Go package of the event rules can also be emitted into
+// for the names a category may use. The Go package of the event rules can also be emitted into
 // another repository; see runEventRulesGo.
 package main
 

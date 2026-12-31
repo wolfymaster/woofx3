@@ -763,7 +763,7 @@ func TestParseISODuration(t *testing.T) {
 const (
 	categoriesContractPath   = "../categories.json"
 	categoriesTSOutputPath   = "../placement/categories.gen.ts"
-	categoriesRustOutputPath = "../../../../barkloader/lib_module/src/contracts/topics.gen.rs"
+	categoriesRustOutputPath = "../../../../barkloader/lib_module/src/contracts/categories.gen.rs"
 )
 
 func TestCategoriesGoldenOutputs(t *testing.T) {
@@ -777,7 +777,7 @@ func TestCategoriesGoldenOutputs(t *testing.T) {
 		emit func(categoryContract) ([]byte, error)
 	}{
 		{"ts", categoriesTSOutputPath, emitCategoriesTS},
-		{"rust", categoriesRustOutputPath, emitTopicsRust},
+		{"rust", categoriesRustOutputPath, emitCategoriesRust},
 	}
 	for _, e := range emitters {
 		t.Run(e.name, func(t *testing.T) {
@@ -804,7 +804,7 @@ const validCategories = `{
     {"id": "rest", "label": "R", "icon": "i"}
   ],
   "fallback": "rest",
-  "categories": [
+  "shelves": [
     {"id": "viewer", "kind": "trigger", "groups": ["money"], "label": "V", "phrase": "p", "icon": "i"},
     {"id": "made", "kind": "trigger", "by": "resourceKind", "label": "A", "phrase": "p", "icon": "i"},
     {"id": "apps", "kind": "trigger", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
@@ -814,7 +814,7 @@ const validCategories = `{
     {"id": "app_lookups", "kind": "lookup", "by": "module", "label": "A", "phrase": "p", "icon": "i"},
     {"id": "chat", "kind": "action", "groups": ["talk"], "label": "C", "phrase": "p", "icon": "i"}
   ],
-  "topics": [
+  "categories": [
     {"id": "bits.cheered", "kind": "trigger", "description": "D", "group": "money"},
     {"id": "ad_break", "kind": "trigger", "description": "D", "group": "talk"},
     {"id": "command", "kind": "trigger", "description": "D"},
@@ -823,31 +823,31 @@ const validCategories = `{
   ]
 }`
 
-func testTopicNames() topicNames {
-	return topicNames{
+func testCategoryNames() categoryNames {
+	return categoryNames{
 		events:         []string{"bits.cheered", "ad_break.started", "ad_break.ended", "command.*.invoked"},
 		gatewayActions: []string{"chat.send", "chat.pin"},
 	}
 }
 
 func TestParseCategoriesAcceptsTheValidContract(t *testing.T) {
-	contract, err := parseCategories([]byte(validCategories), testTopicNames())
+	contract, err := parseCategories([]byte(validCategories), testCategoryNames())
 	if err != nil {
 		t.Fatalf("parsing: %v", err)
 	}
-	// A topic is found outside its module when a category of its own kind holds
+	// A category is found outside its module when a shelf of its own kind holds
 	// its group, or when it goes with a kind of thing.
 	want := map[string]bool{"bits.cheered": true, "ad_break": false, "command": true, "chat.send": true, "timer.read": true}
-	for _, topic := range contract.Topics {
-		if got := contract.isShared(topic); got != want[topic.ID] {
-			t.Errorf("isShared(%s) = %v, want %v", topic.ID, got, want[topic.ID])
+	for _, category := range contract.Categories {
+		if got := contract.isShared(category); got != want[category.ID] {
+			t.Errorf("isShared(%s) = %v, want %v", category.ID, got, want[category.ID])
 		}
 	}
 }
 
 func TestParseCategoriesRefusesBadContracts(t *testing.T) {
-	const first = `"categories": [`
-	withCategory := func(fields string) string {
+	const first = `"shelves": [`
+	withShelf := func(fields string) string {
 		return first + `{` + fields + `, "label": "X", "phrase": "p", "icon": "i"},`
 	}
 	cases := []struct {
@@ -863,34 +863,34 @@ func TestParseCategoriesRefusesBadContracts(t *testing.T) {
 		{"duplicate group", `"id": "rest"`, `"id": "money"`, "duplicate id"},
 		{"group without a label", `"label": "R"`, `"label": ""`, "label"},
 		{"unknown fallback", `"fallback": "rest"`, `"fallback": "none"`, "not a group"},
-		{"category id casing", `"id": "chat"`, `"id": "inChat"`, "must match"},
-		{"duplicate category", first, withCategory(`"id": "chat", "kind": "lookup", "groups": ["rest"]`), "duplicate id"},
-		{"category without a label", `"label": "C"`, `"label": " "`, "label"},
-		{"unknown category kind", `"id": "chat", "kind": "action"`, `"id": "chat", "kind": "wish"`, "not one of"},
-		{"category that holds nothing", `"groups": ["talk"], `, ``, "needs groups or by"},
-		{"category that holds two things", `"groups": ["talk"]`, `"groups": ["talk"], "by": "module"`, "both groups and by"},
+		{"shelf id casing", `"id": "chat"`, `"id": "inChat"`, "must match"},
+		{"duplicate shelf", first, withShelf(`"id": "chat", "kind": "lookup", "groups": ["rest"]`), "duplicate id"},
+		{"shelf without a label", `"label": "C"`, `"label": " "`, "label"},
+		{"unknown shelf kind", `"id": "chat", "kind": "action"`, `"id": "chat", "kind": "wish"`, "not one of"},
+		{"shelf that holds nothing", `"groups": ["talk"], `, ``, "needs groups or by"},
+		{"shelf that holds two things", `"groups": ["talk"]`, `"groups": ["talk"], "by": "module"`, "both groups and by"},
 		{"unknown split", `"groups": ["talk"]`, `"by": "colour"`, `by "colour"`},
-		{"category with an unknown group", `"groups": ["talk"]`, `"groups": ["gold"]`, "not a group"},
+		{"shelf with an unknown group", `"groups": ["talk"]`, `"groups": ["gold"]`, "not a group"},
 		{"group listed twice", `"groups": ["talk"]`, `"groups": ["talk", "talk"]`, "already in"},
 		{"too many groups", `"groups": ["talk"]`, `"groups": ["talk", "rest", "money"]`, "more than 2 groups"},
-		{"no category for modules", `"id": "app_lookups", "kind": "lookup", "by": "module"`, `"id": "app_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one category by module"},
-		{"no category for kinds of thing", `"id": "made_lookups", "kind": "lookup", "by": "resourceKind"`, `"id": "made_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one category by resourceKind"},
-		{"too many categories", first, withCategory(`"id": "more", "kind": "trigger", "groups": ["rest"]`), "more than 3 categories"},
-		{"duplicate topic", `"id": "ad_break"`, `"id": "bits.cheered"`, "duplicate id"},
-		{"topic id casing", `"id": "timer.read"`, `"id": "timerRead"`, "must match"},
-		{"topic without a description", `"kind": "lookup", "description": "D"`, `"kind": "lookup", "description": ""`, "description"},
-		{"unknown topic kind", `"id": "timer.read", "kind": "lookup"`, `"id": "timer.read", "kind": "wait"`, "not one of"},
-		{"coined trigger topic", `"id": "ad_break"`, `"id": "ads.changed"`, "event type or a namespace"},
-		{"trigger topic that only starts like an event", `"id": "ad_break"`, `"id": "ad"`, "event type or a namespace"},
+		{"no shelf for modules", `"id": "app_lookups", "kind": "lookup", "by": "module"`, `"id": "app_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by module"},
+		{"no shelf for kinds of thing", `"id": "made_lookups", "kind": "lookup", "by": "resourceKind"`, `"id": "made_lookups", "kind": "lookup", "groups": ["rest"]`, "exactly one shelf by resourceKind"},
+		{"too many shelves", first, withShelf(`"id": "more", "kind": "trigger", "groups": ["rest"]`), "more than 3 shelves"},
+		{"duplicate category", `"id": "ad_break"`, `"id": "bits.cheered"`, "duplicate id"},
+		{"category id casing", `"id": "timer.read"`, `"id": "timerRead"`, "must match"},
+		{"category without a description", `"kind": "lookup", "description": "D"`, `"kind": "lookup", "description": ""`, "description"},
+		{"unknown category kind", `"id": "timer.read", "kind": "lookup"`, `"id": "timer.read", "kind": "wait"`, "not one of"},
+		{"coined trigger category", `"id": "ad_break"`, `"id": "ads.changed"`, "event type or a namespace"},
+		{"trigger category that only starts like an event", `"id": "ad_break"`, `"id": "ad"`, "event type or a namespace"},
 		{"coined action in a gateway namespace", `"id": "chat.send"`, `"id": "chat.say"`, "one of its action ids"},
-		{"topic with an unknown group", `"description": "D", "group": "money"`, `"description": "D", "group": "gold"`, "not a group"},
+		{"category with an unknown group", `"description": "D", "group": "money"`, `"description": "D", "group": "gold"`, "not a group"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if !strings.Contains(validCategories, tc.from) {
 				t.Fatalf("the case's anchor %q is not in the valid contract", tc.from)
 			}
-			_, err := parseCategories([]byte(strings.Replace(validCategories, tc.from, tc.to, 1)), testTopicNames())
+			_, err := parseCategories([]byte(strings.Replace(validCategories, tc.from, tc.to, 1)), testCategoryNames())
 			if err == nil {
 				t.Fatal("want an error")
 			}

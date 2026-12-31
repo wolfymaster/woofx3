@@ -33,7 +33,7 @@ export const ENGINE_CAPABILITIES = {
    */
   clientsPairing: "clients.pairing",
   /**
-   * How entries are offered: `topic`, `inCategory`, `icon` and `label` on
+   * How entries are offered: `category`, `inCategory`, `icon` and `label` on
    * triggers and actions, the bundled triggers for events several platforms
    * send, and conditions on `${trigger.platform}` and, in a wait,
    * `${event.platform}`.

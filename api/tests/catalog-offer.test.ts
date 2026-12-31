@@ -2,22 +2,22 @@ import { describe, expect, test } from "bun:test";
 import { parseModuleActionRegistered, parseModuleTriggerRegistered } from "../src/module-event-handlers";
 import { triggersRoutes } from "../src/routes/triggers";
 
-const none = { topic: "", notOffered: false, inCategory: false, icon: "", label: "" };
+const none = { category: "", notOffered: false, inCategory: false, icon: "", label: "" };
 
 const CASES = [
   { name: "nothing declared", stored: none, want: {} },
-  { name: "never offered", stored: { ...none, notOffered: true }, want: { topic: false } },
+  { name: "never offered", stored: { ...none, notOffered: true }, want: { category: false } },
   {
     name: "everything declared",
-    stored: { topic: "chat.send", notOffered: false, inCategory: true, icon: "message", label: "Send" },
-    want: { topic: "chat.send", inCategory: true, icon: "message", label: "Send" },
+    stored: { category: "chat.send", notOffered: false, inCategory: true, icon: "message", label: "Send" },
+    want: { category: "chat.send", inCategory: true, icon: "message", label: "Send" },
   },
   { name: "a row from a db without offers", stored: undefined, want: {} },
 ];
 
 /** The offer fields a definition carries, under every name one could leak out as. */
 function offerOf(definition: object | undefined) {
-  const keys = ["topic", "inCategory", "icon", "label", "offer", "notOffered"];
+  const keys = ["category", "inCategory", "icon", "label", "offer", "notOffered"];
   return Object.fromEntries(Object.entries(definition ?? {}).filter(([key]) => keys.includes(key)));
 }
 
@@ -33,7 +33,7 @@ describe("a stored offer", () => {
       const [action] = await routes.getActions.call({ db });
 
       const offer = stored && {
-        topic: stored.topic,
+        category: stored.category,
         not_offered: stored.notOffered,
         in_category: stored.inCategory,
         icon: stored.icon,

@@ -123,12 +123,12 @@ export const WEBHOOK_TRANSPORT = "webhook";
  */
 export interface CatalogOffer {
   /**
-   * The entry's topic id, which this engine or its consumer may not know.
+   * What the entry is: a category id, which this engine or its consumer may not know.
    * `false` means the entry is never offered to the user. Absent means it is
    * only found under its module.
    */
-  topic?: string | false;
-  /** Also list the entry in the shared category of its topic. */
+  category?: string | false;
+  /** Also list the entry outside its module, by what it is about. */
   inCategory?: boolean;
   icon?: string;
   /** A short name for tight places. Absent means `name`. */

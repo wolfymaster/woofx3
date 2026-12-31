@@ -663,7 +663,7 @@ func (s *moduleService) DeleteTriggersByModuleId(ctx context.Context, req *clien
 // offerFromProto reads an absent offer as one that declares nothing.
 func offerFromProto(o *client.Offer) models.Offer {
 	return models.Offer{
-		Topic:      o.GetTopic(),
+		Category:   o.GetCategory(),
 		NotOffered: o.GetNotOffered(),
 		InCategory: o.GetInCategory(),
 		Icon:       o.GetIcon(),
@@ -673,7 +673,7 @@ func offerFromProto(o *client.Offer) models.Offer {
 
 func offerToProto(o models.Offer) *client.Offer {
 	return &client.Offer{
-		Topic:      o.Topic,
+		Category:   o.Category,
 		NotOffered: o.NotOffered,
 		InCategory: o.InCategory,
 		Icon:       o.Icon,
