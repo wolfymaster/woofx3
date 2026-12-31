@@ -17,6 +17,7 @@ function group(text: string, link: string, items: DefaultTheme.SidebarItem[]): D
 
 const apiItems: DefaultTheme.SidebarItem[] = [
   { text: "api", link: "/services/api/" },
+  { text: "API keys", link: "/services/api/api-keys" },
   { text: "Chat commands & groups: the UI contract", link: "/services/api/chat-commands" },
   { text: "Config bundles", link: "/services/api/config-bundles" },
   { text: "Engine capabilities", link: "/services/api/capabilities" },
