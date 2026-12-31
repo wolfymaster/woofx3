@@ -114,46 +114,53 @@
       "icon": "puzzle"
     },
     {
+      "id": "app.events.viewers",
+      "parent": "app.events",
+      "label": "Follows and visits",
+      "question": "What happens?",
+      "icon": "hand"
+    },
+    {
       "id": "app.events.subs",
       "parent": "app.events",
       "label": "Subs",
       "question": "What happens?",
-      "icon": "shapes"
+      "icon": "star"
     },
     {
       "id": "app.events.money",
       "parent": "app.events",
       "label": "Cheers and donations",
       "question": "What happens?",
-      "icon": "shapes"
+      "icon": "hand-coins"
     },
     {
-      "id": "app.events.viewers",
+      "id": "app.events.chat",
       "parent": "app.events",
-      "label": "Viewers",
+      "label": "Chat",
       "question": "What happens?",
-      "icon": "shapes"
+      "icon": "message-square"
     },
     {
       "id": "app.events.stream",
       "parent": "app.events",
       "label": "My stream",
       "question": "What happens?",
-      "icon": "shapes"
+      "icon": "radio"
     },
     {
       "id": "app.events.ads",
       "parent": "app.events",
       "label": "Ads",
       "question": "What happens?",
-      "icon": "shapes"
+      "icon": "megaphone"
     },
     {
       "id": "app.events.shared",
       "parent": "app.events",
       "label": "A channel I share chat with",
       "question": "What happens?",
-      "icon": "shapes"
+      "icon": "messages-square"
     },
     {
       "id": "scene",
@@ -233,14 +240,21 @@
       "parent": "app.actions",
       "label": "Something fun",
       "question": "What should it do?",
-      "icon": "shapes"
+      "icon": "dices"
     },
     {
       "id": "app.actions.viewers",
       "parent": "app.actions",
       "label": "About a viewer",
       "question": "What should it do?",
-      "icon": "shapes"
+      "icon": "users-round"
+    },
+    {
+      "id": "app.actions.timers",
+      "parent": "app.actions",
+      "label": "A timer",
+      "question": "What should it do?",
+      "icon": "timer"
     },
     {
       "id": "look.viewer",
@@ -333,13 +347,15 @@
       "id": "chat.message.posted",
       "kind": "trigger",
       "description": "Someone writes in chat",
-      "category": "viewer.chats"
+      "category": "viewer.chats",
+      "group": "app.events.chat"
     },
     {
       "id": "command",
       "kind": "trigger",
       "description": "Someone uses a chat command",
-      "category": "viewer.chats"
+      "category": "viewer.chats",
+      "group": "app.events.chat"
     },
     {
       "id": "reward.redeemed",
@@ -357,7 +373,7 @@
       "id": "bits.badge_tier.reached",
       "kind": "trigger",
       "description": "A viewer reaches a new bits badge",
-      "group": "app.events.viewers"
+      "group": "app.events.money"
     },
     {
       "id": "timer",
@@ -420,7 +436,7 @@
       "id": "chat.announcement.posted",
       "kind": "trigger",
       "description": "An announcement goes out in chat",
-      "group": "app.events.stream"
+      "group": "app.events.chat"
     },
     {
       "id": "shared.subscription",
@@ -515,7 +531,8 @@
       "id": "timer.control",
       "kind": "action",
       "description": "Start, pause, reset, set or add time",
-      "category": "mine.timers"
+      "category": "mine.timers",
+      "group": "app.actions.timers"
     },
     {
       "id": "counter.control",

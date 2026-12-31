@@ -51,8 +51,14 @@ catalog's entries and returns the categories each is listed in.
 | --- | --- |
 | Built in | Its topic's category. |
 | From an installed module | Under its module. Also in its topic's category when the module sets `inCategory`. |
-| No topic, an unknown one, or one no category shows | Under its module. |
+| A trigger with no topic, or an unknown one | As the topic of its event: the event's type, or the longest namespace of it that is a topic. |
+| Still no topic, or one no category shows | Under its module. |
 | `"topic": false` | Nowhere. |
+
+Entries are listed in the order of `topics[]`, and those without a topic after them. A
+module with more entries of one kind than `limits.question` has them divided into the
+`group` of each topic. An action has no event to go by, so it is only grouped when it
+names a topic.
 
 The module decides *whether* an entry is also in a shared category. This file decides
 *which* one. Nothing names a module or an entry.

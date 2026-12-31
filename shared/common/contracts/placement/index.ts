@@ -11,6 +11,7 @@ import {
   type Category,
   type CategoryContract,
   type CategoryId,
+  type Topic,
   type TopicKind,
 } from "./categories.gen";
 
@@ -24,6 +25,8 @@ export interface Entry {
   readonly builtIn: boolean;
   /** Null when the manifest names none; false when it is never offered. */
   readonly topic: string | false | null;
+  /** The event a trigger listens for, which says what it is when `topic` does not. */
+  readonly event?: string | null;
   /** The module asks for its topic's shared category as well. */
   readonly inCategory: boolean;
 }
@@ -40,15 +43,16 @@ export interface Placed<E extends Entry> {
 export const CATEGORIES: readonly Category[] = CATEGORY_CONTRACT.categories;
 
 /**
- * Places every offered entry. It takes a catalog's whole list, because a
- * module's entries are divided into groups only when it has too many of one
- * kind to show at once.
+ * Places every offered entry, in the order the contract lists their topics and
+ * then as given. It takes a catalog's whole list, because a module's entries are
+ * divided into groups only when it has too many of one kind to show at once.
  *
  * - Built in: its topic's category.
  * - Installed: under its module, and in its topic's category only when the
  *   module asked for that.
- * - No topic, one this version does not know, or one without a category: under
- *   its module, so nothing on offer is ever lost.
+ * - A trigger that names no topic this version knows: the topic of its event.
+ * - Still no topic, or one without a category: under its module, so nothing on
+ *   offer is ever lost.
  * - Topic `false`: left out.
  */
 export function place<E extends Entry>(
@@ -60,7 +64,9 @@ export function place<E extends Entry>(
     if (entry.topic === false) {
       return [];
     }
-    const named = entry.topic === null ? undefined : topics.get(entry.topic);
+    const named =
+      (entry.topic === null ? undefined : topics.get(entry.topic)) ??
+      (entry.kind === "trigger" && entry.event ? topicOfEvent(entry.event, topics) : undefined);
     const fits = named?.kind === entry.kind || (named?.kind === "lookup" && entry.kind === "action");
     const topic = fits ? named : undefined;
     return [{ entry, topic, kind: topic?.kind ?? entry.kind }];
@@ -73,7 +79,11 @@ export function place<E extends Entry>(
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
-  return offered.map(({ entry, topic, kind }) => {
+  const order = new Map(contract.topics.map((topic, index) => [topic, index]));
+  const orderOf = (topic: Topic | undefined) => (topic && order.get(topic)) ?? contract.topics.length;
+  const sorted = [...offered].sort((a, b) => orderOf(a.topic) - orderOf(b.topic));
+
+  return sorted.map(({ entry, topic, kind }) => {
     const shared = topic?.category ?? null;
     if (entry.builtIn && shared !== null) {
       return { entry, kind, places: [shared] };
@@ -82,6 +92,18 @@ export function place<E extends Entry>(
     const own = (crowded ? topic?.group : null) ?? moduleCategory(contract, kind);
     return { entry, kind, places: entry.inCategory && shared !== null ? [own, shared] : [own] };
   });
+}
+
+/** A trigger's topic is its event's type or a namespace of it, and the closest one says the most. */
+function topicOfEvent(event: string, topics: ReadonlyMap<string, Topic>): Topic | undefined {
+  const parts = event.split(".");
+  for (let length = parts.length; length > 0; length -= 1) {
+    const topic = topics.get(parts.slice(0, length).join("."));
+    if (topic?.kind === "trigger") {
+      return topic;
+    }
+  }
+  return undefined;
 }
 
 function moduleCategory(contract: CategoryContract, kind: TopicKind): CategoryId {

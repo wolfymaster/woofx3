@@ -93,6 +93,27 @@ describe("place", () => {
     ["a topic of the wrong kind", entry({ topic: "chat.send", inCategory: true }), "trigger", ["app.events"]],
     ["an installed lookup", entry({ kind: "action", topic: "points.read" }), "lookup", ["app.lookups"]],
     ["a built-in lookup", entry({ kind: "action", builtIn: true, topic: "timer.read" }), "lookup", ["look.mine"]],
+    ["no topic: its event's", entry({ builtIn: true, event: "raid.received" }), "trigger", ["viewer.visits"]],
+    [
+      "no topic: the closest namespace of its event",
+      entry({ inCategory: true, event: "bits.badge_tier.reached" }),
+      "trigger",
+      ["app.events"],
+    ],
+    [
+      "an event named while installed",
+      entry({ builtIn: true, event: "command.*.invoked" }),
+      "trigger",
+      ["viewer.chats"],
+    ],
+    [
+      "its topic wins over its event",
+      entry({ builtIn: true, topic: "stream", event: "raid.received" }),
+      "trigger",
+      ["stream"],
+    ],
+    ["a module's own event", entry({ inCategory: true, event: "shop.opened" }), "trigger", ["app.events"]],
+    ["an action's event says nothing", entry({ kind: "action", event: "raid.received" }), "action", ["app.actions"]],
     ["built in without a topic: not lost", entry({ builtIn: true }), "trigger", ["app.events"]],
   ];
   test.each(cases)("%s", (_name, given, kind, places) => {
@@ -100,7 +121,7 @@ describe("place", () => {
   });
 
   test("leaves out an entry that is never offered", () => {
-    expect(place([entry({ topic: false, inCategory: true })])).toEqual([]);
+    expect(place([entry({ topic: false, inCategory: true, event: "raid.received" })])).toEqual([]);
   });
 
   test("groups a module's entries only past the limit, counting what it offers of that kind", () => {
@@ -114,11 +135,47 @@ describe("place", () => {
 
     expect(place([...full, ...notCounted])[0]?.places).toEqual([id("app.events")]);
 
-    const crowded = place([...full, entry({ topic: "reward.redeemed" }), ...notCounted]);
-    expect(crowded[0]?.places).toEqual([id("app.events.viewers")]);
+    const reward = entry({ topic: "reward.redeemed" });
+    const crowded = new Map(place([...full, reward, ...notCounted]).map(({ entry, places }) => [entry, places]));
+    expect(crowded.get(full[0] as Entry)).toEqual([id("app.events.viewers")]);
     // A topic without a group stays directly under the module.
-    expect(crowded[question]?.places).toEqual([id("app.events")]);
-    expect(crowded.at(-1)?.places).toEqual([id("app.events")]);
+    expect(crowded.get(reward)).toEqual([id("app.events")]);
+    expect(crowded.get(notCounted[2] as Entry)).toEqual([id("app.events")]);
+  });
+
+  test("lists entries in the contract's order, whatever order they come in", () => {
+    const events = ["stream.ended", "follow.received", "shop.opened", "stream.started", "subscription.gifted"];
+    const placed = place(events.map((event) => entry({ event })));
+
+    expect(placed.map((item) => item.entry.event)).toEqual([
+      "follow.received",
+      "subscription.gifted",
+      "stream.ended",
+      "stream.started",
+      "shop.opened",
+    ]);
+  });
+
+  test("a platform's module with every event a topic covers is never more than one question's worth at a time", () => {
+    const { question } = CATEGORY_CONTRACT.limits;
+    const rules = JSON.parse(readFileSync(join(REPO_ROOT, "shared/common/contracts/event-rules.json"), "utf8"));
+    const topics = CATEGORY_CONTRACT.topics.map((topic) => topic.id);
+    const events: string[] = rules.kinds
+      .map((kind: { type: string }) => kind.type)
+      .filter((type: string) => topics.some((topic) => type === topic || type.startsWith(`${topic}.`)));
+    const placed = place(events.map((event) => entry({ event })));
+    const answers = new Map<CategoryId, number>();
+    for (const { places } of placed) {
+      for (const where of places) {
+        answers.set(where, (answers.get(where) ?? 0) + 1);
+      }
+    }
+    const groups = [...answers.keys()].filter((where) => where !== id("app.events"));
+
+    expect(placed).toHaveLength(events.length);
+    expect(groups.length).toBeGreaterThan(1);
+    expect((answers.get(id("app.events")) ?? 0) + groups.length).toBeLessThanOrEqual(question);
+    expect(Math.max(...groups.map((where) => answers.get(where) ?? 0))).toBeLessThanOrEqual(question);
   });
 });
 
