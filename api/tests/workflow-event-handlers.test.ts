@@ -125,6 +125,17 @@ describe("parseWorkflowCreated", () => {
     expect(event?.workflow).not.toHaveProperty("projectionKey");
   });
 
+  test("says a kept workflow no longer belongs to its module", () => {
+    const data = {
+      id: "w1",
+      name: "Raid",
+      steps_json: sampleSteps,
+      trigger_json: sampleTrigger,
+      created_by_type: "USER",
+    };
+    expect(parseWorkflowUpdated({ data }).event?.workflow.projectionKey).toBe("");
+  });
+
   test("propagates enabled=true from the publisher payload", () => {
     const ce = {
       data: {
