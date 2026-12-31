@@ -5811,6 +5811,13 @@ mod tests {
     fn test_field_scope_prefix_and_label() {
         let platform = r#""eventPath": "platform", "scope": "envelope", "prefix": "on""#;
         validate(&trigger_field(platform)).expect("a platform filter is valid");
+        validate(&minimal(&format!(
+            r#",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
+                "schema": [{{ "id": "platform", "label": "Platform", "type": "select", {platform},
+                    "source": {{ "kind": "platforms" }} }}] }}]"#
+        )))
+        .expect("a platform filter listing the platforms is valid");
         validate(&trigger_emitting(
             r#"{ "path": "userName", "type": "string", "label": "Who followed" }"#,
         ))

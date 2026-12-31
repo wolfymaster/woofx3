@@ -102,3 +102,32 @@ func TestEvaluateTrigger_RejectsEventMismatchEvenWithMatchingConditions(t *testi
 		t.Fatal("expected event-mismatch error before condition evaluation")
 	}
 }
+
+// The condition a trigger setting with `scope: "envelope"` saves.
+func TestEvaluateTrigger_FiltersOnThePlatform(t *testing.T) {
+	wf := &types.WorkflowDefinition{
+		Trigger: &types.TriggerConfig{
+			Type:       "event",
+			Event:      "follow.received",
+			Conditions: []types.ConditionConfig{{Field: "${trigger.platform}", Operator: "eq", Value: "twitch"}},
+		},
+	}
+	cases := []struct {
+		name     string
+		platform string
+		want     bool
+	}{
+		{name: "the chosen platform", platform: "twitch", want: true},
+		{name: "another platform", platform: "elsewhere", want: false},
+		{name: "no platform", platform: "", want: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			event := &types.Event{ID: "evt", Type: "follow.received", Platform: tc.platform, Data: map[string]any{}}
+			err := newTestEngine().evaluateTrigger(wf, event, func() (any, error) { return nil, nil })
+			if (err == nil) != tc.want {
+				t.Errorf("evaluateTrigger = %v, want accepted = %v", err, tc.want)
+			}
+		})
+	}
+}

@@ -155,8 +155,14 @@ export interface DatabaseColumnsConfigFieldSource {
   databaseField: string;
 }
 
+/** The streaming platforms; the value is a platform id. */
+export interface PlatformsConfigFieldSource {
+  kind: "platforms";
+}
+
 export type ConfigFieldSource =
   | { kind: "commands" }
+  | PlatformsConfigFieldSource
   | InternalConfigFieldSource
   | AlertWidgetsConfigFieldSource
   | ScenesConfigFieldSource
