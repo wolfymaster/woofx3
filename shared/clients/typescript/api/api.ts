@@ -247,6 +247,8 @@ export interface Workflow {
   updatedAt: string;
   /** The workflow groups it belongs to. Absent from an engine without `workflows.groups`. */
   groupIds?: string[];
+  /** Set on a workflow that came with a module: `{moduleKey}:workflow:{manifestId}`. */
+  projectionKey?: string;
 }
 
 export interface WorkflowsQuery {

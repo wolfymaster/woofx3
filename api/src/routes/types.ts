@@ -16,4 +16,5 @@ export interface WorkflowItem {
   updatedAt: string;
   taxonomy: string[];
   groupIds: string[];
+  projectionKey?: string;
 }

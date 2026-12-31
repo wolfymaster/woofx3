@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { moduleProjectionKey, triggersRoutes } from "../src/routes/triggers";
+import { moduleProjectionKey } from "../src/routes/projection-key";
+import { triggersRoutes } from "../src/routes/triggers";
 
 /** The route is a mixin over the api's route host; `listTriggers` is all it touches. */
 function getTriggers(rows: unknown[]): Promise<Record<string, unknown>[]> {
@@ -101,6 +102,12 @@ describe("getActions", () => {
 });
 
 describe("moduleProjectionKey", () => {
+  test("names the module, the kind and the id in its manifest", () => {
+    const row = { createdByType: "MODULE", createdByRef: "acme", manifestId: "credits" };
+    expect(moduleProjectionKey(row, "workflow")).toBe("acme:workflow:credits");
+    expect(moduleProjectionKey({ ...row, createdByType: "USER" }, "workflow")).toBe("");
+  });
+
   test("is empty without a module owner or a manifest id", () => {
     expect(moduleProjectionKey({ createdByType: "MODULE", createdByRef: "", manifestId: "x" }, "trigger")).toBe("");
     expect(moduleProjectionKey({ createdByType: "MODULE", createdByRef: "m", manifestId: "" }, "action")).toBe("");
