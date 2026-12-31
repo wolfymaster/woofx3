@@ -391,6 +391,7 @@
   "actions": [
     {
       "id": "function",
+      "topic": false,
       "name": "Run module function",
       "description": "Run one of a module's functions.",
       "type": "native",
@@ -401,6 +402,7 @@
     },
     {
       "id": "command.run",
+      "topic": "command.run",
       "name": "Run command",
       "description": "Run a chat command's steps as if someone typed it. The command must exist and be turned on.",
       "sentence": "Run command {command}",
@@ -435,6 +437,7 @@
     },
     {
       "id": "chat.reply",
+      "topic": "chat.send",
       "name": "Send chat message",
       "description": "Send a message to chat: where it started, every platform, or one you choose.",
       "sentence": "Send {message} in chat",
@@ -483,6 +486,7 @@
     },
     {
       "id": "chat.announce",
+      "topic": "chat.send",
       "name": "Send announcement",
       "description": "Post a highlighted announcement in chat. The step fails on a platform without announcements.",
       "sentence": "Announce {message} in chat",
@@ -568,6 +572,7 @@
     },
     {
       "id": "chat.pin",
+      "topic": "chat.send",
       "name": "Pin message",
       "description": "Post a message in chat and pin it. The step fails on a platform that can't pin.",
       "sentence": "Pin {message} in chat",
@@ -625,6 +630,7 @@
     },
     {
       "id": "platform.user.info",
+      "topic": "profile.read",
       "name": "Look up a viewer",
       "description": "Look up a user on a streaming platform: who they are, their avatar and whether they are live. Every field is available to later steps. Each platform's own module provides the lookup.",
       "sentence": "Look up {user}",
@@ -674,6 +680,7 @@
     },
     {
       "id": "alert",
+      "topic": "alert.play",
       "name": "Alert",
       "description": "Play an alert on stream, using the widgets you arranged in it.",
       "sentence": "Play an alert on the {target} alert widget",
@@ -707,6 +714,7 @@
     },
     {
       "id": "scene.widget.visibility",
+      "topic": "widget.show",
       "name": "Set widget visibility",
       "description": "Show or hide a widget on a scene. It stays that way until changed again.",
       "sentence": "Show or hide {placementId} on {sceneId}",
@@ -747,6 +755,7 @@
     },
     {
       "id": "database.insert",
+      "topic": "table.edit",
       "name": "Add a row",
       "description": "Add a row to a database. With an Only once per value, the same event never adds a second row.",
       "sentence": "Add a row to {target}",
@@ -808,6 +817,7 @@
     },
     {
       "id": "database.update",
+      "topic": "table.edit",
       "name": "Change a row",
       "description": "Change some columns of one row in a database. Columns you leave out keep their value; an empty value clears a column.",
       "sentence": "Change a row in {target}",
@@ -870,6 +880,7 @@
     },
     {
       "id": "database.get",
+      "topic": "table.read",
       "name": "Read a row",
       "description": "Find one row of a database, by its row ID or by a value in one column, so later steps can use it.",
       "sentence": "Read a row from {target}",
@@ -937,6 +948,7 @@
     },
     {
       "id": "print",
+      "topic": false,
       "name": "Print",
       "description": "Write the step's values to the log, to check what a trigger is doing.",
       "type": "native",
@@ -947,6 +959,7 @@
     },
     {
       "id": "counter.increment",
+      "topic": "counter.control",
       "name": "Increment counter",
       "description": "Add an amount to the counter, or its step when no amount is given.",
       "sentence": "Add {amount} to {target}",
@@ -1000,6 +1013,7 @@
     },
     {
       "id": "counter.decrement",
+      "topic": "counter.control",
       "name": "Decrement counter",
       "description": "Take an amount away from the counter, or its step when no amount is given.",
       "sentence": "Take {amount} from {target}",
@@ -1053,6 +1067,7 @@
     },
     {
       "id": "counter.set",
+      "topic": "counter.control",
       "name": "Set counter",
       "description": "Set the counter to a number.",
       "sentence": "Set {target} to {value}",
@@ -1105,6 +1120,7 @@
     },
     {
       "id": "counter.reset",
+      "topic": "counter.control",
       "name": "Reset counter",
       "description": "Put the counter back to the value it starts at.",
       "sentence": "Reset {target}",
@@ -1150,6 +1166,7 @@
     },
     {
       "id": "timer.start",
+      "topic": "timer.control",
       "name": "Start timer",
       "description": "Start the timer counting down, from where it was paused or, once it has run out, from its full duration.",
       "sentence": "Start {target}",
@@ -1200,6 +1217,7 @@
     },
     {
       "id": "timer.pause",
+      "topic": "timer.control",
       "name": "Pause timer",
       "description": "Stop the timer counting down, keeping the time it has left.",
       "sentence": "Pause {target}",
@@ -1250,6 +1268,7 @@
     },
     {
       "id": "timer.reset",
+      "topic": "timer.control",
       "name": "Reset timer",
       "description": "Stop the timer and put it back to its full duration.",
       "sentence": "Reset {target}",
@@ -1300,6 +1319,7 @@
     },
     {
       "id": "timer.add",
+      "topic": "timer.control",
       "name": "Add time to timer",
       "description": "Give the timer more time, or take time away with a negative number. A running timer that has run out starts counting down again.",
       "sentence": "Add {seconds} seconds to {target}",
@@ -1358,6 +1378,7 @@
     },
     {
       "id": "timer.set",
+      "topic": "timer.control",
       "name": "Set timer",
       "description": "Set how much time the timer has left, without starting or stopping it.",
       "sentence": "Set {target} to {seconds} seconds left",
@@ -1416,6 +1437,7 @@
     },
     {
       "id": "timer.get",
+      "topic": "timer.read",
       "name": "Read timer",
       "description": "How much time the timer has left and whether it is counting down, without changing it.",
       "sentence": "Read {target}",
@@ -1461,6 +1483,7 @@
     },
     {
       "id": "queue.add",
+      "topic": "queue.control",
       "name": "Add to queue",
       "description": "Put an entry at the back of the queue, unless it is full or the entry is already in line.",
       "sentence": "Add {entry} to {target}",
@@ -1523,6 +1546,7 @@
     },
     {
       "id": "queue.next",
+      "topic": "queue.control",
       "name": "Take next from queue",
       "description": "Take the entry at the front of the queue out of it.",
       "sentence": "Take the next entry from {target}",
@@ -1568,6 +1592,7 @@
     },
     {
       "id": "queue.remove",
+      "topic": "queue.control",
       "name": "Remove from queue",
       "description": "Take an entry out of the queue, wherever it is in line.",
       "sentence": "Remove {entry} from {target}",
@@ -1625,6 +1650,7 @@
     },
     {
       "id": "queue.clear",
+      "topic": "queue.control",
       "name": "Clear queue",
       "description": "Take every entry out of the queue.",
       "sentence": "Clear {target}",
@@ -1665,6 +1691,7 @@
     },
     {
       "id": "queue.move",
+      "topic": "queue.control",
       "name": "Move to another queue",
       "description": "Move an entry to the back of another queue, such as from a review queue to the one shown on stream. If the other queue refuses it, it stays where it is.",
       "sentence": "Move {entry} from {target} to {destination}",
@@ -1712,6 +1739,7 @@
     },
     {
       "id": "schedule.start",
+      "topic": "schedule.control",
       "name": "Start schedule",
       "description": "Start the schedule, with its first run one interval from now. A schedule already running keeps its place.",
       "sentence": "Start {target}",
@@ -1757,6 +1785,7 @@
     },
     {
       "id": "schedule.stop",
+      "topic": "schedule.control",
       "name": "Stop schedule",
       "description": "Stop the schedule until something starts it again.",
       "sentence": "Stop {target}",
@@ -1802,6 +1831,7 @@
     },
     {
       "id": "schedule.get",
+      "topic": "schedule.read",
       "name": "Read schedule",
       "description": "Whether the schedule is running and when it runs next, without changing it.",
       "sentence": "Read {target}",
@@ -1849,6 +1879,7 @@
   "triggers": [
     {
       "id": "workflow_created",
+      "topic": false,
       "name": "Workflow created",
       "description": "Fires when a workflow is created.",
       "type": "eventbus",
@@ -1912,6 +1943,7 @@
     },
     {
       "id": "workflow_updated",
+      "topic": false,
       "name": "Workflow updated",
       "description": "Fires when a workflow is changed.",
       "type": "eventbus",
@@ -1975,6 +2007,7 @@
     },
     {
       "id": "workflow_deleted",
+      "topic": false,
       "name": "Workflow deleted",
       "description": "Fires when a workflow is deleted.",
       "type": "eventbus",
@@ -2093,6 +2126,7 @@
     },
     {
       "id": "module_installed",
+      "topic": false,
       "name": "Module installed",
       "description": "Fires when a module is installed.",
       "type": "eventbus",
@@ -2446,134 +2480,6 @@
             "path": "firstReachedAt",
             "type": "number",
             "description": "When it first reached that goal, in milliseconds since the epoch."
-          }
-        ]
-      }
-    },
-    {
-      "id": "viewer_segment_entered",
-      "name": "Viewer entered segment",
-      "description": "Fires when something a viewer does makes them match a segment. Creating or changing a segment enrolls the viewers who already match without firing.",
-      "type": "eventbus",
-      "event": "viewer.segment.entered",
-      "taxonomy": [
-        "system.viewer"
-      ],
-      "schema": [
-        {
-          "id": "segment",
-          "label": "Segment",
-          "type": "text",
-          "placeholder": "user:segment:superfans",
-          "eventPath": "segmentId",
-          "operator": "eq",
-          "description": "Only this segment, by its full id (e.g. user:segment:superfans). Leave it as any to act on every segment.",
-          "anyText": "any segment"
-        }
-      ],
-      "sentence": "a viewer enters {segment}",
-      "emits": {
-        "fields": [
-          {
-            "path": "viewerId",
-            "type": "string",
-            "description": "The viewer's user ID on their platform.",
-            "identity": "viewer",
-            "displayName": "viewerName"
-          },
-          {
-            "path": "viewerName",
-            "type": "string",
-            "description": "The viewer's display name, or empty when the event that moved them did not carry one."
-          },
-          {
-            "path": "segmentId",
-            "type": "string",
-            "description": "The segment."
-          },
-          {
-            "path": "platform",
-            "type": "string",
-            "description": "The platform the viewer is on."
-          },
-          {
-            "path": "sessionId",
-            "type": "string",
-            "description": "The stream it happened in."
-          },
-          {
-            "path": "facts",
-            "type": "object",
-            "description": "What the segment knows about the viewer, before and after the change."
-          },
-          {
-            "path": "cause",
-            "type": "object",
-            "description": "The event that caused the change."
-          }
-        ]
-      }
-    },
-    {
-      "id": "viewer_segment_left",
-      "name": "Viewer left segment",
-      "description": "Fires when something a viewer does makes them stop matching a segment. Changing or deleting a segment drops the viewers who no longer match without firing.",
-      "type": "eventbus",
-      "event": "viewer.segment.left",
-      "taxonomy": [
-        "system.viewer"
-      ],
-      "schema": [
-        {
-          "id": "segment",
-          "label": "Segment",
-          "type": "text",
-          "placeholder": "user:segment:superfans",
-          "eventPath": "segmentId",
-          "operator": "eq",
-          "description": "Only this segment, by its full id (e.g. user:segment:superfans). Leave it as any to act on every segment.",
-          "anyText": "any segment"
-        }
-      ],
-      "sentence": "a viewer leaves {segment}",
-      "emits": {
-        "fields": [
-          {
-            "path": "viewerId",
-            "type": "string",
-            "description": "The viewer's user ID on their platform.",
-            "identity": "viewer",
-            "displayName": "viewerName"
-          },
-          {
-            "path": "viewerName",
-            "type": "string",
-            "description": "The viewer's display name, or empty when the event that moved them did not carry one."
-          },
-          {
-            "path": "segmentId",
-            "type": "string",
-            "description": "The segment."
-          },
-          {
-            "path": "platform",
-            "type": "string",
-            "description": "The platform the viewer is on."
-          },
-          {
-            "path": "sessionId",
-            "type": "string",
-            "description": "The stream it happened in."
-          },
-          {
-            "path": "facts",
-            "type": "object",
-            "description": "What the segment knows about the viewer, before and after the change."
-          },
-          {
-            "path": "cause",
-            "type": "object",
-            "description": "The event that caused the change."
           }
         ]
       }

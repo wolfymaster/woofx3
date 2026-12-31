@@ -2,9 +2,9 @@
   "modules": [
     {
       "id": "woofx3",
-      "len": 130984,
-      "sha256": "bb9c3b9a91ad415683be7de559f0473b40e62efec778f04429180b9533ffe920",
-      "version": "0.51.0"
+      "len": 133197,
+      "sha256": "e39eb8f2bbe5a0a227a0218ed4557b5cdba527e0684486cd729f4b08b7626c02",
+      "version": "0.52.0"
     }
   ]
 }
