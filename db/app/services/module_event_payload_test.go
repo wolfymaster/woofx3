@@ -391,10 +391,10 @@ func TestWidgetBehaviorKindsDefaultToEmptyLists(t *testing.T) {
 }
 
 func TestEveryTriggerAndActionPayloadCarriesTheOffer(t *testing.T) {
-	offer := models.Offer{NotOffered: true, InCategory: true, Icon: "Zap", Label: "Send"}
+	offer := models.Offer{ResourceKind: "a:b", Lookup: true, AlsoOutsideApp: true, Icon: "Zap", Label: "Send"}
 	triggers := []*models.Trigger{{ID: uuid.New(), Name: "sent", Offer: offer}}
 	actions := []*models.Action{{ID: uuid.New(), Name: "send", Offer: offer}}
-	const want = `{"category":"","not_offered":true,"in_category":true,"icon":"Zap","label":"Send"}`
+	const want = `{"category":"","resource_kind":"a:b","internal":false,"lookup":true,"also_outside_app":true,"icon":"Zap","label":"Send"}`
 
 	for name, rows := range map[string]any{
 		"trigger registered":   buildTriggerRegisteredData("p", "k", "n", "v", triggers)["triggers"],

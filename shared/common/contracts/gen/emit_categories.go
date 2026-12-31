@@ -20,13 +20,6 @@ func emitCategoriesTemplate(name, source string, c categoryContract) ([]byte, er
 		"pascal": pascalName,
 		"kinds":  entryKinds,
 		"shared": c.isShared,
-		// A field absent from the contract is null in TypeScript.
-		"orNull": func(value string) string {
-			if value == "" {
-				return "null"
-			}
-			return strconv.Quote(value)
-		},
 	}).Parse(source)
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s template: %w", name, err)

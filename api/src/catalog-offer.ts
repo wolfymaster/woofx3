@@ -7,13 +7,20 @@ import type { Offer } from "@woofx3/db/module_offer.pb";
  */
 export function catalogOffer(offer: Partial<Offer> | undefined): CatalogOffer {
   const fields: CatalogOffer = {};
-  if (offer?.notOffered) {
-    fields.category = false;
-  } else if (offer?.category) {
+  if (offer?.category) {
     fields.category = offer.category;
   }
-  if (offer?.inCategory) {
-    fields.inCategory = true;
+  if (offer?.resourceKind) {
+    fields.resourceKind = offer.resourceKind;
+  }
+  if (offer?.internal) {
+    fields.internal = true;
+  }
+  if (offer?.lookup) {
+    fields.lookup = true;
+  }
+  if (offer?.alsoOutsideApp) {
+    fields.alsoOutsideApp = true;
   }
   if (offer?.icon) {
     fields.icon = offer.icon;

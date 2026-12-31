@@ -36,10 +36,10 @@ export interface TopShelf {
 /** What a trigger, action or lookup is. A manifest names one by its id. */
 export interface Category {
   readonly id: string;
-  readonly kind: EntryKind;
+  /** What an entry of the category can be. */
+  readonly kinds: readonly EntryKind[];
   readonly description: string;
-  /** Null when an entry goes with the kind of thing it works on. */
-  readonly group: string | null;
+  readonly group: string;
 }
 
 export interface CategoryContract {
@@ -78,9 +78,9 @@ export const CATEGORY_CONTRACT: CategoryContract = {
 {{- range .Categories}}
     {
       id: {{quote .ID}},
-      kind: {{quote .Kind}},
+      kinds: [{{range $i, $k := .Kinds}}{{if $i}}, {{end}}{{quote $k}}{{end}}],
       description: {{quote .Description}},
-      group: {{orNull .Group}},
+      group: {{quote .Group}},
     },
 {{- end}}
   ],

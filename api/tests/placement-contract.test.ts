@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type CategoryContract,
@@ -16,7 +16,16 @@ const REPO_ROOT = join(import.meta.dir, "../..");
 const readJson = (path: string) => JSON.parse(readFileSync(join(REPO_ROOT, path), "utf8"));
 
 function entry(overrides: Partial<Entry> = {}): Entry {
-  return { kind: "trigger", moduleId: "shop", builtIn: false, category: null, inCategory: false, ...overrides };
+  return {
+    kind: "trigger",
+    moduleId: "shop",
+    builtIn: false,
+    category: null,
+    internal: false,
+    lookup: false,
+    alsoOutsideApp: false,
+    ...overrides,
+  };
 }
 
 const KINDS: ResourceKind[] = [
@@ -52,24 +61,26 @@ const OTHER_LAYOUT: CategoryContract = {
   ),
   categories: CATEGORY_CONTRACT.categories.map((category, i) => ({
     ...category,
-    group: [null, "x", "y", "z"][i % 4] ?? null,
+    group: ["x", "y", "z"][i % 3] as string,
   })),
 };
 
 // Every category as a built-in entry, an installed one and an installed one that
 // asks to be listed outside its module, with entries that name no usable category.
 const EVERY_ENTRY: Entry[] = [
-  ...CATEGORY_CONTRACT.categories.flatMap((category) => {
-    const kind = category.kind === "trigger" ? "trigger" : "action";
-    return [
-      entry({ kind, category: category.id, moduleId: "core", builtIn: true }),
-      entry({ kind, category: category.id }),
-      entry({ kind, category: category.id, moduleId: "lights", inCategory: true }),
-    ];
-  }),
+  ...CATEGORY_CONTRACT.categories.flatMap(({ id: category, kinds }) =>
+    kinds.flatMap((is) => {
+      const named = { kind: is === "trigger" ? is : "action", lookup: is === "lookup", category } as const;
+      return [
+        entry({ ...named, moduleId: "core", builtIn: true }),
+        entry(named),
+        entry({ ...named, moduleId: "lights", alsoOutsideApp: true }),
+      ];
+    })
+  ),
   entry(),
-  entry({ kind: "action", inCategory: true }),
-  entry({ category: "from.a.newer.contract", inCategory: true }),
+  entry({ kind: "action", alsoOutsideApp: true }),
+  entry({ category: "from.a.newer.contract", alsoOutsideApp: true }),
   entry({ builtIn: true, moduleId: "core" }),
   entry({ resourceKind: "core:counter" }),
 ];
@@ -89,18 +100,18 @@ describe("place", () => {
     ["installed: under its module", entry({ category: "bits.cheered" }), ["An app › Cheers, tips and donations"]],
     [
       "installed, and asking to be listed outside its module",
-      entry({ category: "bits.cheered", inCategory: true }),
+      entry({ category: "bits.cheered", alsoOutsideApp: true }),
       ["An app › Cheers, tips and donations", "A viewer does something › Cheers, tips and donations"],
     ],
     ["a kind of thing its own module brings", entry({ resourceKind: "shop:wheel" }), ["An app › Wheel"]],
     [
       "a kind of thing, asking to be listed outside its module",
-      entry({ kind: "action", resourceKind: "shop:wheel", inCategory: true }),
+      entry({ kind: "action", resourceKind: "shop:wheel", alsoOutsideApp: true }),
       ["An app › Wheel", "Things I made › Wheel"],
     ],
     [
       "asking, but its group is only inside modules",
-      entry({ category: "ad_break", inCategory: true }),
+      entry({ category: "ad_break", alsoOutsideApp: true }),
       ["An app › Ads"],
     ],
     ["no category: its event's", entry({ event: "raid.received" }), ["An app › Follows and visits"]],
@@ -119,13 +130,18 @@ describe("place", () => {
     ],
     [
       "a lookup of something a person made",
-      entry({ kind: "action", builtIn: true, category: "timer.read", resourceKind: "core:counter" }),
+      entry({ kind: "action", builtIn: true, lookup: true, resourceKind: "core:counter" }),
       ["Things I made › Counter"],
     ],
-    ["a module's own event", entry({ event: "shop.opened", inCategory: true }), ["An app › Everything else"]],
+    ["a module's own event", entry({ event: "shop.opened", alsoOutsideApp: true }), ["An app › Everything else"]],
     ["an action's event says nothing", entry({ kind: "action", event: "raid.received" }), ["An app › Everything else"]],
     ["an unknown category", entry({ category: "new.thing" }), ["An app › Everything else"]],
     ["a category of the wrong kind", entry({ category: "chat.send" }), ["An app › Everything else"]],
+    [
+      "a lookup named as an action is",
+      entry({ kind: "action", lookup: true, category: "chat.send" }),
+      ["An app › Everything else"],
+    ],
     ["a kind of thing nobody declares", entry({ resourceKind: "gone:thing" }), ["An app › Everything else"]],
     ["built in and unplaced: not lost", entry({ builtIn: true }), ["Things I made › Everything else"]],
   ];
@@ -133,20 +149,24 @@ describe("place", () => {
     expect(at(given)).toEqual(want);
   });
 
-  test("an action whose category is a lookup is one", () => {
-    const kinds = ["points.read", "chat.send"].map(
-      (category) => place([entry({ kind: "action", category })], []).placed[0]?.kind
-    );
-    expect(kinds).toEqual(["lookup", "action"]);
+  test("one category can be of several kinds, and the entry says which it is", () => {
+    const kinds = [true, false].map((lookup) => {
+      const { placed, shelves } = place([entry({ kind: "action", category: "points", lookup })], []);
+      return [placed[0]?.kind, shelves.find(({ group }) => group !== null)?.label];
+    });
+    expect(kinds).toEqual([
+      ["lookup", "Rewards and points"],
+      ["action", "Rewards and points"],
+    ]);
   });
 
   test("leaves out an entry that is never offered", () => {
-    const { placed } = place([entry({ category: false, inCategory: true, event: "raid.received" })], KINDS);
+    const { placed } = place([entry({ internal: true, category: "raid.received", event: "raid.received" })], KINDS);
     expect(placed).toEqual([]);
   });
 
   test("one group is the same group wherever it is, and only groups that hold something are listed", () => {
-    const { shelves } = place([entry({ category: "bits.cheered", inCategory: true })], KINDS);
+    const { shelves } = place([entry({ category: "bits.cheered", alsoOutsideApp: true })], KINDS);
     const groups = shelves.filter(({ parent }) => parent !== null);
     expect(groups.map(({ group }) => group)).toEqual(["money", "money"]);
     expect(new Set(groups.map(({ id }) => id)).size).toBe(2);
@@ -210,7 +230,7 @@ describe("the layout can change without its entries", () => {
       const inModules = new Set(
         shelves.flatMap(({ id, parent }) => (shelves.some((top) => top.id === parent && top.byModule) ? [id] : []))
       );
-      const silent = placed.filter((item) => !item.entry.builtIn && !item.entry.inCategory);
+      const silent = placed.filter((item) => !item.entry.builtIn && !item.entry.alsoOutsideApp);
 
       expect(silent.length).toBeGreaterThan(0);
       expect(silent.every(({ places }) => places.every((where) => inModules.has(where)))).toBe(true);
@@ -221,8 +241,10 @@ describe("the layout can change without its entries", () => {
 interface ManifestRow {
   name: string;
   event?: string;
-  category?: string | false;
-  schema?: { type?: string; kind?: string; resourceKind?: string }[];
+  category?: string;
+  resourceKind?: string;
+  internal?: true;
+  lookup?: true;
 }
 
 // The whole tree a person walks: a change to it has to be made here too.
@@ -235,10 +257,8 @@ test("every built-in trigger, action and lookup has its place", () => {
   }));
   const rows = (["trigger", "action"] as const).flatMap((kind) =>
     (manifest[`${kind}s`] as ManifestRow[]).map((row) => ({
-      ...entry({ kind, moduleId: manifest.id, builtIn: true, category: row.category ?? null }),
-      name: row.name,
-      event: row.event,
-      resourceKind: row.schema?.find((field) => field.type === "resource_ref")?.resourceKind,
+      ...entry({ kind, moduleId: manifest.id, builtIn: true }),
+      ...row,
     }))
   );
   const placement = place(rows, kinds);
@@ -291,7 +311,7 @@ test("every built-in trigger, action and lookup has its place", () => {
 });
 
 test("a platform's module with every event a category covers fills no group past what one question shows", () => {
-  const categories = CATEGORY_CONTRACT.categories.filter(({ kind }) => kind === "trigger").map(({ id }) => id);
+  const categories = CATEGORY_CONTRACT.categories.filter(({ kinds }) => kinds.includes("trigger")).map(({ id }) => id);
   const events: string[] = readJson("shared/common/contracts/event-rules.json")
     .kinds.map((kind: { type: string }) => kind.type)
     .filter((type: string) => categories.some((category) => type === category || type.startsWith(`${category}.`)));
@@ -313,12 +333,13 @@ test("a platform's module with every event a category covers fills no group past
 // The generated file holds each category's group. Code reading it directly would
 // place entries by a rule of its own.
 test("only place() and this test import the generated categories", () => {
-  const importers = ["api", "connectors", "sceneManager", "shared"].flatMap((root) =>
-    readdirSync(join(REPO_ROOT, root), { recursive: true, encoding: "utf8" })
-      .map((file) => `${root}/${file}`)
-      .filter((file) => /\.tsx?$/.test(file) && !file.includes("node_modules"))
-      .filter((file) => /from\s+"[^"]*categories\.gen"/.test(readFileSync(join(REPO_ROOT, file), "utf8")))
-  );
+  const listed = Bun.spawnSync(["git", "ls-files", "api", "connectors", "sceneManager", "shared"], { cwd: REPO_ROOT });
+  expect(listed.exitCode).toBe(0);
+  const importers = listed.stdout
+    .toString()
+    .split("\n")
+    .filter((file) => /\.tsx?$/.test(file) && existsSync(join(REPO_ROOT, file)))
+    .filter((file) => /from\s+"[^"]*categories\.gen"/.test(readFileSync(join(REPO_ROOT, file), "utf8")));
 
   expect(importers.sort()).toEqual([
     "api/tests/placement-contract.test.ts",
