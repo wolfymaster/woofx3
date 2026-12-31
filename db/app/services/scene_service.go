@@ -62,6 +62,7 @@ func (s *sceneService) syncSceneEdges(ctx context.Context, scene *models.Scene) 
 		return
 	}
 	if err := replaceSceneEdges(ctx, s.refRepo, scene); err != nil {
+		// stylegate:ignore GO-LAY-002 reason="sceneService has no injected logger; giving it one is a separate change"
 		log.Printf("scene_service: ReplaceEdgesForSource failed for scene %s: %v", scene.ID, err)
 	}
 }

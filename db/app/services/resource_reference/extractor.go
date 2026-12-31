@@ -255,13 +255,9 @@ func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceRef
 		case map[string]interface{}:
 			for key, item := range v {
 				childPath := path + "." + key
-				if want, ok := sceneReferenceKeys[key]; ok {
-					if id, ok := item.(string); ok {
-						if kind, ok := kindFromCanonicalID(id); ok && kind == want && !seen[id] {
-							seen[id] = true
-							edges = append(edges, newEdgeFromScene(src, kind, id, strings.TrimPrefix(childPath, ".")))
-						}
-					}
+				if kind, id, ok := sceneReference(key, item); ok && !seen[id] {
+					seen[id] = true
+					edges = append(edges, newEdgeFromScene(src, kind, id, strings.TrimPrefix(childPath, ".")))
 				}
 				walk(item, childPath)
 			}
@@ -269,6 +265,21 @@ func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceRef
 	}
 	walk(doc, "widgets")
 	return edges
+}
+
+// sceneReference is the resource an entry of a scene's widgets document names,
+// or ok = false when the entry names none.
+func sceneReference(key string, value any) (kind, id string, ok bool) {
+	want, ok := sceneReferenceKeys[key]
+	if !ok {
+		return "", "", false
+	}
+	id, ok = value.(string)
+	if !ok {
+		return "", "", false
+	}
+	kind, ok = kindFromCanonicalID(id)
+	return kind, id, ok && kind == want
 }
 
 func newEdgeFromScene(src SceneSource, targetType, targetName, context string) models.ResourceReference {
