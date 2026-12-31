@@ -195,6 +195,12 @@ pub struct CreateWorkflowRequest {
     pub manifest_id: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="17")]
     pub taxonomy: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Records this as the module's own version of a workflow it registered
+    /// before that version was kept, and changes nothing else. Without effect
+    /// when there is no such workflow or its version is known. Only with
+    /// created_by_type "MODULE" and a manifest_id.
+    #[prost(bool, tag="18")]
+    pub record_only: bool,
 }
 /// Request to get a workflow by ID
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

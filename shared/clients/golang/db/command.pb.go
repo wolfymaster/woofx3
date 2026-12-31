@@ -571,7 +571,12 @@ type CreateCommandRequest struct {
 	// non-empty list creates the workflow and links the command to it.
 	StepsJson string `protobuf:"bytes,16,opt,name=steps_json,json=stepsJson,proto3" json:"steps_json,omitempty"`
 	// See Command.manifest_id. Set only for a module's command.
-	ManifestId    string `protobuf:"bytes,17,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
+	ManifestId string `protobuf:"bytes,17,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
+	// Records this as the module's own version of a command it registered
+	// before that version was kept, and changes nothing else. Without effect
+	// when there is no such command or its version is known. Only with
+	// created_by_type "MODULE" and a manifest_id.
+	RecordOnly    bool `protobuf:"varint,18,opt,name=record_only,json=recordOnly,proto3" json:"record_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -695,6 +700,13 @@ func (x *CreateCommandRequest) GetManifestId() string {
 		return x.ManifestId
 	}
 	return ""
+}
+
+func (x *CreateCommandRequest) GetRecordOnly() bool {
+	if x != nil {
+		return x.RecordOnly
+	}
+	return false
 }
 
 // Request to update an existing command
@@ -1048,7 +1060,7 @@ const file_command_proto_rawDesc = "" +
 	"\x10include_disabled\x18\x02 \x01(\bR\x0fincludeDisabledJ\x04\b\x01\x10\x02R\x0eapplication_id\"t\n" +
 	"\x14ListCommandsResponse\x12.\n" +
 	"\x06status\x18\x01 \x01(\v2\x16.common.ResponseStatusR\x06status\x12,\n" +
-	"\bcommands\x18\x02 \x03(\v2\x10.command.CommandR\bcommands\"\xff\x03\n" +
+	"\bcommands\x18\x02 \x03(\v2\x10.command.CommandR\bcommands\"\xa0\x04\n" +
 	"\x14CreateCommandRequest\x12\x18\n" +
 	"\acommand\x18\x02 \x01(\tR\acommand\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12\x1a\n" +
@@ -1067,7 +1079,9 @@ const file_command_proto_rawDesc = "" +
 	"\n" +
 	"steps_json\x18\x10 \x01(\tR\tstepsJson\x12\x1f\n" +
 	"\vmanifest_id\x18\x11 \x01(\tR\n" +
-	"manifestIdJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tR\x0eapplication_idR\x04typeR\n" +
+	"manifestId\x12\x1f\n" +
+	"\vrecord_only\x18\x12 \x01(\bR\n" +
+	"recordOnlyJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\b\x10\tR\x0eapplication_idR\x04typeR\n" +
 	"type_valueR\n" +
 	"created_by\"\x8c\x03\n" +
 	"\x14UpdateCommandRequest\x12\x0e\n" +

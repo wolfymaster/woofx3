@@ -1005,6 +1005,9 @@ impl serde::Serialize for CreateCommandRequest {
         if !self.manifest_id.is_empty() {
             len += 1;
         }
+        if self.record_only {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("command.CreateCommandRequest", len)?;
         if !self.command.is_empty() {
             struct_ser.serialize_field("command", &self.command)?;
@@ -1045,6 +1048,9 @@ impl serde::Serialize for CreateCommandRequest {
         if !self.manifest_id.is_empty() {
             struct_ser.serialize_field("manifestId", &self.manifest_id)?;
         }
+        if self.record_only {
+            struct_ser.serialize_field("recordOnly", &self.record_only)?;
+        }
         struct_ser.end()
     }
 }
@@ -1075,6 +1081,8 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
             "stepsJson",
             "manifest_id",
             "manifestId",
+            "record_only",
+            "recordOnly",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -1092,6 +1100,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
             ActionsJson,
             StepsJson,
             ManifestId,
+            RecordOnly,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -1126,6 +1135,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                             "actionsJson" | "actions_json" => Ok(GeneratedField::ActionsJson),
                             "stepsJson" | "steps_json" => Ok(GeneratedField::StepsJson),
                             "manifestId" | "manifest_id" => Ok(GeneratedField::ManifestId),
+                            "recordOnly" | "record_only" => Ok(GeneratedField::RecordOnly),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -1158,6 +1168,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                 let mut actions_json__ = None;
                 let mut steps_json__ = None;
                 let mut manifest_id__ = None;
+                let mut record_only__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Command => {
@@ -1242,6 +1253,12 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                             }
                             manifest_id__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::RecordOnly => {
+                            if record_only__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("recordOnly"));
+                            }
+                            record_only__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CreateCommandRequest {
@@ -1258,6 +1275,7 @@ impl<'de> serde::Deserialize<'de> for CreateCommandRequest {
                     actions_json: actions_json__.unwrap_or_default(),
                     steps_json: steps_json__.unwrap_or_default(),
                     manifest_id: manifest_id__.unwrap_or_default(),
+                    record_only: record_only__.unwrap_or_default(),
                 })
             }
         }

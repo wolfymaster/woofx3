@@ -187,6 +187,16 @@ pub trait ModuleDbProxy: Send + Sync {
         module_name: &str,
         access: CommandAccess,
     ) -> Result<()>;
+    /// Records what `register_command` would store as the module's own version
+    /// of a command an earlier install registered, without changing it.
+    async fn record_command(
+        &self,
+        manifest_id: &str,
+        command: &str,
+        actions_json: &str,
+        module_name: &str,
+        access: CommandAccess,
+    ) -> Result<()>;
 
     // install-status notification + read queries the HTTP routes need
     // (routes/functions.rs, routes/widgets.rs)
@@ -574,6 +584,27 @@ impl ModuleDbProxy for HttpDbProxyClient {
             actions_json,
             module_name,
             access,
+            db_proxy::CommandWrite::Register,
+        )
+        .await
+    }
+
+    async fn record_command(
+        &self,
+        manifest_id: &str,
+        command: &str,
+        actions_json: &str,
+        module_name: &str,
+        access: CommandAccess,
+    ) -> Result<()> {
+        db_proxy::create_command(
+            &self.base_url,
+            manifest_id,
+            command,
+            actions_json,
+            module_name,
+            access,
+            db_proxy::CommandWrite::RecordOnly,
         )
         .await
     }
@@ -696,6 +727,7 @@ mod test_support {
         failing_command: Option<&'static str>,
         /// `(command, actions_json)` for every `register_command`, in order.
         registered_commands: Mutex<Vec<(String, String)>>,
+        recorded_commands: Mutex<Vec<(String, String)>>,
         /// `(command, access)` for every `register_command`, in order.
         registered_access: Mutex<Vec<(String, CommandAccess)>>,
         /// Every `register_workflow` request, in order.
@@ -841,6 +873,13 @@ mod test_support {
             self.instances
                 .lock()
                 .expect("instances mutex poisoned")
+                .clone()
+        }
+
+        pub fn recorded_commands(&self) -> Vec<(String, String)> {
+            self.recorded_commands
+                .lock()
+                .expect("recorded_commands mutex poisoned")
                 .clone()
         }
 
@@ -1248,6 +1287,22 @@ mod test_support {
                 .lock()
                 .expect("registered_workflows mutex poisoned")
                 .push(request);
+            Ok(())
+        }
+
+        async fn record_command(
+            &self,
+            _manifest_id: &str,
+            command: &str,
+            actions_json: &str,
+            _module_name: &str,
+            _access: CommandAccess,
+        ) -> Result<()> {
+            self.record("record_command")?;
+            self.recorded_commands
+                .lock()
+                .expect("recorded_commands mutex poisoned")
+                .push((command.to_string(), actions_json.to_string()));
             Ok(())
         }
 

@@ -165,6 +165,13 @@ export interface CreateCommandRequest {
    * See Command.manifest_id. Set only for a module's command.
    */
   manifestId: string;
+  /**
+   * Records this as the module's own version of a command it registered
+   * before that version was kept, and changes nothing else. Without effect
+   * when there is no such command or its version is known. Only with
+   * created_by_type "MODULE" and a manifest_id.
+   */
+  recordOnly: boolean;
 }
 
 /**
@@ -1217,6 +1224,7 @@ export const CreateCommandRequest = {
       actionsJson: "",
       stepsJson: "",
       manifestId: "",
+      recordOnly: false,
       ...msg,
     };
   },
@@ -1266,6 +1274,9 @@ export const CreateCommandRequest = {
     }
     if (msg.manifestId) {
       writer.writeString(17, msg.manifestId);
+    }
+    if (msg.recordOnly) {
+      writer.writeBool(18, msg.recordOnly);
     }
     return writer;
   },
@@ -1330,6 +1341,10 @@ export const CreateCommandRequest = {
         }
         case 17: {
           msg.manifestId = reader.readString();
+          break;
+        }
+        case 18: {
+          msg.recordOnly = reader.readBool();
           break;
         }
         default: {
@@ -2358,6 +2373,7 @@ export const CreateCommandRequestJSON = {
       actionsJson: "",
       stepsJson: "",
       manifestId: "",
+      recordOnly: false,
       ...msg,
     };
   },
@@ -2407,6 +2423,9 @@ export const CreateCommandRequestJSON = {
     }
     if (msg.manifestId) {
       json["manifestId"] = msg.manifestId;
+    }
+    if (msg.recordOnly) {
+      json["recordOnly"] = msg.recordOnly;
     }
     return json;
   },
@@ -2470,6 +2489,10 @@ export const CreateCommandRequestJSON = {
     const _manifestId_ = json["manifestId"] ?? json["manifest_id"];
     if (_manifestId_) {
       msg.manifestId = _manifestId_;
+    }
+    const _recordOnly_ = json["recordOnly"] ?? json["record_only"];
+    if (_recordOnly_) {
+      msg.recordOnly = _recordOnly_;
     }
     return msg;
   },

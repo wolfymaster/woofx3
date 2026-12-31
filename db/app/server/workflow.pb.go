@@ -573,8 +573,13 @@ type CreateWorkflowRequest struct {
 	// `workflow_definitions.trigger`.
 	TriggerJson string `protobuf:"bytes,15,opt,name=trigger_json,json=triggerJson,proto3" json:"trigger_json,omitempty"`
 	// Manifest-local id for MODULE-owned workflows. See `Workflow.manifest_id`.
-	ManifestId    string   `protobuf:"bytes,16,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
-	Taxonomy      []string `protobuf:"bytes,17,rep,name=taxonomy,proto3" json:"taxonomy,omitempty"`
+	ManifestId string   `protobuf:"bytes,16,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
+	Taxonomy   []string `protobuf:"bytes,17,rep,name=taxonomy,proto3" json:"taxonomy,omitempty"`
+	// Records this as the module's own version of a workflow it registered
+	// before that version was kept, and changes nothing else. Without effect
+	// when there is no such workflow or its version is known. Only with
+	// created_by_type "MODULE" and a manifest_id.
+	RecordOnly    bool `protobuf:"varint,18,opt,name=record_only,json=recordOnly,proto3" json:"record_only,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -705,6 +710,13 @@ func (x *CreateWorkflowRequest) GetTaxonomy() []string {
 		return x.Taxonomy
 	}
 	return nil
+}
+
+func (x *CreateWorkflowRequest) GetRecordOnly() bool {
+	if x != nil {
+		return x.RecordOnly
+	}
+	return false
 }
 
 // Request to get a workflow by ID
@@ -2022,7 +2034,7 @@ const file_workflow_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x06inputsR\aoutputs\"\xfd\x04\n" +
+	"updated_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x06inputsR\aoutputs\"\x9e\x05\n" +
 	"\x15CreateWorkflowRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x18\n" +
@@ -2043,7 +2055,9 @@ const file_workflow_proto_rawDesc = "" +
 	"\ftrigger_json\x18\x0f \x01(\tR\vtriggerJson\x12\x1f\n" +
 	"\vmanifest_id\x18\x10 \x01(\tR\n" +
 	"manifestId\x12\x1a\n" +
-	"\btaxonomy\x18\x11 \x03(\tR\btaxonomy\x1a<\n" +
+	"\btaxonomy\x18\x11 \x03(\tR\btaxonomy\x12\x1f\n" +
+	"\vrecord_only\x18\x12 \x01(\bR\n" +
+	"recordOnly\x1a<\n" +
 	"\x0eVariablesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x0eapplication_idR\n" +

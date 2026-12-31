@@ -15,13 +15,13 @@ use super::db_proxy::{
 };
 use super::db_proxy_client::ModuleDbProxy;
 use super::manifest_validate::{
-    self, InstallProvenance, InstallStep, ResolvedActionImpl, ResolvedManifest, SystemOnlyActions,
-    WorkflowTriggerRef,
+    self, InstallProvenance, InstallStep, ResolvedActionImpl, ResolvedCommand, ResolvedManifest,
+    SystemOnlyActions, WorkflowTriggerRef,
 };
 use super::module_file::ModuleFile;
 use super::module_manifest::{
-    ModuleManifest, ResolvedWorkflowStep, ResolvedWorkflowTrigger, WEBHOOK_EVENT_PREFIX,
-    resolve_zip_file,
+    ManifestCommand, ManifestWorkflow, ModuleManifest, ResolvedWorkflowStep,
+    ResolvedWorkflowTrigger, WEBHOOK_EVENT_PREFIX, resolve_zip_file,
 };
 use super::resource_kind_ref;
 use super::theme::InstalledModule;
@@ -643,6 +643,75 @@ async fn remove_resources(
     }
 }
 
+/// Records what `previous` registered, so the upgrade can tell the workflows
+/// the streamer edited from the ones they left alone. Needed once per row: the
+/// db service ignores it where the module's version is known.
+///
+/// Best-effort: an item without a recorded version counts as edited, so a
+/// failure only means the upgrade leaves it as it is.
+async fn record_previous_content<R: Repository>(
+    db_proxy: &dyn ModuleDbProxy,
+    module_key: &str,
+    previous: &PreviousInstall,
+    repository: &R,
+) {
+    let Some(manifest) = previous.parsed_manifest() else {
+        return;
+    };
+    let recorded = async {
+        let resolved = manifest_validate::validate_with_provenance(&manifest, previous.provenance)
+            .map_err(|e| anyhow!("resolve manifest: {e}"))?;
+        let version_dir = version_dir_of(&previous.module_key);
+        let mut asset_repo_keys = HashMap::with_capacity(manifest.assets.len());
+        for asset in &manifest.assets {
+            asset_repo_keys.insert(
+                asset.id.clone(),
+                asset.repository_key(module_key, version_dir)?,
+            );
+        }
+        SagaState {
+            manifest: &manifest,
+            resolved: &resolved,
+            files: &[],
+            repository,
+            module_key,
+            version_dir,
+            composite_module_key: &previous.module_key,
+            client_id: "",
+            archive_key: &previous.archive_key,
+            provenance: previous.provenance,
+            origin: None,
+            fn_rows: Vec::new(),
+            asset_keys: Vec::new(),
+            asset_repo_keys,
+            db_record_id: None,
+            module_record_id_for_commands: None,
+            placements: HashMap::new(),
+            command_decisions: Vec::new(),
+        }
+        .record_content(db_proxy)
+        .await;
+        Ok::<(), anyhow::Error>(())
+    }
+    .await;
+    if let Err(e) = recorded {
+        warn!(
+            "could not record what {} registered; its edited items cannot be told apart: {}",
+            previous.module_key, e
+        );
+    }
+}
+
+/// The storage directory of one version of a module: the hash segment of its
+/// `{id}:{version}:{hash}` key.
+fn version_dir_of(composite_module_key: &str) -> &str {
+    composite_module_key
+        .rsplit(':')
+        .next()
+        .filter(|s| !s.is_empty())
+        .unwrap_or(composite_module_key)
+}
+
 /// Compensates a failed upgrade by putting `previous` back: the commands the
 /// install created and the resources only the new manifest declares are
 /// removed, and the module row and its functions are rewritten to the
@@ -1244,15 +1313,17 @@ impl<'a, R: Repository> SagaState<'a, R> {
         Ok(())
     }
 
-    async fn execute_register_workflow(
+    /// What the workflow at `canonical_id` binds to: its manifest declaration,
+    /// trigger and steps.
+    async fn resolve_workflow(
         &self,
         canonical_id: &CanonicalId,
         db_proxy: &dyn ModuleDbProxy,
-    ) -> Result<()> {
-        let db_record_id = self
-            .db_record_id
-            .as_deref()
-            .expect("CreateModule runs before RegisterWorkflow");
+    ) -> Result<(
+        &'a ManifestWorkflow,
+        ResolvedWorkflowTrigger,
+        Vec<Option<ResolvedWorkflowStep>>,
+    )> {
         let i = self
             .resolved
             .workflows
@@ -1337,6 +1408,20 @@ impl<'a, R: Repository> SagaState<'a, R> {
                 db_proxy,
             )
             .await?;
+        Ok((wf, resolved_trigger_ctx, resolved_steps_ctx))
+    }
+
+    async fn execute_register_workflow(
+        &self,
+        canonical_id: &CanonicalId,
+        db_proxy: &dyn ModuleDbProxy,
+    ) -> Result<()> {
+        let db_record_id = self
+            .db_record_id
+            .as_deref()
+            .ok_or_else(|| anyhow!("internal: RegisterWorkflow ran before CreateModule"))?;
+        let (wf, resolved_trigger_ctx, resolved_steps_ctx) =
+            self.resolve_workflow(canonical_id, db_proxy).await?;
 
         wf.register(
             self.module_key,
@@ -1346,7 +1431,7 @@ impl<'a, R: Repository> SagaState<'a, R> {
             &self.asset_repo_keys,
         )
         .await?;
-        let canonical = resolved_wf.canonical_id.to_string();
+        let canonical = canonical_id.to_string();
         if let Err(e) = db_proxy
             .create_module_resource(
                 db_record_id,
@@ -1435,6 +1520,79 @@ impl<'a, R: Repository> SagaState<'a, R> {
         Ok(resolved_steps)
     }
 
+    /// Records the manifest's version of every workflow and command as the
+    /// module's own, for rows registered before that was kept. One that fails
+    /// is logged and counts as edited, so the upgrade leaves it as it is.
+    async fn record_content(&self, db_proxy: &dyn ModuleDbProxy) {
+        for resolved in &self.resolved.workflows {
+            if let Err(e) = self.record_workflow(&resolved.canonical_id, db_proxy).await {
+                warn!("could not record {}: {}", resolved.canonical_id, e);
+            }
+        }
+        for (cmd, resolved) in self.manifest.commands.iter().zip(&self.resolved.commands) {
+            if let Err(e) = self.record_command(cmd, resolved, db_proxy).await {
+                warn!("could not record {}: {}", resolved.canonical_id, e);
+            }
+        }
+    }
+
+    async fn record_workflow(
+        &self,
+        canonical_id: &CanonicalId,
+        db_proxy: &dyn ModuleDbProxy,
+    ) -> Result<()> {
+        let (wf, trigger, steps) = self.resolve_workflow(canonical_id, db_proxy).await?;
+        wf.record(
+            self.module_key,
+            db_proxy,
+            &trigger,
+            &steps,
+            &self.asset_repo_keys,
+        )
+        .await
+    }
+
+    async fn record_command(
+        &self,
+        cmd: &ManifestCommand,
+        resolved: &ResolvedCommand,
+        db_proxy: &dyn ModuleDbProxy,
+    ) -> Result<()> {
+        let actions_json = self.command_actions(cmd, resolved, db_proxy).await?;
+        db_proxy
+            .record_command(
+                &cmd.id,
+                &cmd.command_name(),
+                &actions_json,
+                self.module_key,
+                cmd.command_access(),
+            )
+            .await
+    }
+
+    /// The JSON array of actions `cmd` runs.
+    async fn command_actions(
+        &self,
+        cmd: &ManifestCommand,
+        resolved: &ResolvedCommand,
+        db_proxy: &dyn ModuleDbProxy,
+    ) -> Result<String> {
+        let resolved_workflow = resolved.workflow.as_ref().map(|c| c.to_string());
+        let resolved_steps = self
+            .resolve_steps(
+                &format!("command {}", cmd.id),
+                &resolved.step_actions,
+                db_proxy,
+            )
+            .await?;
+        cmd.actions_json(
+            self.module_key,
+            resolved_workflow.as_deref(),
+            &resolved_steps,
+            &self.asset_repo_keys,
+        )
+    }
+
     async fn execute_register_command(
         &mut self,
         canonical_id: &CanonicalId,
@@ -1457,20 +1615,7 @@ impl<'a, R: Repository> SagaState<'a, R> {
             self.placements.get(&cmd.id).cloned().ok_or_else(|| {
                 anyhow!("internal: command {} was not checked for conflicts", cmd.id)
             })?;
-        let resolved_workflow = resolved_cmd.workflow.as_ref().map(|c| c.to_string());
-        let resolved_steps = self
-            .resolve_steps(
-                &format!("command {}", cmd.id),
-                &resolved_cmd.step_actions,
-                db_proxy,
-            )
-            .await?;
-        let actions_json = cmd.actions_json(
-            self.module_key,
-            resolved_workflow.as_deref(),
-            &resolved_steps,
-            &self.asset_repo_keys,
-        )?;
+        let actions_json = self.command_actions(cmd, resolved_cmd, db_proxy).await?;
         match placement {
             CommandPlacement::Register { command } => {
                 cmd.register(self.module_key, db_proxy, &command, &actions_json)
@@ -1650,11 +1795,7 @@ pub async fn run_install_with_provenance<R: Repository>(
     // keep resolving correctly since they share that one directory, and
     // re-installing byte-identical content reuses the same directory for
     // free via the `exists()` short-circuit.
-    let version_dir = composite_module_key
-        .rsplit(':')
-        .next()
-        .filter(|s| !s.is_empty())
-        .unwrap_or(composite_module_key);
+    let version_dir = version_dir_of(composite_module_key);
 
     // Validate the manifest and resolve every intra-manifest reference
     // before any side effect runs. Validation enforces the canonical-id
@@ -1740,6 +1881,9 @@ pub async fn run_install_with_provenance<R: Repository>(
         command_decisions: Vec::new(),
     };
     state.upload_files().await?;
+    if let (Some(proxy), Some(previous)) = (db_proxy, &previous) {
+        record_previous_content(proxy, module_key, previous, repository).await;
+    }
 
     let mut outcome = InstallOutcome::default();
     if let Some(proxy) = db_proxy {
@@ -2560,6 +2704,75 @@ mod tests {
             ],
             "rollback_db_install's exact compensating sequence must run after a fresh install fails past CreateModule"
         );
+    }
+
+    #[tokio::test]
+    async fn test_upgrade_first_records_what_the_previous_version_registered() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = FileRepository::new(FileRepositoryConfig {
+            destination: dir.path().to_path_buf(),
+        });
+        repo.setup().expect("setup");
+        let manifest_with = |version: &str, sound: &str| {
+            serde_json::json!({
+                "id": "bells", "name": "Bells", "version": version,
+                "assets": [{ "id": "ding", "name": "Ding", "path": "assets/ding.mp3" }],
+                "triggers": [{ "id": "rang", "name": "Rang", "type": "eventbus", "event": "follow.received" }],
+                "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f1.lua" }],
+                "actions": [{ "id": "play", "name": "Play", "type": "function", "function": "f1" }],
+                "workflows": [{ "id": "ring", "name": "Ring", "trigger": "rang", "steps": [
+                    { "action": "play", "parameters": { "text": sound, "audio": "${asset:ding}" } }
+                ]}],
+                "commands": [{ "id": "bell", "name": "Bell", "pattern": "!bell", "type": "text", "actions": [
+                    { "action": "play", "parameters": { "text": sound } }
+                ]}]
+            })
+        };
+        let new_json = manifest_with("2.0.0", "new").to_string().into_bytes();
+        let manifest: ModuleManifest = serde_json::from_slice(&new_json).expect("manifest");
+        let mut files = workflow_test_files(&new_json);
+        files.push(ModuleFile::new(
+            "assets/ding.mp3".into(),
+            "mp3".parse().expect("kind"),
+            b"ding".to_vec(),
+        ));
+        let previous = serde_json::json!({ "module": {
+            "name": "Bells", "module_id": "bells", "module_key": "bells:1.0.0:0ldhash",
+            "version": "1.0.0", "created_by_type": "CLIENT",
+            "manifest": manifest_with("1.0.0", "old").to_string(),
+        }})
+        .to_string();
+        let db_proxy = FakeDbProxyClient::new().with_installed_version(previous);
+        run_install(
+            &manifest,
+            &files,
+            &repo,
+            "archives/bells.zip",
+            Some(&db_proxy as &dyn ModuleDbProxy),
+            &manifest.compute_module_key(&new_json),
+            "",
+        )
+        .await
+        .expect("upgrade succeeds");
+
+        let workflows = db_proxy.registered_workflows();
+        assert_eq!(
+            workflows.iter().map(|w| w.record_only).collect::<Vec<_>>(),
+            [true, false],
+            "the previous version is recorded before the new one is registered"
+        );
+        assert!(workflows[0].steps_json.contains("old"));
+        assert!(
+            workflows[0]
+                .steps_json
+                .contains("modules/bells/0ldhash/assets/ding.mp3"),
+            "recorded with the files the previous version stored: {}",
+            workflows[0].steps_json
+        );
+        let recorded = db_proxy.recorded_commands();
+        assert_eq!(recorded.len(), 1);
+        assert_eq!(recorded[0].0, "bell");
+        assert!(recorded[0].1.contains("old"));
     }
 
     #[tokio::test]

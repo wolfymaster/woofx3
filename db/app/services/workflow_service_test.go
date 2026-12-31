@@ -3,12 +3,14 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-gormigrate/gormigrate/v2"
 	"github.com/google/uuid"
+	"github.com/twitchtv/twirp"
 	client "github.com/wolfymaster/woofx3/clients/db"
 	"github.com/wolfymaster/woofx3/db/database"
 	"github.com/wolfymaster/woofx3/db/database/models"
@@ -348,5 +350,60 @@ func TestCreateWorkflow_ModuleUpgradeReachesAWorkflowPutBack(t *testing.T) {
 	createWorkflow(t, svc, hypeBoardWorkflow("v3"))
 	if got := getWorkflow(t, svc, first.Id).StepsJson; !strings.Contains(got, "v3") {
 		t.Fatalf("steps = %s, want the module's v3", got)
+	}
+}
+
+// A module installed before its version was kept: recording it afterwards lets
+// an upgrade reach an untouched workflow and still spare an edited one.
+func TestCreateWorkflow_RecordOnlyTellsAnOldInstallsEditsApart(t *testing.T) {
+	for name, edited := range map[string]bool{"untouched": false, "edited": true} {
+		t.Run(name, func(t *testing.T) {
+			svc, db := newWorkflowTestService(t)
+			first := createWorkflow(t, svc, hypeBoardWorkflow("v1"))
+			if edited {
+				if _, err := svc.UpdateWorkflow(context.Background(), &client.UpdateWorkflowRequest{Id: first.Id, StepsJson: `[{"id":"mine","type":"action"}]`}); err != nil {
+					t.Fatalf("edit: %v", err)
+				}
+			}
+			if err := db.Exec("UPDATE workflow_definitions SET module_content = ''").Error; err != nil {
+				t.Fatalf("forget the module's version: %v", err)
+			}
+			before := getWorkflow(t, svc, first.Id)
+			for _, version := range []string{"v1", "ignored: already known"} {
+				record := hypeBoardWorkflow(version)
+				record.RecordOnly = true
+				if _, err := svc.CreateWorkflow(context.Background(), record); err != nil {
+					t.Fatalf("record: %v", err)
+				}
+			}
+			if after := getWorkflow(t, svc, first.Id); after.StepsJson != before.StepsJson || after.Revision != before.Revision {
+				t.Fatalf("recording changed the workflow: %+v -> %+v", before, after)
+			}
+
+			createWorkflow(t, svc, hypeBoardWorkflow("v2"))
+
+			if got := getWorkflow(t, svc, first.Id).StepsJson; strings.Contains(got, "v2") == edited {
+				t.Fatalf("after the upgrade steps = %s", got)
+			}
+		})
+	}
+}
+
+func TestCreateWorkflow_RecordOnlyCreatesNothing(t *testing.T) {
+	svc, db := newWorkflowTestService(t)
+	record := hypeBoardWorkflow("v1")
+	record.RecordOnly = true
+	if _, err := svc.CreateWorkflow(context.Background(), record); err != nil {
+		t.Fatalf("record: %v", err)
+	}
+	var count int64
+	if err := db.Model(&models.WorkflowDefinition{}).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("%d workflow(s) stored, err %v", count, err)
+	}
+	record.CreatedByType = "USER"
+	_, err := svc.CreateWorkflow(context.Background(), record)
+	var refused twirp.Error
+	if !errors.As(err, &refused) || refused.Code() != twirp.InvalidArgument || refused.Meta("argument") != "created_by_type" {
+		t.Fatalf("a streamer's workflow: err = %v, want created_by_type refused", err)
 	}
 }

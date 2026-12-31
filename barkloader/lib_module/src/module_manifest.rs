@@ -1571,12 +1571,19 @@ impl ManifestAsset {
         })?;
         ModuleDirectory::Assets
             .require_path_inside(&self.path, &format!("asset {}: `path`", self.id))?;
-        let rel_in_module = normalize_rel_path(&self.path)?;
-        let repo_key = format!("modules/{module_key}/{version_dir}/{rel_in_module}");
+        let repo_key = self.repository_key(module_key, version_dir)?;
         let ext = extension_for_path(&self.path);
         upload_content_addressed(repository, &repo_key, &file.contents, ext).await?;
         info!("Stored asset {} at {}", self.id, repo_key);
         Ok(repo_key)
+    }
+
+    /// Where `upload_to_repository` stores this asset.
+    pub fn repository_key(&self, module_key: &str, version_dir: &str) -> Result<String> {
+        let rel_in_module = normalize_rel_path(&self.path)?;
+        Ok(format!(
+            "modules/{module_key}/{version_dir}/{rel_in_module}"
+        ))
     }
 
     /// Build the Twirp `AssetInput` JSON for bulk registration. Pairs
@@ -2247,21 +2254,20 @@ pub struct ResolvedWorkflowTrigger {
 }
 
 impl ManifestWorkflow {
-    /// Register the workflow with the workflow service.
+    /// The request that registers the workflow with the workflow service.
     ///
     /// The persisted workflow definition is self-contained for execution
     /// (engine reads `event` to subscribe and each step's `call` to
     /// invoke — no DB lookups at runtime) and carries `$ref` metadata on
     /// the trigger and each step so the `resource_references` extractor
     /// can build the workflow → trigger / action edges deterministically.
-    pub async fn register(
+    fn create_request(
         &self,
         module_name: &str,
-        db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
         resolved_trigger: &ResolvedWorkflowTrigger,
         resolved_steps: &[Option<ResolvedWorkflowStep>],
         asset_repo_keys: &HashMap<String, String>,
-    ) -> Result<()> {
+    ) -> Result<woofx3::db::workflow::CreateWorkflowRequest> {
         if resolved_steps.len() != self.steps.len() {
             return Err(anyhow!(
                 "workflow {} register: resolved_steps ({}) does not match steps ({})",
@@ -2323,7 +2329,7 @@ impl ManifestWorkflow {
         // upsert on `(created_by_type, created_by_ref, manifest_id)`.
         // `manifest_id` is the workflow's manifest-local id (e.g.
         // `follow-workflow`).
-        let request = woofx3::db::workflow::CreateWorkflowRequest {
+        Ok(woofx3::db::workflow::CreateWorkflowRequest {
             name: format!("{}/{}", module_name, self.name),
             description: format!(
                 "Module workflow: {} (trigger: {}, steps: {})",
@@ -2343,8 +2349,44 @@ impl ManifestWorkflow {
             trigger_json: trigger_json_string,
             manifest_id: self.id.clone(),
             taxonomy: self.taxonomy.clone(),
-        };
+            record_only: false,
+        })
+    }
 
+    /// Records this as the module's own version of a workflow an earlier
+    /// install registered, without changing the workflow.
+    pub async fn record(
+        &self,
+        module_name: &str,
+        db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
+        resolved_trigger: &ResolvedWorkflowTrigger,
+        resolved_steps: &[Option<ResolvedWorkflowStep>],
+        asset_repo_keys: &HashMap<String, String>,
+    ) -> Result<()> {
+        let mut request = self.create_request(
+            module_name,
+            resolved_trigger,
+            resolved_steps,
+            asset_repo_keys,
+        )?;
+        request.record_only = true;
+        db_proxy.register_workflow(request).await
+    }
+
+    pub async fn register(
+        &self,
+        module_name: &str,
+        db_proxy: &dyn super::db_proxy_client::ModuleDbProxy,
+        resolved_trigger: &ResolvedWorkflowTrigger,
+        resolved_steps: &[Option<ResolvedWorkflowStep>],
+        asset_repo_keys: &HashMap<String, String>,
+    ) -> Result<()> {
+        let request = self.create_request(
+            module_name,
+            resolved_trigger,
+            resolved_steps,
+            asset_repo_keys,
+        )?;
         db_proxy.register_workflow(request).await.map_err(|e| {
             anyhow!(
                 "Failed to create workflow {}: {} (trigger={})",

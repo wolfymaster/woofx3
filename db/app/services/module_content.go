@@ -3,10 +3,12 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
 
+	"github.com/twitchtv/twirp"
 	client "github.com/wolfymaster/woofx3/clients/db"
 	"github.com/wolfymaster/woofx3/db/database/models"
 	"gorm.io/gorm"
@@ -152,4 +154,91 @@ func (s *commandService) recordCommandContent(ctx context.Context, tx *gorm.DB, 
 		return fmt.Errorf("record the module's version of command %q: %d rows matched", cmd.Command, res.RowsAffected)
 	}
 	return res.Error
+}
+
+// requireModuleOrigin refuses a record_only request that does not name one row
+// a module registered.
+func requireModuleOrigin(createdByType, createdByRef, manifestID string) error {
+	switch {
+	case createdByType != ownerModule:
+		return twirp.InvalidArgumentError("created_by_type", "must be MODULE when record_only is set")
+	case createdByRef == "":
+		return twirp.RequiredArgumentError("created_by_ref")
+	case manifestID == "":
+		return twirp.RequiredArgumentError("manifest_id")
+	}
+	return nil
+}
+
+// recordModuleWorkflow handles CreateWorkflowRequest.record_only.
+func (s *workflowService) recordModuleWorkflow(ctx context.Context, req *client.CreateWorkflowRequest) (*client.WorkflowResponse, error) {
+	if err := requireModuleOrigin(req.CreatedByType, req.CreatedByRef, req.ManifestId); err != nil {
+		return nil, err
+	}
+	content, err := workflowContent(req.Name, req.StepsJson, req.TriggerJson)
+	if err != nil {
+		return nil, twirp.InvalidArgumentError("steps_json", err.Error())
+	}
+	err = s.executionRepo.Transaction(func(tx *gorm.DB) error {
+		workflows := s.workflowRepo.WithDB(tx)
+		stored, err := workflows.LockModuleWorkflow(ctx, req.CreatedByRef, req.ManifestId)
+		if err != nil || stored == nil || stored.ModuleContent != "" {
+			return err
+		}
+		return workflows.SetModuleContent(ctx, stored, content)
+	})
+	if err != nil {
+		return nil, twirp.InternalErrorWith(fmt.Errorf("record the module's version of workflow %s: %w", req.ManifestId, err))
+	}
+	return &client.WorkflowResponse{Status: &client.ResponseStatus{
+		Code:    client.ResponseStatus_OK,
+		Message: "Module version recorded",
+	}}, nil
+}
+
+// recordModuleCommand handles CreateCommandRequest.record_only.
+func (s *commandService) recordModuleCommand(ctx context.Context, req *client.CreateCommandRequest) (*client.CommandResponse, error) {
+	if err := requireModuleOrigin(req.CreatedByType, req.CreatedByRef, req.ManifestId); err != nil {
+		return nil, err
+	}
+	steps, err := chainActions(defaultActionsJSON(req.ActionsJson))
+	if err != nil {
+		return nil, twirp.InvalidArgumentError("actions_json", err.Error())
+	}
+	name := commandName(req.Command)
+	registered := &client.Command{
+		Command:         name,
+		StepsJson:       steps,
+		Cooldown:        req.Cooldown,
+		Priority:        req.Priority,
+		ArgumentPattern: req.ArgumentPattern,
+		Visibility:      req.Visibility,
+		GroupIds:        req.GroupIds,
+		Usernames:       req.Usernames,
+	}
+	stored, err := s.registeredCommand(ctx, req.CreatedByRef, req.ManifestId, name)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		// The streamer may have deleted the command since it was registered.
+		return &client.CommandResponse{Status: &client.ResponseStatus{
+			Code:    client.ResponseStatus_OK,
+			Message: "No such command; nothing recorded",
+		}}, nil
+	}
+	if err != nil {
+		return nil, twirpError(err)
+	}
+	err = s.repo.Transaction(ctx, func(tx *gorm.DB) error {
+		locked, err := lockCommand(ctx, s.repo.WithDB(tx), stored.ID)
+		if err != nil || locked.ModuleContent != "" {
+			return err
+		}
+		return s.recordCommandContent(ctx, tx, locked, registered)
+	})
+	if err != nil {
+		return nil, twirpError(err)
+	}
+	return &client.CommandResponse{Status: &client.ResponseStatus{
+		Code:    client.ResponseStatus_OK,
+		Message: "Module version recorded",
+	}}, nil
 }

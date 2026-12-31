@@ -339,6 +339,9 @@ func requireFreeName(ctx context.Context, commands *repo.CommandRepository, name
 }
 
 func (s *commandService) CreateCommand(ctx context.Context, cmd *client.CreateCommandRequest) (*client.CommandResponse, error) {
+	if cmd.RecordOnly {
+		return s.recordModuleCommand(ctx, cmd)
+	}
 	name := commandName(cmd.Command)
 	createdByType := cmd.CreatedByType
 	if createdByType == "" {

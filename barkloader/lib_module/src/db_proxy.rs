@@ -591,6 +591,16 @@ pub struct CreateCommandJson {
     pub manifest_id: String,
     pub visibility: String,
     pub group_ids: Vec<String>,
+    pub record_only: bool,
+}
+
+/// What `create_command` does with the command it is given.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommandWrite {
+    Register,
+    /// Keeps it as the module's own version of a command registered earlier,
+    /// and leaves that command alone.
+    RecordOnly,
 }
 
 /// Who may invoke a command a module registers.
@@ -827,6 +837,7 @@ pub async fn create_command(
     actions_json: &str,
     module_name: &str,
     access: CommandAccess,
+    write: CommandWrite,
 ) -> Result<()> {
     let url = format!(
         "{}/twirp/command.CommandService/CreateCommand",
@@ -849,6 +860,7 @@ pub async fn create_command(
         manifest_id: manifest_id.to_string(),
         visibility: visibility.to_string(),
         group_ids,
+        record_only: write == CommandWrite::RecordOnly,
     };
 
     let client = http_client()?;

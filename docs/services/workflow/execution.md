@@ -545,7 +545,7 @@ Every change to a workflow's steps or trigger, a merge included, raises its `rev
 
 Installing a module gives each of its workflows on an event the next `order` after the ones already there, and an upgrade keeps the order it has, so a module's workflows queue like the streamer's own triggers. A failure in one leaves the next to run, which is why modules sharing an event stay separate workflows rather than steps of one.
 
-An upgrade replaces a module's workflow only while the streamer has left its name, steps and trigger alone. One they edited keeps their version, and the module's newer version is recorded beside it (`module_content`). Switching a workflow on or off, or putting it in a group, is not an edit. A workflow whose module version was never recorded counts as edited.
+An upgrade replaces a module's workflow only while the streamer has left its name, steps and trigger alone. One they edited keeps their version, and the module's newer version is recorded beside it (`module_content`). Switching a workflow on or off, or putting it in a group, is not an edit. For a module installed before that version was recorded, the upgrade first works it out from the installed manifest (`record_only`); a workflow it can't work out counts as edited.
 
 Every ordered run is begun when the event matches, so each is in the run history, recorded and announced as running, while it waits its turn; only executing its steps is sequential. As a result:
 
