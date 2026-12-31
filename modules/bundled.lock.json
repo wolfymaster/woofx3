@@ -2,8 +2,8 @@
   "modules": [
     {
       "id": "woofx3",
-      "len": 133197,
-      "sha256": "e39eb8f2bbe5a0a227a0218ed4557b5cdba527e0684486cd729f4b08b7626c02",
+      "len": 133116,
+      "sha256": "a850ce3cb64f63c5b9b3134e48c98b5d634fed12d273e1b090256bd90939f1bf",
       "version": "0.52.0"
     }
   ]

@@ -15,30 +15,17 @@ var categoriesTSTemplate string
 var topicsRustTemplate string
 
 func emitCategoriesTemplate(name, source string, c categoryContract) ([]byte, error) {
-	kindOf := map[string]string{}
-	for _, cat := range c.Categories {
-		kindOf[cat.ID] = cat.Kind
-		if cat.Parent != "" {
-			kindOf[cat.ID] = kindOf[cat.Parent]
-		}
-	}
 	tmpl, err := template.New(name).Funcs(template.FuncMap{
 		"quote":  strconv.Quote,
 		"pascal": pascalName,
 		"kinds":  topicKinds,
-		"kindOf": func(id string) string { return kindOf[id] },
+		"shared": c.isShared,
 		// A field absent from the contract is null in TypeScript.
 		"orNull": func(value string) string {
 			if value == "" {
 				return "null"
 			}
 			return strconv.Quote(value)
-		},
-		"heading": func(cat category) string {
-			if cat.Title == "" {
-				return cat.Label
-			}
-			return cat.Title
 		},
 	}).Parse(source)
 	if err != nil {

@@ -13,26 +13,30 @@ Every one of them is optional.
 | --- | --- |
 | A trigger for someone following | `follow.received` |
 | An action that sends a chat message | `chat.send` |
+| An action that starts one of the person's timers | none: its `resource_ref` setting says so |
 | A trigger for a pizza oven reaching temperature | none |
 
-To check that a general topic fits, cover the module's name. If "someone follows"
-still says everything that matters, the topic fits. If the entry makes sense only
-together with the name, leave `topic` out: it is found under the module.
+To check that a topic fits, cover the module's name. If "someone follows" still says
+everything that matters, the topic fits.
 
-Do not pick a topic because of the category it is shown in today. Categories move;
-what an entry is does not.
+Without a topic, a trigger is grouped by its event and an entry with a `resource_ref`
+setting by the kind of thing it picks. Anything else is under "Everything else" in its
+module, so give an action a topic whenever one fits.
 
-## Decide whether it is also in a shared category
+Do not pick a topic because of the group it is shown in today. Groups move; what an
+entry is does not.
+
+## Decide whether it is also listed outside the module
 
 An installed module's entry is always listed under the module. Leave `inCategory` out
-unless someone who has never heard of the module would look for the entry in the
-shared category and be glad to find it there.
+unless someone who has never heard of the module would look for the entry outside it
+and be glad to find it there.
 
 ```json
 { "topic": "follow.received", "inCategory": true }
 ```
 
-The module only opts in. Which category that is comes from the topic.
+The module only opts in. Where that is comes from what the entry is about.
 
 ## Leave out what nobody should pick
 
@@ -82,5 +86,6 @@ See `scope` under [Trigger fields](./trigger-fields.md).
 - A topic of the wrong kind, such as a trigger's topic on an action, refuses the
   install.
 - A topic this engine does not know installs with a warning, so a newer module works
-  on an older engine. The entry is then found under its module.
-- `inCategory` with no topic, or with one no category shows, installs with a warning.
+  on an older engine. The entry is then grouped as if it named none.
+- `inCategory` on an entry that is only ever found under its module installs with a
+  warning.

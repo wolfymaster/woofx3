@@ -22,7 +22,7 @@ Common fields:
 | `systemOnly` | boolean | no | Bundled system modules only. When `true`, a module that is not a system module is refused at install if any of its workflow steps or command actions names this action. See [Engine integrity](../engine-integrity.md#system-only-actions). |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification. The first entry places the action in the workflow builder's action picker; with none, the action is listed under its module. See [How the action picker reads an action's taxonomy](./trigger-fields.md#how-the-action-picker-reads-an-action-s-taxonomy). |
 | `topic` | string or `false` | no | What this entry is, as a [topic id](../categories.md). `false` means it is never offered. An action may name a lookup topic. A trigger topic fails the install; one this engine does not know installs with a warning. Without one, the entry is only found under its module. |
-| `inCategory` | boolean | no | When true, the entry is also listed in its topic's shared category, not only under its module. Installed modules only. Warns when the topic has no category. |
+| `inCategory` | boolean | no | When true, the entry is also listed outside its module, by what it is about. Installed modules only. Warns when its topic is only ever found under a module. |
 | `icon` | string | no | Icon name shown beside the entry. |
 | `label` | string | no | Short name for tight places, starting with the word that tells it apart. Defaults to `name`. |
 

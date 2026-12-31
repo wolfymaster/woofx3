@@ -755,7 +755,6 @@
     },
     {
       "id": "database.insert",
-      "topic": "table.edit",
       "name": "Add a row",
       "description": "Add a row to a database. With an Only once per value, the same event never adds a second row.",
       "sentence": "Add a row to {target}",
@@ -817,7 +816,6 @@
     },
     {
       "id": "database.update",
-      "topic": "table.edit",
       "name": "Change a row",
       "description": "Change some columns of one row in a database. Columns you leave out keep their value; an empty value clears a column.",
       "sentence": "Change a row in {target}",
@@ -959,7 +957,6 @@
     },
     {
       "id": "counter.increment",
-      "topic": "counter.control",
       "name": "Increment counter",
       "description": "Add an amount to the counter, or its step when no amount is given.",
       "sentence": "Add {amount} to {target}",
@@ -1013,7 +1010,6 @@
     },
     {
       "id": "counter.decrement",
-      "topic": "counter.control",
       "name": "Decrement counter",
       "description": "Take an amount away from the counter, or its step when no amount is given.",
       "sentence": "Take {amount} from {target}",
@@ -1067,7 +1063,6 @@
     },
     {
       "id": "counter.set",
-      "topic": "counter.control",
       "name": "Set counter",
       "description": "Set the counter to a number.",
       "sentence": "Set {target} to {value}",
@@ -1120,7 +1115,6 @@
     },
     {
       "id": "counter.reset",
-      "topic": "counter.control",
       "name": "Reset counter",
       "description": "Put the counter back to the value it starts at.",
       "sentence": "Reset {target}",
@@ -1166,7 +1160,6 @@
     },
     {
       "id": "timer.start",
-      "topic": "timer.control",
       "name": "Start timer",
       "description": "Start the timer counting down, from where it was paused or, once it has run out, from its full duration.",
       "sentence": "Start {target}",
@@ -1217,7 +1210,6 @@
     },
     {
       "id": "timer.pause",
-      "topic": "timer.control",
       "name": "Pause timer",
       "description": "Stop the timer counting down, keeping the time it has left.",
       "sentence": "Pause {target}",
@@ -1268,7 +1260,6 @@
     },
     {
       "id": "timer.reset",
-      "topic": "timer.control",
       "name": "Reset timer",
       "description": "Stop the timer and put it back to its full duration.",
       "sentence": "Reset {target}",
@@ -1319,7 +1310,6 @@
     },
     {
       "id": "timer.add",
-      "topic": "timer.control",
       "name": "Add time to timer",
       "description": "Give the timer more time, or take time away with a negative number. A running timer that has run out starts counting down again.",
       "sentence": "Add {seconds} seconds to {target}",
@@ -1378,7 +1368,6 @@
     },
     {
       "id": "timer.set",
-      "topic": "timer.control",
       "name": "Set timer",
       "description": "Set how much time the timer has left, without starting or stopping it.",
       "sentence": "Set {target} to {seconds} seconds left",
@@ -1483,7 +1472,6 @@
     },
     {
       "id": "queue.add",
-      "topic": "queue.control",
       "name": "Add to queue",
       "description": "Put an entry at the back of the queue, unless it is full or the entry is already in line.",
       "sentence": "Add {entry} to {target}",
@@ -1546,7 +1534,6 @@
     },
     {
       "id": "queue.next",
-      "topic": "queue.control",
       "name": "Take next from queue",
       "description": "Take the entry at the front of the queue out of it.",
       "sentence": "Take the next entry from {target}",
@@ -1592,7 +1579,6 @@
     },
     {
       "id": "queue.remove",
-      "topic": "queue.control",
       "name": "Remove from queue",
       "description": "Take an entry out of the queue, wherever it is in line.",
       "sentence": "Remove {entry} from {target}",
@@ -1650,7 +1636,6 @@
     },
     {
       "id": "queue.clear",
-      "topic": "queue.control",
       "name": "Clear queue",
       "description": "Take every entry out of the queue.",
       "sentence": "Clear {target}",
@@ -1691,7 +1676,6 @@
     },
     {
       "id": "queue.move",
-      "topic": "queue.control",
       "name": "Move to another queue",
       "description": "Move an entry to the back of another queue, such as from a review queue to the one shown on stream. If the other queue refuses it, it stays where it is.",
       "sentence": "Move {entry} from {target} to {destination}",
@@ -1739,7 +1723,6 @@
     },
     {
       "id": "schedule.start",
-      "topic": "schedule.control",
       "name": "Start schedule",
       "description": "Start the schedule, with its first run one interval from now. A schedule already running keeps its place.",
       "sentence": "Start {target}",
@@ -1785,7 +1768,6 @@
     },
     {
       "id": "schedule.stop",
-      "topic": "schedule.control",
       "name": "Stop schedule",
       "description": "Stop the schedule until something starts it again.",
       "sentence": "Stop {target}",
