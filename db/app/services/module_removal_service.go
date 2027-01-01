@@ -130,7 +130,7 @@ func (s *moduleRemovalService) plan(ctx context.Context, tx, read *gorm.DB, modu
 			plan.untouchedWorkflows = append(plan.untouchedWorkflows, wf)
 			continue
 		}
-		item := &client.RemovalItem{Type: itemWorkflow, Id: wf.ID.String(), Name: wf.Name, FromModule: own}
+		item := &client.RemovalItem{Type: itemWorkflow, Id: wf.ID.String(), Name: plainName(wf.Name, moduleID), FromModule: own}
 		if err := plan.add(moduleID, &removalItem{proto: item, steps: wf.Steps, workflow: wf}, wf.Trigger, wf.CreatedByType, wf.CreatedByRef); err != nil {
 			return nil, fmt.Errorf("workflow %s: %w", wf.ID, err)
 		}
@@ -160,6 +160,12 @@ func (s *moduleRemovalService) plan(ctx context.Context, tx, read *gorm.DB, modu
 		return nil, err
 	}
 	return plan, nil
+}
+
+// plainName is a workflow's name without the "{module id}/" an install puts
+// in front of it. Must match ManifestWorkflow::register in barkloader.
+func plainName(name, moduleID string) string {
+	return strings.TrimPrefix(name, moduleID+"/")
 }
 
 // add puts an item in the plan when it is the module's or uses it.
@@ -543,6 +549,7 @@ func (s *moduleRemovalService) keepWorkflow(ctx context.Context, tx *gorm.DB, mo
 		if wf.KeptFrom, err = encodeList("kept_from", kept); err != nil {
 			return nil, err
 		}
+		wf.Name = plainName(wf.Name, wf.CreatedByRef)
 		wf.CreatedByType, wf.CreatedByRef, wf.ManifestID, wf.ModuleContent = "USER", "", "", ""
 	}
 	if waits {

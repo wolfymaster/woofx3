@@ -43,7 +43,7 @@ func (s *moduleRemovalService) versions(ctx context.Context, moduleID string) ([
 			continue
 		}
 		out = append(out, &client.ModuleVersion{
-			Type: itemWorkflow, Id: wf.ID.String(), Name: wf.Name, ManifestId: from.ManifestID,
+			Type: itemWorkflow, Id: wf.ID.String(), Name: plainName(wf.Name, moduleID), ManifestId: from.ManifestID,
 			CanSwap: from.ModuleContent != "" && !from.Joined,
 		})
 	}

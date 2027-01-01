@@ -107,7 +107,7 @@ func (f *removalFixture) install(version string) {
 	})
 	f.must(err)
 	_, err = f.workflows.CreateWorkflow(ctx, &client.CreateWorkflowRequest{
-		Name: "Big tip " + version, StepsJson: "[" + chatStep + "]", TriggerJson: followTrigger,
+		Name: "hype/Big tip " + version, StepsJson: "[" + chatStep + "]", TriggerJson: followTrigger,
 		CreatedByType: "MODULE", CreatedByRef: "hype", ManifestId: "tip", Enabled: true,
 	})
 	f.must(err)
@@ -209,7 +209,7 @@ func TestRemoveModule_TakesWhatNobodyTouched(t *testing.T) {
 
 func TestPlanModuleRemoval_AsksAboutWhatIsTheStreamers(t *testing.T) {
 	f := newRemovalFixture(t)
-	f.edit(f.workflowNamed("Big tip 1.0.0"), `[{"id":"chat","type":"action","action":"chat.reply","parameters":{"message":"mine"}}]`)
+	f.edit(f.workflowNamed("hype/Big tip 1.0.0"), `[{"id":"chat","type":"action","action":"chat.reply","parameters":{"message":"mine"}}]`)
 	f.own("Raid", "["+chatStep+","+hypeStep+"]", `{"type":"event","event":"channel.raided"}`)
 	f.own("Finale", "["+chatStep+"]", `{"type":"event","event":"hype.full","$ref":"hype:trigger:full"}`)
 	f.own("Reads it", "["+chatStep+","+hypeStep+`,{"id":"say","type":"action","action":"chat.reply","parameters":{"message":"${boost.level}"},"dependsOn":["boost"]}]`, `{"type":"event","event":"bits.cheered"}`)
@@ -345,7 +345,7 @@ func TestRemoveModule_KeepWithoutSteps(t *testing.T) {
 func TestRemoveModule_KeptEditStandsInAfterReinstallAndSwaps(t *testing.T) {
 	f := newRemovalFixture(t)
 	mine := `[{"id":"chat","type":"action","action":"chat.reply","parameters":{"message":"mine"}}]`
-	tip := f.workflowNamed("Big tip 1.0.0")
+	tip := f.workflowNamed("hype/Big tip 1.0.0")
 	f.edit(tip, mine)
 	var cmd models.Command
 	f.must(f.db.First(&cmd, "command = ?", "hype").Error)
@@ -355,7 +355,7 @@ func TestRemoveModule_KeptEditStandsInAfterReinstallAndSwaps(t *testing.T) {
 	f.must(err)
 
 	f.must(f.remove(nil, nil))
-	if wf := f.workflow(tip.ID.String()); !wf.Enabled || wf.CreatedByType != "USER" || wf.ManifestId != "" {
+	if wf := f.workflow(tip.ID.String()); !wf.Enabled || wf.CreatedByType != "USER" || wf.ManifestId != "" || wf.Name != "Big tip 1.0.0" {
 		t.Fatalf("kept = %+v; want the streamer's own, still on", wf)
 	}
 
@@ -376,7 +376,7 @@ func TestRemoveModule_KeptEditStandsInAfterReinstallAndSwaps(t *testing.T) {
 		_, err := f.svc.UseModuleVersion(context.Background(), &client.UseModuleVersionRequest{ModuleId: "hype", Type: version.Type, Id: version.Id})
 		f.must(err)
 	}
-	if wf := f.workflow(tip.ID.String()); wf.Name != "Big tip 2.0.0" || wf.CreatedByType != "MODULE" {
+	if wf := f.workflow(tip.ID.String()); wf.Name != "hype/Big tip 2.0.0" || wf.CreatedByType != "MODULE" {
 		t.Errorf("swapped = %+v; want the module's newest version", wf)
 	}
 	f.must(f.db.First(&cmd, "id = ?", cmd.ID).Error)
@@ -395,7 +395,7 @@ func TestRemoveModule_KeptEditStandsInAfterReinstallAndSwaps(t *testing.T) {
 
 func TestMerge_KeptWorkflowIsStillFoundOnReinstall(t *testing.T) {
 	f := newRemovalFixture(t)
-	f.edit(f.workflowNamed("Big tip 1.0.0"), `[{"id":"chat","type":"action","action":"chat.reply","parameters":{"message":"mine"}}]`)
+	f.edit(f.workflowNamed("hype/Big tip 1.0.0"), `[{"id":"chat","type":"action","action":"chat.reply","parameters":{"message":"mine"}}]`)
 	f.must(f.remove(nil, nil))
 	f.own("Also on follow", "["+chatStep+"]", followTrigger)
 	if n := f.count(&models.WorkflowDefinition{}); n != 1 {
@@ -490,7 +490,7 @@ func TestDeleteModule_KeepsInstancesOfAFailedReinstall(t *testing.T) {
 func TestRetireModuleWorkflow(t *testing.T) {
 	for _, edited := range []bool{false, true} {
 		f := newRemovalFixture(t)
-		wf := f.workflowNamed("Big tip 1.0.0")
+		wf := f.workflowNamed("hype/Big tip 1.0.0")
 		if edited {
 			f.edit(wf, "[]")
 		}
