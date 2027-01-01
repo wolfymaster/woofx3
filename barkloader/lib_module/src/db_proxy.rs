@@ -105,6 +105,22 @@ pub struct CreateModuleFunctionJson {
     pub runtime: String,
 }
 
+/// How the UI offers a trigger or action. Matches `Offer` in
+/// db/proto/v1/module_offer.proto; see `ManifestOffer`.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OfferJson {
+    /// "" when the manifest declared none.
+    pub category: String,
+    /// `{module}:{kind}`, or "" when the manifest declared none.
+    pub resource_kind: String,
+    pub internal: bool,
+    pub lookup: bool,
+    pub also_outside_app: bool,
+    pub icon: String,
+    pub label: String,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TriggerInputJson {
@@ -123,6 +139,7 @@ pub struct TriggerInputJson {
     /// The trigger's sentence template. "" when the manifest declared none -
     /// see `ManifestTrigger::sentence`.
     pub sentence: String,
+    pub offer: OfferJson,
     pub allow_variants: bool,
     /// Stable manifest-local id (e.g. "channel_subscribe"). Forms the
     /// canonical id `{moduleId}:trigger:{manifest_id}` together with the
@@ -154,6 +171,7 @@ pub struct ActionInputJson {
     /// The action's sentence template. "" when the manifest declared none -
     /// see `ManifestAction::sentence`.
     pub sentence: String,
+    pub offer: OfferJson,
     /// Open, multi-valued classification (dotted hierarchical strings, e.g.
     /// `platform.govee`, `function.lighting`). See
     /// `TriggerInputJson::taxonomy`.
@@ -1024,73 +1042,6 @@ pub async fn delete_commands_by_module(db_proxy_url: &str, module_name: &str) ->
 }
 
 /// Twirp JSON for finding workflows by module and deleting them.
-/// Deletes the module's workflow with this manifest-local id. A workflow already
-/// gone is success, so an upgrade run twice converges.
-pub async fn delete_module_workflow(
-    db_proxy_url: &str,
-    module_name: &str,
-    manifest_id: &str,
-) -> Result<()> {
-    let client = http_client()?;
-    let list_url = format!(
-        "{}/twirp/workflow.WorkflowService/ListWorkflows",
-        db_proxy_url
-    );
-    let response = client
-        .post(&list_url)
-        .header("Content-Type", "application/json")
-        .json(&serde_json::json!({}))
-        .send()
-        .await
-        .map_err(|e| anyhow!("ListWorkflows request failed: {}", e))?;
-    let status = response.status();
-    if !status.is_success() {
-        return Err(anyhow!("ListWorkflows failed: {}", status));
-    }
-    let listed: serde_json::Value = response
-        .json()
-        .await
-        .map_err(|e| anyhow!("ListWorkflows returned unreadable JSON: {}", e))?;
-
-    let text_of = |wf: &serde_json::Value, key: &str| {
-        wf.get(key)
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_string()
-    };
-    let found = listed
-        .get("workflows")
-        .and_then(|w| w.as_array())
-        .into_iter()
-        .flatten()
-        .find(|wf| {
-            text_of(wf, "created_by_type") == "MODULE"
-                && text_of(wf, "created_by_ref") == module_name
-                && text_of(wf, "manifest_id") == manifest_id
-        });
-    let Some(workflow) = found else {
-        return Ok(());
-    };
-
-    let id = text_of(workflow, "id");
-    let delete_url = format!(
-        "{}/twirp/workflow.WorkflowService/DeleteWorkflow",
-        db_proxy_url
-    );
-    let response = client
-        .post(&delete_url)
-        .header("Content-Type", "application/json")
-        .json(&serde_json::json!({ "id": id }))
-        .send()
-        .await
-        .map_err(|e| anyhow!("DeleteWorkflow request failed for {}: {}", id, e))?;
-    let status = response.status();
-    if !status.is_success() {
-        return Err(anyhow!("DeleteWorkflow failed for {}: {}", id, status));
-    }
-    Ok(())
-}
-
 pub async fn delete_workflows_by_module(db_proxy_url: &str, module_name: &str) -> Result<()> {
     let list_url = format!(
         "{}/twirp/workflow.WorkflowService/ListWorkflows",
@@ -1207,34 +1158,6 @@ pub async fn create_module_resource(
     Ok(())
 }
 
-/// Twirp JSON for `module.ModuleService/DeleteModuleResources`.
-pub async fn delete_module_resources(db_proxy_url: &str, module_id: &str) -> Result<()> {
-    let url = format!(
-        "{}/twirp/module.ModuleService/DeleteModuleResources",
-        db_proxy_url
-    );
-    let body = serde_json::json!({
-        "module_id": module_id,
-    });
-
-    let client = http_client()?;
-    let response = client
-        .post(&url)
-        .header("Content-Type", "application/json")
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| anyhow!("DeleteModuleResources request failed: {}", e))?;
-
-    if !response.status().is_success() {
-        let status = response.status();
-        let text = response.text().await.unwrap_or_default();
-        return Err(anyhow!("DeleteModuleResources failed {}: {}", status, text));
-    }
-
-    Ok(())
-}
-
 /// Twirp JSON for `module.ModuleService/DeleteResourceByManifestId`.
 ///
 /// Selective single-resource hard delete used by the diff-based upgrade
@@ -1332,8 +1255,8 @@ pub async fn archive_resource_by_manifest_id(
     Ok(())
 }
 
-/// A single external reference to a module resource, mirrored from the
-/// CheckModuleResourceUsage RPC response.
+/// A single external reference to a module resource, as
+/// `CompleteModuleDelete` reports it.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UsageRef {
     #[serde(default)]
@@ -2269,42 +2192,6 @@ pub async fn list_resource_instances_by_kind(
         .json()
         .await
         .map_err(|e| anyhow!("parse ListResourceInstancesByKind response: {}", e))?;
-    Ok(parsed.instances)
-}
-
-/// Twirp JSON for `module.ModuleService/ListResourceInstancesByModule`.
-/// Used at uninstall time to surface or cascade-delete the instances a
-/// module owns.
-pub async fn list_resource_instances_by_module(
-    db_proxy_url: &str,
-    module_id: &str,
-) -> Result<Vec<ResourceInstanceJson>> {
-    let url = format!(
-        "{}/twirp/module.ModuleService/ListResourceInstancesByModule",
-        db_proxy_url
-    );
-    let body = serde_json::json!({ "module_id": module_id });
-    let response = http_client()?
-        .clone()
-        .post(&url)
-        .header("Content-Type", "application/json")
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| anyhow!("ListResourceInstancesByModule request failed: {}", e))?;
-    if !response.status().is_success() {
-        let status = response.status();
-        let text = response.text().await.unwrap_or_default();
-        return Err(anyhow!(
-            "ListResourceInstancesByModule failed {}: {}",
-            status,
-            text
-        ));
-    }
-    let parsed: ListResourceInstancesResponseJson = response
-        .json()
-        .await
-        .map_err(|e| anyhow!("parse ListResourceInstancesByModule response: {}", e))?;
     Ok(parsed.instances)
 }
 

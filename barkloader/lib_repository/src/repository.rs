@@ -97,6 +97,9 @@ pub trait Repository {
     fn setup(&self) -> Result<()>;
     async fn read_file(&self, key: &str) -> Result<Vec<u8>>;
     async fn delete_prefix(&self, prefix: &str) -> Result<()>;
+    /// Deletes one file. `delete_prefix` would also delete every file whose
+    /// name begins with this one's. A file that is already gone is a success.
+    async fn delete_file(&self, key: &str) -> Result<()>;
     async fn list_prefix(&self, prefix: &str) -> Result<Vec<String>>;
     async fn exists(&self, key: &str) -> Result<bool>;
     async fn list<P: AsRef<Path> + Send>(&self, path: P) -> Result<()>;

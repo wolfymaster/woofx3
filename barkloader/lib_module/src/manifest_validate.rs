@@ -28,6 +28,7 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 use super::canonical_id::{
     CANONICAL_ID_SEPARATOR, CanonicalId, ResourceKind, looks_like_canonical_id, validate_segment,
 };
+use super::contracts::categories::{CATEGORIES, Category, EntryKind};
 use super::db_proxy_client::ModuleDbProxy;
 use super::local_endpoint::LocalDiscover;
 use super::module_layout::ModuleDirectory;
@@ -35,13 +36,14 @@ use super::module_manifest::{
     COMPARISON_OPERATORS, CONFIG_FIELD_TYPES, DATA_SHAPE_DETAILS_MAX, DATA_SHAPE_FIELD_TYPES,
     DATA_SHAPE_IDENTITIES, DATA_SHAPE_IDENTITY_FIELD_TYPES, DATA_SHAPE_OPTION_FIELD_TYPES,
     DATABASE_COLUMNS_SOURCE, DATABASE_RESOURCE_KIND, DATABASE_VALUES_FIELD_TYPE,
-    DEADLINES_MAX_PENDING_CAP, HOST_EFFECT_KINDS, HOST_TRANSITION_KINDS, LIST_ITEM_FIELD_TYPES,
-    ManifestAction, ManifestActionImpl, ManifestAsset, ManifestCommand, ManifestConfigField,
-    ManifestDataShape, ManifestDataShapeField, ManifestFunction, ManifestResourceKind,
-    ManifestSetting, ManifestStepKind, ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind,
-    ManifestWorkflow, ManifestWorkflowStep, ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE,
-    THEME_FIELD_TYPE, URL_SETTING_TYPE, WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE,
-    WIDGET_BEHAVIOR_LABEL_MAX, WIDGET_SURFACES,
+    DEADLINES_MAX_PENDING_CAP, ENVELOPE_PATHS, EVENT_ENVELOPE_SCOPE, HOST_EFFECT_KINDS,
+    HOST_TRANSITION_KINDS, LIST_ITEM_FIELD_TYPES, ManifestAction, ManifestActionImpl,
+    ManifestAsset, ManifestCommand, ManifestConfigField, ManifestDataShape, ManifestDataShapeField,
+    ManifestFunction, ManifestOffer, ManifestResourceKind, ManifestSetting, ManifestStepKind,
+    ManifestTheme, ManifestTrigger, ManifestWidgetBehaviorKind, ManifestWorkflow,
+    ManifestWorkflowStep, ModuleManifest, ModuleWidget, SECRET_SETTING_TYPE, THEME_FIELD_TYPE,
+    URL_SETTING_TYPE, WEBHOOK_EVENT_PREFIX, WEBHOOK_TRIGGER_TYPE, WIDGET_BEHAVIOR_LABEL_MAX,
+    WIDGET_SURFACES,
 };
 use super::resource_kind_ref::parse_kind_ref;
 use super::theme::{self, InstalledModule};
@@ -471,6 +473,7 @@ pub fn validate_with_provenance(
     validate_resource_kinds(&manifest.resources)?;
     validate_data_shapes(&manifest.triggers, &manifest.actions)?;
     validate_action_taxonomies(&manifest.actions)?;
+    validate_offers(manifest, provenance)?;
     validate_field_lists(manifest)?;
     validate_trigger_sentences(&manifest.triggers)?;
     validate_action_sentences(&manifest.actions)?;
@@ -2237,14 +2240,19 @@ fn validate_field_lists(manifest: &ModuleManifest) -> Result<()> {
         let context = format!("action #{i} ({}): `schema`", a.id);
         validate_field_list(&a.schema, &context)?;
         refuse_any_text(&a.schema, &context)?;
+        refuse_trigger_only_keys(&a.schema, &context)?;
     }
     for (i, w) in manifest.widgets.iter().enumerate() {
         if let Some(fields) = &w.settings_schema {
-            validate_field_list(fields, &format!("widget #{i} ({}): `settingsSchema`", w.id))?;
+            let context = format!("widget #{i} ({}): `settingsSchema`", w.id);
+            validate_field_list(fields, &context)?;
+            refuse_trigger_only_keys(fields, &context)?;
         }
     }
     for (i, r) in manifest.resources.iter().enumerate() {
-        validate_field_list(&r.schema, &format!("resource #{i} ({}): `schema`", r.kind))?;
+        let context = format!("resource #{i} ({}): `schema`", r.kind);
+        validate_field_list(&r.schema, &context)?;
+        refuse_trigger_only_keys(&r.schema, &context)?;
     }
     validate_settings(&manifest.settings)
 }
@@ -2260,6 +2268,46 @@ fn refuse_any_text(fields: &[ManifestConfigField], context: &str) -> Result<()> 
                 field.id.trim()
             ));
         }
+    }
+    Ok(())
+}
+
+/// `scope` and `prefix` word and bind a trigger's filter. No other form has a
+/// filter, so there they would do nothing.
+fn refuse_trigger_only_keys(fields: &[ManifestConfigField], context: &str) -> Result<()> {
+    for (i, field) in fields.iter().enumerate() {
+        for (key, set) in [
+            ("scope", field.scope.is_some()),
+            ("prefix", field.prefix.is_some()),
+        ] {
+            if set {
+                return Err(anyhow!(
+                    "{context} field #{i} ({}): `{key}` applies only to trigger fields",
+                    field.id.trim()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `scope` widens what `eventPath` can read to the event's envelope, and only
+/// to the attributes a condition can be written on.
+fn validate_scope(field: &ManifestConfigField, context: &str) -> Result<()> {
+    let Some(scope) = &field.scope else {
+        return Ok(());
+    };
+    if scope != EVENT_ENVELOPE_SCOPE {
+        return Err(anyhow!(
+            "{context}: unknown `scope` {scope:?}; expected {EVENT_ENVELOPE_SCOPE:?}"
+        ));
+    }
+    let path = field.event_path.as_deref().unwrap_or_default();
+    if !ENVELOPE_PATHS.contains(&path) {
+        return Err(anyhow!(
+            "{context}: `eventPath` {path:?} is not in the envelope; expected one of {}",
+            ENVELOPE_PATHS.join(", ")
+        ));
     }
     Ok(())
 }
@@ -2403,6 +2451,14 @@ fn validate_field_list(fields: &[ManifestConfigField], context: &str) -> Result<
         validate_item_fields(field, &format!("{context} field #{i} ({id})"))?;
         validate_visible_when(field, fields, &format!("{context} field #{i} ({id})"))?;
         validate_operators(field, &format!("{context} field #{i} ({id})"))?;
+        validate_scope(field, &format!("{context} field #{i} ({id})"))?;
+        if let Some(prefix) = &field.prefix
+            && prefix.trim().is_empty()
+        {
+            return Err(anyhow!(
+                "{context} field #{i} ({id}): `prefix` must be non-empty"
+            ));
+        }
         // An empty `anyText` is meaningful - it drops the part of the sentence -
         // but whitespace alone is neither that nor words, so it is a slip.
         if let Some(any_text) = &field.any_text
@@ -2883,6 +2939,135 @@ fn validate_action_taxonomies(actions: &[ManifestAction]) -> Result<()> {
     Ok(())
 }
 
+fn known_category(id: &str) -> Option<&'static Category> {
+    CATEGORIES.iter().find(|category| category.id == id)
+}
+
+/// Every trigger and action with what it is and how it is offered, labelled for a
+/// message.
+fn offers(manifest: &ModuleManifest) -> impl Iterator<Item = (String, EntryKind, &ManifestOffer)> {
+    let triggers = manifest.triggers.iter().enumerate().map(|(i, t)| {
+        (
+            format!("trigger #{i} ({})", t.id),
+            EntryKind::Trigger,
+            &t.offer,
+        )
+    });
+    let actions = manifest.actions.iter().enumerate().map(|(i, a)| {
+        let kind = if a.offer.lookup {
+            EntryKind::Lookup
+        } else {
+            EntryKind::Action
+        };
+        (format!("action #{i} ({})", a.id), kind, &a.offer)
+    });
+    triggers.chain(actions)
+}
+
+/// Refuse what is wrong whatever engine reads it. A category this engine does not
+/// know is left to `offer_warnings`: it may come from a newer contract.
+fn validate_offers(manifest: &ModuleManifest, provenance: InstallProvenance) -> Result<()> {
+    for (label, _, offer) in offers(manifest) {
+        for (key, text) in [
+            ("category", &offer.category),
+            ("icon", &offer.icon),
+            ("label", &offer.label),
+        ] {
+            if text.as_ref().is_some_and(|text| text.trim().is_empty()) {
+                return Err(anyhow!("{label}: `{key}` must be non-empty"));
+            }
+        }
+        if let Some(kind) = &offer.resource_kind {
+            parse_kind_ref(kind, "resourceKind").map_err(|e| anyhow!("{label}: {e}"))?;
+        }
+        let answers = [
+            offer.category.is_some(),
+            offer.resource_kind.is_some(),
+            offer.internal,
+        ];
+        if answers.into_iter().filter(|given| *given).count() > 1 {
+            return Err(anyhow!(
+                "{label}: set only one of `category`, `resourceKind` and `internal`"
+            ));
+        }
+        if offer.also_outside_app && offer.internal {
+            return Err(anyhow!(
+                "{label}: `alsoOutsideApp` lists the entry, and `internal` keeps it from being listed"
+            ));
+        }
+        if offer.also_outside_app && provenance == InstallProvenance::System {
+            return Err(anyhow!(
+                "{label}: `alsoOutsideApp` is for installed modules; a system module's entry is always listed by what it is about"
+            ));
+        }
+    }
+    for (i, t) in manifest.triggers.iter().enumerate() {
+        let label = format!("trigger #{i} ({})", t.id);
+        if t.offer.lookup {
+            return Err(anyhow!("{label}: only an action can be a `lookup`"));
+        }
+        let placed = t.offer.category.is_some() || t.offer.resource_kind.is_some();
+        if t.trigger_type == WEBHOOK_TRIGGER_TYPE && (placed || t.offer.also_outside_app) {
+            return Err(anyhow!(
+                "{label}: a webhook trigger cannot be offered; put `category` on the eventbus trigger its handler returns"
+            ));
+        }
+        refuse_category_kind(&t.offer, &label, EntryKind::Trigger, "triggers")?;
+    }
+    for (i, a) in manifest.actions.iter().enumerate() {
+        let label = format!("action #{i} ({})", a.id);
+        if !a.offer.lookup {
+            refuse_category_kind(&a.offer, &label, EntryKind::Action, "actions")?;
+            continue;
+        }
+        if a.returns.is_none() {
+            return Err(anyhow!(
+                "{label}: a `lookup` needs `returns`, which says what later steps can use"
+            ));
+        }
+        refuse_category_kind(&a.offer, &label, EntryKind::Lookup, "lookups")?;
+    }
+    Ok(())
+}
+
+fn refuse_category_kind(
+    offer: &ManifestOffer,
+    label: &str,
+    kind: EntryKind,
+    kind_name: &str,
+) -> Result<()> {
+    let Some(id) = &offer.category else {
+        return Ok(());
+    };
+    match known_category(id) {
+        Some(category) if !category.kinds.contains(&kind) => Err(anyhow!(
+            "{label}: `category` {id:?} is not a category for {kind_name}"
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// What an install accepts but its author should know: the entry works and is
+/// found under its module, only not everywhere the manifest asks for.
+pub fn offer_warnings(manifest: &ModuleManifest) -> Vec<String> {
+    offers(manifest)
+        .filter_map(|(label, kind, offer)| {
+            // Without a category, its event or the kind of thing it works on says
+            // where it goes.
+            let id = offer.category.as_ref()?;
+            match known_category(id) {
+                None => Some(format!(
+                    "{label}: this engine does not know the category {id:?}, so the entry may be listed under \"Everything else\""
+                )),
+                Some(category) if offer.also_outside_app && !category.shared_kinds.contains(&kind) => Some(format!(
+                    "{label}: `alsoOutsideApp` has no effect on an entry that is only found under its module"
+                )),
+                Some(_) => None,
+            }
+        })
+        .collect()
+}
+
 /// Each entry a dotted path of `[A-Za-z0-9_-]` segments, no entry twice.
 fn validate_taxonomy(entries: &[String], context: &str) -> Result<()> {
     let mut seen: HashSet<&str> = HashSet::with_capacity(entries.len());
@@ -2933,6 +3118,13 @@ fn validate_data_shape(
                 "{context} field #{i} ({path}): unknown `type` {:?}; expected one of {}",
                 field.field_type,
                 DATA_SHAPE_FIELD_TYPES.join(", ")
+            ));
+        }
+        if let Some(label) = &field.label
+            && label.trim().is_empty()
+        {
+            return Err(anyhow!(
+                "{context} field #{i} ({path}): `label` must be non-empty"
             ));
         }
         if types_by_path
@@ -5498,6 +5690,248 @@ mod tests {
         );
         let msg = validate(&m).expect_err("a repeat must fail").to_string();
         assert!(msg.contains("listed twice"), "{msg}");
+    }
+
+    /// One action of `test_mod` and one eventbus trigger, each with `extra`
+    /// keys.
+    fn offered(trigger: &str, action: &str) -> ModuleManifest {
+        minimal(&format!(
+            r#",
+            "functions": [{{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }}],
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received"{trigger} }}],
+            "actions": [{{ "id": "a1", "name": "A1", "type": "function", "function": "f1"{action} }}]"#
+        ))
+    }
+
+    #[test]
+    fn test_offers_accepted_with_their_warnings() {
+        let cases: [(&str, &str, &str, &[&str]); 10] = [
+            ("nothing said", "", "", &[]),
+            (
+                "a category of each kind",
+                r#", "category": "follow.received""#,
+                r#", "category": "chat.send""#,
+                &[],
+            ),
+            (
+                "an action that looks something up",
+                "",
+                r#", "category": "points", "lookup": true, "returns": { "fields": [] }"#,
+                &[],
+            ),
+            (
+                "the kind of thing it works on",
+                r#", "resourceKind": "woofx3:counter""#,
+                r#", "resourceKind": "counter", "alsoOutsideApp": true"#,
+                &[],
+            ),
+            (
+                "never offered",
+                r#", "internal": true"#,
+                r#", "internal": true"#,
+                &[],
+            ),
+            (
+                "opted in, with an icon and a short name",
+                r#", "category": "follow.received", "alsoOutsideApp": true, "icon": "hand", "label": "Follow""#,
+                "",
+                &[],
+            ),
+            (
+                "a category from a newer contract",
+                r#", "category": "follow.renamed", "alsoOutsideApp": true"#,
+                "",
+                &["trigger #0 (t1): this engine does not know the category \"follow.renamed\""],
+            ),
+            (
+                "opted in without a category",
+                r#", "alsoOutsideApp": true"#,
+                "",
+                &[],
+            ),
+            (
+                "opted in with a category only found under modules",
+                r#", "category": "ad_break", "alsoOutsideApp": true"#,
+                "",
+                &["trigger #0 (t1): `alsoOutsideApp` has no effect"],
+            ),
+            (
+                "opted in with a category only its triggers are shared by",
+                r#", "category": "points", "alsoOutsideApp": true"#,
+                r#", "category": "points", "alsoOutsideApp": true"#,
+                &["action #0 (a1): `alsoOutsideApp` has no effect"],
+            ),
+        ];
+        for (case, trigger, action, expected) in cases {
+            let manifest = offered(trigger, action);
+            validate(&manifest).unwrap_or_else(|e| panic!("{case}: {e}"));
+            let warnings = offer_warnings(&manifest);
+            assert_eq!(warnings.len(), expected.len(), "{case}: {warnings:?}");
+            for (warning, start) in warnings.iter().zip(expected) {
+                assert!(warning.starts_with(start), "{case}: {warning}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_offers_refused() {
+        let cases = [
+            (
+                "a trigger category on an action",
+                offered("", r#", "category": "follow.received""#),
+                "action #0 (a1): `category` \"follow.received\" is not a category for actions",
+            ),
+            (
+                "an action category on a trigger",
+                offered(r#", "category": "chat.send""#, ""),
+                "trigger #0 (t1): `category` \"chat.send\" is not a category for triggers",
+            ),
+            (
+                "a lookup category on an action that is not one",
+                offered("", r#", "category": "profile.read""#),
+                "action #0 (a1): `category` \"profile.read\" is not a category for actions",
+            ),
+            (
+                "an action category on a lookup",
+                offered(
+                    "",
+                    r#", "category": "chat.send", "lookup": true, "returns": { "fields": [] }"#,
+                ),
+                "action #0 (a1): `category` \"chat.send\" is not a category for lookups",
+            ),
+            (
+                "a lookup that returns nothing",
+                offered("", r#", "category": "points", "lookup": true"#),
+                "action #0 (a1): a `lookup` needs `returns`",
+            ),
+            (
+                "a trigger as a lookup",
+                offered(r#", "lookup": true"#, ""),
+                "trigger #0 (t1): only an action can be a `lookup`",
+            ),
+            (
+                "a category and a kind of thing",
+                offered(r#", "category": "tip", "resourceKind": "counter""#, ""),
+                "trigger #0 (t1): set only one of",
+            ),
+            (
+                "a category on an internal entry",
+                offered("", r#", "category": "chat.send", "internal": true"#),
+                "action #0 (a1): set only one of",
+            ),
+            (
+                "an internal entry listed outside its module",
+                offered(r#", "internal": true, "alsoOutsideApp": true"#, ""),
+                "trigger #0 (t1): `alsoOutsideApp` lists the entry",
+            ),
+            (
+                "a malformed kind of thing",
+                offered(r#", "resourceKind": "a:b:c""#, ""),
+                "trigger #0 (t1)",
+            ),
+            (
+                "a blank category",
+                offered(r#", "category": " ""#, ""),
+                "`category` must be non-empty",
+            ),
+            (
+                "a blank icon",
+                offered(r#", "icon": " ""#, ""),
+                "`icon` must be non-empty",
+            ),
+            (
+                "a blank label",
+                offered("", r#", "label": """#),
+                "action #0 (a1): `label`",
+            ),
+            (
+                "a webhook trigger with a category",
+                minimal(
+                    r#",
+                    "functions": [{ "id": "f1", "name": "F1", "runtime": "lua", "path": "functions/f.lua" }],
+                    "triggers": [{ "id": "t1", "name": "T1", "type": "webhook", "handler": "f1", "category": "follow.received" }]"#,
+                ),
+                "trigger #0 (t1): a webhook trigger cannot be offered",
+            ),
+        ];
+        for (case, manifest, expected) in cases {
+            let msg = bad_err(&manifest);
+            assert!(msg.contains(expected), "{case}: {msg}");
+        }
+    }
+
+    #[test]
+    fn test_a_system_module_cannot_opt_in() {
+        let manifest = offered(
+            r#", "category": "follow.received", "alsoOutsideApp": true"#,
+            "",
+        );
+        let msg = validate_with_provenance(&manifest, InstallProvenance::System)
+            .expect_err("must be refused")
+            .to_string();
+        assert!(
+            msg.contains("`alsoOutsideApp` is for installed modules"),
+            "{msg}"
+        );
+    }
+
+    #[test]
+    fn test_field_scope_prefix_and_label() {
+        let platform = r#""eventPath": "platform", "scope": "envelope", "prefix": "on""#;
+        validate(&trigger_field(platform)).expect("a platform filter is valid");
+        validate(&minimal(&format!(
+            r#",
+            "triggers": [{{ "id": "t1", "name": "T1", "type": "eventbus", "event": "follow.received",
+                "schema": [{{ "id": "platform", "label": "Platform", "type": "select", {platform},
+                    "source": {{ "kind": "platforms" }} }}] }}]"#
+        )))
+        .expect("a platform filter listing the platforms is valid");
+        validate(&trigger_emitting(
+            r#"{ "path": "userName", "type": "string", "label": "Who followed" }"#,
+        ))
+        .expect("a labelled detail is valid");
+
+        let cases = [
+            (
+                "an unknown scope",
+                trigger_field(r#""eventPath": "platform", "scope": "event""#),
+                "unknown `scope`",
+            ),
+            (
+                "a path outside the envelope",
+                trigger_field(r#""eventPath": "userName", "scope": "envelope""#),
+                "not in the envelope",
+            ),
+            (
+                "a scope with no path",
+                trigger_field(r#""scope": "envelope""#),
+                "not in the envelope",
+            ),
+            (
+                "a blank prefix",
+                trigger_field(r#""prefix": " ""#),
+                "`prefix` must be non-empty",
+            ),
+            (
+                "a scope on an action",
+                action_field(r#", "eventPath": "platform", "scope": "envelope""#),
+                "`scope` applies only to trigger fields",
+            ),
+            (
+                "a prefix on an action",
+                action_field(r#", "prefix": "by""#),
+                "`prefix` applies only to trigger fields",
+            ),
+            (
+                "a blank detail label",
+                trigger_emitting(r#"{ "path": "userName", "type": "string", "label": "" }"#),
+                "`label` must be non-empty",
+            ),
+        ];
+        for (case, manifest, expected) in cases {
+            let msg = bad_err(&manifest);
+            assert!(msg.contains(expected), "{case}: {msg}");
+        }
     }
 
     fn trigger_emitting(fields: &str) -> ModuleManifest {

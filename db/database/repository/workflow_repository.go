@@ -136,11 +136,15 @@ func (r *WorkflowRepository) GetByID(ctx context.Context, id uuid.UUID) (*models
 	return &wf, err
 }
 
-// GetByEnabled retrieves WorkflowDefinitions filtered by enabled status.
-// Backed by the `idx_workflow_definitions_enabled` index.
+// GetByEnabled retrieves the WorkflowDefinitions that run (see
+// WorkflowDefinition.On), or those that do not. Backed by the `idx_workflow_definitions_enabled` index.
 func (r *WorkflowRepository) GetByEnabled(ctx context.Context, enabled bool) ([]*models.WorkflowDefinition, error) {
 	var wfs []*models.WorkflowDefinition
-	err := r.db.WithContext(ctx).Where("enabled = ?", enabled).Find(&wfs).Error
+	query := r.db.WithContext(ctx).Where("enabled = ? AND waiting_for = ''", true)
+	if !enabled {
+		query = r.db.WithContext(ctx).Where("enabled = ? OR waiting_for <> ''", false)
+	}
+	err := query.Find(&wfs).Error
 	return wfs, err
 }
 

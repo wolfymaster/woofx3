@@ -32,6 +32,13 @@ func (r *ModuleResourceInstanceRepository) WithTx(tx *gorm.DB) *ModuleResourceIn
 	return &ModuleResourceInstanceRepository{db: tx}
 }
 
+// ofInstalled reads the instances of installed modules. Those of a removed one
+// are kept for when it is back (see models.ModuleStateRemoved).
+func (r *ModuleResourceInstanceRepository) ofInstalled(ctx context.Context) *gorm.DB {
+	return r.db.WithContext(ctx).Where("module_id NOT IN (?)",
+		r.db.Model(&models.Module{}).Select("id").Where("state = ?", models.ModuleStateRemoved))
+}
+
 func (r *ModuleResourceInstanceRepository) Create(ctx context.Context, instance *models.ModuleResourceInstance) error {
 	return r.db.WithContext(ctx).Create(instance).Error
 }
@@ -87,7 +94,7 @@ func (r *ModuleResourceInstanceRepository) GetByModuleKindInstance(ctx context.C
 // installed module. Backs the UI picker for `resource_ref` config fields.
 func (r *ModuleResourceInstanceRepository) ListByKind(ctx context.Context, kind string) ([]*models.ModuleResourceInstance, error) {
 	var instances []*models.ModuleResourceInstance
-	err := r.db.WithContext(ctx).Where("kind = ?", kind).Find(&instances).Error
+	err := r.ofInstalled(ctx).Where("kind = ?", kind).Find(&instances).Error
 	return instances, err
 }
 
@@ -114,6 +121,6 @@ func (r *ModuleResourceInstanceRepository) CountByModuleID(ctx context.Context, 
 // cache (the engine is single-tenant, so no further scoping is needed).
 func (r *ModuleResourceInstanceRepository) ListAll(ctx context.Context) ([]*models.ModuleResourceInstance, error) {
 	var instances []*models.ModuleResourceInstance
-	err := r.db.WithContext(ctx).Find(&instances).Error
+	err := r.ofInstalled(ctx).Find(&instances).Error
 	return instances, err
 }

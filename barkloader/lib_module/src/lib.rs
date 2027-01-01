@@ -3,6 +3,7 @@
 
 pub mod canonical_id;
 pub mod command_conflicts;
+pub mod contracts;
 pub mod cron_schedule;
 pub mod db_proxy;
 pub mod db_proxy_client;
@@ -14,6 +15,7 @@ mod module_file;
 mod module_install;
 pub mod module_layout;
 pub mod module_manifest;
+pub mod module_removal;
 mod module_service;
 pub mod registry_loader;
 pub mod resource_kind_ref;

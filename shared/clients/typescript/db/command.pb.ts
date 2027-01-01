@@ -96,6 +96,11 @@ export interface Command {
    * The modules whose steps were added to this command and are still in it.
    */
   additions: CommandAddition[];
+  /**
+   * The removed modules the command cannot run without, or empty. While it
+   * waits for one, `enabled` is false and cannot be switched on.
+   */
+  waitingFor: common.WaitingModule[];
 }
 
 /**
@@ -631,6 +636,7 @@ export const Command = {
       workflowError: "",
       manifestId: "",
       additions: [],
+      waitingFor: [],
       ...msg,
     };
   },
@@ -702,6 +708,13 @@ export const Command = {
         27,
         msg.additions as any,
         CommandAddition._writeMessage,
+      );
+    }
+    if (msg.waitingFor?.length) {
+      writer.writeRepeatedMessage(
+        28,
+        msg.waitingFor as any,
+        common.WaitingModule._writeMessage,
       );
     }
     return writer;
@@ -789,6 +802,12 @@ export const Command = {
           const m = CommandAddition.initialize();
           reader.readMessage(m, CommandAddition._readMessage);
           msg.additions.push(m);
+          break;
+        }
+        case 28: {
+          const m = common.WaitingModule.initialize();
+          reader.readMessage(m, common.WaitingModule._readMessage);
+          msg.waitingFor.push(m);
           break;
         }
         default: {
@@ -1860,6 +1879,7 @@ export const CommandJSON = {
       workflowError: "",
       manifestId: "",
       additions: [],
+      waitingFor: [],
       ...msg,
     };
   },
@@ -1922,6 +1942,11 @@ export const CommandJSON = {
     }
     if (msg.additions?.length) {
       json["additions"] = msg.additions.map(CommandAdditionJSON._writeMessage);
+    }
+    if (msg.waitingFor?.length) {
+      json["waitingFor"] = msg.waitingFor.map(
+        common.WaitingModuleJSON._writeMessage,
+      );
     }
     return json;
   },
@@ -2005,6 +2030,14 @@ export const CommandJSON = {
         const m = CommandAdditionJSON.initialize();
         CommandAdditionJSON._readMessage(m, item);
         msg.additions.push(m);
+      }
+    }
+    const _waitingFor_ = json["waitingFor"] ?? json["waiting_for"];
+    if (_waitingFor_) {
+      for (const item of _waitingFor_) {
+        const m = common.WaitingModuleJSON.initialize();
+        common.WaitingModuleJSON._readMessage(m, item);
+        msg.waitingFor.push(m);
       }
     }
     return msg;

@@ -210,6 +210,7 @@ A wait's `conditions` are evaluated against the event being considered, not the 
 | `${event.type}` | Event type |
 | `${event.source}` | Event source |
 | `${event.time}` | Event timestamp |
+| `${event.platform}` | Platform the event came from, such as `twitch`; empty when it came from none |
 | `${event.data.X}` | Field `X` of the event payload |
 
 `trigger`, task exports and `viewer` are not available. A condition that names them fails to resolve, so it never matches and the wait never sees a qualifying event. The waited event cannot be compared against a value from the trigger.

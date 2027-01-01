@@ -14,7 +14,11 @@ use crate::types::{AppContext, SafeTempDir};
 use lib_module::command_conflicts::{CommandConflict, CommandConflictError, CommandDecision};
 use lib_module::db_proxy;
 use lib_module::db_proxy_client::{HttpDbProxyClient, ModuleDbProxy};
-use lib_module::module_delete::{DeleteError, notify_delete, resolve_module, run_delete_resolved};
+use lib_module::module_delete::{
+    DeleteError, manifest_id_from_module_key, notify_delete, plan_removal, resolve_module,
+    run_delete_resolved,
+};
+use lib_module::module_removal::RemovalAnswers;
 use lib_module::registry_loader;
 use lib_module::{
     InstallOrigin, LicenseKey, MarketplaceOrigin, ModuleFileKind, ModuleService,
@@ -628,14 +632,57 @@ async fn register_handler(
     })))
 }
 
+/// What removing the module would do, for the streamer to decide about.
+#[actix_web::get("/functions/{name}/removal-plan")]
+#[tracing::instrument(name = "GET /functions/{name}/removal-plan", skip_all, fields(module = %path.as_str()))]
+async fn removal_plan_handler(
+    ctx: Data<AppContext>,
+    path: actix_web::web::Path<String>,
+) -> Result<HttpResponse, Error> {
+    let module_name = path.into_inner();
+    let db_proxy_url = ctx.db_proxy_url.clone().ok_or_else(|| {
+        actix_web::error::ErrorInternalServerError(
+            "databaseProxyUrl is not configured in .woofx3.json",
+        )
+    })?;
+    let _turn = ctx.module_locks.lock(&module_name).await;
+    let db_proxy = HttpDbProxyClient::new(db_proxy_url);
+    let resolved = resolve_module(&db_proxy, &module_name)
+        .await
+        .map_err(|e| actix_web::error::ErrorInternalServerError(e.to_string()))?
+        .ok_or_else(|| {
+            actix_web::error::ErrorNotFound(format!("module {module_name:?} is not installed"))
+        })?;
+    let plan = plan_removal(
+        &resolved,
+        &module_name,
+        &db_proxy,
+        &*ctx.repository.current(),
+    )
+    .await
+    .map_err(|e| match e {
+        DeleteError::SystemModule => actix_web::error::ErrorConflict(e.to_string()),
+        _ => actix_web::error::ErrorInternalServerError(e.to_string()),
+    })?;
+    Ok(HttpResponse::Ok().json(plan))
+}
+
 #[actix_web::delete("/functions/{name}")]
 #[tracing::instrument(name = "DELETE /functions/{name}", skip_all, fields(module = %path.as_str()))]
 async fn delete_handler(
     ctx: Data<AppContext>,
     path: actix_web::web::Path<String>,
     query: actix_web::web::Query<DeleteQuery>,
+    body: actix_web::web::Bytes,
 ) -> Result<HttpResponse, Error> {
     let module_name = path.into_inner();
+    let answers: Option<RemovalAnswers> = if body.is_empty() {
+        None
+    } else {
+        Some(serde_json::from_slice(&body).map_err(|e| {
+            actix_web::error::ErrorBadRequest(format!("read the removal's decisions: {e}"))
+        })?)
+    };
     let client_id = query.client_id.clone().unwrap_or_default();
     // Caller-supplied moduleKey. Used as a fallback when the engine no
     // longer has a record of the module (idempotent delete): the UI still
@@ -674,8 +721,6 @@ async fn delete_handler(
             module_key: caller_module_key.clone(),
         };
 
-        let registry = ctx_clone.registry.clone();
-
         // Resolve the module eagerly so the callback always carries
         // module_key — both on success and on any subsequent failure.
         //
@@ -692,6 +737,12 @@ async fn delete_handler(
                     "Module {} already absent (caller module_key={:?}), treating delete as no-op success",
                     module_name_task, request_context.module_key
                 );
+                // A removal that stopped halfway can have left it running.
+                let manifest_id = manifest_id_from_module_key(&caller_module_key);
+                if let Err(e) = ctx_clone.registry.unregister_module(&manifest_id) {
+                    debug!("unregister_module({manifest_id}): {e}");
+                }
+                registry_loader::unregister_schedule(&ctx_clone.scheduler, &manifest_id);
                 notify_delete(
                     &db_proxy,
                     "",
@@ -725,9 +776,10 @@ async fn delete_handler(
         match run_delete_resolved(
             &resolved,
             &module_name_task,
+            answers,
             &db_proxy,
             &*ctx_clone.repository.current(),
-            registry,
+            &ctx_clone.registry,
         )
         .await
         {
@@ -759,10 +811,11 @@ async fn delete_handler(
                     &resolved.module_id,
                     &module_name_task,
                     "failed",
-                    "One or more module resources are still in use — by external workflows/commands or as runtime instances of declared kinds (see in_use_resources for details)",
+                    "The module is still in use",
                     &list,
                     Some(&request_context),
-                ).await;
+                )
+                .await;
             }
             Err(DeleteError::SystemModule) => {
                 error!(
@@ -1111,6 +1164,7 @@ async fn rollback_handler(
 pub fn configure(cfg: &mut ServiceConfig) {
     cfg.service(upload_handler)
         .service(register_handler)
+        .service(removal_plan_handler)
         .service(delete_handler)
         .service(state_handler)
         .service(reload_handler)

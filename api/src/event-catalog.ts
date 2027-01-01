@@ -113,8 +113,10 @@ export function buildEventCatalog(
   const catalog = new Map<string, LoggedEvent>();
   for (const [subject, declared] of [...bySubject].sort(([a], [b]) => a.localeCompare(b))) {
     // Two modules may declare one subject; the pick must not depend on the
-    // order the db returned them in.
-    const moduleId = declared.map((trigger) => trigger.createdByRef).sort()[0] ?? "";
+    // order the db returned them in. The system module declares subjects that
+    // platform modules publish, so it is named only when no other module is.
+    const moduleIds = declared.map((trigger) => trigger.createdByRef).sort();
+    const moduleId = moduleIds.find((id) => id !== ENGINE_PLATFORM) ?? moduleIds[0] ?? "";
     const identity = agreedIdentity(declared);
     const onByDefault = declared.some((trigger) => trigger.taxonomy.some(isDefaultAlertTaxonomy));
     const moduleName = moduleNames.get(moduleId) ?? moduleId;

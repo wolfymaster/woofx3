@@ -21,6 +21,13 @@ Common fields:
 | `sentence` | string | no | One-line English template the UI renders for a configured step that runs this action, e.g. `"Add {step} to {target}"`; see [Action sentences](#action-sentences). Forwarded to the DB as `sentence` (`""` when absent). |
 | `systemOnly` | boolean | no | Bundled system modules only. When `true`, a module that is not a system module is refused at install if any of its workflow steps or command actions names this action. See [Engine integrity](../engine-integrity.md#system-only-actions). |
 | `taxonomy` | array of string | no | Open, multi-valued UI classification. The first entry places the action in the workflow builder's action picker; with none, the action is listed under its module. See [How the action picker reads an action's taxonomy](./trigger-fields.md#how-the-action-picker-reads-an-action-s-taxonomy). |
+| `category` | string | no | What this entry is about, as a [category id](../categories.md). A category of another kind fails the install; one this engine does not know installs with a warning. |
+| `resourceKind` | string | no | The kind of thing this entry works on: `timer`, or `module:kind`. Fails the install when no installed module provides it. |
+| `internal` | boolean | no | The entry works but is never offered. Set at most one of `category`, `resourceKind` and `internal`. |
+| `lookup` | boolean | no | The action reads something for the steps after it. Needs `returns`. |
+| `alsoOutsideApp` | boolean | no | The entry is also listed outside its module, by what it is about. Installed modules only, and not with `internal`. Warns when its category is only ever found under a module. |
+| `icon` | string | no | Icon name shown beside the entry. |
+| `label` | string | no | Short name for tight places, starting with the word that tells it apart. Defaults to `name`. |
 
 Type-specific fields:
 

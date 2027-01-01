@@ -81,6 +81,18 @@ impl Repository for FileRepository {
             .map_err(|e| anyhow::anyhow!("failed to read file {}: {}", path.display(), e))
     }
 
+    async fn delete_file(&self, key: &str) -> Result<()> {
+        let path = self.config.destination.join(key);
+        match fs::remove_file(&path).await {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(anyhow::anyhow!(
+                "failed to delete file {}: {}",
+                path.display(),
+                e
+            )),
+            _ => Ok(()),
+        }
+    }
+
     async fn delete_prefix(&self, prefix: &str) -> Result<()> {
         let path = self.config.destination.join(prefix);
         if !path.exists() {
@@ -246,6 +258,22 @@ mod tests {
             .collect();
         assert_eq!(names, vec![std::ffi::OsString::from("clip.png")]);
         assert!(root.path().join("user/res-1/clip.png").is_dir());
+    }
+
+    #[tokio::test]
+    async fn delete_file_removes_exactly_one_file() {
+        let root = tempfile::tempdir().expect("tempdir");
+        let repo = repo(root.path());
+        write(&repo, "modules/m/font.woff", b"a").await;
+        write(&repo, "modules/m/font.woff2", b"b").await;
+        repo.delete_file("modules/m/font.woff")
+            .await
+            .expect("delete");
+        assert!(!root.path().join("modules/m/font.woff").exists());
+        assert!(root.path().join("modules/m/font.woff2").exists());
+        repo.delete_file("modules/m/font.woff")
+            .await
+            .expect("idempotent delete");
     }
 
     #[tokio::test]

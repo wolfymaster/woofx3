@@ -2,7 +2,7 @@
   "id": "woofx3",
   "name": "woofx3",
   "author": "WolfyMaster LLC",
-  "version": "0.51.0",
+  "version": "0.52.0",
   "category": "system",
   "description": "Chat commands, alerts, counters, timers, queues, schedules, forms, databases and scene widgets, ready to use.",
   "resources": [
@@ -391,6 +391,7 @@
   "actions": [
     {
       "id": "function",
+      "internal": true,
       "name": "Run module function",
       "description": "Run one of a module's functions.",
       "type": "native",
@@ -401,6 +402,7 @@
     },
     {
       "id": "command.run",
+      "category": "command.run",
       "name": "Run command",
       "description": "Run a chat command's steps as if someone typed it. The command must exist and be turned on.",
       "sentence": "Run command {command}",
@@ -435,6 +437,7 @@
     },
     {
       "id": "chat.reply",
+      "category": "chat.send",
       "name": "Send chat message",
       "description": "Send a message to chat: where it started, every platform, or one you choose.",
       "sentence": "Send {message} in chat",
@@ -483,6 +486,7 @@
     },
     {
       "id": "chat.announce",
+      "category": "chat.send",
       "name": "Send announcement",
       "description": "Post a highlighted announcement in chat. The step fails on a platform without announcements.",
       "sentence": "Announce {message} in chat",
@@ -568,6 +572,7 @@
     },
     {
       "id": "chat.pin",
+      "category": "chat.send",
       "name": "Pin message",
       "description": "Post a message in chat and pin it. The step fails on a platform that can't pin.",
       "sentence": "Pin {message} in chat",
@@ -625,6 +630,8 @@
     },
     {
       "id": "platform.user.info",
+      "category": "profile.read",
+      "lookup": true,
       "name": "Look up a viewer",
       "description": "Look up a user on a streaming platform: who they are, their avatar and whether they are live. Every field is available to later steps. Each platform's own module provides the lookup.",
       "sentence": "Look up {user}",
@@ -660,12 +667,36 @@
       ],
       "returns": {
         "fields": [
-          { "path": "platform", "type": "string", "description": "The platform the user was looked up on." },
-          { "path": "userId", "type": "string", "description": "The user's id on that platform." },
-          { "path": "userName", "type": "string", "description": "The username that was looked up." },
-          { "path": "displayName", "type": "string", "description": "The name as the user spells it." },
-          { "path": "profileImageUrl", "type": "string", "description": "Their avatar." },
-          { "path": "isLive", "type": "boolean", "description": "Whether they are streaming right now." }
+          {
+            "path": "platform",
+            "type": "string",
+            "description": "The platform the user was looked up on."
+          },
+          {
+            "path": "userId",
+            "type": "string",
+            "description": "The user's id on that platform."
+          },
+          {
+            "path": "userName",
+            "type": "string",
+            "description": "The username that was looked up."
+          },
+          {
+            "path": "displayName",
+            "type": "string",
+            "description": "The name as the user spells it."
+          },
+          {
+            "path": "profileImageUrl",
+            "type": "string",
+            "description": "Their avatar."
+          },
+          {
+            "path": "isLive",
+            "type": "boolean",
+            "description": "Whether they are streaming right now."
+          }
         ]
       },
       "taxonomy": [
@@ -674,6 +705,7 @@
     },
     {
       "id": "alert",
+      "category": "alert.play",
       "name": "Alert",
       "description": "Play an alert on stream, using the widgets you arranged in it.",
       "sentence": "Play an alert on the {target} alert widget",
@@ -707,6 +739,7 @@
     },
     {
       "id": "scene.widget.visibility",
+      "category": "widget.show",
       "name": "Set widget visibility",
       "description": "Show or hide a widget on a scene. It stays that way until changed again.",
       "sentence": "Show or hide {placementId} on {sceneId}",
@@ -747,6 +780,7 @@
     },
     {
       "id": "database.insert",
+      "resourceKind": "database",
       "name": "Add a row",
       "description": "Add a row to a database. With an Only once per value, the same event never adds a second row.",
       "sentence": "Add a row to {target}",
@@ -808,6 +842,7 @@
     },
     {
       "id": "database.update",
+      "resourceKind": "database",
       "name": "Change a row",
       "description": "Change some columns of one row in a database. Columns you leave out keep their value; an empty value clears a column.",
       "sentence": "Change a row in {target}",
@@ -870,6 +905,8 @@
     },
     {
       "id": "database.get",
+      "resourceKind": "database",
+      "lookup": true,
       "name": "Read a row",
       "description": "Find one row of a database, by its row ID or by a value in one column, so later steps can use it.",
       "sentence": "Read a row from {target}",
@@ -937,6 +974,7 @@
     },
     {
       "id": "print",
+      "internal": true,
       "name": "Print",
       "description": "Write the step's values to the log, to check what a trigger is doing.",
       "type": "native",
@@ -947,6 +985,7 @@
     },
     {
       "id": "counter.increment",
+      "resourceKind": "counter",
       "name": "Increment counter",
       "description": "Add an amount to the counter, or its step when no amount is given.",
       "sentence": "Add {amount} to {target}",
@@ -1000,6 +1039,7 @@
     },
     {
       "id": "counter.decrement",
+      "resourceKind": "counter",
       "name": "Decrement counter",
       "description": "Take an amount away from the counter, or its step when no amount is given.",
       "sentence": "Take {amount} from {target}",
@@ -1053,6 +1093,7 @@
     },
     {
       "id": "counter.set",
+      "resourceKind": "counter",
       "name": "Set counter",
       "description": "Set the counter to a number.",
       "sentence": "Set {target} to {value}",
@@ -1105,6 +1146,7 @@
     },
     {
       "id": "counter.reset",
+      "resourceKind": "counter",
       "name": "Reset counter",
       "description": "Put the counter back to the value it starts at.",
       "sentence": "Reset {target}",
@@ -1150,6 +1192,7 @@
     },
     {
       "id": "timer.start",
+      "resourceKind": "timer",
       "name": "Start timer",
       "description": "Start the timer counting down, from where it was paused or, once it has run out, from its full duration.",
       "sentence": "Start {target}",
@@ -1200,6 +1243,7 @@
     },
     {
       "id": "timer.pause",
+      "resourceKind": "timer",
       "name": "Pause timer",
       "description": "Stop the timer counting down, keeping the time it has left.",
       "sentence": "Pause {target}",
@@ -1250,6 +1294,7 @@
     },
     {
       "id": "timer.reset",
+      "resourceKind": "timer",
       "name": "Reset timer",
       "description": "Stop the timer and put it back to its full duration.",
       "sentence": "Reset {target}",
@@ -1300,6 +1345,7 @@
     },
     {
       "id": "timer.add",
+      "resourceKind": "timer",
       "name": "Add time to timer",
       "description": "Give the timer more time, or take time away with a negative number. A running timer that has run out starts counting down again.",
       "sentence": "Add {seconds} seconds to {target}",
@@ -1358,6 +1404,7 @@
     },
     {
       "id": "timer.set",
+      "resourceKind": "timer",
       "name": "Set timer",
       "description": "Set how much time the timer has left, without starting or stopping it.",
       "sentence": "Set {target} to {seconds} seconds left",
@@ -1416,6 +1463,8 @@
     },
     {
       "id": "timer.get",
+      "resourceKind": "timer",
+      "lookup": true,
       "name": "Read timer",
       "description": "How much time the timer has left and whether it is counting down, without changing it.",
       "sentence": "Read {target}",
@@ -1461,6 +1510,7 @@
     },
     {
       "id": "queue.add",
+      "resourceKind": "queue",
       "name": "Add to queue",
       "description": "Put an entry at the back of the queue, unless it is full or the entry is already in line.",
       "sentence": "Add {entry} to {target}",
@@ -1523,6 +1573,7 @@
     },
     {
       "id": "queue.next",
+      "resourceKind": "queue",
       "name": "Take next from queue",
       "description": "Take the entry at the front of the queue out of it.",
       "sentence": "Take the next entry from {target}",
@@ -1568,6 +1619,7 @@
     },
     {
       "id": "queue.remove",
+      "resourceKind": "queue",
       "name": "Remove from queue",
       "description": "Take an entry out of the queue, wherever it is in line.",
       "sentence": "Remove {entry} from {target}",
@@ -1625,6 +1677,7 @@
     },
     {
       "id": "queue.clear",
+      "resourceKind": "queue",
       "name": "Clear queue",
       "description": "Take every entry out of the queue.",
       "sentence": "Clear {target}",
@@ -1665,6 +1718,7 @@
     },
     {
       "id": "queue.move",
+      "resourceKind": "queue",
       "name": "Move to another queue",
       "description": "Move an entry to the back of another queue, such as from a review queue to the one shown on stream. If the other queue refuses it, it stays where it is.",
       "sentence": "Move {entry} from {target} to {destination}",
@@ -1697,13 +1751,41 @@
       ],
       "returns": {
         "fields": [
-          { "path": "target", "type": "string", "description": "The queue it was in." },
-          { "path": "destination", "type": "string", "description": "The queue it was moved to." },
-          { "path": "entry", "type": "string", "description": "The entry asked for." },
-          { "path": "moved", "type": "boolean", "description": "Whether it moved." },
-          { "path": "reason", "type": "string", "description": "Why it did not move: missing, duplicate or full. Empty when it moved." },
-          { "path": "position", "type": "number", "description": "Its place in the other queue, counting from 1; 0 when it did not move." },
-          { "path": "size", "type": "number", "description": "How many entries the first queue holds after the change." }
+          {
+            "path": "target",
+            "type": "string",
+            "description": "The queue it was in."
+          },
+          {
+            "path": "destination",
+            "type": "string",
+            "description": "The queue it was moved to."
+          },
+          {
+            "path": "entry",
+            "type": "string",
+            "description": "The entry asked for."
+          },
+          {
+            "path": "moved",
+            "type": "boolean",
+            "description": "Whether it moved."
+          },
+          {
+            "path": "reason",
+            "type": "string",
+            "description": "Why it did not move: missing, duplicate or full. Empty when it moved."
+          },
+          {
+            "path": "position",
+            "type": "number",
+            "description": "Its place in the other queue, counting from 1; 0 when it did not move."
+          },
+          {
+            "path": "size",
+            "type": "number",
+            "description": "How many entries the first queue holds after the change."
+          }
         ]
       },
       "taxonomy": [
@@ -1712,6 +1794,7 @@
     },
     {
       "id": "schedule.start",
+      "resourceKind": "schedule",
       "name": "Start schedule",
       "description": "Start the schedule, with its first run one interval from now. A schedule already running keeps its place.",
       "sentence": "Start {target}",
@@ -1757,6 +1840,7 @@
     },
     {
       "id": "schedule.stop",
+      "resourceKind": "schedule",
       "name": "Stop schedule",
       "description": "Stop the schedule until something starts it again.",
       "sentence": "Stop {target}",
@@ -1802,6 +1886,8 @@
     },
     {
       "id": "schedule.get",
+      "resourceKind": "schedule",
+      "lookup": true,
       "name": "Read schedule",
       "description": "Whether the schedule is running and when it runs next, without changing it.",
       "sentence": "Read {target}",
@@ -1849,6 +1935,7 @@
   "triggers": [
     {
       "id": "workflow_created",
+      "internal": true,
       "name": "Workflow created",
       "description": "Fires when a workflow is created.",
       "type": "eventbus",
@@ -1888,8 +1975,14 @@
             "type": "string",
             "description": "Whether it was made in the dashboard or added by a module.",
             "options": [
-              { "value": "USER", "label": "Made in the dashboard" },
-              { "value": "MODULE", "label": "Added by a module" }
+              {
+                "value": "USER",
+                "label": "Made in the dashboard"
+              },
+              {
+                "value": "MODULE",
+                "label": "Added by a module"
+              }
             ]
           },
           {
@@ -1912,6 +2005,7 @@
     },
     {
       "id": "workflow_updated",
+      "internal": true,
       "name": "Workflow updated",
       "description": "Fires when a workflow is changed.",
       "type": "eventbus",
@@ -1951,8 +2045,14 @@
             "type": "string",
             "description": "Whether it was made in the dashboard or added by a module.",
             "options": [
-              { "value": "USER", "label": "Made in the dashboard" },
-              { "value": "MODULE", "label": "Added by a module" }
+              {
+                "value": "USER",
+                "label": "Made in the dashboard"
+              },
+              {
+                "value": "MODULE",
+                "label": "Added by a module"
+              }
             ]
           },
           {
@@ -1975,6 +2075,7 @@
     },
     {
       "id": "workflow_deleted",
+      "internal": true,
       "name": "Workflow deleted",
       "description": "Fires when a workflow is deleted.",
       "type": "eventbus",
@@ -2014,8 +2115,14 @@
             "type": "string",
             "description": "Whether it was made in the dashboard or added by a module.",
             "options": [
-              { "value": "USER", "label": "Made in the dashboard" },
-              { "value": "MODULE", "label": "Added by a module" }
+              {
+                "value": "USER",
+                "label": "Made in the dashboard"
+              },
+              {
+                "value": "MODULE",
+                "label": "Added by a module"
+              }
             ]
           },
           {
@@ -2038,6 +2145,7 @@
     },
     {
       "id": "chat_command",
+      "category": "command",
       "name": "Chat command",
       "description": "Fires when a viewer uses a chat command. Name a command to react to just that one.",
       "type": "eventbus",
@@ -2093,6 +2201,7 @@
     },
     {
       "id": "module_installed",
+      "internal": true,
       "name": "Module installed",
       "description": "Fires when a module is installed.",
       "type": "eventbus",
@@ -2122,6 +2231,7 @@
     },
     {
       "id": "counter_changed",
+      "resourceKind": "counter",
       "name": "Counter changed",
       "description": "Fires when a counter's number changes, whatever changed it.",
       "type": "eventbus",
@@ -2163,6 +2273,7 @@
     },
     {
       "id": "timer_started",
+      "resourceKind": "timer",
       "name": "Timer started",
       "description": "Fires when a timer starts counting down.",
       "type": "eventbus",
@@ -2199,6 +2310,7 @@
     },
     {
       "id": "timer_paused",
+      "resourceKind": "timer",
       "name": "Timer paused",
       "description": "Fires when a timer is paused.",
       "type": "eventbus",
@@ -2235,6 +2347,7 @@
     },
     {
       "id": "timer_ended",
+      "resourceKind": "timer",
       "name": "Timer ended",
       "description": "Fires when a running timer reaches zero. Start the timer again from here to make it repeat.",
       "type": "eventbus",
@@ -2266,6 +2379,7 @@
     },
     {
       "id": "queue_added",
+      "resourceKind": "queue",
       "name": "Added to queue",
       "description": "Fires when an entry joins a queue.",
       "type": "eventbus",
@@ -2312,6 +2426,7 @@
     },
     {
       "id": "queue_next",
+      "resourceKind": "queue",
       "name": "Next in queue",
       "description": "Fires when the entry at the front of a queue is taken.",
       "type": "eventbus",
@@ -2353,6 +2468,7 @@
     },
     {
       "id": "schedule_fired",
+      "resourceKind": "schedule",
       "name": "Schedule runs",
       "description": "Fires every time a running schedule comes due. Add any action here to run it on the schedule's interval.",
       "type": "eventbus",
@@ -2389,6 +2505,7 @@
     },
     {
       "id": "goal_reached",
+      "resourceKind": "counter",
       "name": "Counter goal reached",
       "description": "Fires when a counter reaches one of its goals, whatever counted toward it. Reaching a goal again after dropping below it fires again only when the counter is set to announce every time.",
       "type": "eventbus",
@@ -2451,135 +2568,8 @@
       }
     },
     {
-      "id": "viewer_segment_entered",
-      "name": "Viewer entered segment",
-      "description": "Fires when something a viewer does makes them match a segment. Creating or changing a segment enrolls the viewers who already match without firing.",
-      "type": "eventbus",
-      "event": "viewer.segment.entered",
-      "taxonomy": [
-        "system.viewer"
-      ],
-      "schema": [
-        {
-          "id": "segment",
-          "label": "Segment",
-          "type": "text",
-          "placeholder": "user:segment:superfans",
-          "eventPath": "segmentId",
-          "operator": "eq",
-          "description": "Only this segment, by its full id (e.g. user:segment:superfans). Leave it as any to act on every segment.",
-          "anyText": "any segment"
-        }
-      ],
-      "sentence": "a viewer enters {segment}",
-      "emits": {
-        "fields": [
-          {
-            "path": "viewerId",
-            "type": "string",
-            "description": "The viewer's user ID on their platform.",
-            "identity": "viewer",
-            "displayName": "viewerName"
-          },
-          {
-            "path": "viewerName",
-            "type": "string",
-            "description": "The viewer's display name, or empty when the event that moved them did not carry one."
-          },
-          {
-            "path": "segmentId",
-            "type": "string",
-            "description": "The segment."
-          },
-          {
-            "path": "platform",
-            "type": "string",
-            "description": "The platform the viewer is on."
-          },
-          {
-            "path": "sessionId",
-            "type": "string",
-            "description": "The stream it happened in."
-          },
-          {
-            "path": "facts",
-            "type": "object",
-            "description": "What the segment knows about the viewer, before and after the change."
-          },
-          {
-            "path": "cause",
-            "type": "object",
-            "description": "The event that caused the change."
-          }
-        ]
-      }
-    },
-    {
-      "id": "viewer_segment_left",
-      "name": "Viewer left segment",
-      "description": "Fires when something a viewer does makes them stop matching a segment. Changing or deleting a segment drops the viewers who no longer match without firing.",
-      "type": "eventbus",
-      "event": "viewer.segment.left",
-      "taxonomy": [
-        "system.viewer"
-      ],
-      "schema": [
-        {
-          "id": "segment",
-          "label": "Segment",
-          "type": "text",
-          "placeholder": "user:segment:superfans",
-          "eventPath": "segmentId",
-          "operator": "eq",
-          "description": "Only this segment, by its full id (e.g. user:segment:superfans). Leave it as any to act on every segment.",
-          "anyText": "any segment"
-        }
-      ],
-      "sentence": "a viewer leaves {segment}",
-      "emits": {
-        "fields": [
-          {
-            "path": "viewerId",
-            "type": "string",
-            "description": "The viewer's user ID on their platform.",
-            "identity": "viewer",
-            "displayName": "viewerName"
-          },
-          {
-            "path": "viewerName",
-            "type": "string",
-            "description": "The viewer's display name, or empty when the event that moved them did not carry one."
-          },
-          {
-            "path": "segmentId",
-            "type": "string",
-            "description": "The segment."
-          },
-          {
-            "path": "platform",
-            "type": "string",
-            "description": "The platform the viewer is on."
-          },
-          {
-            "path": "sessionId",
-            "type": "string",
-            "description": "The stream it happened in."
-          },
-          {
-            "path": "facts",
-            "type": "object",
-            "description": "What the segment knows about the viewer, before and after the change."
-          },
-          {
-            "path": "cause",
-            "type": "object",
-            "description": "The event that caused the change."
-          }
-        ]
-      }
-    },
-    {
       "id": "userpage_form_submitted",
+      "resourceKind": "form",
       "name": "Form submitted",
       "description": "Fires when a viewer sends a form on your public page. Answers are whatever the viewer typed.",
       "type": "eventbus",
@@ -2669,11 +2659,12 @@
     },
     {
       "id": "subscription_received",
+      "category": "subscription",
       "name": "Someone subscribes on any platform",
       "description": "Someone subscribes, resubscribes, uses a Prime sub, upgrades to a paid sub or gifts subs. A gift counts once, with how many subs were in it. Use this on its own: a platform's own sub triggers fire for the same subs.",
       "type": "eventbus",
       "event": "subscription.received",
-      "sentence": "Someone brings in {minAmount}",
+      "sentence": "Someone brings in {minAmount} {platform}",
       "taxonomy": [
         "platform.any",
         "alert.subscription"
@@ -2756,8 +2747,823 @@
           "anyText": "any number of subs",
           "missingText": "a number of subs",
           "description": "Only fire for at least, or exactly, this many subs at once."
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
         }
       ]
+    },
+    {
+      "id": "followed",
+      "category": "follow.received",
+      "name": "Someone follows",
+      "description": "Someone follows your channel.",
+      "type": "eventbus",
+      "event": "follow.received",
+      "label": "Follow",
+      "icon": "user-plus",
+      "sentence": "Someone follows {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "schema": [
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "summary": "{userName} followed",
+        "fields": [
+          {
+            "path": "userId",
+            "type": "string",
+            "description": "The follower's platform ID.",
+            "identity": "viewer",
+            "displayName": "userName"
+          },
+          {
+            "path": "userName",
+            "type": "string",
+            "description": "Who followed.",
+            "label": "their name",
+            "example": "Mika"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sub_new",
+      "category": "subscription",
+      "name": "A new sub",
+      "description": "Someone subscribes to your channel.",
+      "type": "eventbus",
+      "event": "subscription.started",
+      "label": "New sub",
+      "icon": "sparkles",
+      "sentence": "Someone subscribes at {tier} {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "allowVariants": true,
+      "schema": [
+        {
+          "id": "tier",
+          "label": "Subscription tier",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "1000",
+              "label": "Tier 1"
+            },
+            {
+              "value": "2000",
+              "label": "Tier 2"
+            },
+            {
+              "value": "3000",
+              "label": "Tier 3"
+            }
+          ],
+          "defaultValue": "1000"
+        },
+        {
+          "id": "isGift",
+          "label": "Gifted subs",
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": "Any subscription"
+            },
+            {
+              "value": "false",
+              "label": "Only subs the viewer bought"
+            },
+            {
+              "value": "true",
+              "label": "Only gifted subs"
+            }
+          ],
+          "defaultValue": "",
+          "eventPath": "isGift",
+          "operator": "eq",
+          "description": "A gift of many subs counts once for each person who got one here, and once as a whole on \"Someone gifts subs\". Pick one."
+        },
+        {
+          "id": "isCommunityGift",
+          "label": "Community gifts",
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": "Any subscription"
+            },
+            {
+              "value": "false",
+              "label": "Not part of a community gift"
+            },
+            {
+              "value": "true",
+              "label": "Only community gift recipients"
+            }
+          ],
+          "defaultValue": "",
+          "eventPath": "isCommunityGift",
+          "operator": "eq",
+          "description": "Single gifts show up here, and so does each person who gets a community gift. Skip community gifts for single-gift alerts."
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "summary": "{userName} subscribed",
+        "details": [
+          "{tier}"
+        ],
+        "fields": [
+          {
+            "path": "userId",
+            "type": "string",
+            "description": "The platform ID of who the sub is for. For a gift, the person who got it.",
+            "identity": "viewer",
+            "displayName": "userName"
+          },
+          {
+            "path": "userName",
+            "type": "string",
+            "description": "Who the sub is for. For a gift, the person who got it.",
+            "label": "their name",
+            "example": "Mika"
+          },
+          {
+            "path": "tier",
+            "type": "string",
+            "description": "Tier 1, 2 or 3, as 1000, 2000 or 3000.",
+            "example": "1000"
+          },
+          {
+            "path": "isGift",
+            "type": "boolean",
+            "description": "True if someone else gifted this sub.",
+            "label": "whether it was a gift",
+            "example": false
+          },
+          {
+            "path": "isCommunityGift",
+            "type": "boolean",
+            "description": "True if it came from a community gift.",
+            "example": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "sub_gifted",
+      "category": "subscription",
+      "name": "Someone gifts subs",
+      "description": "Someone gifts subs to your community.",
+      "type": "eventbus",
+      "event": "subscription.gifted",
+      "label": "Gifted subs",
+      "icon": "gift",
+      "sentence": "Someone gifts {minQuantity} at {tier} {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "allowVariants": true,
+      "schema": [
+        {
+          "id": "tier",
+          "label": "Gift tier",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "1000",
+              "label": "Tier 1"
+            },
+            {
+              "value": "2000",
+              "label": "Tier 2"
+            },
+            {
+              "value": "3000",
+              "label": "Tier 3"
+            }
+          ],
+          "defaultValue": "1000"
+        },
+        {
+          "id": "minQuantity",
+          "label": "Gift count",
+          "type": "number",
+          "unit": "subs",
+          "required": true,
+          "min": 1,
+          "defaultValue": 1,
+          "placeholder": "e.g. 5",
+          "eventPath": "amount",
+          "operator": "gte",
+          "operators": [
+            "gte",
+            "eq"
+          ],
+          "anyText": "any number of subs",
+          "missingText": "a number of subs",
+          "description": "Only fire when the gift is at least, or exactly, this many subs."
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "summary": "{gifterName} gifted {amount} × {tier}",
+        "fields": [
+          {
+            "path": "gifterId",
+            "type": "string",
+            "description": "The gifter's platform ID.",
+            "identity": "viewer",
+            "anonymousWhen": "isAnonymous",
+            "displayName": "gifterName"
+          },
+          {
+            "path": "gifterName",
+            "type": "string",
+            "description": "Who gifted.",
+            "label": "their name",
+            "example": "Mika"
+          },
+          {
+            "path": "isAnonymous",
+            "type": "boolean",
+            "description": "True if the gifter hid their name."
+          },
+          {
+            "path": "amount",
+            "type": "number",
+            "description": "How many subs were gifted.",
+            "example": 5,
+            "label": "the number of subs"
+          },
+          {
+            "path": "tier",
+            "type": "string",
+            "description": "Tier 1, 2 or 3, as 1000, 2000 or 3000.",
+            "example": "1000"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sub_renewed",
+      "category": "subscription",
+      "name": "Someone resubscribes",
+      "description": "Someone renews their subscription.",
+      "type": "eventbus",
+      "event": "subscription.renewed",
+      "label": "Resub",
+      "icon": "refresh-cw",
+      "sentence": "Someone resubscribes at {tier} for {months} {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "allowVariants": true,
+      "schema": [
+        {
+          "id": "tier",
+          "label": "Subscription tier",
+          "type": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "1000",
+              "label": "Tier 1"
+            },
+            {
+              "value": "2000",
+              "label": "Tier 2"
+            },
+            {
+              "value": "3000",
+              "label": "Tier 3"
+            }
+          ],
+          "defaultValue": "1000",
+          "examplePayload": "{\n  \"broadcasterId\": \"123456\",\n  \"broadcasterName\": \"streamer\",\n  \"chatterId\": \"78910\",\n  \"chatterName\": \"viewer42\",\n  \"chatterIsAnonymous\": false,\n  \"tier\": \"1000\",\n  \"isPrime\": false,\n  \"durationMonths\": 1,\n  \"cumulativeMonths\": 6,\n  \"streakMonths\": 3,\n  \"isGift\": false,\n  \"gifterIsAnonymous\": null,\n  \"gifterId\": null,\n  \"gifterName\": null,\n  \"messageId\": \"...\",\n  \"messageText\": \"...\"\n}"
+        },
+        {
+          "id": "months",
+          "label": "Months",
+          "type": "number",
+          "unit": "months",
+          "required": true,
+          "min": 1,
+          "defaultValue": 1,
+          "placeholder": "e.g. 12",
+          "eventPath": "cumulativeMonths",
+          "operator": "gte",
+          "operators": [
+            "gte",
+            "eq"
+          ],
+          "anyText": "any number of months",
+          "missingText": "a number of months",
+          "description": "Only fire when their total months subscribed is at least, or exactly, this many."
+        },
+        {
+          "id": "isGift",
+          "label": "Gifted subs",
+          "type": "select",
+          "options": [
+            {
+              "value": "",
+              "label": "Any subscription"
+            },
+            {
+              "value": "false",
+              "label": "Only subs the viewer bought"
+            },
+            {
+              "value": "true",
+              "label": "Only gifted subs"
+            }
+          ],
+          "defaultValue": "",
+          "eventPath": "isGift",
+          "operator": "eq",
+          "description": "A gift of many subs counts once for each person who got one here, and once as a whole on \"Someone gifts subs\". Pick one."
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "summary": "{chatterName} resubscribed for {cumulativeMonths} months",
+        "details": [
+          "{tier}",
+          "{streakMonths}-month streak",
+          "“{messageText}”"
+        ],
+        "fields": [
+          {
+            "path": "tier",
+            "type": "string",
+            "description": "Tier 1, 2 or 3, as 1000, 2000 or 3000.",
+            "example": "1000"
+          },
+          {
+            "path": "isPrime",
+            "type": "boolean",
+            "description": "True if it's a Prime sub.",
+            "label": "whether it was Prime",
+            "example": false
+          },
+          {
+            "path": "durationMonths",
+            "type": "number",
+            "description": "How many months were paid for."
+          },
+          {
+            "path": "cumulativeMonths",
+            "type": "number",
+            "description": "Total months subscribed.",
+            "example": 7,
+            "label": "the number of months"
+          },
+          {
+            "path": "streakMonths",
+            "type": "number",
+            "description": "Months in a row. Empty if they hide it.",
+            "label": "their streak in months",
+            "example": 3
+          },
+          {
+            "path": "isGift",
+            "type": "boolean",
+            "description": "True if someone else gifted this sub.",
+            "label": "whether it was a gift",
+            "example": false
+          },
+          {
+            "path": "gifterIsAnonymous",
+            "type": "boolean",
+            "description": "True if the gifter is anonymous."
+          },
+          {
+            "path": "gifterId",
+            "type": "string",
+            "description": "The gifter's platform ID."
+          },
+          {
+            "path": "gifterName",
+            "type": "string",
+            "description": "Who gifted.",
+            "label": "their name",
+            "example": "Mika"
+          },
+          {
+            "path": "broadcasterId",
+            "type": "string",
+            "description": "Your platform ID."
+          },
+          {
+            "path": "broadcasterName",
+            "type": "string",
+            "description": "Your channel name."
+          },
+          {
+            "path": "chatterId",
+            "type": "string",
+            "description": "Their platform ID.",
+            "identity": "viewer",
+            "anonymousWhen": "chatterIsAnonymous",
+            "displayName": "chatterName"
+          },
+          {
+            "path": "chatterName",
+            "type": "string",
+            "description": "Who it's about.",
+            "label": "their name",
+            "example": "Mika"
+          },
+          {
+            "path": "chatterIsAnonymous",
+            "type": "boolean",
+            "description": "True if they're anonymous."
+          },
+          {
+            "path": "messageId",
+            "type": "string",
+            "description": "The chat message's ID."
+          },
+          {
+            "path": "messageText",
+            "type": "string",
+            "description": "What they added. Empty if nothing."
+          }
+        ]
+      }
+    },
+    {
+      "id": "message_posted",
+      "category": "chat.message.posted",
+      "name": "Someone sends a chat message",
+      "description": "Someone sends a message in your chat.",
+      "type": "eventbus",
+      "event": "chat.message.posted",
+      "label": "Chat message",
+      "icon": "message-circle-more",
+      "sentence": "Someone posts a chat message containing {message} {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "allowVariants": true,
+      "schema": [
+        {
+          "id": "message",
+          "label": "Message text",
+          "type": "text",
+          "required": true,
+          "placeholder": "e.g. hello",
+          "eventPath": "message",
+          "operator": "contains",
+          "anyText": "anything",
+          "missingText": "some text",
+          "description": "Only fire when the message contains this text."
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "summary": "{chatterName} sent a chat message",
+        "details": [
+          "“{message}”"
+        ],
+        "fields": [
+          {
+            "path": "chatterId",
+            "type": "string",
+            "description": "Their platform ID.",
+            "identity": "viewer",
+            "displayName": "chatterName"
+          },
+          {
+            "path": "chatterName",
+            "type": "string",
+            "description": "Who sent it.",
+            "label": "their name",
+            "example": "Mika"
+          },
+          {
+            "path": "message",
+            "type": "string",
+            "description": "What they typed.",
+            "label": "their message",
+            "example": "Hello from the train!"
+          },
+          {
+            "path": "isPaid",
+            "type": "boolean",
+            "description": "True if the message included bits."
+          },
+          {
+            "path": "amount",
+            "type": "number",
+            "description": "Bits cheered in the message, or 0.",
+            "label": "the amount",
+            "example": 5
+          },
+          {
+            "path": "channelId",
+            "type": "string",
+            "description": "The ID of the channel the message came from when you share chat. Empty otherwise."
+          },
+          {
+            "path": "channelName",
+            "type": "string",
+            "description": "The name of the channel the message came from when you share chat. Empty otherwise."
+          },
+          {
+            "path": "membership.isBroadcaster",
+            "type": "boolean",
+            "description": "True if it's you."
+          },
+          {
+            "path": "membership.isModerator",
+            "type": "boolean",
+            "description": "True if they're a moderator."
+          },
+          {
+            "path": "membership.isSubscriber",
+            "type": "boolean",
+            "description": "True if they're subscribed."
+          },
+          {
+            "path": "membership.isVip",
+            "type": "boolean",
+            "description": "True if they're a VIP."
+          },
+          {
+            "path": "membership.isFollower",
+            "type": "boolean",
+            "description": "True if they follow you. Empty if it couldn't be checked in time."
+          },
+          {
+            "path": "membership.subscriberTier",
+            "type": "string",
+            "description": "tier1, tier2 or tier3. Empty if they aren't subscribed."
+          }
+        ]
+      }
+    },
+    {
+      "id": "reward_redeemed",
+      "category": "reward.redeemed",
+      "name": "Someone redeems a reward",
+      "description": "Someone redeems a channel point reward.",
+      "type": "eventbus",
+      "event": "reward.redeemed",
+      "label": "Reward",
+      "icon": "gift",
+      "sentence": "{rewardId} is redeemed",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "allowVariants": true,
+      "schema": [
+        {
+          "id": "rewardId",
+          "label": "Reward",
+          "type": "select",
+          "source": {
+            "kind": "internal",
+            "request": {
+              "event": "platform.gateway.api.execute",
+              "payload": {
+                "platform": "twitch",
+                "command": "listChannelPointRewards",
+                "args": {}
+              }
+            },
+            "timeoutMs": 10000
+          },
+          "required": true,
+          "description": "Only fire when the redemption matches this reward.",
+          "hint": "Pick from your custom channel point rewards. If the list is empty, create one in your Twitch creator dashboard.",
+          "eventPath": "rewardId",
+          "operator": "eq",
+          "examplePayload": "{\n  \"redeemId\": \"...\",\n  \"rewardId\": \"...\",\n  \"rewardTitle\": \"...\",\n  \"userId\": \"...\",\n  \"userName\": \"...\",\n  \"message\": \"\"\n}"
+        }
+      ],
+      "emits": {
+        "summary": "{userName} redeemed {rewardTitle}",
+        "details": [
+          "“{message}”"
+        ],
+        "fields": [
+          {
+            "path": "userId",
+            "type": "string",
+            "description": "Who redeemed it, as a platform ID.",
+            "identity": "viewer",
+            "displayName": "userName"
+          },
+          {
+            "path": "userName",
+            "type": "string",
+            "description": "Who redeemed the reward.",
+            "label": "their name",
+            "example": "Mika"
+          },
+          {
+            "path": "rewardId",
+            "type": "string",
+            "description": "The reward's ID."
+          },
+          {
+            "path": "rewardTitle",
+            "type": "string",
+            "description": "The reward's name.",
+            "label": "the reward",
+            "example": "Hydrate"
+          },
+          {
+            "path": "redeemId",
+            "type": "string",
+            "description": "This redemption's ID."
+          },
+          {
+            "path": "message",
+            "type": "string",
+            "description": "What they typed, if the reward asks for input.",
+            "label": "their message",
+            "example": "Hello from the train!"
+          }
+        ]
+      }
+    },
+    {
+      "id": "stream_started",
+      "category": "stream",
+      "name": "You go live",
+      "description": "Your stream goes live.",
+      "type": "eventbus",
+      "event": "stream.started",
+      "label": "Go live",
+      "icon": "play",
+      "sentence": "The stream goes live {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "schema": [
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "fields": [
+          {
+            "path": "broadcasterUserId",
+            "type": "string",
+            "description": "Your platform ID."
+          },
+          {
+            "path": "broadcasterUserName",
+            "type": "string",
+            "description": "Your channel name."
+          },
+          {
+            "path": "startedAt",
+            "type": "string",
+            "description": "When the stream started."
+          }
+        ]
+      }
+    },
+    {
+      "id": "stream_ended",
+      "category": "stream",
+      "name": "You go offline",
+      "description": "Your stream ends.",
+      "type": "eventbus",
+      "event": "stream.ended",
+      "label": "Go offline",
+      "icon": "power",
+      "sentence": "The stream ends {platform}",
+      "taxonomy": [
+        "platform.any"
+      ],
+      "schema": [
+        {
+          "id": "platform",
+          "label": "Platform",
+          "type": "select",
+          "source": {
+            "kind": "platforms"
+          },
+          "eventPath": "platform",
+          "scope": "envelope",
+          "operator": "eq",
+          "anyText": "on any platform",
+          "prefix": "on",
+          "description": "Only on this platform. Leave it as any to act on every platform."
+        }
+      ],
+      "emits": {
+        "fields": [
+          {
+            "path": "broadcasterUserId",
+            "type": "string",
+            "description": "Your platform ID."
+          },
+          {
+            "path": "broadcasterUserName",
+            "type": "string",
+            "description": "Your channel name."
+          }
+        ]
+      }
     }
   ],
   "widgets": [
@@ -3341,9 +4147,18 @@
           "type": "select",
           "defaultValue": "center",
           "options": [
-            { "value": "left", "label": "Left" },
-            { "value": "center", "label": "Center" },
-            { "value": "right", "label": "Right" }
+            {
+              "value": "left",
+              "label": "Left"
+            },
+            {
+              "value": "center",
+              "label": "Center"
+            },
+            {
+              "value": "right",
+              "label": "Right"
+            }
           ]
         }
       ],

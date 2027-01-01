@@ -20,7 +20,7 @@ Settings can be changed afterwards (`updateResourceInstance`), along with the di
 | Other parts of the system reference the instance | `resource_ref(resourceKind=...)` ConfigField → canonical id | UI / workflow editor |
 | Owning function performs work using the canonical id | `ctx.event.parameters.target` | Module function |
 | User triggers instance deletion | `ctx.resources.delete(canonicalId)` | Module function |
-| Engine cascades on module uninstall | FK `module_resource_instances.module_id → modules.id ON DELETE CASCADE` | DB |
+| The module is uninstalled with its saved data | FK `module_resource_instances.module_id → modules.id ON DELETE CASCADE` | DB |
 
 The owning module's storage is the source of truth for instance values. The engine's row is identity plus the settings the instance was created with (id, kind, instanceId, displayName, settings).
 
@@ -104,10 +104,10 @@ Lifecycle events fire on the db-proxy outbox using the standard `db.{entityType}
 | Subject (wildcard) | Fired when | CloudEvent `type` |
 |---------------------|------------|--------------------|
 | `db.module_resource_instance.created` | Module function calls `ctx.resources.create()` | `module.resource.instance.created` |
-| `db.module_resource_instance.deleted` | Module function calls `ctx.resources.delete()`, or FK cascade from module uninstall | `module.resource.instance.deleted` |
+| `db.module_resource_instance.deleted` | Module function calls `ctx.resources.delete()`, or the module was uninstalled | `module.resource.instance.deleted` |
 
 The api/ service forwards both to the registered Convex webhook as `ModuleResourceInstanceCreatedEvent` / `ModuleResourceInstanceDeletedEvent` (see `shared/clients/typescript/api/webhooks.ts`).
 
 ### Uninstall behavior
 
-`run_delete_resolved` calls `ListResourceInstancesByModule` after the existing `CheckModuleResourceUsage` check. If the module owns any instances, uninstall is **refused** and the existing in-use error path surfaces them with `resource_type` set to `instance:<kind>` (so the UI can render an instance-specific affordance — "delete this counter first"). FK cascade is reserved for the case where a module is being removed by an out-of-band path that doesn't go through `run_delete_resolved`.
+Instances outlive their module unless the streamer chooses to delete its saved data. See [Installing it again](./removing-modules.md#installing-it-again).

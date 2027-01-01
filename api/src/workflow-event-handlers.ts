@@ -8,6 +8,7 @@ import type {
 import { EngineEventType } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
+import { readWaitingFor } from "./module-removal";
 import { asString, pickFirst, readRow } from "./outbox";
 import { subscribeProjections } from "./projection";
 import type { WebhookClient } from "./webhook-client";
@@ -35,7 +36,9 @@ interface RawWorkflowRow {
   Enabled?: unknown;
   enabled?: unknown;
   projection_key?: unknown;
+  waiting_for?: unknown;
   projectionKey?: unknown;
+  created_by_type?: unknown;
   merged_into?: unknown;
   revision?: unknown;
   Taxonomy?: unknown;
@@ -114,8 +117,13 @@ function buildSnapshot(ce: Record<string, unknown>): WorkflowSnapshot | null {
     taxonomy: asTaxonomy(row.Taxonomy, row.taxonomy),
   };
   const projectionKey = pickFirst(row.projection_key, row.projectionKey);
-  if (projectionKey !== "") {
+  // Empty for one that is the streamer's own, which one a module added becomes
+  // when it is kept: a consumer that heard nothing would keep the old owner.
+  if (projectionKey !== "" || typeof row.created_by_type === "string") {
     snapshot.projectionKey = projectionKey;
+  }
+  if (Array.isArray(row.waiting_for)) {
+    snapshot.waitingFor = readWaitingFor(row.waiting_for);
   }
   if (typeof row.revision === "number") {
     snapshot.revision = row.revision;

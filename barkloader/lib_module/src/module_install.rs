@@ -477,8 +477,8 @@ async fn prune_removed_resources(
     remove_resources(db_proxy, module_key, removed, "dropped from manifest").await;
 
     // Unlike the kinds above, nothing references a workflow by canonical id at
-    // run time and an archived one would keep running on its event, so it is
-    // deleted.
+    // run time and an archived one would keep running on its event, so it goes,
+    // or becomes the streamer's when they changed it.
     let declared: std::collections::HashSet<&str> = new_manifest
         .workflows
         .iter()
@@ -490,7 +490,7 @@ async fn prune_removed_resources(
         .filter(|w| !declared.contains(w.id.as_str()))
     {
         match db_proxy
-            .delete_module_workflow(module_key, &dropped.id)
+            .retire_module_workflow(module_key, &dropped.id)
             .await
         {
             Ok(()) => info!(
@@ -641,6 +641,20 @@ async fn remove_resources(
             );
         }
     }
+}
+
+/// Records what the installed version of a module registered, so a removal can
+/// tell the items the streamer edited; see `record_previous_content`.
+pub(crate) async fn record_installed_content<R: Repository>(
+    db_proxy: &dyn ModuleDbProxy,
+    module_id: &str,
+    module_name: &str,
+    repository: &R,
+) -> Result<()> {
+    if let Some(installed) = fetch_previous_install(db_proxy, module_id, module_name).await? {
+        record_previous_content(db_proxy, module_id, &installed, repository).await;
+    }
+    Ok(())
 }
 
 /// Records what `previous` registered, so the upgrade can tell the workflows
@@ -1615,6 +1629,11 @@ impl<'a, R: Repository> SagaState<'a, R> {
             self.placements.get(&cmd.id).cloned().ok_or_else(|| {
                 anyhow!("internal: command {} was not checked for conflicts", cmd.id)
             })?;
+        if placement == CommandPlacement::Skip {
+            // The streamer's version stands in for it. The db service keeps
+            // this one to compare with and to swap back to.
+            return self.record_command(cmd, resolved_cmd, db_proxy).await;
+        }
         let actions_json = self.command_actions(cmd, resolved_cmd, db_proxy).await?;
         match placement {
             CommandPlacement::Register { command } => {
@@ -1632,7 +1651,7 @@ impl<'a, R: Repository> SagaState<'a, R> {
                 manifest_id: cmd.id.clone(),
                 actions_json,
             }),
-            CommandPlacement::Skip => return Ok(()),
+            CommandPlacement::Skip => {}
         }
 
         // Resolved lazily and cached: today's code looks this up once,
@@ -1829,6 +1848,9 @@ pub async fn run_install_with_provenance<R: Repository>(
 
     let resolved = manifest_validate::validate_with_provenance(manifest, provenance)
         .map_err(|e| anyhow!("manifest validation failed: {}", e))?;
+    for warning in manifest_validate::offer_warnings(manifest) {
+        warn!("Module {}: {warning}", manifest.id);
+    }
     manifest_validate::refuse_system_only_references(&resolved, provenance, system_only)
         .map_err(|e| anyhow!("manifest validation failed: {}", e))?;
 
@@ -1978,6 +2000,11 @@ pub async fn run_install_with_provenance<R: Repository>(
         }
         let previous_manifest = previous.as_ref().and_then(PreviousInstall::parsed_manifest);
         prune_removed_commands(proxy, module_key, previous_manifest.as_ref(), manifest).await;
+        // What waited for this module since it was removed. The module works
+        // without it, so a failure is not the install's.
+        if let Err(e) = proxy.restore_module_items(module_key).await {
+            error!("failed to restore what waited for module {module_key}: {e}");
+        }
         outcome.relocated_endpoint_settings = relocated;
     } else {
         warn!(
@@ -3434,7 +3461,7 @@ mod tests {
         assert!(
             db_proxy
                 .calls()
-                .contains(&"delete_module_workflow".to_string())
+                .contains(&"retire_module_workflow".to_string())
         );
     }
 

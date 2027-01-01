@@ -9,6 +9,7 @@ Barkloader is a Rust service built on Actix-web. It manages the full module life
 | Page | What it covers |
 | --- | --- |
 | [Installing modules](./installing-modules.md) | What an uploaded archive must hold and how an install, upgrade and cleanup are processed |
+| [Removing modules](./removing-modules.md) | What a removal takes away, what the streamer decides, and what comes back on a reinstall |
 | [Module resource instances](./resources.md) | The runtime instances of module-declared resource kinds |
 | [Writing functions](./functions.md) | How a module's function files run and what trust they get |
 | [Sandbox and runtimes](./sandbox.md) | The isolated execution of module functions, its runtimes and limits |

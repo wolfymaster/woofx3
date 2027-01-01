@@ -2,40 +2,25 @@ import type { WorkflowCatalog } from "@woofx3/api";
 import { type ActionDefinition, type TriggerDefinition, WEBHOOK_TRANSPORT } from "@woofx3/api/webhooks";
 import type * as module_action from "@woofx3/db/module_action.pb";
 import type * as module_trigger from "@woofx3/db/module_trigger.pb";
+import { catalogOffer } from "../catalog-offer";
 import { routeModule } from "./context";
 import { availableFunctions } from "./helpers";
-
-/**
- * The key the registration webhook gives a module trigger or action (the db's
- * `projectionKeyFor`). The UI identifies both by it, so a listing without it
- * erases the key the UI stored at registration: its sync then takes every
- * webhook endpoint for gone, and a resource page can no longer find the action
- * behind its buttons. Empty for a row no module owns.
- */
-export function moduleProjectionKey(
-  row: { createdByType: string; createdByRef: string; manifestId: string },
-  kind: "trigger" | "action"
-): string {
-  if (row.createdByType !== "MODULE" || !row.createdByRef || !row.manifestId) {
-    return "";
-  }
-  return `${row.createdByRef}:${kind}:${row.manifestId}`;
-}
+import { moduleProjectionKey } from "./projection-key";
 
 /**
  * A stored trigger as clients see it. `handler` names a module function,
  * which stays inside the engine. An empty `sentence` is the column default,
  * not a declared template.
  */
-function triggerDefinition({ handler: _handler, sentence, ...rest }: module_trigger.Trigger): TriggerDefinition {
-  const definition = sentence ? { ...rest, sentence } : rest;
+function triggerDefinition({ handler: _handler, sentence, offer, ...rest }: module_trigger.Trigger): TriggerDefinition {
+  const definition = { ...rest, ...(sentence ? { sentence } : {}), ...catalogOffer(offer) };
   const projectionKey = moduleProjectionKey(definition, "trigger");
   return projectionKey ? { ...definition, projectionKey } : definition;
 }
 
 /** A stored action as clients see it; as for triggers, an empty `sentence` is the column default. */
-function actionDefinition({ sentence, ...rest }: module_action.Action): ActionDefinition {
-  const definition = sentence ? { ...rest, sentence } : rest;
+function actionDefinition({ sentence, offer, ...rest }: module_action.Action): ActionDefinition {
+  const definition = { ...rest, ...(sentence ? { sentence } : {}), ...catalogOffer(offer) };
   const projectionKey = moduleProjectionKey(definition, "action");
   return projectionKey ? { ...definition, projectionKey } : definition;
 }

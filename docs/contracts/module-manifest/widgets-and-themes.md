@@ -193,4 +193,4 @@ A widget always renders. When the selected theme is uninstalled, is for another 
 
 #### Uninstalling
 
-Saving a scene records an edge from the scene to every widget it places and every theme those widgets select, so uninstalling a module whose widget or theme is on screen is refused like any other in-use resource. Uninstalling a module that another installed module `requires` is refused too; the in-use list carries a `resource_type: "module"` entry naming each dependent and the range it requires.
+An overlay outlives the modules its widgets and themes come from: the widget disappears, or falls back to the contract defaults, until the module is installed again. A module that another installed module `requires` cannot be uninstalled. See [Removing modules](../../services/barkloader/removing-modules.md).

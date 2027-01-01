@@ -33,9 +33,12 @@ type Command struct {
 	// services.commandContent; "" for USER rows and for a MODULE row whose
 	// module version is not known. The row differs from it once the streamer
 	// edits the command.
-	ModuleContent string            `gorm:"column:module_content;type:text;not null;default:''"`
-	CreatedAt     time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
-	Visibility    CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
+	ModuleContent string `gorm:"column:module_content;type:text;not null;default:''"`
+	// WaitingFor lists the removed modules this command cannot run without, in
+	// the form and with the effect of WorkflowDefinition.WaitingFor.
+	WaitingFor string            `gorm:"column:waiting_for;type:text;not null;default:''"`
+	CreatedAt  time.Time         `gorm:"column:created_at;default:CURRENT_TIMESTAMP;not null"`
+	Visibility CommandVisibility `gorm:"column:visibility;type:varchar(20);not null;default:'restricted'"`
 	// ArgumentPattern declares "{variable}" placeholders (e.g. "{songTitle}"
 	// or "{userA} {userB}") the command accepts as named arguments. Never
 	// contains the bare command word itself - see command.proto's field
@@ -73,6 +76,11 @@ func ParseCommandVisibility(value string) (CommandVisibility, error) {
 		return "", fmt.Errorf("unknown visibility %q: want %q or %q",
 			value, CommandVisibilityPublic, CommandVisibilityRestricted)
 	}
+}
+
+// On reports whether the command runs: switched on, and waiting for no module.
+func (c *Command) On() bool {
+	return c.Enabled && c.WaitingFor == ""
 }
 
 func (Command) TableName() string {

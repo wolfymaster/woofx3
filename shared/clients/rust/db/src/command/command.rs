@@ -81,6 +81,10 @@ pub struct Command {
     /// The modules whose steps were added to this command and are still in it.
     #[prost(message, repeated, tag="27")]
     pub additions: ::prost::alloc::vec::Vec<CommandAddition>,
+    /// The removed modules the command cannot run without, or empty. While it
+    /// waits for one, `enabled` is false and cannot be switched on.
+    #[prost(message, repeated, tag="28")]
+    pub waiting_for: ::prost::alloc::vec::Vec<super::common::WaitingModule>,
 }
 /// A module's command whose steps were added to another command.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

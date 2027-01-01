@@ -23,6 +23,15 @@ function trigger(event: string, overrides: Partial<Trigger> = {}): Trigger {
     transport: "eventbus",
     handler: "",
     sentence: "",
+    offer: {
+      category: "",
+      resourceKind: "",
+      internal: false,
+      lookup: false,
+      alsoOutsideApp: false,
+      icon: "",
+      label: "",
+    },
     ...overrides,
   };
 }
@@ -87,6 +96,25 @@ describe("buildEventCatalog", () => {
       moduleId: "a",
       moduleName: "a",
       onByDefault: false,
+    });
+  });
+
+  test("credits an event the engine and a platform's module both declare to the module", () => {
+    const viewer = emits({ path: "userId", type: "string", identity: "viewer", displayName: "userName" });
+    const catalog = buildEventCatalog(
+      [
+        trigger("follow.received", { createdByRef: "woofx3", emits: viewer }),
+        trigger("follow.received", { createdByRef: "woofx3_twitch", emits: viewer, taxonomy: ["alert.follow"] }),
+      ],
+      new Map([["woofx3_twitch", "Twitch"]])
+    );
+
+    expect(catalog.get("follow.received")).toEqual({
+      subject: "follow.received",
+      moduleId: "woofx3_twitch",
+      moduleName: "Twitch",
+      onByDefault: true,
+      identity: { id: "userId", login: "userName", anonymousWhen: null },
     });
   });
 

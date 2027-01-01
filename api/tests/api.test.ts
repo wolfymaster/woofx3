@@ -388,3 +388,25 @@ describe("Api.installModuleFromUrl", () => {
     expect(getModuleByModuleKey).not.toHaveBeenCalled();
   });
 });
+
+describe("getWorkflows", () => {
+  it("says which workflows came with a module", async () => {
+    const row = { name: "Credits", enabled: true, stepsJson: "[]", triggerJson: "{}" };
+    const { api } = makeApi({
+      db: {
+        listWorkflows: async () => ({
+          workflows: [
+            { ...row, id: "theirs", createdByType: "MODULE", createdByRef: "acme", manifestId: "credits" },
+            { ...row, id: "mine", createdByType: "USER", createdByRef: "", manifestId: "" },
+          ],
+          totalCount: 2,
+          page: 1,
+          pageSize: 20,
+        }),
+      },
+    });
+    const { workflows } = await api.getWorkflows();
+    expect(workflows[0].projectionKey).toBe("acme:workflow:credits");
+    expect(workflows[1]).not.toHaveProperty("projectionKey");
+  });
+});

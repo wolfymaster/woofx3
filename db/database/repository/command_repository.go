@@ -156,12 +156,12 @@ func (r *CommandRepository) GetUnlinked(ctx context.Context) ([]*models.Command,
 	return cmds, err
 }
 
-// List retrieves the enabled commands, or all of them.
+// List retrieves the commands that run (see Command.On), or all of them.
 func (r *CommandRepository) List(ctx context.Context, includeDisabled bool) ([]*models.Command, error) {
 	var cmds []*models.Command
 	q := r.db.WithContext(ctx)
 	if !includeDisabled {
-		q = q.Where("enabled = ?", true)
+		q = q.Where("enabled = ? AND waiting_for = ''", true)
 	}
 	err := q.Find(&cmds).Error
 	return cmds, err

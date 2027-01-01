@@ -102,5 +102,7 @@ func All() []*gormigrate.Migration {
 		AddCommandAdditions(),
 		UniqueCommandNames(),
 		AddModuleContent(),
+		AddKeptModuleItems(),
+		AddCatalogOffer(),
 	}
 }

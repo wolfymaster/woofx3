@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -297,7 +298,22 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 			return twirp.NotFoundError("workflow not found")
 		}
 		wf.Enabled, wf.PreGroupEnabled = locked[0].Enabled, locked[0].PreGroupEnabled
-		if req.Enabled != nil {
+		wf.KeptFrom, wf.WaitingFor = locked[0].KeptFrom, locked[0].WaitingFor
+		wasWaiting := wf.WaitingFor != ""
+		if wf.WaitingFor, err = stillWaiting(wf.WaitingFor, wf.Steps, wf.Trigger); err != nil {
+			return err
+		}
+		switch {
+		case wf.WaitingFor != "":
+			// Shown as off, so a save may repeat that; what the workflow goes
+			// back to stays as it was.
+			if req.Enabled != nil && *req.Enabled {
+				return waitingError(wf.WaitingFor)
+			}
+		case req.Enabled == nil && wasWaiting:
+			// The edit freed it from the module, and it stays off as shown.
+			wf.Enabled, wf.PreGroupEnabled = manualState(false, wf.PreGroupEnabled)
+		case req.Enabled != nil:
 			// While a group holds the workflow, a manual switch is also the
 			// state it goes back to once the groups let go.
 			wf.Enabled, wf.PreGroupEnabled = manualState(*req.Enabled, wf.PreGroupEnabled)
@@ -305,7 +321,7 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 		if err := wf.UpdateAtRevision(tx, baseRevision); err != nil {
 			return err
 		}
-		if req.Enabled != nil && wf.PreGroupEnabled != nil {
+		if wf.PreGroupEnabled != nil {
 			if err := tx.Model(&models.WorkflowDefinition{}).Where("id = ?", wf.ID).
 				Update("pre_group_enabled", wf.PreGroupEnabled).Error; err != nil {
 				return fmt.Errorf("save the state to restore: %w", err)
@@ -363,6 +379,16 @@ func (s *workflowService) UpdateWorkflow(ctx context.Context, req *client.Update
 	}, nil
 }
 
+// waitingError refuses to switch on an item that needs a removed module.
+func waitingError(waitingFor string) error {
+	modules := waitingProtos(waitingFor)
+	names := make([]string, len(modules))
+	for i, module := range modules {
+		names[i] = module.Name
+	}
+	return twirp.NewErrorf(twirp.FailedPrecondition, "needs %s, which is not installed", strings.Join(names, " and "))
+}
+
 func staleRevisionError() error {
 	return twirp.NewError(twirp.Aborted, models.ErrWorkflowRevisionStale.Error())
 }
@@ -381,39 +407,8 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 		return nil, err
 	}
 
-	workflowID := wf.ID.String()
-
 	err = s.executionRepo.Transaction(func(tx *gorm.DB) error {
-		// Its saved state goes with the row; the groups it was in simply have
-		// one member fewer, and say so.
-		leftGroups, err := leaveWorkflowGroups(ctx, tx, wf.ID)
-		if err != nil {
-			return err
-		}
-		if err := tx.Delete(wf).Error; err != nil {
-			return err
-		}
-		if s.publisher == nil {
-			return nil
-		}
-		// Echo projectionKey on deletes too so the UI can dedupe a delete
-		// that arrives from multiple engine instances pointing at the same
-		// projection row. Empty for USER-authored workflows (no projection).
-		deletePayload := map[string]any{"id": workflowID}
-		if pk := projectionKeyFor(wf.CreatedByType, wf.CreatedByRef, "workflow", wf.ManifestID); pk != "" {
-			deletePayload["projection_key"] = pk
-		}
-		if err := s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
-			Context:         ctx,
-			EntityType:      "workflow",
-			EntityID:        workflowID,
-			Operation:       "deleted",
-			Data:            deletePayload,
-			AutoAcknowledge: true,
-		}); err != nil {
-			return err
-		}
-		return announceWorkflowGroupsIn(ctx, tx, s.publisher, leftGroups)
+		return deleteWorkflowIn(ctx, tx, s.publisher, wf)
 	})
 	if err != nil {
 		return nil, twirp.InternalErrorWith(fmt.Errorf("failed to delete workflow: %w", err))
@@ -422,7 +417,7 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 	if s.refRepo != nil {
 		if err := s.refRepo.DeleteEdgesBySource(ctx, "workflow", wf.ID); err != nil {
 			// stylegate:ignore GO-LAY-002 reason="workflowService has no injected logger; the edge cleanup log is unchanged"
-			log.Printf("workflow_service: DeleteEdgesBySource failed for workflow %s: %v", workflowID, err)
+			log.Printf("workflow_service: DeleteEdgesBySource failed for workflow %s: %v", wf.ID, err)
 		}
 	}
 
@@ -430,6 +425,41 @@ func (s *workflowService) DeleteWorkflow(ctx context.Context, req *client.Delete
 		Code:    client.ResponseStatus_OK,
 		Message: "Workflow deleted successfully",
 	}, nil
+}
+
+// deleteWorkflowIn deletes wf and announces it, inside tx.
+func deleteWorkflowIn(ctx context.Context, tx *gorm.DB, publisher *workers.EventPublisher, wf *models.WorkflowDefinition) error {
+	workflowID := wf.ID.String()
+	// Its saved state goes with the row; the groups it was in simply have
+	// one member fewer, and say so.
+	leftGroups, err := leaveWorkflowGroups(ctx, tx, wf.ID)
+	if err != nil {
+		return err
+	}
+	if err := tx.Delete(wf).Error; err != nil {
+		return err
+	}
+	if publisher == nil {
+		return nil
+	}
+	// Echo projectionKey on deletes too so the UI can dedupe a delete
+	// that arrives from multiple engine instances pointing at the same
+	// projection row. Empty for USER-authored workflows (no projection).
+	deletePayload := map[string]any{"id": workflowID}
+	if pk := projectionKeyFor(wf.CreatedByType, wf.CreatedByRef, "workflow", wf.ManifestID); pk != "" {
+		deletePayload["projection_key"] = pk
+	}
+	if err := publisher.PublishIn(ctx, tx, workers.PublishOptions{
+		Context:         ctx,
+		EntityType:      "workflow",
+		EntityID:        workflowID,
+		Operation:       "deleted",
+		Data:            deletePayload,
+		AutoAcknowledge: true,
+	}); err != nil {
+		return err
+	}
+	return announceWorkflowGroupsIn(ctx, tx, publisher, leftGroups)
 }
 
 func (s *workflowService) ListWorkflows(ctx context.Context, req *client.ListWorkflowsRequest) (*client.ListWorkflowsResponse, error) {
@@ -875,7 +905,8 @@ func (s *workflowService) workflowToProto(wf *models.WorkflowDefinition, groupID
 	return &client.Workflow{
 		Id:            wf.ID.String(),
 		Name:          wf.Name,
-		Enabled:       wf.Enabled,
+		Enabled:       wf.On(),
+		WaitingFor:    waitingProtos(wf.WaitingFor),
 		CreatedAt:     timestamppb.New(wf.CreatedAt),
 		UpdatedAt:     timestamppb.New(wf.UpdatedAt),
 		StepsJson:     wf.Steps,

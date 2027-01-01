@@ -9,6 +9,53 @@ use super::db_proxy::CommandAccess;
 use super::module_file::ModuleFile;
 use super::module_layout::ModuleDirectory;
 
+/// How the UI offers a trigger or action. Flattened into both.
+///
+/// `category`, `resource_kind` and `internal` each answer what the entry is, so at
+/// most one is set.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ManifestOffer {
+    /// What the entry is about, never where it is shown: an id from
+    /// `shared/common/contracts/categories.json`. One this engine does not know is
+    /// kept, so a module can name a newer category.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    /// The kind of thing the entry works on. Install rewrites it as `{module}:{kind}`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resource_kind: Option<String>,
+    /// Works, but is never offered to the user.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub internal: bool,
+    /// The action reads something for the steps after it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub lookup: bool,
+    /// Also list the entry outside its module, by what it is about. An installed
+    /// module's entry is under its module either way.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub also_outside_app: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// A short name for tight places, starting with the word that tells the
+    /// entry apart from its neighbours. Absent means `name`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+}
+
+impl ManifestOffer {
+    fn to_input(&self) -> super::db_proxy::OfferJson {
+        super::db_proxy::OfferJson {
+            category: self.category.clone().unwrap_or_default(),
+            resource_kind: self.resource_kind.clone().unwrap_or_default(),
+            internal: self.internal,
+            lookup: self.lookup,
+            also_outside_app: self.also_outside_app,
+            icon: self.icon.clone().unwrap_or_default(),
+            label: self.label.clone().unwrap_or_default(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ManifestTrigger {
@@ -28,11 +75,6 @@ pub struct ManifestTrigger {
     /// subject — the two were conflated in earlier versions.
     #[serde(default)]
     pub event: String,
-    /// Legacy UX / registry grouping (e.g. `platform.twitch`). Superseded by
-    /// `taxonomy`; still accepted from older manifests and folded into
-    /// `taxonomy` at registration time (see `resolve_taxonomy`).
-    #[serde(default)]
-    pub category: Option<String>,
     /// Open, multi-valued classification for the UI catalog — each entry a
     /// dotted hierarchical path (e.g. `platform.twitch.chat`,
     /// `function.chat`). Multiple entries express independent
@@ -82,6 +124,8 @@ pub struct ManifestTrigger {
     /// rejected on every other type.
     #[serde(default)]
     pub handler: String,
+    #[serde(flatten)]
+    pub offer: ManifestOffer,
 }
 
 /// `ManifestTrigger::trigger_type` of a trigger fired by inbound HTTP through
@@ -190,6 +234,8 @@ pub struct ManifestAction {
     /// a system module.
     #[serde(default)]
     pub system_only: bool,
+    #[serde(flatten)]
+    pub offer: ManifestOffer,
 }
 
 /// One field a user fills in.
@@ -256,6 +302,11 @@ pub struct ManifestConfigField {
     /// Trigger config only - binds this field to a path in the event payload.
     #[serde(default)]
     pub event_path: Option<String>,
+    /// Trigger config only - what `eventPath` reads. Absent means the event's
+    /// data; `EVENT_ENVELOPE_SCOPE` means the envelope around it, which holds
+    /// what every event carries. Only `ENVELOPE_PATHS` can be read there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scope: Option<String>,
     /// Trigger config only - the comparison emitted with this field's value.
     #[serde(default)]
     pub operator: Option<String>,
@@ -287,6 +338,11 @@ pub struct ManifestConfigField {
     /// to the UI.
     #[serde(default)]
     pub missing_text: Option<String>,
+    /// Trigger config only - the words a `sentence` puts before this field's
+    /// value (`"on"` before a platform), left out with the value when the
+    /// field is "any".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
     /// Shows the field only while a sibling holds one of the listed values.
     /// A consumer must drop a hidden field's value on save and skip its
     /// `required`. Not allowed inside `itemFields`.
@@ -366,6 +422,12 @@ pub const DATABASE_RESOURCE_KIND: &str = "database";
 /// the two must not drift.
 pub const COMPARISON_OPERATORS: [&str; 6] = ["eq", "ne", "gt", "gte", "lt", "lte"];
 
+/// A config field's `scope` when its `eventPath` reads the event's envelope.
+pub const EVENT_ENVELOPE_SCOPE: &str = "envelope";
+
+/// The envelope attributes a trigger setting can filter on.
+pub const ENVELOPE_PATHS: [&str; 1] = ["platform"];
+
 /// The field type, and the settings key, of the theme picker the engine adds
 /// to a widget that declares a `theme` contract. The stored value is a theme's
 /// canonical id, or absent for the contract's defaults.
@@ -444,6 +506,10 @@ pub struct ManifestDataShapeField {
     /// and the accepted set, instead of a bare "unknown variant".
     #[serde(rename = "type")]
     pub field_type: String,
+    /// A short plain name. A picker offers a field without one only among its
+    /// further details.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
     #[serde(default)]
@@ -540,6 +606,7 @@ fn theme_setting_field() -> ManifestConfigField {
         action: None,
         item_fields: None,
         event_path: None,
+        scope: None,
         operator: None,
         operators: None,
         description: Some(
@@ -550,6 +617,7 @@ fn theme_setting_field() -> ManifestConfigField {
         example_payload: None,
         any_text: None,
         missing_text: None,
+        prefix: None,
         visible_when: None,
     }
 }
@@ -1618,22 +1686,13 @@ fn behavior_kinds_input(
 
 impl ManifestTrigger {
     /// Taxonomy for `RegisterTrigger` and install-time grouping: manifest
-    /// `taxonomy` when non-empty, otherwise the legacy `category` (trimmed,
-    /// wrapped in a single-element list) when set, otherwise transport/type
-    /// (`type` field, e.g. `eventbus`) as a last resort.
+    /// `taxonomy` when non-empty, otherwise transport/type (`type` field, e.g.
+    /// `eventbus`) as a last resort.
     pub fn resolve_taxonomy(&self) -> Vec<String> {
-        if !self.taxonomy.is_empty() {
-            return self.taxonomy.clone();
+        if self.taxonomy.is_empty() {
+            return vec![self.trigger_type.clone()];
         }
-        match self
-            .category
-            .as_ref()
-            .map(|s| s.trim())
-            .filter(|s| !s.is_empty())
-        {
-            Some(category) => vec![category.to_owned()],
-            None => vec![self.trigger_type.clone()],
-        }
+        self.taxonomy.clone()
     }
 
     /// Build the Twirp TriggerInput JSON for bulk registration.
@@ -1669,6 +1728,7 @@ impl ManifestTrigger {
             config_schema,
             emits: encode_data_shape(self.emits.as_ref()),
             sentence: self.sentence.clone().unwrap_or_default(),
+            offer: self.offer.to_input(),
             allow_variants: self.allow_variants,
             manifest_id: self.id.clone(),
             transport,
@@ -1965,6 +2025,7 @@ impl ManifestAction {
             params_schema: encode_field_list(Some(&self.schema)),
             returns: encode_data_shape(self.returns.as_ref()),
             sentence: self.sentence.clone().unwrap_or_default(),
+            offer: self.offer.to_input(),
             taxonomy: self.taxonomy.clone(),
             manifest_id: self.id.clone(),
         }
@@ -2579,39 +2640,6 @@ mod tests {
     }
 
     #[test]
-    fn trigger_resolve_taxonomy_prefers_taxonomy_over_category() {
-        let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
-            "id": "twitch.foo",
-            "name": "Foo",
-            "description": "d",
-            "type": "eventbus",
-            "category": "platform.twitch",
-            "taxonomy": ["platform.twitch.chat", "function.chat"]
-        }))
-        .expect("parse");
-        assert_eq!(
-            t.resolve_taxonomy(),
-            vec![
-                "platform.twitch.chat".to_string(),
-                "function.chat".to_string()
-            ]
-        );
-    }
-
-    #[test]
-    fn trigger_resolve_taxonomy_falls_back_to_legacy_category() {
-        let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
-            "id": "twitch.foo",
-            "name": "Foo",
-            "description": "d",
-            "type": "eventbus",
-            "category": "platform.twitch"
-        }))
-        .expect("parse");
-        assert_eq!(t.resolve_taxonomy(), vec!["platform.twitch".to_string()]);
-    }
-
-    #[test]
     fn trigger_resolve_taxonomy_falls_back_to_type() {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "twitch.foo",
@@ -2624,30 +2652,17 @@ mod tests {
     }
 
     #[test]
-    fn trigger_resolve_taxonomy_ignores_blank_category() {
+    fn trigger_resolve_taxonomy_ignores_its_category() {
         let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
             "id": "twitch.foo",
             "name": "Foo",
             "description": "d",
             "type": "eventbus",
-            "category": "   "
-        }))
-        .expect("parse");
-        assert_eq!(t.resolve_taxonomy(), vec!["eventbus".to_string()]);
-    }
-
-    #[test]
-    fn trigger_resolve_taxonomy_ignores_empty_taxonomy_array() {
-        let t: ManifestTrigger = serde_json::from_value(serde_json::json!({
-            "id": "twitch.foo",
-            "name": "Foo",
-            "description": "d",
-            "type": "eventbus",
-            "category": "platform.twitch",
+            "category": "follow.received",
             "taxonomy": []
         }))
         .expect("parse");
-        assert_eq!(t.resolve_taxonomy(), vec!["platform.twitch".to_string()]);
+        assert_eq!(t.resolve_taxonomy(), vec!["eventbus".to_string()]);
     }
 
     #[test]
@@ -2904,6 +2919,39 @@ mod tests {
         }))
         .expect("parse");
         assert_eq!(t.to_input("test_mod").sentence, "");
+    }
+
+    #[test]
+    fn test_to_input_keeps_every_offer_state() {
+        let cases = [
+            serde_json::json!({}),
+            serde_json::json!({ "internal": true }),
+            serde_json::json!({ "resourceKind": "mod:wheel" }),
+            serde_json::json!({ "category": "points", "lookup": true, "alsoOutsideApp": true, "icon": "coins", "label": "Points" }),
+        ];
+        for offer in cases {
+            let mut want = serde_json::json!({
+                "category": "", "resourceKind": "", "internal": false, "lookup": false,
+                "alsoOutsideApp": false, "icon": "", "label": ""
+            });
+            want.as_object_mut()
+                .expect("object")
+                .extend(offer.as_object().expect("object").clone());
+            let mut trigger = serde_json::json!({ "id": "t", "name": "T", "event": "e" });
+            let mut action = serde_json::json!({
+                "id": "a", "name": "A", "type": "native", "handler": "alert"
+            });
+            for entry in [&mut trigger, &mut action] {
+                let entry = entry.as_object_mut().expect("object");
+                entry.extend(offer.as_object().expect("object").clone());
+            }
+            let trigger: ManifestTrigger = serde_json::from_value(trigger).expect("parse trigger");
+            let action: ManifestAction = serde_json::from_value(action).expect("parse action");
+            let trigger = serde_json::to_value(trigger.to_input("mod")).expect("serialize");
+            let action = serde_json::to_value(action.to_input("alert", "")).expect("serialize");
+            assert_eq!(trigger["offer"], want, "trigger with {offer}");
+            assert_eq!(action["offer"], want, "action with {offer}");
+        }
     }
 
     #[test]

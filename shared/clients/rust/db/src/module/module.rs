@@ -71,6 +71,37 @@ pub struct ListBackgroundTasksResponse {
     #[prost(message, repeated, tag="2")]
     pub tasks: ::prost::alloc::vec::Vec<BackgroundTask>,
 }
+/// How the UI offers a trigger or action, as its module's manifest wrote it.
+/// Where the entry is shown is computed from this when it is shown, and is
+/// never stored: shared/common/contracts/categories.json owns the placement.
+///
+/// At most one of category, resource_kind and internal is set.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Offer {
+    /// A category id, kept even when this engine does not know it. Empty means the
+    /// module declared none.
+    #[prost(string, tag="1")]
+    pub category: ::prost::alloc::string::String,
+    /// The kind of thing the entry works on, as `{module}:{kind}`. Empty means the
+    /// module declared none.
+    #[prost(string, tag="2")]
+    pub resource_kind: ::prost::alloc::string::String,
+    /// Works, but is never offered to the user.
+    #[prost(bool, tag="3")]
+    pub internal: bool,
+    /// The action reads something for the steps after it. Never set on a trigger.
+    #[prost(bool, tag="4")]
+    pub lookup: bool,
+    /// Also list the entry outside its module, by what it is about.
+    #[prost(bool, tag="5")]
+    pub also_outside_app: bool,
+    /// Empty means the module declared none.
+    #[prost(string, tag="6")]
+    pub icon: ::prost::alloc::string::String,
+    /// A short name for tight places. Empty means `name`.
+    #[prost(string, tag="7")]
+    pub label: ::prost::alloc::string::String,
+}
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Trigger {
     #[prost(string, tag="1")]
@@ -133,6 +164,8 @@ pub struct Trigger {
     /// which nothing configures.
     #[prost(string, tag="17")]
     pub sentence: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="18")]
+    pub offer: ::core::option::Option<Offer>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct TriggerInput {
@@ -163,6 +196,8 @@ pub struct TriggerInput {
     /// see Trigger.sentence
     #[prost(string, tag="12")]
     pub sentence: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="13")]
+    pub offer: ::core::option::Option<Offer>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RegisterTriggersRequest {
@@ -262,6 +297,8 @@ pub struct Action {
     /// placeholder a declared field id. Empty means the author declared none.
     #[prost(string, tag="15")]
     pub sentence: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="16")]
+    pub offer: ::core::option::Option<Offer>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ActionInput {
@@ -286,6 +323,8 @@ pub struct ActionInput {
     /// see Action.sentence
     #[prost(string, tag="10")]
     pub sentence: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="11")]
+    pub offer: ::core::option::Option<Offer>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RegisterActionsRequest {

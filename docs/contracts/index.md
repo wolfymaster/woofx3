@@ -23,6 +23,7 @@ checked. The pages below are the contracts themselves.
 | Companion gateway | `woofx3` | connectors serve it; barkloader's sandbox reaches it | `shared/common/contracts/companion-gateway.json` | [Companion gateway](../services/connectors/companion/gateway.md) |
 | Companion module requests | `woofx3` | module code requests; connectors answer | the companion gateway contract | [Companion module requests](./companion-module-requests.md) |
 | Event rules | `woofx3` | api, barkloader, connectors, db, sceneManager and workflow classify events with it | `shared/common/contracts/event-rules.json` | [Event rules](./event-rules.md) |
+| Categories | `woofx3` | manifests name a category; barkloader checks it; the UI places entries with it | `shared/common/contracts/categories.json` | [Categories](./categories.md) |
 | Engine integrity | `woofx3` | every place module code can ask the engine to act | a rule, not a schema | [Engine integrity](./engine-integrity.md) |
 
 ## Contracts owned elsewhere

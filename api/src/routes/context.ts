@@ -53,6 +53,7 @@ import { type TwitchLinkChange, TwitchTokenSource } from "../twitch-token-source
 import { UNVERSIONED } from "../version";
 import type { WebhookClient } from "../webhook-client";
 import { rebuildWorkflowDefinition, timestampToIso } from "./helpers";
+import { moduleProjectionKey } from "./projection-key";
 import type { WorkflowItem } from "./types";
 
 /**
@@ -218,7 +219,12 @@ export class ApiRouteHost extends RpcTarget {
     updatedAt?: { seconds?: bigint; nanos?: number };
     taxonomy?: string[];
     groupIds?: string[];
+    waitingFor?: { moduleId: string; name: string }[];
+    createdByType?: string;
+    createdByRef?: string;
+    manifestId?: string;
   }): WorkflowItem {
+    const projectionKey = moduleProjectionKey(wf, "workflow");
     return {
       id: wf.id ?? "",
       name: wf.name ?? "",
@@ -231,6 +237,8 @@ export class ApiRouteHost extends RpcTarget {
       updatedAt: timestampToIso(wf.updatedAt),
       taxonomy: wf.taxonomy ?? [],
       groupIds: wf.groupIds ?? [],
+      waitingFor: wf.waitingFor ?? [],
+      projectionKey,
     };
   }
 

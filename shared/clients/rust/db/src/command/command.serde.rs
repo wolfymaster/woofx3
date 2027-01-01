@@ -170,6 +170,9 @@ impl serde::Serialize for Command {
         if !self.additions.is_empty() {
             len += 1;
         }
+        if !self.waiting_for.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("command.Command", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -225,6 +228,9 @@ impl serde::Serialize for Command {
         if !self.additions.is_empty() {
             struct_ser.serialize_field("additions", &self.additions)?;
         }
+        if !self.waiting_for.is_empty() {
+            struct_ser.serialize_field("waitingFor", &self.waiting_for)?;
+        }
         struct_ser.end()
     }
 }
@@ -263,6 +269,8 @@ impl<'de> serde::Deserialize<'de> for Command {
             "manifest_id",
             "manifestId",
             "additions",
+            "waiting_for",
+            "waitingFor",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -285,6 +293,7 @@ impl<'de> serde::Deserialize<'de> for Command {
             WorkflowError,
             ManifestId,
             Additions,
+            WaitingFor,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -324,6 +333,7 @@ impl<'de> serde::Deserialize<'de> for Command {
                             "workflowError" | "workflow_error" => Ok(GeneratedField::WorkflowError),
                             "manifestId" | "manifest_id" => Ok(GeneratedField::ManifestId),
                             "additions" => Ok(GeneratedField::Additions),
+                            "waitingFor" | "waiting_for" => Ok(GeneratedField::WaitingFor),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -361,6 +371,7 @@ impl<'de> serde::Deserialize<'de> for Command {
                 let mut workflow_error__ = None;
                 let mut manifest_id__ = None;
                 let mut additions__ = None;
+                let mut waiting_for__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -475,6 +486,12 @@ impl<'de> serde::Deserialize<'de> for Command {
                             }
                             additions__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::WaitingFor => {
+                            if waiting_for__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("waitingFor"));
+                            }
+                            waiting_for__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Command {
@@ -496,6 +513,7 @@ impl<'de> serde::Deserialize<'de> for Command {
                     workflow_error: workflow_error__.unwrap_or_default(),
                     manifest_id: manifest_id__.unwrap_or_default(),
                     additions: additions__.unwrap_or_default(),
+                    waiting_for: waiting_for__.unwrap_or_default(),
                 })
             }
         }

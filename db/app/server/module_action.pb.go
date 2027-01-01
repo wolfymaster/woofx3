@@ -65,6 +65,7 @@ type Action struct {
 	// Validated at install: non-empty, braces balanced and unnested, every
 	// placeholder a declared field id. Empty means the author declared none.
 	Sentence      string `protobuf:"bytes,15,opt,name=sentence,proto3" json:"sentence,omitempty"`
+	Offer         *Offer `protobuf:"bytes,16,opt,name=offer,proto3" json:"offer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -183,6 +184,13 @@ func (x *Action) GetSentence() string {
 	return ""
 }
 
+func (x *Action) GetOffer() *Offer {
+	if x != nil {
+		return x.Offer
+	}
+	return nil
+}
+
 type ActionInput struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -194,6 +202,7 @@ type ActionInput struct {
 	Taxonomy      []string               `protobuf:"bytes,7,rep,name=taxonomy,proto3" json:"taxonomy,omitempty"`
 	Returns       string                 `protobuf:"bytes,9,opt,name=returns,proto3" json:"returns,omitempty"`    // JSON string — see Action.returns
 	Sentence      string                 `protobuf:"bytes,10,opt,name=sentence,proto3" json:"sentence,omitempty"` // see Action.sentence
+	Offer         *Offer                 `protobuf:"bytes,11,opt,name=offer,proto3" json:"offer,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -289,6 +298,13 @@ func (x *ActionInput) GetSentence() string {
 		return x.Sentence
 	}
 	return ""
+}
+
+func (x *ActionInput) GetOffer() *Offer {
+	if x != nil {
+		return x.Offer
+	}
+	return nil
 }
 
 type RegisterActionsRequest struct {
@@ -499,7 +515,7 @@ var File_module_action_proto protoreflect.FileDescriptor
 
 const file_module_action_proto_rawDesc = "" +
 	"\n" +
-	"\x13module_action.proto\x12\x06module\x1a\fcommon.proto\"\xf1\x02\n" +
+	"\x13module_action.proto\x12\x06module\x1a\fcommon.proto\x1a\x12module_offer.proto\"\x96\x03\n" +
 	"\x06Action\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12 \n" +
@@ -514,7 +530,8 @@ const file_module_action_proto_rawDesc = "" +
 	"\x04type\x18\v \x01(\tR\x04type\x12\x1a\n" +
 	"\btaxonomy\x18\f \x03(\tR\btaxonomy\x12\x18\n" +
 	"\areturns\x18\x0e \x01(\tR\areturns\x12\x1a\n" +
-	"\bsentence\x18\x0f \x01(\tR\bsentenceJ\x04\b\r\x10\x0eR\routput_schema\"\x98\x02\n" +
+	"\bsentence\x18\x0f \x01(\tR\bsentence\x12#\n" +
+	"\x05offer\x18\x10 \x01(\v2\r.module.OfferR\x05offerJ\x04\b\r\x10\x0eR\routput_schema\"\xbd\x02\n" +
 	"\vActionInput\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x12\n" +
@@ -526,7 +543,8 @@ const file_module_action_proto_rawDesc = "" +
 	"\btaxonomy\x18\a \x03(\tR\btaxonomy\x12\x18\n" +
 	"\areturns\x18\t \x01(\tR\areturns\x12\x1a\n" +
 	"\bsentence\x18\n" +
-	" \x01(\tR\bsentenceJ\x04\b\b\x10\tR\routput_schema\"\xa2\x02\n" +
+	" \x01(\tR\bsentence\x12#\n" +
+	"\x05offer\x18\v \x01(\v2\r.module.OfferR\x05offerJ\x04\b\b\x10\tR\routput_schema\"\xa2\x02\n" +
 	"\x16RegisterActionsRequest\x12\x1d\n" +
 	"\n" +
 	"module_key\x18\x01 \x01(\tR\tmoduleKey\x12\x1f\n" +
@@ -563,17 +581,20 @@ var file_module_action_proto_goTypes = []any{
 	(*RegisterActionsRequest)(nil), // 2: module.RegisterActionsRequest
 	(*ListActionsRequest)(nil),     // 3: module.ListActionsRequest
 	(*ListActionsResponse)(nil),    // 4: module.ListActionsResponse
-	(*ResponseStatus)(nil),         // 5: common.ResponseStatus
+	(*Offer)(nil),                  // 5: module.Offer
+	(*ResponseStatus)(nil),         // 6: common.ResponseStatus
 }
 var file_module_action_proto_depIdxs = []int32{
-	1, // 0: module.RegisterActionsRequest.actions:type_name -> module.ActionInput
-	5, // 1: module.ListActionsResponse.status:type_name -> common.ResponseStatus
-	0, // 2: module.ListActionsResponse.actions:type_name -> module.Action
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	5, // 0: module.Action.offer:type_name -> module.Offer
+	5, // 1: module.ActionInput.offer:type_name -> module.Offer
+	1, // 2: module.RegisterActionsRequest.actions:type_name -> module.ActionInput
+	6, // 3: module.ListActionsResponse.status:type_name -> common.ResponseStatus
+	0, // 4: module.ListActionsResponse.actions:type_name -> module.Action
+	5, // [5:5] is the sub-list for method output_type
+	5, // [5:5] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_module_action_proto_init() }
@@ -582,6 +603,7 @@ func file_module_action_proto_init() {
 		return
 	}
 	file_common_proto_init()
+	file_module_offer_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

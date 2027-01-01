@@ -99,6 +99,10 @@ message Command {
 
     // The modules whose steps were added to this command and are still in it.
     repeated CommandAddition additions = 27;
+
+    // The removed modules the command cannot run without, or empty. While it
+    // waits for one, `enabled` is false and cannot be switched on.
+    repeated common.WaitingModule waiting_for = 28;
 }
 
 // A module's command whose steps were added to another command.

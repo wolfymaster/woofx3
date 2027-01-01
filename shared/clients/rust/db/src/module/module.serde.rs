@@ -43,6 +43,9 @@ impl serde::Serialize for Action {
         if !self.sentence.is_empty() {
             len += 1;
         }
+        if self.offer.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.Action", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -80,6 +83,9 @@ impl serde::Serialize for Action {
         if !self.sentence.is_empty() {
             struct_ser.serialize_field("sentence", &self.sentence)?;
         }
+        if let Some(v) = self.offer.as_ref() {
+            struct_ser.serialize_field("offer", v)?;
+        }
         struct_ser.end()
     }
 }
@@ -106,6 +112,7 @@ impl<'de> serde::Deserialize<'de> for Action {
             "taxonomy",
             "returns",
             "sentence",
+            "offer",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -122,6 +129,7 @@ impl<'de> serde::Deserialize<'de> for Action {
             Taxonomy,
             Returns,
             Sentence,
+            Offer,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -155,6 +163,7 @@ impl<'de> serde::Deserialize<'de> for Action {
                             "taxonomy" => Ok(GeneratedField::Taxonomy),
                             "returns" => Ok(GeneratedField::Returns),
                             "sentence" => Ok(GeneratedField::Sentence),
+                            "offer" => Ok(GeneratedField::Offer),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -186,6 +195,7 @@ impl<'de> serde::Deserialize<'de> for Action {
                 let mut taxonomy__ = None;
                 let mut returns__ = None;
                 let mut sentence__ = None;
+                let mut offer__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -260,6 +270,12 @@ impl<'de> serde::Deserialize<'de> for Action {
                             }
                             sentence__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Offer => {
+                            if offer__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("offer"));
+                            }
+                            offer__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(Action {
@@ -275,6 +291,7 @@ impl<'de> serde::Deserialize<'de> for Action {
                     taxonomy: taxonomy__.unwrap_or_default(),
                     returns: returns__.unwrap_or_default(),
                     sentence: sentence__.unwrap_or_default(),
+                    offer: offer__,
                 })
             }
         }
@@ -316,6 +333,9 @@ impl serde::Serialize for ActionInput {
         if !self.sentence.is_empty() {
             len += 1;
         }
+        if self.offer.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.ActionInput", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -344,6 +364,9 @@ impl serde::Serialize for ActionInput {
         if !self.sentence.is_empty() {
             struct_ser.serialize_field("sentence", &self.sentence)?;
         }
+        if let Some(v) = self.offer.as_ref() {
+            struct_ser.serialize_field("offer", v)?;
+        }
         struct_ser.end()
     }
 }
@@ -365,6 +388,7 @@ impl<'de> serde::Deserialize<'de> for ActionInput {
             "taxonomy",
             "returns",
             "sentence",
+            "offer",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -378,6 +402,7 @@ impl<'de> serde::Deserialize<'de> for ActionInput {
             Taxonomy,
             Returns,
             Sentence,
+            Offer,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -408,6 +433,7 @@ impl<'de> serde::Deserialize<'de> for ActionInput {
                             "taxonomy" => Ok(GeneratedField::Taxonomy),
                             "returns" => Ok(GeneratedField::Returns),
                             "sentence" => Ok(GeneratedField::Sentence),
+                            "offer" => Ok(GeneratedField::Offer),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -436,6 +462,7 @@ impl<'de> serde::Deserialize<'de> for ActionInput {
                 let mut taxonomy__ = None;
                 let mut returns__ = None;
                 let mut sentence__ = None;
+                let mut offer__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -492,6 +519,12 @@ impl<'de> serde::Deserialize<'de> for ActionInput {
                             }
                             sentence__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Offer => {
+                            if offer__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("offer"));
+                            }
+                            offer__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(ActionInput {
@@ -504,6 +537,7 @@ impl<'de> serde::Deserialize<'de> for ActionInput {
                     taxonomy: taxonomy__.unwrap_or_default(),
                     returns: returns__.unwrap_or_default(),
                     sentence: sentence__.unwrap_or_default(),
+                    offer: offer__,
                 })
             }
         }
@@ -8495,6 +8529,201 @@ impl<'de> serde::Deserialize<'de> for ModuleResponse {
         deserializer.deserialize_struct("module.ModuleResponse", FIELDS, GeneratedVisitor)
     }
 }
+impl serde::Serialize for Offer {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.category.is_empty() {
+            len += 1;
+        }
+        if !self.resource_kind.is_empty() {
+            len += 1;
+        }
+        if self.internal {
+            len += 1;
+        }
+        if self.lookup {
+            len += 1;
+        }
+        if self.also_outside_app {
+            len += 1;
+        }
+        if !self.icon.is_empty() {
+            len += 1;
+        }
+        if !self.label.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("module.Offer", len)?;
+        if !self.category.is_empty() {
+            struct_ser.serialize_field("category", &self.category)?;
+        }
+        if !self.resource_kind.is_empty() {
+            struct_ser.serialize_field("resourceKind", &self.resource_kind)?;
+        }
+        if self.internal {
+            struct_ser.serialize_field("internal", &self.internal)?;
+        }
+        if self.lookup {
+            struct_ser.serialize_field("lookup", &self.lookup)?;
+        }
+        if self.also_outside_app {
+            struct_ser.serialize_field("alsoOutsideApp", &self.also_outside_app)?;
+        }
+        if !self.icon.is_empty() {
+            struct_ser.serialize_field("icon", &self.icon)?;
+        }
+        if !self.label.is_empty() {
+            struct_ser.serialize_field("label", &self.label)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for Offer {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "category",
+            "resource_kind",
+            "resourceKind",
+            "internal",
+            "lookup",
+            "also_outside_app",
+            "alsoOutsideApp",
+            "icon",
+            "label",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Category,
+            ResourceKind,
+            Internal,
+            Lookup,
+            AlsoOutsideApp,
+            Icon,
+            Label,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "category" => Ok(GeneratedField::Category),
+                            "resourceKind" | "resource_kind" => Ok(GeneratedField::ResourceKind),
+                            "internal" => Ok(GeneratedField::Internal),
+                            "lookup" => Ok(GeneratedField::Lookup),
+                            "alsoOutsideApp" | "also_outside_app" => Ok(GeneratedField::AlsoOutsideApp),
+                            "icon" => Ok(GeneratedField::Icon),
+                            "label" => Ok(GeneratedField::Label),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = Offer;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct module.Offer")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<Offer, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut category__ = None;
+                let mut resource_kind__ = None;
+                let mut internal__ = None;
+                let mut lookup__ = None;
+                let mut also_outside_app__ = None;
+                let mut icon__ = None;
+                let mut label__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Category => {
+                            if category__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("category"));
+                            }
+                            category__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::ResourceKind => {
+                            if resource_kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("resourceKind"));
+                            }
+                            resource_kind__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Internal => {
+                            if internal__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("internal"));
+                            }
+                            internal__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Lookup => {
+                            if lookup__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("lookup"));
+                            }
+                            lookup__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::AlsoOutsideApp => {
+                            if also_outside_app__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("alsoOutsideApp"));
+                            }
+                            also_outside_app__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Icon => {
+                            if icon__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("icon"));
+                            }
+                            icon__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Label => {
+                            if label__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("label"));
+                            }
+                            label__ = Some(map_.next_value()?);
+                        }
+                    }
+                }
+                Ok(Offer {
+                    category: category__.unwrap_or_default(),
+                    resource_kind: resource_kind__.unwrap_or_default(),
+                    internal: internal__.unwrap_or_default(),
+                    lookup: lookup__.unwrap_or_default(),
+                    also_outside_app: also_outside_app__.unwrap_or_default(),
+                    icon: icon__.unwrap_or_default(),
+                    label: label__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("module.Offer", FIELDS, GeneratedVisitor)
+    }
+}
 impl serde::Serialize for RegisterActionsRequest {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -10120,6 +10349,9 @@ impl serde::Serialize for Trigger {
         if !self.sentence.is_empty() {
             len += 1;
         }
+        if self.offer.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.Trigger", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -10163,6 +10395,9 @@ impl serde::Serialize for Trigger {
         if !self.sentence.is_empty() {
             struct_ser.serialize_field("sentence", &self.sentence)?;
         }
+        if let Some(v) = self.offer.as_ref() {
+            struct_ser.serialize_field("offer", v)?;
+        }
         struct_ser.end()
     }
 }
@@ -10192,6 +10427,7 @@ impl<'de> serde::Deserialize<'de> for Trigger {
             "transport",
             "handler",
             "sentence",
+            "offer",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -10210,6 +10446,7 @@ impl<'de> serde::Deserialize<'de> for Trigger {
             Transport,
             Handler,
             Sentence,
+            Offer,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -10245,6 +10482,7 @@ impl<'de> serde::Deserialize<'de> for Trigger {
                             "transport" => Ok(GeneratedField::Transport),
                             "handler" => Ok(GeneratedField::Handler),
                             "sentence" => Ok(GeneratedField::Sentence),
+                            "offer" => Ok(GeneratedField::Offer),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -10278,6 +10516,7 @@ impl<'de> serde::Deserialize<'de> for Trigger {
                 let mut transport__ = None;
                 let mut handler__ = None;
                 let mut sentence__ = None;
+                let mut offer__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -10364,6 +10603,12 @@ impl<'de> serde::Deserialize<'de> for Trigger {
                             }
                             sentence__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Offer => {
+                            if offer__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("offer"));
+                            }
+                            offer__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(Trigger {
@@ -10381,6 +10626,7 @@ impl<'de> serde::Deserialize<'de> for Trigger {
                     transport: transport__.unwrap_or_default(),
                     handler: handler__.unwrap_or_default(),
                     sentence: sentence__.unwrap_or_default(),
+                    offer: offer__,
                 })
             }
         }
@@ -10428,6 +10674,9 @@ impl serde::Serialize for TriggerInput {
         if !self.sentence.is_empty() {
             len += 1;
         }
+        if self.offer.is_some() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("module.TriggerInput", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
@@ -10462,6 +10711,9 @@ impl serde::Serialize for TriggerInput {
         if !self.sentence.is_empty() {
             struct_ser.serialize_field("sentence", &self.sentence)?;
         }
+        if let Some(v) = self.offer.as_ref() {
+            struct_ser.serialize_field("offer", v)?;
+        }
         struct_ser.end()
     }
 }
@@ -10486,6 +10738,7 @@ impl<'de> serde::Deserialize<'de> for TriggerInput {
             "transport",
             "handler",
             "sentence",
+            "offer",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -10501,6 +10754,7 @@ impl<'de> serde::Deserialize<'de> for TriggerInput {
             Transport,
             Handler,
             Sentence,
+            Offer,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -10533,6 +10787,7 @@ impl<'de> serde::Deserialize<'de> for TriggerInput {
                             "transport" => Ok(GeneratedField::Transport),
                             "handler" => Ok(GeneratedField::Handler),
                             "sentence" => Ok(GeneratedField::Sentence),
+                            "offer" => Ok(GeneratedField::Offer),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -10563,6 +10818,7 @@ impl<'de> serde::Deserialize<'de> for TriggerInput {
                 let mut transport__ = None;
                 let mut handler__ = None;
                 let mut sentence__ = None;
+                let mut offer__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -10631,6 +10887,12 @@ impl<'de> serde::Deserialize<'de> for TriggerInput {
                             }
                             sentence__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Offer => {
+                            if offer__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("offer"));
+                            }
+                            offer__ = map_.next_value()?;
+                        }
                     }
                 }
                 Ok(TriggerInput {
@@ -10645,6 +10907,7 @@ impl<'de> serde::Deserialize<'de> for TriggerInput {
                     transport: transport__.unwrap_or_default(),
                     handler: handler__.unwrap_or_default(),
                     sentence: sentence__.unwrap_or_default(),
+                    offer: offer__,
                 })
             }
         }

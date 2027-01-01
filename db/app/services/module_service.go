@@ -124,6 +124,11 @@ func (s *moduleService) CreateModule(ctx context.Context, req *client.CreateModu
 	if err != nil {
 		return nil, err
 	}
+	if existing == nil {
+		if existing, err = s.repo.GetRemoved(ctx, manifestModuleID); err != nil {
+			return nil, twirp.InternalErrorWith(fmt.Errorf("look up what %q left: %w", manifestModuleID, err))
+		}
+	}
 	var ownRowID *uuid.UUID
 	if existing != nil {
 		ownRowID = &existing.ID
@@ -366,8 +371,7 @@ func (s *moduleService) DeleteModule(ctx context.Context, req *client.DeleteModu
 	// longer build the dereg event payload.
 	functions := append([]models.ModuleFunction(nil), m.Functions...)
 
-	err = s.repo.Delete(ctx, m)
-	if err != nil {
+	if err := s.deleteOrRetire(ctx, m); err != nil {
 		return nil, err
 	}
 
@@ -385,6 +389,29 @@ func (s *moduleService) DeleteModule(ctx context.Context, req *client.DeleteModu
 		Code:    client.ResponseStatus_OK,
 		Message: "Module deleted successfully",
 	}, nil
+}
+
+// deleteOrRetire deletes a module, unless that would take the streamer's
+// instances along: a failed install of a module that was removed before rolls
+// back to the row that held them.
+func (s *moduleService) deleteOrRetire(ctx context.Context, m *models.Module) error {
+	if s.instanceRepo == nil {
+		return s.repo.Delete(ctx, m)
+	}
+	instances, err := s.instanceRepo.CountByModuleID(ctx, m.ID)
+	if err != nil {
+		return fmt.Errorf("count instances: %w", err)
+	}
+	if instances == 0 {
+		return s.repo.Delete(ctx, m)
+	}
+	return s.repo.Transaction(ctx, func(tx *gorm.DB) error {
+		modules := s.repo.WithDB(tx)
+		if err := modules.DeleteFunctionsByModuleID(ctx, m.ID); err != nil {
+			return err
+		}
+		return modules.Retire(ctx, m)
+	})
 }
 
 func (s *moduleService) GetModule(ctx context.Context, req *client.GetModuleRequest) (*client.ModuleResponse, error) {
@@ -540,6 +567,7 @@ func (s *moduleService) RegisterTriggers(ctx context.Context, req *client.Regist
 			ConfigSchema:  in.ConfigSchema,
 			Emits:         in.Emits,
 			Sentence:      in.Sentence,
+			Offer:         offerFromProto(in.Offer),
 			AllowVariants: in.AllowVariants,
 			CreatedByType: createdByType,
 			CreatedByRef:  createdByRef,
@@ -659,6 +687,31 @@ func (s *moduleService) DeleteTriggersByModuleId(ctx context.Context, req *clien
 	}, nil
 }
 
+// offerFromProto reads an absent offer as one that declares nothing.
+func offerFromProto(o *client.Offer) models.Offer {
+	return models.Offer{
+		Category:       o.GetCategory(),
+		ResourceKind:   o.GetResourceKind(),
+		Internal:       o.GetInternal(),
+		Lookup:         o.GetLookup(),
+		AlsoOutsideApp: o.GetAlsoOutsideApp(),
+		Icon:           o.GetIcon(),
+		Label:          o.GetLabel(),
+	}
+}
+
+func offerToProto(o models.Offer) *client.Offer {
+	return &client.Offer{
+		Category:       o.Category,
+		ResourceKind:   o.ResourceKind,
+		Internal:       o.Internal,
+		Lookup:         o.Lookup,
+		AlsoOutsideApp: o.AlsoOutsideApp,
+		Icon:           o.Icon,
+		Label:          o.Label,
+	}
+}
+
 func triggerToProto(t *models.Trigger) *client.Trigger {
 	var taxonomy []string
 	if t.Taxonomy != "" {
@@ -676,6 +729,7 @@ func triggerToProto(t *models.Trigger) *client.Trigger {
 		ConfigSchema:  t.ConfigSchema,
 		Emits:         t.Emits,
 		Sentence:      t.Sentence,
+		Offer:         offerToProto(t.Offer),
 		AllowVariants: t.AllowVariants,
 		CreatedByType: t.CreatedByType,
 		CreatedByRef:  t.CreatedByRef,
@@ -713,6 +767,7 @@ func (s *moduleService) RegisterActions(ctx context.Context, req *client.Registe
 			Taxonomy:      string(taxonomyJSON),
 			Returns:       in.Returns,
 			Sentence:      in.Sentence,
+			Offer:         offerFromProto(in.Offer),
 		}
 		if err := s.repo.UpsertAction(ctx, a); err != nil {
 			return nil, fmt.Errorf("upsert action %q: %w", in.Name, err)
@@ -852,6 +907,7 @@ func actionToProto(a *models.Action) *client.Action {
 		Taxonomy:      taxonomy,
 		Returns:       a.Returns,
 		Sentence:      a.Sentence,
+		Offer:         offerToProto(a.Offer),
 	}
 }
 

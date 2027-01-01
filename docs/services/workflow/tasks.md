@@ -565,7 +565,7 @@ Waits for one matching event:
 }
 ```
 
-A wait's `conditions` see only the event being considered, as `${event.data.X}`, `${event.type}` and `${event.id}`; `trigger` and task exports are not available to them. See [Wait conditions](./schema.md#wait-conditions).
+A wait's `conditions` see only the event being considered, as `${event.data.X}`, `${event.platform}`, `${event.type}` and `${event.id}`; `trigger` and task exports are not available to them. See [Wait conditions](./schema.md#wait-conditions).
 
 ### Aggregation Wait
 
