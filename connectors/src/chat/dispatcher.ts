@@ -280,7 +280,7 @@ export class ChatDispatcher {
         chatterId: line.viewer.platformUserId,
         platform: line.platform,
       },
-      { platform: line.platform, triggeredBy: line.platform }
+      { platform: line.platform, triggeredBy: line.platform, ...(line.simulated ? { simulated: true } : {}) }
     );
     const [subject, data] = chatCommand.encode(event);
     this.deps.bus.publish(subject, data).catch((error: unknown) => {

@@ -44,6 +44,7 @@ export function replyRequest(line: ChatLine, commandName: string, text: string):
     payload: { message: cut(text) },
     idempotencyKey: replyIdempotencyKey(line, commandName),
     requestedBy: { kind: "dispatcher", ref: DISPATCHER_REQUESTER_REF },
+    ...(line.simulated ? { simulated: true } : {}),
   };
 }
 

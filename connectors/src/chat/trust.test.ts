@@ -71,6 +71,7 @@ describe("readChatLine", () => {
         membership: MODERATOR,
         sharedChat: false,
         paid: false,
+        simulated: false,
       },
     });
   });

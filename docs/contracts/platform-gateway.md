@@ -154,7 +154,8 @@ of the wrong type or out of bounds. An empty optional string counts as absent.
   Eight is the contract's `limits.maxWorkflowChainRuns`, the workflow loop
   guard's limit too.
 - **simulated** is true when the sending run is a
-  [simulation](../services/workflow/execution.md#simulated-runs). The action is
+  [simulation](../services/workflow/execution.md#simulated-runs), or the line
+  replies to a command in a simulated chat line. The action is
   performed all the same; the platform's echo of a posted line carries it back.
 
 The TypeScript parser (`parseGatewayRequest`) refuses unknown keys at every
