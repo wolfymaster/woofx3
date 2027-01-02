@@ -174,6 +174,18 @@ impl Repository for S3Repository {
         Ok(body.into_bytes().to_vec())
     }
 
+    async fn delete_file(&self, key: &str) -> Result<()> {
+        let full_key = self.full_key(key);
+        self.client
+            .delete_object()
+            .bucket(&self.config.bucket)
+            .key(&full_key)
+            .send()
+            .await
+            .map_err(|e| anyhow!("S3 delete_object {} failed: {}", full_key, e))?;
+        Ok(())
+    }
+
     async fn delete_prefix(&self, prefix: &str) -> Result<()> {
         let full_prefix = self.full_key(prefix);
         // Paginate through every object under the prefix and issue

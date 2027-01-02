@@ -34,6 +34,16 @@ type WorkflowDefinition struct {
 	// edits the workflow, and an upgrade then moves only this.
 	ModuleContent string `gorm:"column:module_content;type:text;not null;default:''"`
 
+	// KeptFrom lists the module workflows this one stands in for, a JSON array
+	// of services.keptItem, or "". Installing one of those modules again uses
+	// this workflow instead of adding the module's.
+	KeptFrom string `gorm:"column:kept_from;type:text;not null;default:''"`
+
+	// WaitingFor lists the removed modules this workflow cannot run without, a
+	// JSON array of services.waitingModule, or "". It is off while that is not
+	// empty, whatever Enabled says, so Enabled is what it goes back to.
+	WaitingFor string `gorm:"column:waiting_for;type:text;not null;default:''"`
+
 	// Taxonomy is a JSON-encoded string array of open, dotted hierarchical
 	// classification terms (e.g. `["platform.twitch.chat"]`). Auto-populated
 	// for MODULE-owned workflows from the manifest; settable directly for
@@ -67,6 +77,11 @@ type WorkflowDefinition struct {
 	UpdatedAt time.Time
 }
 
+// On reports whether the workflow runs: switched on, and waiting for no module.
+func (wd *WorkflowDefinition) On() bool {
+	return wd.Enabled && wd.WaitingFor == ""
+}
+
 func (WorkflowDefinition) TableName() string {
 	return "workflow_definitions"
 }
@@ -90,12 +105,14 @@ func (wd *WorkflowDefinition) UpdateAtRevision(db *gorm.DB, baseRevision int32) 
 	result := db.Model(&WorkflowDefinition{}).
 		Where("id = ? AND revision = ?", wd.ID, baseRevision).
 		Updates(map[string]any{
-			"name":       wd.Name,
-			"steps":      wd.Steps,
-			"trigger":    wd.Trigger,
-			"enabled":    wd.Enabled,
-			"revision":   wd.Revision,
-			"updated_at": now,
+			"name":        wd.Name,
+			"steps":       wd.Steps,
+			"trigger":     wd.Trigger,
+			"enabled":     wd.Enabled,
+			"revision":    wd.Revision,
+			"kept_from":   wd.KeptFrom,
+			"waiting_for": wd.WaitingFor,
+			"updated_at":  now,
 		})
 	if result.Error != nil {
 		return result.Error

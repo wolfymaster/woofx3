@@ -20,6 +20,11 @@ type commandAddition struct {
 	ModuleID   string   `json:"moduleId"`
 	ManifestID string   `json:"manifestId"`
 	Steps      []string `json:"steps"`
+	// Kept is set on a command that was the module's own and that the streamer
+	// kept when the module was removed. ModuleContent is then the module's
+	// version of it, in the form of Command.ModuleContent.
+	Kept          bool   `json:"kept,omitempty"`
+	ModuleContent string `json:"moduleContent,omitempty"`
 }
 
 func decodeAdditions(additionsJSON string) ([]commandAddition, error) {

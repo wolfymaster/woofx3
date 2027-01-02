@@ -60,7 +60,10 @@ type Workflow struct {
 	Revision int32 `protobuf:"varint,21,opt,name=revision,proto3" json:"revision,omitempty"`
 	// The workflow groups (alert groups) the workflow belongs to, ordered by
 	// id. See workflow_group.proto.
-	GroupIds      []string `protobuf:"bytes,22,rep,name=group_ids,json=groupIds,proto3" json:"group_ids,omitempty"`
+	GroupIds []string `protobuf:"bytes,22,rep,name=group_ids,json=groupIds,proto3" json:"group_ids,omitempty"`
+	// The removed modules the workflow cannot run without, or empty. While it
+	// waits for one, `enabled` is false and cannot be switched on.
+	WaitingFor    []*WaitingModule `protobuf:"bytes,23,rep,name=waiting_for,json=waitingFor,proto3" json:"waiting_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -224,6 +227,13 @@ func (x *Workflow) GetRevision() int32 {
 func (x *Workflow) GetGroupIds() []string {
 	if x != nil {
 		return x.GroupIds
+	}
+	return nil
+}
+
+func (x *Workflow) GetWaitingFor() []*WaitingModule {
+	if x != nil {
+		return x.WaitingFor
 	}
 	return nil
 }
@@ -1952,7 +1962,7 @@ var File_workflow_proto protoreflect.FileDescriptor
 
 const file_workflow_proto_rawDesc = "" +
 	"\n" +
-	"\x0eworkflow.proto\x12\bworkflow\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa2\x06\n" +
+	"\x0eworkflow.proto\x12\bworkflow\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xda\x06\n" +
 	"\bWorkflow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
@@ -1980,7 +1990,9 @@ const file_workflow_proto_rawDesc = "" +
 	"manifestId\x12\x1a\n" +
 	"\btaxonomy\x18\x14 \x03(\tR\btaxonomy\x12\x1a\n" +
 	"\brevision\x18\x15 \x01(\x05R\brevision\x12\x1b\n" +
-	"\tgroup_ids\x18\x16 \x03(\tR\bgroupIds\x1a<\n" +
+	"\tgroup_ids\x18\x16 \x03(\tR\bgroupIds\x126\n" +
+	"\vwaiting_for\x18\x17 \x03(\v2\x15.common.WaitingModuleR\n" +
+	"waitingFor\x1a<\n" +
 	"\x0eVariablesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bR\x0eapplication_idR\n" +
@@ -2247,71 +2259,73 @@ var file_workflow_proto_goTypes = []any{
 	nil,                                    // 25: workflow.ExecuteWorkflowRequest.InputsEntry
 	nil,                                    // 26: workflow.ExecuteWorkflowResponse.OutputsEntry
 	(*timestamppb.Timestamp)(nil),          // 27: google.protobuf.Timestamp
-	(*ResponseStatus)(nil),                 // 28: common.ResponseStatus
+	(*WaitingModule)(nil),                  // 28: common.WaitingModule
+	(*ResponseStatus)(nil),                 // 29: common.ResponseStatus
 }
 var file_workflow_proto_depIdxs = []int32{
 	20, // 0: workflow.Workflow.variables:type_name -> workflow.Workflow.VariablesEntry
 	27, // 1: workflow.Workflow.created_at:type_name -> google.protobuf.Timestamp
 	27, // 2: workflow.Workflow.updated_at:type_name -> google.protobuf.Timestamp
-	21, // 3: workflow.WorkflowExecution.inputs:type_name -> workflow.WorkflowExecution.InputsEntry
-	22, // 4: workflow.WorkflowExecution.outputs:type_name -> workflow.WorkflowExecution.OutputsEntry
-	27, // 5: workflow.WorkflowExecution.started_at:type_name -> google.protobuf.Timestamp
-	27, // 6: workflow.WorkflowExecution.completed_at:type_name -> google.protobuf.Timestamp
-	27, // 7: workflow.WorkflowExecution.created_at:type_name -> google.protobuf.Timestamp
-	27, // 8: workflow.WorkflowExecution.updated_at:type_name -> google.protobuf.Timestamp
-	2,  // 9: workflow.WorkflowExecution.steps:type_name -> workflow.ExecutionStep
-	27, // 10: workflow.ExecutionStep.started_at:type_name -> google.protobuf.Timestamp
-	27, // 11: workflow.ExecutionStep.completed_at:type_name -> google.protobuf.Timestamp
-	27, // 12: workflow.ExecutionStep.created_at:type_name -> google.protobuf.Timestamp
-	27, // 13: workflow.ExecutionStep.updated_at:type_name -> google.protobuf.Timestamp
-	23, // 14: workflow.CreateWorkflowRequest.variables:type_name -> workflow.CreateWorkflowRequest.VariablesEntry
-	28, // 15: workflow.WorkflowResponse.status:type_name -> common.ResponseStatus
-	0,  // 16: workflow.WorkflowResponse.workflow:type_name -> workflow.Workflow
-	24, // 17: workflow.UpdateWorkflowRequest.variables:type_name -> workflow.UpdateWorkflowRequest.VariablesEntry
-	28, // 18: workflow.ListWorkflowsResponse.status:type_name -> common.ResponseStatus
-	0,  // 19: workflow.ListWorkflowsResponse.workflows:type_name -> workflow.Workflow
-	25, // 20: workflow.ExecuteWorkflowRequest.inputs:type_name -> workflow.ExecuteWorkflowRequest.InputsEntry
-	28, // 21: workflow.ExecuteWorkflowResponse.status:type_name -> common.ResponseStatus
-	26, // 22: workflow.ExecuteWorkflowResponse.outputs:type_name -> workflow.ExecuteWorkflowResponse.OutputsEntry
-	28, // 23: workflow.WorkflowExecutionResponse.status:type_name -> common.ResponseStatus
-	1,  // 24: workflow.WorkflowExecutionResponse.execution:type_name -> workflow.WorkflowExecution
-	27, // 25: workflow.ListWorkflowExecutionsRequest.from:type_name -> google.protobuf.Timestamp
-	27, // 26: workflow.ListWorkflowExecutionsRequest.to:type_name -> google.protobuf.Timestamp
-	28, // 27: workflow.ListWorkflowExecutionsResponse.status:type_name -> common.ResponseStatus
-	1,  // 28: workflow.ListWorkflowExecutionsResponse.executions:type_name -> workflow.WorkflowExecution
-	27, // 29: workflow.RecordWorkflowRunRequest.started_at:type_name -> google.protobuf.Timestamp
-	27, // 30: workflow.UpdateWorkflowRunStatusRequest.completed_at:type_name -> google.protobuf.Timestamp
-	27, // 31: workflow.RecordWorkflowRunStepRequest.started_at:type_name -> google.protobuf.Timestamp
-	27, // 32: workflow.RecordWorkflowRunStepRequest.completed_at:type_name -> google.protobuf.Timestamp
-	3,  // 33: workflow.WorkflowService.CreateWorkflow:input_type -> workflow.CreateWorkflowRequest
-	4,  // 34: workflow.WorkflowService.GetWorkflow:input_type -> workflow.GetWorkflowRequest
-	6,  // 35: workflow.WorkflowService.UpdateWorkflow:input_type -> workflow.UpdateWorkflowRequest
-	7,  // 36: workflow.WorkflowService.DeleteWorkflow:input_type -> workflow.DeleteWorkflowRequest
-	8,  // 37: workflow.WorkflowService.ListWorkflows:input_type -> workflow.ListWorkflowsRequest
-	10, // 38: workflow.WorkflowService.ExecuteWorkflow:input_type -> workflow.ExecuteWorkflowRequest
-	12, // 39: workflow.WorkflowService.GetWorkflowExecution:input_type -> workflow.GetWorkflowExecutionRequest
-	14, // 40: workflow.WorkflowService.ListWorkflowExecutions:input_type -> workflow.ListWorkflowExecutionsRequest
-	19, // 41: workflow.WorkflowService.CancelWorkflowExecution:input_type -> workflow.CancelWorkflowExecutionRequest
-	16, // 42: workflow.WorkflowService.RecordWorkflowRun:input_type -> workflow.RecordWorkflowRunRequest
-	17, // 43: workflow.WorkflowService.UpdateWorkflowRunStatus:input_type -> workflow.UpdateWorkflowRunStatusRequest
-	18, // 44: workflow.WorkflowService.RecordWorkflowRunStep:input_type -> workflow.RecordWorkflowRunStepRequest
-	5,  // 45: workflow.WorkflowService.CreateWorkflow:output_type -> workflow.WorkflowResponse
-	5,  // 46: workflow.WorkflowService.GetWorkflow:output_type -> workflow.WorkflowResponse
-	5,  // 47: workflow.WorkflowService.UpdateWorkflow:output_type -> workflow.WorkflowResponse
-	28, // 48: workflow.WorkflowService.DeleteWorkflow:output_type -> common.ResponseStatus
-	9,  // 49: workflow.WorkflowService.ListWorkflows:output_type -> workflow.ListWorkflowsResponse
-	11, // 50: workflow.WorkflowService.ExecuteWorkflow:output_type -> workflow.ExecuteWorkflowResponse
-	13, // 51: workflow.WorkflowService.GetWorkflowExecution:output_type -> workflow.WorkflowExecutionResponse
-	15, // 52: workflow.WorkflowService.ListWorkflowExecutions:output_type -> workflow.ListWorkflowExecutionsResponse
-	28, // 53: workflow.WorkflowService.CancelWorkflowExecution:output_type -> common.ResponseStatus
-	13, // 54: workflow.WorkflowService.RecordWorkflowRun:output_type -> workflow.WorkflowExecutionResponse
-	13, // 55: workflow.WorkflowService.UpdateWorkflowRunStatus:output_type -> workflow.WorkflowExecutionResponse
-	28, // 56: workflow.WorkflowService.RecordWorkflowRunStep:output_type -> common.ResponseStatus
-	45, // [45:57] is the sub-list for method output_type
-	33, // [33:45] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	28, // 3: workflow.Workflow.waiting_for:type_name -> common.WaitingModule
+	21, // 4: workflow.WorkflowExecution.inputs:type_name -> workflow.WorkflowExecution.InputsEntry
+	22, // 5: workflow.WorkflowExecution.outputs:type_name -> workflow.WorkflowExecution.OutputsEntry
+	27, // 6: workflow.WorkflowExecution.started_at:type_name -> google.protobuf.Timestamp
+	27, // 7: workflow.WorkflowExecution.completed_at:type_name -> google.protobuf.Timestamp
+	27, // 8: workflow.WorkflowExecution.created_at:type_name -> google.protobuf.Timestamp
+	27, // 9: workflow.WorkflowExecution.updated_at:type_name -> google.protobuf.Timestamp
+	2,  // 10: workflow.WorkflowExecution.steps:type_name -> workflow.ExecutionStep
+	27, // 11: workflow.ExecutionStep.started_at:type_name -> google.protobuf.Timestamp
+	27, // 12: workflow.ExecutionStep.completed_at:type_name -> google.protobuf.Timestamp
+	27, // 13: workflow.ExecutionStep.created_at:type_name -> google.protobuf.Timestamp
+	27, // 14: workflow.ExecutionStep.updated_at:type_name -> google.protobuf.Timestamp
+	23, // 15: workflow.CreateWorkflowRequest.variables:type_name -> workflow.CreateWorkflowRequest.VariablesEntry
+	29, // 16: workflow.WorkflowResponse.status:type_name -> common.ResponseStatus
+	0,  // 17: workflow.WorkflowResponse.workflow:type_name -> workflow.Workflow
+	24, // 18: workflow.UpdateWorkflowRequest.variables:type_name -> workflow.UpdateWorkflowRequest.VariablesEntry
+	29, // 19: workflow.ListWorkflowsResponse.status:type_name -> common.ResponseStatus
+	0,  // 20: workflow.ListWorkflowsResponse.workflows:type_name -> workflow.Workflow
+	25, // 21: workflow.ExecuteWorkflowRequest.inputs:type_name -> workflow.ExecuteWorkflowRequest.InputsEntry
+	29, // 22: workflow.ExecuteWorkflowResponse.status:type_name -> common.ResponseStatus
+	26, // 23: workflow.ExecuteWorkflowResponse.outputs:type_name -> workflow.ExecuteWorkflowResponse.OutputsEntry
+	29, // 24: workflow.WorkflowExecutionResponse.status:type_name -> common.ResponseStatus
+	1,  // 25: workflow.WorkflowExecutionResponse.execution:type_name -> workflow.WorkflowExecution
+	27, // 26: workflow.ListWorkflowExecutionsRequest.from:type_name -> google.protobuf.Timestamp
+	27, // 27: workflow.ListWorkflowExecutionsRequest.to:type_name -> google.protobuf.Timestamp
+	29, // 28: workflow.ListWorkflowExecutionsResponse.status:type_name -> common.ResponseStatus
+	1,  // 29: workflow.ListWorkflowExecutionsResponse.executions:type_name -> workflow.WorkflowExecution
+	27, // 30: workflow.RecordWorkflowRunRequest.started_at:type_name -> google.protobuf.Timestamp
+	27, // 31: workflow.UpdateWorkflowRunStatusRequest.completed_at:type_name -> google.protobuf.Timestamp
+	27, // 32: workflow.RecordWorkflowRunStepRequest.started_at:type_name -> google.protobuf.Timestamp
+	27, // 33: workflow.RecordWorkflowRunStepRequest.completed_at:type_name -> google.protobuf.Timestamp
+	3,  // 34: workflow.WorkflowService.CreateWorkflow:input_type -> workflow.CreateWorkflowRequest
+	4,  // 35: workflow.WorkflowService.GetWorkflow:input_type -> workflow.GetWorkflowRequest
+	6,  // 36: workflow.WorkflowService.UpdateWorkflow:input_type -> workflow.UpdateWorkflowRequest
+	7,  // 37: workflow.WorkflowService.DeleteWorkflow:input_type -> workflow.DeleteWorkflowRequest
+	8,  // 38: workflow.WorkflowService.ListWorkflows:input_type -> workflow.ListWorkflowsRequest
+	10, // 39: workflow.WorkflowService.ExecuteWorkflow:input_type -> workflow.ExecuteWorkflowRequest
+	12, // 40: workflow.WorkflowService.GetWorkflowExecution:input_type -> workflow.GetWorkflowExecutionRequest
+	14, // 41: workflow.WorkflowService.ListWorkflowExecutions:input_type -> workflow.ListWorkflowExecutionsRequest
+	19, // 42: workflow.WorkflowService.CancelWorkflowExecution:input_type -> workflow.CancelWorkflowExecutionRequest
+	16, // 43: workflow.WorkflowService.RecordWorkflowRun:input_type -> workflow.RecordWorkflowRunRequest
+	17, // 44: workflow.WorkflowService.UpdateWorkflowRunStatus:input_type -> workflow.UpdateWorkflowRunStatusRequest
+	18, // 45: workflow.WorkflowService.RecordWorkflowRunStep:input_type -> workflow.RecordWorkflowRunStepRequest
+	5,  // 46: workflow.WorkflowService.CreateWorkflow:output_type -> workflow.WorkflowResponse
+	5,  // 47: workflow.WorkflowService.GetWorkflow:output_type -> workflow.WorkflowResponse
+	5,  // 48: workflow.WorkflowService.UpdateWorkflow:output_type -> workflow.WorkflowResponse
+	29, // 49: workflow.WorkflowService.DeleteWorkflow:output_type -> common.ResponseStatus
+	9,  // 50: workflow.WorkflowService.ListWorkflows:output_type -> workflow.ListWorkflowsResponse
+	11, // 51: workflow.WorkflowService.ExecuteWorkflow:output_type -> workflow.ExecuteWorkflowResponse
+	13, // 52: workflow.WorkflowService.GetWorkflowExecution:output_type -> workflow.WorkflowExecutionResponse
+	15, // 53: workflow.WorkflowService.ListWorkflowExecutions:output_type -> workflow.ListWorkflowExecutionsResponse
+	29, // 54: workflow.WorkflowService.CancelWorkflowExecution:output_type -> common.ResponseStatus
+	13, // 55: workflow.WorkflowService.RecordWorkflowRun:output_type -> workflow.WorkflowExecutionResponse
+	13, // 56: workflow.WorkflowService.UpdateWorkflowRunStatus:output_type -> workflow.WorkflowExecutionResponse
+	29, // 57: workflow.WorkflowService.RecordWorkflowRunStep:output_type -> common.ResponseStatus
+	46, // [46:58] is the sub-list for method output_type
+	34, // [34:46] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_workflow_proto_init() }

@@ -261,6 +261,7 @@ export function commandToSnapshot(c: command.Command): CommandSnapshot {
     groupIds: c.groupIds ?? [],
     usernames: c.usernames ?? [],
     argumentPattern: c.argumentPattern ?? "",
+    waitingFor: c.waitingFor ?? [],
   };
 }
 

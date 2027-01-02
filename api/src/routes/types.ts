@@ -1,4 +1,4 @@
-import type { WorkflowDefinition } from "@woofx3/api";
+import type { WaitingModule, WorkflowDefinition } from "@woofx3/api";
 
 export interface UninstallModuleResponse {
   requested: boolean;
@@ -16,4 +16,5 @@ export interface WorkflowItem {
   updatedAt: string;
   taxonomy: string[];
   groupIds: string[];
+  waitingFor: WaitingModule[];
 }

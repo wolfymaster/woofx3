@@ -304,10 +304,10 @@ type mergedAway struct {
 	absorbed []*models.WorkflowDefinition
 }
 
-// isMergeCandidate reports whether wf is a switched-on workflow of the streamer's
+// isMergeCandidate reports whether wf is a running workflow of the streamer's
 // that no group that is on holds.
 func isMergeCandidate(wf *models.WorkflowDefinition) bool {
-	return wf.Enabled && wf.PreGroupEnabled == nil && wf.CreatedByType == "USER" && wf.ManifestID == ""
+	return wf.On() && wf.PreGroupEnabled == nil && wf.CreatedByType == "USER" && wf.ManifestID == ""
 }
 
 // mergeKey is what two workflows must share to merge: the trigger, and the exact
@@ -391,6 +391,9 @@ func (s *workflowService) mergeSameTrigger(ctx context.Context, survivorID uuid.
 		}
 		trigger, err := mergedTrigger(members)
 		if err != nil {
+			return err
+		}
+		if survivor.KeptFrom, err = joinKept(members); err != nil {
 			return err
 		}
 		survivor.Steps = string(written)

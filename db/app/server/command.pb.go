@@ -133,7 +133,10 @@ type Command struct {
 	// how an upgrade finds a command the streamer renamed.
 	ManifestId string `protobuf:"bytes,26,opt,name=manifest_id,json=manifestId,proto3" json:"manifest_id,omitempty"`
 	// The modules whose steps were added to this command and are still in it.
-	Additions     []*CommandAddition `protobuf:"bytes,27,rep,name=additions,proto3" json:"additions,omitempty"`
+	Additions []*CommandAddition `protobuf:"bytes,27,rep,name=additions,proto3" json:"additions,omitempty"`
+	// The removed modules the command cannot run without, or empty. While it
+	// waits for one, `enabled` is false and cannot be switched on.
+	WaitingFor    []*WaitingModule `protobuf:"bytes,28,rep,name=waiting_for,json=waitingFor,proto3" json:"waiting_for,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -290,6 +293,13 @@ func (x *Command) GetManifestId() string {
 func (x *Command) GetAdditions() []*CommandAddition {
 	if x != nil {
 		return x.Additions
+	}
+	return nil
+}
+
+func (x *Command) GetWaitingFor() []*WaitingModule {
+	if x != nil {
+		return x.WaitingFor
 	}
 	return nil
 }
@@ -1017,7 +1027,7 @@ var File_command_proto protoreflect.FileDescriptor
 
 const file_command_proto_rawDesc = "" +
 	"\n" +
-	"\rcommand.proto\x12\acommand\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbd\x05\n" +
+	"\rcommand.proto\x12\acommand\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf5\x05\n" +
 	"\aCommand\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\acommand\x18\x03 \x01(\tR\acommand\x12\x1a\n" +
@@ -1042,7 +1052,9 @@ const file_command_proto_rawDesc = "" +
 	"\x0eworkflow_error\x18\x19 \x01(\tR\rworkflowError\x12\x1f\n" +
 	"\vmanifest_id\x18\x1a \x01(\tR\n" +
 	"manifestId\x126\n" +
-	"\tadditions\x18\x1b \x03(\v2\x18.command.CommandAdditionR\tadditionsJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x0e\x10\x0fR\x0eapplication_idR\x04typeR\n" +
+	"\tadditions\x18\x1b \x03(\v2\x18.command.CommandAdditionR\tadditions\x126\n" +
+	"\vwaiting_for\x18\x1c \x03(\v2\x15.common.WaitingModuleR\n" +
+	"waitingForJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x0e\x10\x0fR\x0eapplication_idR\x04typeR\n" +
 	"type_valueR\n" +
 	"created_by\"O\n" +
 	"\x0fCommandAddition\x12\x1b\n" +
@@ -1156,34 +1168,36 @@ var file_command_proto_goTypes = []any{
 	(*ApplyCommandDecisionsRequest)(nil), // 10: command.ApplyCommandDecisionsRequest
 	(*DeleteCommandRequest)(nil),         // 11: command.DeleteCommandRequest
 	(*timestamppb.Timestamp)(nil),        // 12: google.protobuf.Timestamp
-	(*ResponseStatus)(nil),               // 13: common.ResponseStatus
+	(*WaitingModule)(nil),                // 13: common.WaitingModule
+	(*ResponseStatus)(nil),               // 14: common.ResponseStatus
 }
 var file_command_proto_depIdxs = []int32{
 	12, // 0: command.Command.created_at:type_name -> google.protobuf.Timestamp
 	2,  // 1: command.Command.additions:type_name -> command.CommandAddition
-	13, // 2: command.CommandResponse.status:type_name -> common.ResponseStatus
-	1,  // 3: command.CommandResponse.command:type_name -> command.Command
-	13, // 4: command.ListCommandsResponse.status:type_name -> common.ResponseStatus
-	1,  // 5: command.ListCommandsResponse.commands:type_name -> command.Command
-	0,  // 6: command.CommandDecision.action:type_name -> command.CommandDecisionAction
-	9,  // 7: command.ApplyCommandDecisionsRequest.decisions:type_name -> command.CommandDecision
-	3,  // 8: command.CommandService.GetCommand:input_type -> command.GetCommandRequest
-	5,  // 9: command.CommandService.ListCommands:input_type -> command.ListCommandsRequest
-	7,  // 10: command.CommandService.CreateCommand:input_type -> command.CreateCommandRequest
-	8,  // 11: command.CommandService.UpdateCommand:input_type -> command.UpdateCommandRequest
-	11, // 12: command.CommandService.DeleteCommand:input_type -> command.DeleteCommandRequest
-	10, // 13: command.CommandService.ApplyCommandDecisions:input_type -> command.ApplyCommandDecisionsRequest
-	4,  // 14: command.CommandService.GetCommand:output_type -> command.CommandResponse
-	6,  // 15: command.CommandService.ListCommands:output_type -> command.ListCommandsResponse
-	4,  // 16: command.CommandService.CreateCommand:output_type -> command.CommandResponse
-	4,  // 17: command.CommandService.UpdateCommand:output_type -> command.CommandResponse
-	13, // 18: command.CommandService.DeleteCommand:output_type -> common.ResponseStatus
-	13, // 19: command.CommandService.ApplyCommandDecisions:output_type -> common.ResponseStatus
-	14, // [14:20] is the sub-list for method output_type
-	8,  // [8:14] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	13, // 2: command.Command.waiting_for:type_name -> common.WaitingModule
+	14, // 3: command.CommandResponse.status:type_name -> common.ResponseStatus
+	1,  // 4: command.CommandResponse.command:type_name -> command.Command
+	14, // 5: command.ListCommandsResponse.status:type_name -> common.ResponseStatus
+	1,  // 6: command.ListCommandsResponse.commands:type_name -> command.Command
+	0,  // 7: command.CommandDecision.action:type_name -> command.CommandDecisionAction
+	9,  // 8: command.ApplyCommandDecisionsRequest.decisions:type_name -> command.CommandDecision
+	3,  // 9: command.CommandService.GetCommand:input_type -> command.GetCommandRequest
+	5,  // 10: command.CommandService.ListCommands:input_type -> command.ListCommandsRequest
+	7,  // 11: command.CommandService.CreateCommand:input_type -> command.CreateCommandRequest
+	8,  // 12: command.CommandService.UpdateCommand:input_type -> command.UpdateCommandRequest
+	11, // 13: command.CommandService.DeleteCommand:input_type -> command.DeleteCommandRequest
+	10, // 14: command.CommandService.ApplyCommandDecisions:input_type -> command.ApplyCommandDecisionsRequest
+	4,  // 15: command.CommandService.GetCommand:output_type -> command.CommandResponse
+	6,  // 16: command.CommandService.ListCommands:output_type -> command.ListCommandsResponse
+	4,  // 17: command.CommandService.CreateCommand:output_type -> command.CommandResponse
+	4,  // 18: command.CommandService.UpdateCommand:output_type -> command.CommandResponse
+	14, // 19: command.CommandService.DeleteCommand:output_type -> common.ResponseStatus
+	14, // 20: command.CommandService.ApplyCommandDecisions:output_type -> common.ResponseStatus
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_command_proto_init() }

@@ -59,6 +59,10 @@ pub struct Workflow {
     /// id. See workflow_group.proto.
     #[prost(string, repeated, tag="22")]
     pub group_ids: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The removed modules the workflow cannot run without, or empty. While it
+    /// waits for one, `enabled` is false and cannot be switched on.
+    #[prost(message, repeated, tag="23")]
+    pub waiting_for: ::prost::alloc::vec::Vec<super::common::WaitingModule>,
 }
 /// Workflow execution
 #[derive(Clone, PartialEq, ::prost::Message)]

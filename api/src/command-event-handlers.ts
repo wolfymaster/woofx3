@@ -7,6 +7,7 @@ import type {
 import { EngineEventType } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type NATSClient from "@woofx3/nats/src/client";
+import { readWaitingFor } from "./module-removal";
 import { asString, readRow } from "./outbox";
 import { subscribeProjections } from "./projection";
 import { parseActions, parseSteps } from "./routes/helpers";
@@ -37,6 +38,7 @@ interface RawCommandRow {
   workflow_id?: unknown;
   steps_json?: unknown;
   workflow_error?: unknown;
+  waiting_for?: unknown;
 }
 
 const asNumber = (value: unknown): number => (typeof value === "number" ? value : 0);
@@ -65,6 +67,7 @@ function buildSnapshot(ce: Record<string, unknown>): CommandWebhookSnapshot | nu
     workflowId: asString(row.workflow_id),
     steps: parseSteps(asString(row.steps_json)),
     workflowError: asString(row.workflow_error),
+    waitingFor: readWaitingFor(row.waiting_for),
   };
 }
 

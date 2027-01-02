@@ -19,6 +19,7 @@ func SetupAllRoutes(mux *http.ServeMux, app *types.App, casbinMiddleware *middle
 	if err := ModuleRoutes(mux, app); err != nil {
 		return err
 	}
+	ModuleRemovalRoutes(mux, app)
 	ModuleSettingRoutes(mux, app)
 	StorageRoutes(mux, app)
 	if err := ClientRoutes(mux, app); err != nil {

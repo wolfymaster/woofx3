@@ -7,6 +7,7 @@ export * from "./engine-events";
 export * from "./logs";
 export * from "./marketplace-catalog";
 export * from "./module-manifest";
+export * from "./module-removal";
 export * from "./overlay-events";
 export * from "./pairing";
 export * from "./resource-values";

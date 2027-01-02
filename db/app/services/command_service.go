@@ -234,7 +234,8 @@ func (s *commandService) commandProtos(ctx context.Context, db *gorm.DB, cmds []
 			CreatedByRef:    cmd.CreatedByRef,
 			ManifestId:      cmd.ManifestID,
 			Priority:        int32(cmd.Priority),
-			Enabled:         cmd.Enabled,
+			Enabled:         cmd.On(),
+			WaitingFor:      waitingProtos(cmd.WaitingFor),
 			CreatedAt:       timestamppb.New(cmd.CreatedAt),
 			Visibility:      string(cmd.Visibility),
 			GroupIds:        groupIDStrs,
@@ -281,6 +282,7 @@ func buildCommandChangeData(cmd *client.Command) map[string]any {
 		"cooldown":         cmd.Cooldown,
 		"priority":         cmd.Priority,
 		"enabled":          cmd.Enabled,
+		"waiting_for":      cmd.WaitingFor,
 		"visibility":       cmd.Visibility,
 		"group_ids":        cmd.GroupIds,
 		"usernames":        cmd.Usernames,
@@ -534,7 +536,7 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 		}
 		m.Cooldown = int(req.Cooldown)
 		m.Priority = int(req.Priority)
-		m.Enabled = req.Enabled
+		wasWaiting := m.WaitingFor != ""
 		if visibility != nil {
 			m.Visibility = *visibility
 		}
@@ -548,6 +550,23 @@ func (s *commandService) UpdateCommand(ctx context.Context, req *client.UpdateCo
 		}
 		if err != nil {
 			return err
+		}
+		if wasWaiting {
+			current, err := s.currentWorkflow(ctx, tx, m)
+			if err != nil {
+				return err
+			}
+			if m.WaitingFor, err = stillWaiting(m.WaitingFor, stepsOf(current), ""); err != nil {
+				return err
+			}
+		}
+		// Shown as off while it waits, so a save may repeat that; what the
+		// command goes back to stays as it was.
+		switch {
+		case m.WaitingFor == "":
+			m.Enabled = req.Enabled
+		case req.Enabled:
+			return waitingError(m.WaitingFor)
 		}
 		if err := tx.Save(m).Error; err != nil {
 			return err
@@ -601,37 +620,8 @@ func (s *commandService) DeleteCommand(ctx context.Context, req *client.DeleteCo
 	var change *commandWorkflowChange
 	err = s.repo.Transaction(ctx, func(tx *gorm.DB) error {
 		var err error
-		m, err = lockCommand(ctx, s.repo.WithDB(tx), commandID)
-		if err != nil {
-			return err
-		}
-		change, err = s.setCommandSteps(ctx, tx, m, "[]")
-		if err != nil {
-			return err
-		}
-		if err := s.permRepo.WithDB(tx).DeleteBySourceCommand(ctx, m.ID); err != nil {
-			return err
-		}
-		if err := s.casbinRepo.WithDB(tx).RemoveAllPTypeForObject(ctx, "command/"+m.Command); err != nil {
-			return err
-		}
-		if err := tx.Delete(m).Error; err != nil {
-			return err
-		}
-		if err := change.announceIn(ctx, tx, s.publisher); err != nil {
-			return err
-		}
-		if s.publisher == nil {
-			return nil
-		}
-		return s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
-			Context:         ctx,
-			EntityType:      "command",
-			EntityID:        m.ID.String(),
-			Operation:       "deleted",
-			Data:            map[string]any{"id": m.ID.String(), "command": m.Command},
-			AutoAcknowledge: true,
-		})
+		m, change, err = s.deleteCommandIn(ctx, tx, commandID)
+		return err
 	})
 	if err != nil {
 		return nil, twirpError(err)
@@ -651,6 +641,42 @@ func (s *commandService) DeleteCommand(ctx context.Context, req *client.DeleteCo
 		Code:    client.ResponseStatus_OK,
 		Message: "Command deleted successfully",
 	}, nil
+}
+
+// deleteCommandIn deletes a command, its workflow and its permissions, and
+// announces it, inside tx. The caller reloads the policy once tx commits.
+func (s *commandService) deleteCommandIn(ctx context.Context, tx *gorm.DB, id uuid.UUID) (*models.Command, *commandWorkflowChange, error) {
+	m, err := lockCommand(ctx, s.repo.WithDB(tx), id)
+	if err != nil {
+		return nil, nil, err
+	}
+	change, err := s.setCommandSteps(ctx, tx, m, "[]")
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := s.permRepo.WithDB(tx).DeleteBySourceCommand(ctx, m.ID); err != nil {
+		return nil, nil, err
+	}
+	if err := s.casbinRepo.WithDB(tx).RemoveAllPTypeForObject(ctx, "command/"+m.Command); err != nil {
+		return nil, nil, err
+	}
+	if err := tx.Delete(m).Error; err != nil {
+		return nil, nil, err
+	}
+	if err := change.announceIn(ctx, tx, s.publisher); err != nil {
+		return nil, nil, err
+	}
+	if s.publisher == nil {
+		return m, change, nil
+	}
+	return m, change, s.publisher.PublishIn(ctx, tx, workers.PublishOptions{
+		Context:         ctx,
+		EntityType:      "command",
+		EntityID:        m.ID.String(),
+		Operation:       "deleted",
+		Data:            map[string]any{"id": m.ID.String(), "command": m.Command},
+		AutoAcknowledge: true,
+	})
 }
 
 // lockCommand reads the command with id through commands, which runs on a

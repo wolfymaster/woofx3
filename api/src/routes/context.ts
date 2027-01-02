@@ -218,6 +218,7 @@ export class ApiRouteHost extends RpcTarget {
     updatedAt?: { seconds?: bigint; nanos?: number };
     taxonomy?: string[];
     groupIds?: string[];
+    waitingFor?: { moduleId: string; name: string }[];
   }): WorkflowItem {
     return {
       id: wf.id ?? "",
@@ -231,6 +232,7 @@ export class ApiRouteHost extends RpcTarget {
       updatedAt: timestampToIso(wf.updatedAt),
       taxonomy: wf.taxonomy ?? [],
       groupIds: wf.groupIds ?? [],
+      waitingFor: wf.waitingFor ?? [],
     };
   }
 

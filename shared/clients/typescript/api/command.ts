@@ -5,6 +5,7 @@
  * api client.
  */
 
+import type { WaitingModule } from "./module-removal";
 import type { TaskDefinition } from "./workflow-definition";
 
 /**
@@ -90,4 +91,6 @@ export interface CommandSnapshot {
    * pattern.
    */
   argumentPattern: string;
+  /** The removed modules it needs. Not empty: it is off and cannot be switched on. */
+  waitingFor?: WaitingModule[];
 }

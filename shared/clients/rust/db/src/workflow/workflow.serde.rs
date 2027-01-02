@@ -3112,6 +3112,9 @@ impl serde::Serialize for Workflow {
         if !self.group_ids.is_empty() {
             len += 1;
         }
+        if !self.waiting_for.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("workflow.Workflow", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -3170,6 +3173,9 @@ impl serde::Serialize for Workflow {
         if !self.group_ids.is_empty() {
             struct_ser.serialize_field("groupIds", &self.group_ids)?;
         }
+        if !self.waiting_for.is_empty() {
+            struct_ser.serialize_field("waitingFor", &self.waiting_for)?;
+        }
         struct_ser.end()
     }
 }
@@ -3211,6 +3217,8 @@ impl<'de> serde::Deserialize<'de> for Workflow {
             "revision",
             "group_ids",
             "groupIds",
+            "waiting_for",
+            "waitingFor",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -3234,6 +3242,7 @@ impl<'de> serde::Deserialize<'de> for Workflow {
             Taxonomy,
             Revision,
             GroupIds,
+            WaitingFor,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -3274,6 +3283,7 @@ impl<'de> serde::Deserialize<'de> for Workflow {
                             "taxonomy" => Ok(GeneratedField::Taxonomy),
                             "revision" => Ok(GeneratedField::Revision),
                             "groupIds" | "group_ids" => Ok(GeneratedField::GroupIds),
+                            "waitingFor" | "waiting_for" => Ok(GeneratedField::WaitingFor),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -3312,6 +3322,7 @@ impl<'de> serde::Deserialize<'de> for Workflow {
                 let mut taxonomy__ = None;
                 let mut revision__ = None;
                 let mut group_ids__ = None;
+                let mut waiting_for__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -3436,6 +3447,12 @@ impl<'de> serde::Deserialize<'de> for Workflow {
                             }
                             group_ids__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::WaitingFor => {
+                            if waiting_for__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("waitingFor"));
+                            }
+                            waiting_for__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Workflow {
@@ -3458,6 +3475,7 @@ impl<'de> serde::Deserialize<'de> for Workflow {
                     taxonomy: taxonomy__.unwrap_or_default(),
                     revision: revision__.unwrap_or_default(),
                     group_ids: group_ids__.unwrap_or_default(),
+                    waiting_for: waiting_for__.unwrap_or_default(),
                 })
             }
         }

@@ -116,6 +116,12 @@ export const ENGINE_CAPABILITIES = {
    */
   modulesCommandConflicts: "modules.commandConflicts",
   /**
+   * Removing a module item by item (./module-removal.ts): `planModuleRemoval`,
+   * `answers` on `uninstallModule`, `listModuleItemVersions`,
+   * `swapModuleItemVersion`, and `waitingFor` on workflows and commands.
+   */
+  modulesRemoval: "modules.removal",
+  /**
    * `getAnalyticsSettings` and `setAnalyticsSettings`: whether free trials
    * count as subs. An engine without the id counts every trial it is told of.
    */

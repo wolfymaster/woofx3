@@ -22,6 +22,7 @@ import type {
 } from "./api";
 import type { CommandSnapshot } from "./command";
 import type { DatabaseRecordChange } from "./databases";
+import type { WaitingModule } from "./module-removal";
 import type { StreamEventFrame } from "./stream-events";
 /**
  * Canonical event-type strings for every engine callback. Prefer
@@ -839,6 +840,8 @@ export interface WorkflowSnapshot {
    * know them; a mirror then keeps what it has.
    */
   groupIds?: string[];
+  /** The removed modules it needs. Not empty: it is off and cannot be switched on. */
+  waitingFor?: WaitingModule[];
 }
 
 export interface WorkflowCreatedEvent {

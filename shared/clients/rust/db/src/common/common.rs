@@ -55,6 +55,16 @@ pub mod response_status {
         }
     }
 }
+/// A removed module that a workflow or command is switched off for.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct WaitingModule {
+    /// the manifest id
+    #[prost(string, tag="1")]
+    pub module_id: ::prost::alloc::string::String,
+    /// its name when it was removed
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+}
 /// PingRequest is an empty request for the ping endpoint
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PingRequest {

@@ -241,16 +241,23 @@ func TestExtractSceneEdges_FindsPlacedWidgetsAtAnyDepth(t *testing.T) {
 	widgets := `[
 		{"widgetCanonicalId": "timerpro:widget:countdown"},
 		{"widgetCanonicalId": "timerpro:widget:countdown"},
+		{"widgetDefinitionRef": "oldie:widget:clock"},
 		{"widgetCanonicalId": "timerpro:theme:not-a-widget", "settings": {"layout": {"widgets": {"n1": {"widget": "confetti:widget:burst"}}}}}
 	]`
 
 	got := map[string]string{}
-	edges := ExtractSceneEdges(newSceneSrc(), widgets)
+	draft := `[{"widgetCanonicalId": "timerpro:widget:countdown"}, {"widgetCanonicalId": "newbie:widget:goal"}]`
+	edges := ExtractSceneEdges(newSceneSrc(), widgets, draft)
 	for _, edge := range edges {
 		got[edge.TargetName] = edge.TargetType
 	}
 
-	want := map[string]string{"timerpro:widget:countdown": TargetTypeWidget, "confetti:widget:burst": TargetTypeWidget}
+	want := map[string]string{
+		"timerpro:widget:countdown": TargetTypeWidget,
+		"oldie:widget:clock":        TargetTypeWidget,
+		"confetti:widget:burst":     TargetTypeWidget,
+		"newbie:widget:goal":        TargetTypeWidget,
+	}
 	if len(edges) != len(want) || !reflect.DeepEqual(got, want) {
 		t.Fatalf("edges = %+v, want %v", edges, want)
 	}

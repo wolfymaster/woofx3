@@ -59,15 +59,49 @@ func (r *ModuleRepository) Delete(ctx context.Context, m *models.Module) error {
 	return r.db.WithContext(ctx).Delete(m).Error
 }
 
+// installed reads the module rows of installed modules (see
+// models.ModuleStateRemoved).
+func (r *ModuleRepository) installed(ctx context.Context) *gorm.DB {
+	return r.db.WithContext(ctx).Where("state <> ?", models.ModuleStateRemoved)
+}
+
+// GetRemoved returns the row an uninstalled module left to hold its instances,
+// or nil.
+func (r *ModuleRepository) GetRemoved(ctx context.Context, moduleID string) (*models.Module, error) {
+	var mod models.Module
+	err := r.db.WithContext(ctx).Where("module_id = ? AND state = ?", moduleID, models.ModuleStateRemoved).First(&mod).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &mod, nil
+}
+
+// Retire marks a module removed, keeping its row for its instances. Its name,
+// key and claims are free for another module; its module_id is what it comes
+// back under.
+func (r *ModuleRepository) Retire(ctx context.Context, m *models.Module) error {
+	m.Name = models.ModuleStateRemoved + ":" + m.ModuleID
+	m.ModuleKey = m.Name
+	m.State = models.ModuleStateRemoved
+	m.EventNamespace = ""
+	m.MarketplaceListingID, m.MarketplaceEdition, m.MarketplaceLicenseKeySealed = nil, nil, nil
+	m.UploadResourceID = nil
+	m.Functions = nil
+	return r.Update(ctx, m)
+}
+
 func (r *ModuleRepository) GetByID(ctx context.Context, id uuid.UUID) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("id = ?", id).First(&mod).Error
+	err := r.installed(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("id = ?", id).First(&mod).Error
 	return &mod, err
 }
 
 func (r *ModuleRepository) GetByName(ctx context.Context, name string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ? OR name = ?", name, name).First(&mod).Error
+	err := r.installed(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ? OR name = ?", name, name).First(&mod).Error
 	return &mod, err
 }
 
@@ -75,13 +109,13 @@ func (r *ModuleRepository) GetByName(ctx context.Context, name string) (*models.
 // also matches module_id.
 func (r *ModuleRepository) GetByDisplayName(ctx context.Context, name string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("name = ?", name).First(&mod).Error
+	err := r.installed(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("name = ?", name).First(&mod).Error
 	return &mod, err
 }
 
 func (r *ModuleRepository) GetByModuleID(ctx context.Context, moduleID string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ?", moduleID).First(&mod).Error
+	err := r.installed(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_id = ?", moduleID).First(&mod).Error
 	return &mod, err
 }
 
@@ -89,19 +123,19 @@ func (r *ModuleRepository) GetByModuleID(ctx context.Context, moduleID string) (
 // gorm.ErrRecordNotFound.
 func (r *ModuleRepository) GetByEventNamespace(ctx context.Context, namespace string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.WithContext(ctx).Where("event_namespace = ?", namespace).First(&mod).Error
+	err := r.installed(ctx).Where("event_namespace = ?", namespace).First(&mod).Error
 	return &mod, err
 }
 
 func (r *ModuleRepository) GetByModuleKey(ctx context.Context, moduleKey string) (*models.Module, error) {
 	var mod models.Module
-	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_key = ?", moduleKey).First(&mod).Error
+	err := r.installed(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Where("module_key = ?", moduleKey).First(&mod).Error
 	return &mod, err
 }
 
 func (r *ModuleRepository) GetAll(ctx context.Context) ([]*models.Module, error) {
 	var modules []*models.Module
-	err := r.db.WithContext(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Find(&modules).Error
+	err := r.installed(ctx).Preload("Functions", func(db *gorm.DB) *gorm.DB { return db.Where("archived_at IS NULL") }).Find(&modules).Error
 	return modules, err
 }
 

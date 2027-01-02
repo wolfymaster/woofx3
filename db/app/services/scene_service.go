@@ -98,7 +98,17 @@ func replaceSceneEdges(ctx context.Context, refs *repo.ResourceReferenceReposito
 		SourceCreatedByType: scene.CreatedByType,
 		SourceCreatedByRef:  scene.CreatedByRef,
 	}
-	return refs.ReplaceEdgesForSource(ctx, "scene", scene.ID, refsvc.ExtractSceneEdges(src, scene.WidgetsJSON))
+	return refs.ReplaceEdgesForSource(ctx, "scene", scene.ID, refsvc.ExtractSceneEdges(src, sceneWidgetDocuments(scene)...))
+}
+
+// sceneWidgetDocuments is what a scene shows and, when it has a draft, what
+// it will show once that is published.
+func sceneWidgetDocuments(scene *models.Scene) []string {
+	documents := []string{scene.WidgetsJSON}
+	if scene.DraftWidgetsJSON != nil {
+		documents = append(documents, *scene.DraftWidgetsJSON)
+	}
+	return documents
 }
 
 func (s *sceneService) CreateScene(ctx context.Context, req *client.CreateSceneRequest) (*client.SceneResponse, error) {

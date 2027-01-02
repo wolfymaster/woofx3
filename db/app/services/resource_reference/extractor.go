@@ -218,11 +218,15 @@ type SceneSource struct {
 //   - theme: the theme picker barkloader adds to a widget that declares a
 //     theme contract. Must match `THEME_SETTING_ID` in module_manifest.rs.
 //   - widgetCanonicalId: the widget a scene placement shows.
+//   - widgetDefinitionRef: the older name of widgetCanonicalId, which a scene
+//     keeps until it is saved again. Must match `storedWidgetId` in
+//     shared/clients/typescript/scene/model/stored-placement.ts.
 //   - widget: the widget an alert layout places.
 var sceneReferenceKeys = map[string]string{
-	"theme":             TargetTypeTheme,
-	"widgetCanonicalId": TargetTypeWidget,
-	"widget":            TargetTypeWidget,
+	"theme":               TargetTypeTheme,
+	"widgetCanonicalId":   TargetTypeWidget,
+	"widgetDefinitionRef": TargetTypeWidget,
+	"widget":              TargetTypeWidget,
 }
 
 // ExtractSceneEdges records the widgets a scene places and the themes they
@@ -234,15 +238,8 @@ var sceneReferenceKeys = map[string]string{
 // at any depth is equally on screen. A key only counts when its value is a
 // canonical id of the kind it names, so an unrelated setting that happens to
 // be called `theme` adds nothing. Malformed JSON yields no edges, as for
-// commands.
-func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceReference {
-	if strings.TrimSpace(widgetsJSON) == "" {
-		return nil
-	}
-	var doc interface{}
-	if err := json.Unmarshal([]byte(widgetsJSON), &doc); err != nil {
-		return nil
-	}
+// commands. A resource named in several of the documents is recorded once.
+func ExtractSceneEdges(src SceneSource, widgetDocuments ...string) []models.ResourceReference {
 	var edges []models.ResourceReference
 	seen := make(map[string]bool)
 	var walk func(value interface{}, path string)
@@ -263,7 +260,13 @@ func ExtractSceneEdges(src SceneSource, widgetsJSON string) []models.ResourceRef
 			}
 		}
 	}
-	walk(doc, "widgets")
+	for _, document := range widgetDocuments {
+		var doc interface{}
+		if err := json.Unmarshal([]byte(document), &doc); err != nil {
+			continue
+		}
+		walk(doc, "widgets")
+	}
 	return edges
 }
 

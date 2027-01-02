@@ -95,6 +95,9 @@ message Workflow {
     // The workflow groups (alert groups) the workflow belongs to, ordered by
     // id. See workflow_group.proto.
     repeated string group_ids = 22;
+    // The removed modules the workflow cannot run without, or empty. While it
+    // waits for one, `enabled` is false and cannot be switched on.
+    repeated common.WaitingModule waiting_for = 23;
 }
 
 // Workflow execution
