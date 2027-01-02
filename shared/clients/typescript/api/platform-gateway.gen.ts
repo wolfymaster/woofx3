@@ -242,7 +242,8 @@ export type PlatformOptions = Partial<Record<PlatformId, unknown>>;
 
 /**
  * A request for one action on the target's platforms. `workflowChain` is the
- * sending run's workflowChain, carried back on the line's echo. `traceparent`
+ * sending run's workflowChain, carried back on the line's echo, as is
+ * `simulated`, set when that run is a simulation. `traceparent`
  * and `tracestate` are the sender's W3C trace context, added by the message
  * bus client.
  */
@@ -254,6 +255,7 @@ export interface GatewayRequestOf<A extends EgressActionId> {
   idempotencyKey: string;
   requestedBy: RequestedBy;
   workflowChain?: string;
+  simulated?: boolean;
   traceparent?: string;
   tracestate?: string;
 }
@@ -627,6 +629,7 @@ const REQUEST_KEYS: readonly string[] = [
   "idempotencyKey",
   "requestedBy",
   "workflowChain",
+  "simulated",
   "traceparent",
   "tracestate",
 ];
@@ -677,6 +680,10 @@ export function parseGatewayRequest(value: unknown): GatewayParseResult<GatewayR
   if (workflowChain !== undefined && codePoints(workflowChain) > MAX_WORKFLOW_CHAIN_LENGTH) {
     return fail("workflowChain", `is longer than ${MAX_WORKFLOW_CHAIN_LENGTH} characters`);
   }
+  const simulated = object.simulated ?? undefined;
+  if (simulated !== undefined && typeof simulated !== "boolean") {
+    return fail("simulated", "must be a boolean");
+  }
   const traceparent = object.traceparent ?? undefined;
   if (traceparent !== undefined && typeof traceparent !== "string") {
     return fail("traceparent", "must be a string");
@@ -693,6 +700,7 @@ export function parseGatewayRequest(value: unknown): GatewayParseResult<GatewayR
     idempotencyKey: idempotencyKey.value,
     requestedBy: requestedBy.value,
     ...(workflowChain === undefined || workflowChain === "" ? {} : { workflowChain }),
+    ...(simulated === true ? { simulated } : {}),
     ...(traceparent === undefined || traceparent === "" ? {} : { traceparent }),
     ...(tracestate === undefined || tracestate === "" ? {} : { tracestate }),
   };

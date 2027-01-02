@@ -519,7 +519,8 @@ type RequestedBy struct {
 // platforms. Payload is validated by ValidatePayload; Options holds
 // per-platform extras each adapter validates itself. WorkflowChain is the
 // workflowChain of the run that sent the request, so a line the request posts
-// carries it back when it is echoed as a platform event. Traceparent and
+// carries it back when it is echoed as a platform event. Simulated says that run
+// is a simulation, and is carried back the same way. Traceparent and
 // Tracestate are the sender's W3C trace context: the message bus client adds
 // them to every JSON object it sends, so the contract has to name them.
 type GatewayRequest struct {
@@ -530,6 +531,7 @@ type GatewayRequest struct {
 	IdempotencyKey string                         `json:"idempotencyKey"`
 	RequestedBy    RequestedBy                    `json:"requestedBy"`
 	WorkflowChain  string                         `json:"workflowChain,omitempty"`
+	Simulated      bool                           `json:"simulated,omitempty"`
 	Traceparent    string                         `json:"traceparent,omitempty"`
 	Tracestate     string                         `json:"tracestate,omitempty"`
 }
