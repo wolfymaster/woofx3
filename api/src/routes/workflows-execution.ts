@@ -11,7 +11,11 @@ import {
   type WorkflowRunSnapshotsQuery,
 } from "@woofx3/api";
 import type { WorkflowRunSnapshot } from "@woofx3/api/webhooks";
-import { TRIGGER_OPTIONS_NEED_DATA_MESSAGE, workflowNotFoundMessage } from "@woofx3/api/workflow-trigger-errors";
+import {
+  SIMULATED_NEEDS_DATA_MESSAGE,
+  TRIGGER_OPTIONS_NEED_DATA_MESSAGE,
+  workflowNotFoundMessage,
+} from "@woofx3/api/workflow-trigger-errors";
 import type {
   SchemaWorkflowCancelReply,
   SchemaWorkflowCancelRequest,
@@ -193,11 +197,15 @@ export const workflowsExecutionRoutes = routeModule({
       parametersCount: Object.keys(parameters).length,
       sampleData: options.triggerData !== undefined,
       dryRun: options.dryRun === true,
+      simulated: options.simulated === true,
     });
     const origin = resolveOrigin(triggeredBy, options.origin);
     const hasSample = options.triggerData !== undefined;
     if (!hasSample && (options.platform !== undefined || options.skipConditions !== undefined)) {
       throw new Error(TRIGGER_OPTIONS_NEED_DATA_MESSAGE);
+    }
+    if (!hasSample && options.simulated) {
+      throw new Error(SIMULATED_NEEDS_DATA_MESSAGE);
     }
     const triggerData = hasSample ? validateTriggerData(options.triggerData) : undefined;
     const dryRun = options.dryRun === true;
@@ -272,6 +280,7 @@ export const workflowsExecutionRoutes = routeModule({
       ...(options.platform ? { platform: options.platform } : {}),
       ...(options.skipConditions ? { skipConditions: true } : {}),
       ...(dryRun ? { dryRun: true } : {}),
+      ...(options.simulated ? { simulated: true } : {}),
     };
     meetsContract<SchemaWorkflowExecute>(manualRequest, validateWorkflowExecute, "workflow.run.start");
     const reply = meetsContract<SchemaWorkflowExecuteReply>(

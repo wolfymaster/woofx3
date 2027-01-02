@@ -452,6 +452,7 @@ type executeRequestOptions struct {
 	Platform       string         `json:"platform"`
 	SkipConditions bool           `json:"skipConditions"`
 	DryRun         bool           `json:"dryRun"`
+	Simulated      bool           `json:"simulated"`
 }
 
 // executeReply answers a workflow.run.start request.
@@ -507,7 +508,8 @@ func (a *WorkflowApp) handleWorkflowExecuteEvent(msg natsclient.Msg) []byte {
 		"trigger_id", event.TriggerID,
 		"triggered_by", event.TriggeredBy,
 		"sample_data", options.TriggerData != nil,
-		"dry_run", options.DryRun)
+		"dry_run", options.DryRun,
+		"simulated", options.Simulated)
 
 	// A workflow absent from the registry is the common failure here -- it was
 	// deleted, disabled, or never reached this engine. A caller that published
@@ -520,6 +522,7 @@ func (a *WorkflowApp) handleWorkflowExecuteEvent(msg natsclient.Msg) []byte {
 		Platform:       options.Platform,
 		SkipConditions: options.SkipConditions,
 		DryRun:         options.DryRun,
+		Simulated:      options.Simulated,
 	})
 	if err != nil {
 		a.logger.Error("Failed to run requested workflow",

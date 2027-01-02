@@ -14,6 +14,9 @@
 export const TRIGGER_OPTIONS_NEED_DATA_MESSAGE =
   "options.platform and options.skipConditions only apply with options.triggerData";
 
+/** What the engine throws for a simulated run with no sample data to start from. */
+export const SIMULATED_NEEDS_DATA_MESSAGE = "options.simulated only applies with options.triggerData";
+
 /** What the engine throws for a workflow it cannot find by id or name. Frozen wire text. */
 export function workflowNotFoundMessage(workflowNameOrId: string): string {
   return `Workflow "${workflowNameOrId}" not found`;

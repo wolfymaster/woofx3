@@ -53,6 +53,7 @@ Since is the first release whose engine advertised the id, and `unreleased` unti
 | `platforms.access` | v0.93.0 | `getPlatformAccess`: each platform's state and actions with the scopes the caller's link was granted, and the `chat.shoutout` gateway action. A client resolves which user actions to offer from it. See [Platform gateway](../../contracts/platform-gateway.md#offering-actions-getplatformaccess) |
 | `scenes.previewView` | v0.68.3 | Scene preview version switching: the scene overlay framed by the editor follows the `view` named in its layout messages, switching between the published scene and the draft in place, so its widgets are not reloaded |
 | `workflows.groups` | v0.65.0 | Workflow groups (alert groups): `listWorkflowGroups`, `createWorkflowGroup`, `updateWorkflowGroup`, `deleteWorkflowGroup`, `setWorkflowGroupEnabled`, `addWorkflowGroupMembers` and `removeWorkflowGroupMembers`, the `workflow_group.{created,updated,deleted}` events, and `groupIds` on workflows. See [Workflow groups](../workflow/api.md#workflow-groups) |
+| `workflows.simulatedRun` | unreleased | Simulated runs: the `simulated` option of `triggerWorkflowByName`, which runs a workflow from sample data with its event marked as a simulation. Declared but not advertised yet. See [Simulated runs](../workflow/execution.md#simulated-runs) |
 
 A test in `api/tests/engine-capabilities.test.ts` fails if an id in `ENGINE_CAPABILITIES` has no row here, or its row has no Since value (a release tag or `unreleased`).
 

@@ -218,6 +218,43 @@ func TestWorkflowExecuteCarriesDryRun(t *testing.T) {
 	}
 }
 
+func TestWorkflowExecuteCarriesSimulated(t *testing.T) {
+	for _, tc := range []struct {
+		name, options string
+		outcome       string
+		simulated     bool
+	}{
+		{"asked for", `,"triggerData":{"viewers":25},"simulated":true`, "started", true},
+		{"not asked for", `,"triggerData":{"viewers":25}`, "started", false},
+		{"without sample data", `,"simulated":true`, "refused", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			app := conditionalWorkflowApp(t)
+			reply := decodeExecuteReply(t, app.handleWorkflowExecuteEvent(fakeMsg{
+				subject: "workflow.run.start",
+				data: []byte(`{"specversion":"1.0.0","id":"e1","type":"workflow.run.start","source":"api","time":"2026-11-20T10:00:00Z",` +
+					`"data":{"workflowId":"wf-raid"` + tc.options + `}}`),
+			}))
+			if reply.Outcome != tc.outcome {
+				t.Fatalf("reply = %+v, want %s", reply, tc.outcome)
+			}
+			if tc.outcome != "started" {
+				return
+			}
+			execution, err := app.engine.GetExecution(reply.ExecutionID)
+			if err != nil {
+				t.Fatalf("GetExecution: %v", err)
+			}
+			if execution.TriggerEvent.Simulated != tc.simulated {
+				t.Errorf("simulated = %v, want %v", execution.TriggerEvent.Simulated, tc.simulated)
+			}
+			if execution.DryRun {
+				t.Error("the run was a dry run")
+			}
+		})
+	}
+}
+
 func TestNativeActionDryRunSentences(t *testing.T) {
 	if got, err := functionActionSpec.DryRun(map[string]any{"function": "shoutout:function:greet"}); err != nil || got != "would call module function shoutout:function:greet" {
 		t.Errorf("function: %q, %v", got, err)
