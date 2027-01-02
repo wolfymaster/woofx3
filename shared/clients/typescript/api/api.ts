@@ -2497,13 +2497,20 @@ export interface Woofx3EngineApi {
   /** Stop polling for a device login and forget it. `cancelled` is false when there was none in progress. */
   cancelTwitchDeviceLogin(loginId: string): Promise<{ cancelled: boolean }>;
 
-  // Browser pairing, for an approver: any client of this engine. See
-  // ./pairing.ts and the `clients.pairing` capability; on an engine that does
-  // not pair each answers `not_available`.
+  // Browser pairing and device login, for an approver: any client of this
+  // engine. See ./pairing.ts and the `clients.pairing` and
+  // `clients.deviceLogin` capabilities; on an engine with neither, each
+  // answers `not_available`.
 
-  /** The pairing a browser shows `userCode` for, with the origin to show the operator. */
+  /** The pairing a browser or device shows `userCode` for, with the origin or scopes to show the operator. */
   lookupPairing(request: LookupPairingRequest): Promise<LookupPairingResponse>;
-  /** Approve or deny a pairing. An approved browser collects its credentials on its next poll. */
+  /**
+   * Approve or deny a pairing. Once approved, the browser or device collects
+   * its credentials on its next poll. An API key cannot approve a device that
+   * asks for a scope the key lacks (`scope_not_held`). `deny` also withdraws an
+   * approval that has not been claimed; any other second decision answers
+   * `already_decided`.
+   */
   decidePairing(request: DecidePairingRequest): Promise<DecidePairingResponse>;
   /** Every pairing not yet claimed or expired. */
   listPendingPairings(): Promise<ListPendingPairingsResponse>;

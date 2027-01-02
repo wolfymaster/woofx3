@@ -138,9 +138,9 @@ export class ApiSession extends RpcTarget {
     return this.api.revokeApiKey(clientId, { clientId: this.clientId });
   }
 
-  /** The session supplies the deciding client, for the log. */
+  /** The session's scopes bound what a device it approves may have. */
   async decidePairing(request: DecidePairingRequest) {
-    return this.api.decidePairing(request, { clientId: this.clientId });
+    return this.api.decidePairing(request, { clientId: this.clientId, scopes: this.scopes });
   }
 
   /** Keyed on the session, so revoking its client ends it. */

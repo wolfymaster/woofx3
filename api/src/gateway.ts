@@ -87,8 +87,8 @@ export class ApiGateway {
    * @param registration Who may register (see registration.ts). A managed
    *   engine is publicly reachable before anyone has registered, so without
    *   a token the first caller to find it would own it.
-   * @param pairing The engine's browser pairings, or null on an engine that
-   *   does not pair (see `hostingOffersPairing`).
+   * @param pairing The engine's browser pairings and device logins, or null
+   *   on an engine that offers neither.
    */
   constructor(
     private api: Api,
@@ -253,10 +253,10 @@ export class ApiGateway {
 
   async ping(): Promise<GatewayPingResponse> {
     this.logger.info("ping called");
-    return this.pairing ? { status: "ok", pairing: "available" } : { status: "ok" };
+    return this.pairing?.offersBrowserPairing ? { status: "ok", pairing: "available" } : { status: "ok" };
   }
 
-  /** Start pairing the browser `connection` came from; see pairing.ts. */
+  /** Start pairing the browser or device `connection` came from; see pairing.ts. */
   async startPairing(request: StartPairingRequest, connection: ConnectionInfo): Promise<StartPairingResponse> {
     if (!this.pairing) {
       return { ok: false, code: "not_available", error: "this engine does not offer browser pairing" };

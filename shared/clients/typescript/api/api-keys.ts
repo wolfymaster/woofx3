@@ -13,7 +13,7 @@ export const ENGINE_SCOPES = {
   ENGINE_READ: "engine:read",
   /** Change how the engine runs: storage, platform links, relay, analytics, config import and export. */
   ENGINE_ADMIN: "engine:admin",
-  /** Create and revoke API keys, delete clients, approve browser pairings. */
+  /** Create and revoke API keys, delete clients, approve browser pairings and device logins. */
   CLIENTS_ADMIN: "clients:admin",
   /** Read and export the engine's logs. */
   LOGS_READ: "logs:read",

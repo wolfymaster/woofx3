@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { type CreateApiKeyRequest, ENGINE_SCOPES, formatApiKey } from "@woofx3/api/api-keys";
 import {
   type ClaimPairingResponse,
   newPairingVerifier,
@@ -9,11 +10,20 @@ import {
 } from "@woofx3/api/pairing";
 import type { ClientPairingStartedEvent } from "@woofx3/api/webhooks";
 import type { SharedLogger } from "@woofx3/common/logging";
-import { admitPairingOrigin, type CreatePairedClient, PairingRegistry } from "../src/pairing";
+import {
+  admitPairingOrigin,
+  announcePairing,
+  type CreatePairedClient,
+  type PairingApprover,
+  PairingRegistry,
+} from "../src/pairing";
 import { DEFAULT_PAIRING_CONFIG, type PairingConfig, validatePairingConfig } from "../src/pairing-config";
 
 const ORIGIN = "http://localhost:5173";
 const OTHER = "https://other.example";
+/** A registered client, which may approve anything. */
+const DESKTOP: PairingApprover = { clientId: "desktop", scopes: null };
+const API_KEY = formatApiKey("11111111-1111-4111-8111-111111111111", "a".repeat(64));
 
 /** A logger that keeps every line, for asserting what is logged. */
 function recordingLogger() {
@@ -37,22 +47,29 @@ function registry(
   overrides: Partial<PairingConfig> = {},
   create?: CreatePairedClient,
   listed: (origin: string) => boolean = () => true,
-  loopbackPairsUnlisted = true
+  loopbackPairsUnlisted = true,
+  offersBrowserPairing = true
 ) {
   let now = Date.UTC(2026, 9, 23, 12, 0, 0);
   let ids = 0;
   const created: { description: string; origin: string }[] = [];
+  const createdKeys: CreateApiKeyRequest[] = [];
   const events: ClientPairingStartedEvent[] = [];
   const { logger, lines } = recordingLogger();
   const pairings = new PairingRegistry({
     config: { ...DEFAULT_PAIRING_CONFIG, ...overrides },
     logger,
+    offersBrowserPairing,
     createPairedClient:
       create ??
       (async (request) => {
         created.push(request);
         return { clientId: `client-${created.length}`, clientSecret: `secret-${created.length}` };
       }),
+    createApiKey: async (request) => {
+      createdKeys.push(request);
+      return { ...request, clientId: "key-client", createdAt: "2026-10-23T12:00:00.000Z", apiKey: API_KEY };
+    },
     emit: (event) => events.push(event),
     isListedOrigin: listed,
     loopbackPairsUnlisted,
@@ -62,6 +79,7 @@ function registry(
   return {
     pairings,
     created,
+    createdKeys,
     events,
     lines,
     advance(ms: number) {
@@ -170,6 +188,8 @@ describe("validatePairingConfig", () => {
     ["more per origin than in total", { maxPendingPerOrigin: 6 }],
     ["more starts per origin than in total", { startsPerOriginPerMinute: 21 }],
     ["more starts per address than in total", { startsPerAddressPerMinute: 21 }],
+    ["devices able to fill every slot", { maxPendingDevices: 5 }],
+    ["devices able to use every start of an address", { deviceStartsPerMinute: 10 }],
   ])("refuses %s", (_, override) => {
     expect(() => validatePairingConfig({ ...DEFAULT_PAIRING_CONFIG, ...override })).toThrow();
   });
@@ -190,6 +210,7 @@ describe("starting a pairing", () => {
       {
         type: "client.pairing.started",
         pairingId: "pairing-1",
+        kind: "browser",
         origin: ORIGIN,
         description: "Chrome on Windows",
         expiresAt: pairing.expiresAt,
@@ -259,7 +280,7 @@ describe("starting a pairing", () => {
     expect((await startFrom(pairings, "https://c.example")).response).toMatchObject({ code: "too_many_pending" });
     expect((await startFrom(pairings, "https://a.example")).response).toMatchObject({ code: "too_many_pending" });
 
-    pairings.decide({ pairingId: pairingIds[0], decision: "deny" }, "desktop");
+    pairings.decide({ pairingId: pairingIds[0], decision: "deny" }, DESKTOP);
 
     expect((await startFrom(pairings, "https://a.example")).response.ok).toBe(true);
   });
@@ -356,7 +377,11 @@ describe("starting a pairing", () => {
     const pairings = new PairingRegistry({
       config: DEFAULT_PAIRING_CONFIG,
       logger: recordingLogger().logger,
+      offersBrowserPairing: true,
       createPairedClient: async () => ({ clientId: "c", clientSecret: "s" }),
+      createApiKey: async () => {
+        throw new Error("no device logs in here");
+      },
       emit: () => {},
       isListedOrigin: () => true,
       loopbackPairsUnlisted: true,
@@ -374,7 +399,11 @@ describe("starting a pairing", () => {
     const pairings = new PairingRegistry({
       config: DEFAULT_PAIRING_CONFIG,
       logger: recordingLogger().logger,
+      offersBrowserPairing: true,
       createPairedClient: async () => ({ clientId: "c", clientSecret: "s" }),
+      createApiKey: async () => {
+        throw new Error("no device logs in here");
+      },
       emit: () => {},
       isListedOrigin: () => true,
       loopbackPairsUnlisted: true,
@@ -395,7 +424,7 @@ describe("claiming a pairing", () => {
     const pairing = started(response);
 
     expect(await pairings.claim({ pairingId: pairing.pairingId, verifier }, ORIGIN)).toEqual({ status: "pending" });
-    expect(pairings.decide({ pairingId: pairing.pairingId, decision: "approve" }, "desktop")).toEqual({ ok: true });
+    expect(pairings.decide({ pairingId: pairing.pairingId, decision: "approve" }, DESKTOP)).toEqual({ ok: true });
     advance(5_000);
 
     expect(await pairings.claim({ pairingId: pairing.pairingId, verifier }, ORIGIN)).toEqual({
@@ -414,8 +443,8 @@ describe("claiming a pairing", () => {
     const firstId = started(first.response).pairingId;
     const secondId = started(second.response).pairingId;
 
-    pairings.decide({ pairingId: firstId, decision: "deny" }, "desktop");
-    pairings.decide({ pairingId: secondId, decision: "deny" }, "desktop");
+    pairings.decide({ pairingId: firstId, decision: "deny" }, DESKTOP);
+    pairings.decide({ pairingId: secondId, decision: "deny" }, DESKTOP);
 
     expect(pairings.listPending()).toEqual({ ok: true, pairings: [] });
     expect(await pairings.claim({ pairingId: firstId, verifier: first.verifier }, ORIGIN)).toEqual({
@@ -434,7 +463,7 @@ describe("claiming a pairing", () => {
     const { pairings } = registry();
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
-    pairings.decide({ pairingId, decision: "deny" }, "desktop");
+    pairings.decide({ pairingId, decision: "deny" }, DESKTOP);
 
     expect(await pairings.claim({ pairingId, verifier: newPairingVerifier() }, ORIGIN)).toEqual({
       status: "not_found",
@@ -448,7 +477,7 @@ describe("claiming a pairing", () => {
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
 
-    pairings.decide({ pairingId, decision: "deny" }, "desktop");
+    pairings.decide({ pairingId, decision: "deny" }, DESKTOP);
 
     expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "denied" });
     advance(5_000);
@@ -480,7 +509,7 @@ describe("claiming a pairing", () => {
     const { pairings, created } = registry();
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
-    pairings.decide({ pairingId, decision: "approve" }, "desktop");
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
 
     const wrongs: ClaimPairingResponse[] = [
       await pairings.claim({ pairingId, verifier: newPairingVerifier() }, ORIGIN),
@@ -497,7 +526,7 @@ describe("claiming a pairing", () => {
     const { pairings, advance } = registry();
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
-    pairings.decide({ pairingId, decision: "approve" }, "desktop");
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
 
     for (let i = 0; i < 5; i++) {
       expect(await pairings.claim({ pairingId, verifier }, OTHER)).toEqual({ status: "not_found" });
@@ -536,7 +565,7 @@ describe("claiming a pairing", () => {
     });
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
-    pairings.decide({ pairingId, decision: "approve" }, "desktop");
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
 
     const first = pairings.claim({ pairingId, verifier }, ORIGIN);
     // A poll interval apart, so the second is not merely told to slow down.
@@ -563,7 +592,7 @@ describe("claiming a pairing", () => {
     });
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
-    pairings.decide({ pairingId, decision: "approve" }, "desktop");
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
 
     const failed = await pairings.claim({ pairingId, verifier }, ORIGIN);
     expect(failed).toMatchObject({ status: "failed", retryable: true });
@@ -577,7 +606,7 @@ describe("claiming a pairing", () => {
     const { pairings, created, advance } = registry();
     const { verifier, response } = await startFrom(pairings);
     const { pairingId } = started(response);
-    pairings.decide({ pairingId, decision: "approve" }, "desktop");
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
 
     advance(10 * 60_000);
 
@@ -593,7 +622,7 @@ describe("deciding a pairing", () => {
     const { pairingId } = started(response);
     advance(10 * 60_000);
 
-    expect(pairings.decide({ pairingId, decision: "approve" }, "desktop")).toEqual({ ok: false, code: "expired" });
+    expect(pairings.decide({ pairingId, decision: "approve" }, DESKTOP)).toEqual({ ok: false, code: "expired" });
     expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "not_found" });
     expect(created).toEqual([]);
   });
@@ -604,7 +633,7 @@ describe("deciding a pairing", () => {
     const { pairingId } = started(response);
 
     advance(10 * 60_000 - 2);
-    expect(pairings.decide({ pairingId, decision: "approve" }, "desktop")).toEqual({ ok: true });
+    expect(pairings.decide({ pairingId, decision: "approve" }, DESKTOP)).toEqual({ ok: true });
     advance(1);
     expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toMatchObject({ status: "approved" });
   });
@@ -616,25 +645,42 @@ describe("deciding a pairing", () => {
     const { pairings } = registry();
     started((await startFrom(pairings)).response);
 
-    expect<unknown>(pairings.decide({ pairingId, decision } as never, "desktop")).toEqual({ ok: false, code });
+    expect<unknown>(pairings.decide({ pairingId, decision } as never, DESKTOP)).toEqual({ ok: false, code });
   });
 
   test("a second decision is refused", async () => {
     const { pairings } = registry();
     const { pairingId } = started((await startFrom(pairings)).response);
-    pairings.decide({ pairingId, decision: "deny" }, "desktop");
+    pairings.decide({ pairingId, decision: "deny" }, DESKTOP);
 
-    expect(pairings.decide({ pairingId, decision: "approve" }, "other-approver")).toEqual({
+    expect(pairings.decide({ pairingId, decision: "approve" }, { clientId: "other-approver", scopes: null })).toEqual({
       ok: false,
       code: "already_decided",
     });
+  });
+
+  test("denying an approved pairing withdraws the approval; approving it again is refused", async () => {
+    const { pairings, created, advance } = registry();
+    const { verifier, response } = await startFrom(pairings);
+    const { pairingId } = started(response);
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
+
+    expect(pairings.decide({ pairingId, decision: "approve" }, DESKTOP)).toEqual({
+      ok: false,
+      code: "already_decided",
+    });
+    expect(pairings.decide({ pairingId, decision: "deny" }, { clientId: "other", scopes: null })).toEqual({ ok: true });
+
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "denied" });
+    expect(created).toEqual([]);
   });
 
   test("logs who decided", async () => {
     const { pairings, lines } = registry();
     const { pairingId } = started((await startFrom(pairings)).response);
 
-    pairings.decide({ pairingId, decision: "approve" }, "desktop");
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
 
     expect(lines.find((line) => line.message === "Pairing approved")?.fields).toMatchObject({
       pairingId,
@@ -654,6 +700,7 @@ describe("looking up and listing pairings", () => {
       ok: true,
       pairing: {
         pairingId: pairing.pairingId,
+        kind: "browser",
         origin: ORIGIN,
         description: "Chrome on Windows",
         startedAt: "2026-10-23T12:00:00.000Z",
@@ -677,8 +724,8 @@ describe("looking up and listing pairings", () => {
     const waiting = started((await startFrom(pairings)).response);
     const approved = started((await startFrom(pairings)).response);
     const denied = started((await startFrom(pairings, "https://other.example")).response);
-    pairings.decide({ pairingId: approved.pairingId, decision: "approve" }, "desktop");
-    pairings.decide({ pairingId: denied.pairingId, decision: "deny" }, "desktop");
+    pairings.decide({ pairingId: approved.pairingId, decision: "approve" }, DESKTOP);
+    pairings.decide({ pairingId: denied.pairingId, decision: "deny" }, DESKTOP);
 
     const listed = pairings.listPending();
     expect(listed.ok && listed.pairings.map((pairing) => [pairing.pairingId, pairing.status])).toEqual([
@@ -711,5 +758,261 @@ describe("cancelling a pairing", () => {
       code: "not_found",
     });
     expect(pairings.listPending()).toMatchObject({ ok: true, pairings: [{ pairingId }] });
+  });
+});
+
+/** A device's side of one login: its verifier, and its start, with no Origin unless one is given. */
+async function startDevice(
+  pairings: PairingRegistry,
+  override: Record<string, unknown> = {},
+  origin: string | null = null,
+  peer: string | null = freshPeer()
+) {
+  const verifier = newPairingVerifier();
+  const request = {
+    kind: "device",
+    description: "Terminal on laptop",
+    verifierHash: await pairingVerifierHash(verifier),
+    scopes: ["engine:read", "stream:read"],
+    ...override,
+  };
+  return { verifier, response: await pairings.start(request as never, origin, peer) };
+}
+
+describe("device login", () => {
+  test("shows the approver its scopes, and returns the key exactly once", async () => {
+    const { pairings, created, createdKeys, events, lines, advance } = registry();
+    const { verifier, response } = await startDevice(pairings);
+    const { pairingId, userCode, expiresAt, pollIntervalMs } = started(response);
+    const scopes = ["engine:read", "stream:read"];
+
+    expect(pollIntervalMs).toBe(5_000);
+    expect(events).toEqual([
+      {
+        type: "client.pairing.started",
+        pairingId,
+        kind: "device",
+        scopes,
+        description: "Terminal on laptop",
+        expiresAt,
+      },
+    ]);
+    const shown = { pairingId, kind: "device", scopes, description: "Terminal on laptop", status: "pending" };
+    expect(pairings.lookup({ userCode })).toMatchObject({ ok: true, pairing: shown });
+    expect(pairings.listPending()).toMatchObject({ ok: true, pairings: [shown] });
+
+    expect(await pairings.claim({ pairingId, verifier }, null)).toEqual({ status: "pending" });
+    expect(pairings.decide({ pairingId, decision: "approve" }, DESKTOP)).toEqual({ ok: true });
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, null)).toEqual({
+      status: "approved",
+      kind: "device",
+      apiKey: API_KEY,
+    });
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, null)).toEqual({ status: "not_found" });
+
+    expect<unknown>(createdKeys).toEqual([{ name: "Terminal on laptop", scopes }]);
+    expect(created).toEqual([]);
+    const logged = JSON.stringify(lines);
+    expect(logged).toContain(userCode);
+    expect(logged).not.toContain(verifier);
+    expect(logged).not.toContain(API_KEY);
+    expect(JSON.stringify(events)).not.toContain(userCode);
+  });
+
+  test("starts where browser pairing is not offered, and only without an Origin", async () => {
+    const { pairings, lines } = registry({}, undefined, () => true, false, false);
+
+    expect((await startDevice(pairings)).response.ok).toBe(true);
+    expect((await startFrom(pairings)).response).toMatchObject({ ok: false, code: "not_available" });
+    expect(await pairings.cancel({ pairingId: "pairing-1", verifier: newPairingVerifier() }, ORIGIN)).toEqual({
+      ok: false,
+      code: "not_available",
+    });
+    for (const origin of [ORIGIN, "null"]) {
+      expect((await startDevice(pairings, {}, origin)).response).toMatchObject({ ok: false, code: "origin_refused" });
+    }
+    expect(lines.filter((line) => line.level === "warn")).toHaveLength(2);
+  });
+
+  test.each([
+    ["no scopes", { scopes: [] }],
+    ["scopes left out", { scopes: undefined }],
+    ["scopes that are not a list", { scopes: "engine:read" }],
+    ["an unknown scope", { scopes: ["engine:read", "engine:everything"] }],
+    ["an empty description", { description: " " }],
+    ["a malformed verifier hash", { verifierHash: "x" }],
+    ["an unknown kind", { kind: "toaster" }],
+  ])("refuses %s", async (_, override) => {
+    const { pairings, events } = registry();
+    expect((await startDevice(pairings, override)).response).toMatchObject({ ok: false, code: "invalid_request" });
+    expect(events).toEqual([]);
+  });
+
+  test("an approver cannot approve scopes it lacks, but may deny them, and one that has them may approve", async () => {
+    const { pairings, createdKeys, advance } = registry();
+    const { verifier, response } = await startDevice(pairings, { scopes: ["engine:read", "logs:read", "files:read"] });
+    const { pairingId } = started(response);
+    const limited: PairingApprover = {
+      clientId: "limited-key",
+      scopes: [ENGINE_SCOPES.CLIENTS_ADMIN, ENGINE_SCOPES.ENGINE_READ],
+    };
+
+    expect(pairings.decide({ pairingId, decision: "approve" }, limited)).toEqual({
+      ok: false,
+      code: "scope_not_held",
+      missingScopes: ["logs:read", "files:read"],
+    });
+    expect(await pairings.claim({ pairingId, verifier }, null)).toEqual({ status: "pending" });
+    expect(createdKeys).toEqual([]);
+    expect(pairings.decide({ pairingId, decision: "approve" }, DESKTOP)).toEqual({ ok: true });
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, null)).toMatchObject({ status: "approved" });
+
+    const second = started((await startDevice(pairings, { scopes: ["logs:read"] })).response);
+    expect(pairings.decide({ pairingId: second.pairingId, decision: "deny" }, limited)).toEqual({ ok: true });
+  });
+
+  test("a page cannot claim or cancel one, whatever it knows, and does not end it by trying", async () => {
+    const { pairings, advance } = registry();
+    const { verifier, response } = await startDevice(pairings);
+    const { pairingId } = started(response);
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
+
+    for (let i = 0; i < 5; i++) {
+      expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "not_found" });
+      expect(await pairings.cancel({ pairingId, verifier }, ORIGIN)).toEqual({ ok: false, code: "not_found" });
+    }
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, null)).toMatchObject({ status: "approved" });
+  });
+
+  test("three wrong verifiers end it", async () => {
+    const { pairings } = registry();
+    const { verifier, response } = await startDevice(pairings);
+    const { pairingId } = started(response);
+    for (let i = 0; i < 3; i++) {
+      await pairings.claim({ pairingId, verifier: newPairingVerifier() }, null);
+    }
+    expect(await pairings.claim({ pairingId, verifier }, null)).toEqual({ status: "not_found" });
+  });
+
+  test("learns that it was denied, or expired, and can be cancelled", async () => {
+    const { pairings, createdKeys, advance } = registry();
+    const denied = await startDevice(pairings);
+    const cancelled = await startDevice(pairings);
+    const expired = await startDevice(pairings);
+    const claimOf = (login: typeof denied) => ({
+      pairingId: started(login.response).pairingId,
+      verifier: login.verifier,
+    });
+
+    pairings.decide({ pairingId: claimOf(denied).pairingId, decision: "deny" }, DESKTOP);
+    expect(await pairings.claim(claimOf(denied), ORIGIN)).toEqual({ status: "not_found" });
+    expect(await pairings.claim(claimOf(denied), null)).toEqual({ status: "denied" });
+
+    expect(await pairings.cancel(claimOf(cancelled), null)).toEqual({ ok: true });
+    expect(await pairings.claim(claimOf(cancelled), null)).toEqual({ status: "not_found" });
+
+    pairings.decide({ pairingId: claimOf(expired).pairingId, decision: "approve" }, DESKTOP);
+    advance(10 * 60_000);
+    expect(await pairings.claim(claimOf(expired), null)).toEqual({ status: "expired" });
+    expect(createdKeys).toEqual([]);
+  });
+
+  test("devices share three slots, and leave the rest to browsers", async () => {
+    const { pairings } = registry();
+    for (let i = 0; i < 3; i++) {
+      started((await startDevice(pairings)).response);
+    }
+
+    expect((await startDevice(pairings)).response).toMatchObject({ ok: false, code: "too_many_pending" });
+    expect((await startFrom(pairings)).response.ok).toBe(true);
+  });
+
+  test("devices share six starts a minute, and leave the proxy's address some for browsers", async () => {
+    const { pairings, advance } = registry({ maxPending: 20, maxPendingDevices: 10 });
+    const proxy = "10.0.0.1";
+    for (let i = 0; i < 6; i++) {
+      started((await startDevice(pairings, {}, null, proxy)).response);
+    }
+
+    expect((await startDevice(pairings)).response).toMatchObject({ code: "rate_limited", retryAfterMs: 60_000 });
+    expect((await startFrom(pairings, ORIGIN, "Chrome", proxy)).response.ok).toBe(true);
+    advance(60_000);
+    expect((await startDevice(pairings, {}, null, proxy)).response.ok).toBe(true);
+  });
+
+  test("revoking the approver denies what it approved and nobody claimed, and nothing else", async () => {
+    const { pairings, createdKeys, advance } = registry();
+    const leaked: PairingApprover = { clientId: "leaked-key", scopes: null };
+    const doomed = await startDevice(pairings);
+    const kept = await startDevice(pairings);
+    const undecided = await startDevice(pairings);
+    const claimOf = (login: typeof doomed) => ({
+      pairingId: started(login.response).pairingId,
+      verifier: login.verifier,
+    });
+    pairings.decide({ pairingId: claimOf(doomed).pairingId, decision: "approve" }, leaked);
+    pairings.decide({ pairingId: claimOf(kept).pairingId, decision: "approve" }, DESKTOP);
+
+    pairings.withdrawApprovals("leaked-key");
+
+    expect(await pairings.claim(claimOf(doomed), null)).toEqual({ status: "denied" });
+    expect(createdKeys).toEqual([]);
+    expect(await pairings.claim(claimOf(kept), null)).toMatchObject({ status: "approved" });
+    expect(await pairings.claim(claimOf(undecided), null)).toEqual({ status: "pending" });
+    advance(5_000);
+    expect(await pairings.claim(claimOf(doomed), null)).toEqual({ status: "not_found" });
+  });
+
+  test("a claim whose approver is revoked while it fails cannot be retried", async () => {
+    let fail = (_: Error) => {};
+    const create: CreatePairedClient = () => new Promise((_, reject) => (fail = reject));
+    const { pairings, advance } = registry({}, create);
+    const { verifier, response } = await startFrom(pairings);
+    const { pairingId } = started(response);
+    pairings.decide({ pairingId, decision: "approve" }, DESKTOP);
+    const claim = pairings.claim({ pairingId, verifier }, ORIGIN);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(pairings.decide({ pairingId, decision: "deny" }, DESKTOP)).toEqual({ ok: false, code: "already_decided" });
+    pairings.withdrawApprovals("desktop");
+    fail(new Error("db-proxy is down"));
+
+    expect(await claim).toEqual({ status: "denied" });
+    advance(5_000);
+    expect(await pairings.claim({ pairingId, verifier }, ORIGIN)).toEqual({ status: "not_found" });
+  });
+
+  test("a cancelled login still counts as one of the six starts a minute", async () => {
+    const { pairings } = registry();
+    for (let i = 0; i < 6; i++) {
+      const { verifier, response } = await startDevice(pairings);
+      await pairings.cancel({ pairingId: started(response).pairingId, verifier }, null);
+    }
+
+    expect(pairings.listPending()).toEqual({ ok: true, pairings: [] });
+    expect((await startDevice(pairings)).response).toMatchObject({ code: "rate_limited", retryAfterMs: 60_000 });
+  });
+});
+
+describe("announcePairing", () => {
+  test("pushes a device login to connected clients only, and sends a browser's to every client", async () => {
+    const calls: string[] = [];
+    const webhooks = {
+      send: async (event: { type: string }) => void calls.push(`send ${(event as ClientPairingStartedEvent).kind}`),
+      pushToStream: (event: { type: string }) => void calls.push(`push ${(event as ClientPairingStartedEvent).kind}`),
+    };
+    const { pairings, events } = registry();
+    await startDevice(pairings);
+    await startFrom(pairings);
+
+    for (const event of events) {
+      announcePairing(event, webhooks, recordingLogger().logger);
+    }
+
+    expect(calls).toEqual(["push device", "send browser"]);
   });
 });

@@ -140,7 +140,7 @@ export class ApiRouteHost extends RpcTarget {
   /** The engine's own log files, and the tokens for its plain HTTP log routes. */
   protected logStore: LogStore | null = null;
   protected logAccessTokens: LogAccessTokens | null = null;
-  /** The engine's browser pairings; null on an engine that does not pair (see `hostingOffersPairing`). */
+  /** The engine's browser pairings and device logins; null until `setPairingRegistry`. */
   protected pairingRegistry: PairingRegistry | null = null;
   /**
    * The linked Twitch account's token. An instance property, not a method,

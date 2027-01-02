@@ -141,7 +141,9 @@ describe("deleteClient", () => {
     };
     const { api, stream } = newApi(db);
     api.setClientRevocation(
-      new ClientRevoker({ invalidateCache() {} }, new ClientSessions(logger), stream, { dropClient() {} }, api)
+      new ClientRevoker({ invalidateCache() {} }, new ClientSessions(logger), stream, { dropClient() {} }, api, {
+        withdrawApprovals() {},
+      })
     );
     const gone = recorder();
     const kept = recorder();

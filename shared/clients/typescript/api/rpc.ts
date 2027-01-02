@@ -235,14 +235,15 @@ export interface ApiGatewayContract {
   authenticate(clientId: string, clientSecret: string): Promise<ApiContract>;
 
   /**
-   * Start pairing this browser (see ./pairing.ts). The engine binds the
-   * pairing to the request's `Origin` header, never to a parameter.
+   * Start pairing this browser, or log in this device (see ./pairing.ts). The
+   * engine binds a browser's pairing to the request's `Origin` header, never
+   * to a parameter, and refuses a device's request that has one.
    */
   startPairing(request: StartPairingRequest): Promise<StartPairingResponse>;
 
-  /** Poll a pairing this browser started; the credentials come back once, on approval. */
+  /** Poll a pairing this caller started; the credentials come back once, on approval. */
   claimPairing(request: ClaimPairingRequest): Promise<ClaimPairingResponse>;
 
-  /** Give up a pairing this browser started. */
+  /** Give up a pairing this caller started. */
   cancelPairing(request: CancelPairingRequest): Promise<CancelPairingResponse>;
 }

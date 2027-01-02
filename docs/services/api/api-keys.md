@@ -34,7 +34,9 @@ The engine keeps only a SHA-256 hash of the secret, so the key is shown once, in
 | `listApiKeys()` | Every key's client id, name, scopes, creation time and last use, oldest first. Never a secret. |
 | `revokeApiKey(clientId)` | Deletes the key. Its open connections are closed with code 4401, its calls are refused and its subscriptions end. Answers `{ revoked: false }` when it was already gone, and refuses a client that is not an API key. |
 
-All three need `clients:admin`. A key can only create keys with scopes it has itself. A key's scopes never change once it is created.
+A program can also ask for a key itself: it shows a short code, and a person who is already signed in approves it. See [Device login](./pairing.md#device-login).
+
+All three methods need `clients:admin`. A key can only create keys, or approve device logins, with scopes it has itself. A key's scopes never change once it is created.
 
 `lastUsedAt` is when the engine last checked the key against its database, which it does at most once per authentication cache period (`WOOFX3_AUTH_CACHE_TTL_MS`, a minute by default). A key used in between shows the earlier time.
 
@@ -48,7 +50,7 @@ Every engine method but `ping` needs exactly one scope. `METHOD_SCOPES` in `api/
 | --- | --- |
 | `engine:read` | Read what the engine is: version, capabilities, statistics, which accounts are linked. |
 | `engine:admin` | Change how the engine runs: storage, platform links, relay, analytics, config import and export. |
-| `clients:admin` | Create and revoke API keys, delete clients, approve browser pairings. |
+| `clients:admin` | Create and revoke API keys, delete clients, approve browser pairings and device logins. |
 | `logs:read` | Read and export the engine's logs. |
 | `modules:read` | Read installed modules, their settings and resources, and the marketplace catalog. |
 | `modules:write` | Install, configure and uninstall modules, and change their resources. |
