@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.105.0](https://github.com/wolfymaster/woofx3/compare/v0.104.1...v0.105.0) (2027-01-02)
+
+### Features
+
+* **api:** define scopes, the API key string and its refusal ([aaf7b85](https://github.com/wolfymaster/woofx3/commit/aaf7b85145f41209e61cff7e88ec3f64ccf6a9d9))
+* **api:** limit API keys to their scopes ([3abb148](https://github.com/wolfymaster/woofx3/commit/3abb148817dbaf7ed4df13e317e9ea40c28df1ed))
+* **api:** push events to an API key only within its scopes ([51687e1](https://github.com/wolfymaster/woofx3/commit/51687e1004606a1cd8cee1482d17d996d99d0313))
+* **db:** add API keys to the client contract ([3facaf8](https://github.com/wolfymaster/woofx3/commit/3facaf84e05d515ae4985fdef698984bc8a9e7f3))
+* **db:** create and validate API key clients ([3ef9ee7](https://github.com/wolfymaster/woofx3/commit/3ef9ee720e366547d96144ceffb0c6c0497ad0e7))
+* **db:** store API keys and their scopes ([996f0bf](https://github.com/wolfymaster/woofx3/commit/996f0bfd33d107fc914e6fdfee15e1862e7443b7))
+
+### Bug Fixes
+
+* **api:** keep the event log within an API key's scopes ([d0f72a9](https://github.com/wolfymaster/woofx3/commit/d0f72a95395bd36991ca1bf35e9e3162d42c2e32))
+* **api:** require automation:read to follow trigger changes ([3d3dd15](https://github.com/wolfymaster/woofx3/commit/3d3dd15895358f125d3c1c2be11f46a5d779ecc2))
+
 ## [0.104.1](https://github.com/wolfymaster/woofx3/compare/v0.104.0...v0.104.1) (2026-12-27)
 
 ### Bug Fixes
