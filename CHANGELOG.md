@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.107.0](https://github.com/wolfymaster/woofx3/compare/v0.106.0...v0.107.0) (2027-01-02)
+
+### Features
+
+* **api:** keep a registration token file on self-hosted engines ([9ac6a1c](https://github.com/wolfymaster/woofx3/commit/9ac6a1cce1ed117d899b25bd07754986ac2a1378))
+
+### Bug Fixes
+
+* **api:** start without a default token file that cannot be used ([f976175](https://github.com/wolfymaster/woofx3/commit/f97617509c35b8528e41b8d88530aaff44135be0))
+
 ## [0.106.0](https://github.com/wolfymaster/woofx3/compare/v0.105.0...v0.106.0) (2027-01-02)
 
 ### Features
