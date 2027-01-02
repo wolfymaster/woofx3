@@ -20,7 +20,10 @@ import * as common from "./common.pb";
  * How a client came to exist.
  */
 export type ClientKind =
-  "CLIENT_KIND_UNSPECIFIED" | "CLIENT_KIND_REGISTERED" | "CLIENT_KIND_PAIRED";
+  | "CLIENT_KIND_UNSPECIFIED"
+  | "CLIENT_KIND_REGISTERED"
+  | "CLIENT_KIND_PAIRED"
+  | "CLIENT_KIND_API_KEY";
 
 export interface Client {
   id: string;
@@ -35,7 +38,7 @@ export interface Client {
   callbackToken: string;
   kind: ClientKind;
   /**
-   * The web origin a paired client is bound to; empty for a registered one.
+   * The web origin a paired client is bound to; empty for any other.
    */
   origin: string;
   createdAt: protoscript.Timestamp;
@@ -48,6 +51,11 @@ export interface Client {
    */
   eventsUrl: string;
   eventsToken: string;
+  /**
+   * What an api_key client may call. Empty for any other kind, which has full
+   * access: read kind first, and refuse an api_key client without scopes.
+   */
+  scopes: string[];
 }
 
 export interface CreateClientRequest {
@@ -55,7 +63,7 @@ export interface CreateClientRequest {
   callbackUrl: string;
   callbackToken: string;
   /**
-   * Required. A paired client needs an origin; a registered one must not have one.
+   * Required. A paired client needs an origin; no other kind may have one.
    */
   kind: ClientKind;
   origin: string;
@@ -64,6 +72,11 @@ export interface CreateClientRequest {
    */
   eventsUrl: string;
   eventsToken: string;
+  /**
+   * Required for an api_key client, which may have no callback or events
+   * target; must be empty for any other kind. The names are the api's to check.
+   */
+  scopes: string[];
 }
 
 export interface GetClientRequest {
@@ -453,6 +466,10 @@ export const ClientKind = {
    */
   CLIENT_KIND_PAIRED: "CLIENT_KIND_PAIRED",
   /**
+   * An API key: created by another client, limited to its scopes.
+   */
+  CLIENT_KIND_API_KEY: "CLIENT_KIND_API_KEY",
+  /**
    * @private
    */
   _fromInt: function (i: number): ClientKind {
@@ -465,6 +482,9 @@ export const ClientKind = {
       }
       case 2: {
         return "CLIENT_KIND_PAIRED";
+      }
+      case 3: {
+        return "CLIENT_KIND_API_KEY";
       }
       // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
       default: {
@@ -485,6 +505,9 @@ export const ClientKind = {
       }
       case "CLIENT_KIND_PAIRED": {
         return 2;
+      }
+      case "CLIENT_KIND_API_KEY": {
+        return 3;
       }
       // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
       default: {
@@ -532,6 +555,7 @@ export const Client = {
       lastAuthenticatedAt: protoscript.Timestamp.initialize(),
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
       ...msg,
     };
   },
@@ -586,6 +610,9 @@ export const Client = {
     }
     if (msg.eventsToken) {
       writer.writeString(13, msg.eventsToken);
+    }
+    if (msg.scopes?.length) {
+      writer.writeRepeatedString(14, msg.scopes);
     }
     return writer;
   },
@@ -651,6 +678,10 @@ export const Client = {
           msg.eventsToken = reader.readString();
           break;
         }
+        case 14: {
+          msg.scopes.push(reader.readString());
+          break;
+        }
         default: {
           reader.skipField();
           break;
@@ -696,6 +727,7 @@ export const CreateClientRequest = {
       origin: "",
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
       ...msg,
     };
   },
@@ -727,6 +759,9 @@ export const CreateClientRequest = {
     }
     if (msg.eventsToken) {
       writer.writeString(8, msg.eventsToken);
+    }
+    if (msg.scopes?.length) {
+      writer.writeRepeatedString(9, msg.scopes);
     }
     return writer;
   },
@@ -767,6 +802,10 @@ export const CreateClientRequest = {
         }
         case 8: {
           msg.eventsToken = reader.readString();
+          break;
+        }
+        case 9: {
+          msg.scopes.push(reader.readString());
           break;
         }
         default: {
@@ -1465,6 +1504,10 @@ export const ClientKindJSON = {
    */
   CLIENT_KIND_PAIRED: "CLIENT_KIND_PAIRED",
   /**
+   * An API key: created by another client, limited to its scopes.
+   */
+  CLIENT_KIND_API_KEY: "CLIENT_KIND_API_KEY",
+  /**
    * @private
    */
   _fromInt: function (i: number): ClientKind {
@@ -1477,6 +1520,9 @@ export const ClientKindJSON = {
       }
       case 2: {
         return "CLIENT_KIND_PAIRED";
+      }
+      case 3: {
+        return "CLIENT_KIND_API_KEY";
       }
       // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
       default: {
@@ -1497,6 +1543,9 @@ export const ClientKindJSON = {
       }
       case "CLIENT_KIND_PAIRED": {
         return 2;
+      }
+      case "CLIENT_KIND_API_KEY": {
+        return 3;
       }
       // unknown values are preserved as numbers. this occurs when new enum values are introduced and the generated code is out of date.
       default: {
@@ -1538,6 +1587,7 @@ export const ClientJSON = {
       lastAuthenticatedAt: protoscript.TimestampJSON.initialize(),
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
       ...msg,
     };
   },
@@ -1587,6 +1637,9 @@ export const ClientJSON = {
     }
     if (msg.eventsToken) {
       json["eventsToken"] = msg.eventsToken;
+    }
+    if (msg.scopes?.length) {
+      json["scopes"] = msg.scopes;
     }
     return json;
   },
@@ -1646,6 +1699,10 @@ export const ClientJSON = {
     if (_eventsToken_) {
       msg.eventsToken = _eventsToken_;
     }
+    const _scopes_ = json["scopes"];
+    if (_scopes_) {
+      msg.scopes = _scopes_;
+    }
     return msg;
   },
 };
@@ -1682,6 +1739,7 @@ export const CreateClientRequestJSON = {
       origin: "",
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
       ...msg,
     };
   },
@@ -1713,6 +1771,9 @@ export const CreateClientRequestJSON = {
     }
     if (msg.eventsToken) {
       json["eventsToken"] = msg.eventsToken;
+    }
+    if (msg.scopes?.length) {
+      json["scopes"] = msg.scopes;
     }
     return json;
   },
@@ -1751,6 +1812,10 @@ export const CreateClientRequestJSON = {
     const _eventsToken_ = json["eventsToken"] ?? json["events_token"];
     if (_eventsToken_) {
       msg.eventsToken = _eventsToken_;
+    }
+    const _scopes_ = json["scopes"];
+    if (_scopes_) {
+      msg.scopes = _scopes_;
     }
     return msg;
   },

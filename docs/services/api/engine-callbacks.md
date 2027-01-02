@@ -69,6 +69,8 @@ answerEngineRequest(requestId: string, answer: EngineRequestAnswer): Promise<voi
 
 The types are in `shared/clients/typescript/api/engine-events.ts`. The callback is a capnweb stub whose `onEngineEvent(frame)` receives an `EngineEventFrame`: `{ kind: "event", envelope, seq }` or `{ kind: "request", envelope, seq }`. With `types`, only those event types are pushed; a type the engine does not know fails the call, naming it, rather than matching nothing. Requests are pushed whatever `types` says, because a client with a subscription is the one the engine asks.
 
+An [API key](./api-keys.md#events) is pushed only the events its scopes cover, and is asked requests only if it may call `answerEngineRequest`. `seq` counts only the frames due to it, so events kept from a key leave no gap.
+
 A subscription belongs to the session and the client that made it. Calling again on the same session replaces it. It ends when the session's socket closes, when the client is deleted, or when the engine shuts down, and the engine releases the callback stub then. Requests waiting on it fail at once. A client may hold subscriptions on several sessions at once (two windows, say): every one of them gets the client's events, and requests go to the newest.
 
 ## Delivery guarantees

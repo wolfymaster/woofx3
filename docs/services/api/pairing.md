@@ -71,7 +71,7 @@ The client row is created at claim time, not at approval. The pairing is marked 
 - Set `WOOFX3_HOSTING=self`.
 - Set `WOOFX3_ALLOWED_ORIGINS` to the origins of the web app that will pair, and `WOOFX3_ALLOWED_HOSTS` to the engine's own host names. Without the origin list, no browser can pair with a self-hosted engine: a `localhost` page names the browser's machine, so it has to be listed too.
 - Serve the engine and the web app over https, unless both are on the same machine.
-- Every paired browser can approve the next one; there are no roles.
+- Every paired browser can approve the next one; there are no roles. An [API key](./api-keys.md) can approve one only with the scope `clients:admin`.
 
 ### Approving the first browser
 

@@ -6,8 +6,10 @@ import type {
   StreamEventFrame,
   StreamEventSubscriber,
 } from "@woofx3/api";
+import type { EngineScope } from "@woofx3/api/api-keys";
 import type * as user_event from "@woofx3/db/user_event.pb";
 import type { DbClient } from "../db-client";
+import { assertMayNameStreamEvents, mayReceiveStreamEvent, readableStreamEvents } from "../event-scopes";
 import { timestampToEpochMs } from "../stream-session-resolver";
 import { routeModule } from "./context";
 
@@ -22,12 +24,14 @@ export const streamEventsRoutes = routeModule({
    *
    * Throws rather than accepting a subscription it cannot serve: without NATS
    * the engine receives no events at all, and silently registering a callback
-   * that never fires looks identical to a quiet stream.
+   * that never fires looks identical to a quiet stream. Likewise a type the
+   * caller's scopes do not cover. A type no scope covers is ignored, like one
+   * no module offers.
    */
   async subscribeStreamEvents(
     callback: StreamEventSubscriber,
     types?: string[],
-    context?: { session: object; clientId: string }
+    context?: { session: object; clientId: string; scopes: readonly EngineScope[] | null }
   ): Promise<void> {
     if (!this.streamEventBroadcaster) {
       throw new Error("Stream events are unavailable: the engine has no NATS connection");
@@ -35,11 +39,14 @@ export const streamEventsRoutes = routeModule({
     if (types !== undefined && !isEventTypeList(types)) {
       throw new Error("types must be a list of non-empty strings");
     }
+    const scopes = context?.scopes ?? null;
+    assertMayNameStreamEvents(scopes, types ?? [], "subscribeStreamEvents");
     await this.streamEventBroadcaster.subscribe(
       callback,
       types,
       context?.session ?? callback,
-      context?.clientId ?? null
+      context?.clientId ?? null,
+      scopes
     );
   },
 
@@ -57,8 +64,24 @@ export const streamEventsRoutes = routeModule({
     return this.eventLogSelection.setSelection(selection);
   },
 
-  async listEvents(query?: EventLogQuery): Promise<EventLogPage> {
-    const { types, before, limit } = readEventLogQuery(query);
+  /**
+   * The log holds the events `subscribeStreamEvents` pushes, so a key reads
+   * from it only what it would be pushed. The types are narrowed in the query
+   * rather than in its answer, which keeps every page full and its cursor right.
+   */
+  async listEvents(query?: EventLogQuery, context?: { scopes: readonly EngineScope[] | null }): Promise<EventLogPage> {
+    const { types: named, before, limit } = readEventLogQuery(query);
+    const scopes = context?.scopes ?? null;
+    assertMayNameStreamEvents(scopes, named, "listEvents");
+    let types = named;
+    if (scopes !== null) {
+      types =
+        named.length > 0 ? named.filter((type) => mayReceiveStreamEvent(scopes, type)) : readableStreamEvents(scopes);
+      if (types.length === 0) {
+        // An empty list would ask db-proxy for every type.
+        return { events: [], nextCursor: null };
+      }
+    }
     // A page needs no count of the whole span, which is a scan of every
     // matching row on each request.
     const page = await this.db.listRecentUserEvents({

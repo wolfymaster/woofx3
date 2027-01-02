@@ -587,7 +587,8 @@ retries.
 
 ### Deleting a client
 
-`deleteClient(clientId)`, which any authenticated client may call, removes the
+`deleteClient(clientId)`, which any authenticated client may call (an
+[API key](../services/api/api-keys.md) only with the scope `clients:admin`), removes the
 client and ends every session it already holds:
 
 - each of its WebSockets is closed with code `4401` (`CLIENT_REVOKED_CLOSE_CODE`

@@ -26,6 +26,8 @@ enum ClientKind {
     CLIENT_KIND_REGISTERED = 1;
     // Obtained by a browser through pairing; bound to its origin.
     CLIENT_KIND_PAIRED = 2;
+    // An API key: created by another client, limited to its scopes.
+    CLIENT_KIND_API_KEY = 3;
 }
 
 message Client {
@@ -40,7 +42,7 @@ message Client {
     string callback_url = 6;
     string callback_token = 7;
     ClientKind kind = 8;
-    // The web origin a paired client is bound to; empty for a registered one.
+    // The web origin a paired client is bound to; empty for any other.
     string origin = 9;
     google.protobuf.Timestamp created_at = 10;
     // Unset until an authentication is recorded.
@@ -48,6 +50,9 @@ message Client {
     // Where events go instead of callback_url; both empty when unset.
     string events_url = 12;
     string events_token = 13;
+    // What an api_key client may call. Empty for any other kind, which has full
+    // access: read kind first, and refuse an api_key client without scopes.
+    repeated string scopes = 14;
 }
 
 message CreateClientRequest {
@@ -56,12 +61,15 @@ message CreateClientRequest {
     reserved "application_id";
     string callback_url = 3;
     string callback_token = 4;
-    // Required. A paired client needs an origin; a registered one must not have one.
+    // Required. A paired client needs an origin; no other kind may have one.
     ClientKind kind = 5;
     string origin = 6;
     // Both set or both empty.
     string events_url = 7;
     string events_token = 8;
+    // Required for an api_key client, which may have no callback or events
+    // target; must be empty for any other kind. The names are the api's to check.
+    repeated string scopes = 9;
 }
 
 message GetClientRequest {

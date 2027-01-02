@@ -18,7 +18,7 @@ pub struct Client {
     pub callback_token: ::prost::alloc::string::String,
     #[prost(enumeration="ClientKind", tag="8")]
     pub kind: i32,
-    /// The web origin a paired client is bound to; empty for a registered one.
+    /// The web origin a paired client is bound to; empty for any other.
     #[prost(string, tag="9")]
     pub origin: ::prost::alloc::string::String,
     #[prost(message, optional, tag="10")]
@@ -31,6 +31,10 @@ pub struct Client {
     pub events_url: ::prost::alloc::string::String,
     #[prost(string, tag="13")]
     pub events_token: ::prost::alloc::string::String,
+    /// What an api_key client may call. Empty for any other kind, which has full
+    /// access: read kind first, and refuse an api_key client without scopes.
+    #[prost(string, repeated, tag="14")]
+    pub scopes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CreateClientRequest {
@@ -40,7 +44,7 @@ pub struct CreateClientRequest {
     pub callback_url: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub callback_token: ::prost::alloc::string::String,
-    /// Required. A paired client needs an origin; a registered one must not have one.
+    /// Required. A paired client needs an origin; no other kind may have one.
     #[prost(enumeration="ClientKind", tag="5")]
     pub kind: i32,
     #[prost(string, tag="6")]
@@ -50,6 +54,10 @@ pub struct CreateClientRequest {
     pub events_url: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub events_token: ::prost::alloc::string::String,
+    /// Required for an api_key client, which may have no callback or events
+    /// target; must be empty for any other kind. The names are the api's to check.
+    #[prost(string, repeated, tag="9")]
+    pub scopes: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GetClientRequest {
@@ -120,6 +128,8 @@ pub enum ClientKind {
     Registered = 1,
     /// Obtained by a browser through pairing; bound to its origin.
     Paired = 2,
+    /// An API key: created by another client, limited to its scopes.
+    ApiKey = 3,
 }
 impl ClientKind {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -131,6 +141,7 @@ impl ClientKind {
             Self::Unspecified => "CLIENT_KIND_UNSPECIFIED",
             Self::Registered => "CLIENT_KIND_REGISTERED",
             Self::Paired => "CLIENT_KIND_PAIRED",
+            Self::ApiKey => "CLIENT_KIND_API_KEY",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -139,6 +150,7 @@ impl ClientKind {
             "CLIENT_KIND_UNSPECIFIED" => Some(Self::Unspecified),
             "CLIENT_KIND_REGISTERED" => Some(Self::Registered),
             "CLIENT_KIND_PAIRED" => Some(Self::Paired),
+            "CLIENT_KIND_API_KEY" => Some(Self::ApiKey),
             _ => None,
         }
     }
