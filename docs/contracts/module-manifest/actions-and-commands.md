@@ -222,6 +222,11 @@ ctx.event.parameters = { /* deviceId, etc. */ } // workflow-step-authored config
                                                  // command-derived data, to avoid field collisions
 ```
 
+`ctx.event.simulated` is `true` when the function runs in a test, whatever the
+trigger, and is absent otherwise. A test does everything a real event would, so
+most functions ignore it. Check it before something that can't be undone, such as
+spending money. Events the function announces are marked by the engine.
+
 `variables` comes from a command's `argument_pattern` (a UI/admin-configured field
 on the DB `commands` row — e.g. `"{songTitle}"` — not currently declarable from the
 manifest's `commands[]` entry above). Dotted variable names (`"{user.name}"`) build

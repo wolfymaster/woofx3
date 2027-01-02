@@ -300,6 +300,8 @@ pub struct RunCaller<'a> {
     pub resource_link_settings: &'a HashSet<String>,
     /// When the caller stops waiting; the action runs within it.
     pub deadline: Instant,
+    /// Whether the invocation is part of a simulation, so the action is too.
+    pub simulated: bool,
 }
 
 /// `ctx.resources.run(canonicalId, verb, params)`: runs the `{kind}.{verb}`
@@ -370,6 +372,12 @@ pub struct InvocationContext {
 }
 
 impl InvocationContext {
+    /// Whether the call is part of a simulation: a test run of a workflow. Read
+    /// from what the caller passed, so module code can see it but not change it.
+    pub fn is_simulated(&self) -> bool {
+        self.event.get("simulated") == Some(&Value::Bool(true))
+    }
+
     /// The scope every host function bound into this invocation shares.
     pub fn call_scope(&self) -> CallScope {
         CallScope::new(self.permissions.clone(), self.deadline)

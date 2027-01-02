@@ -394,7 +394,7 @@ func TestChatReplyActionSendsThroughTheGateway(t *testing.T) {
 	}{
 		{"a chat line is answered where it was said", chatLine(), map[string]any{"message": "hi"}, platformgateway.TargetOrigin, "wf-b"},
 		{"a timer run goes everywhere", nil, map[string]any{"message": "hi"}, platformgateway.TargetAll, "wf-b"},
-		{"a named platform", &types.Event{WorkflowChain: "wf-a"}, map[string]any{"message": "hi", "platform": "twitch"}, platformgateway.TargetPlatforms, "wf-a,wf-b"},
+		{"a named platform", &types.Event{WorkflowChain: "wf-a", Simulated: true}, map[string]any{"message": "hi", "platform": "twitch"}, platformgateway.TargetPlatforms, "wf-a,wf-b"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -420,6 +420,9 @@ func TestChatReplyActionSendsThroughTheGateway(t *testing.T) {
 			}
 			if request.WorkflowChain != tt.wantChain {
 				t.Errorf("workflowChain = %q, want %q", request.WorkflowChain, tt.wantChain)
+			}
+			if want := tt.trigger != nil && tt.trigger.Simulated; request.Simulated != want {
+				t.Errorf("simulated = %v, want %v", request.Simulated, want)
 			}
 			if string(request.Payload) != `{"message":"hi"}` {
 				t.Errorf("payload = %s", request.Payload)
@@ -763,5 +766,15 @@ func TestBuildAlertEnvelope_CarriesFreshnessFields(t *testing.T) {
 				t.Errorf("maxEventAge = %v; want present %v as %q", got.MaxEventAge, tc.wantPresent, tc.maxEventAge)
 			}
 		})
+	}
+}
+
+// The mark is absent, not false, for a real event: module code checks for it.
+func TestModuleFunctionsAreToldOfASimulation(t *testing.T) {
+	if got := buildModuleInvokeEvent(&types.Event{ID: "e1", Simulated: true}, nil)["simulated"]; got != true {
+		t.Errorf("simulated = %v, want true", got)
+	}
+	if got, set := buildModuleInvokeEvent(&types.Event{ID: "e1"}, nil)["simulated"]; set {
+		t.Errorf("a real event is marked simulated = %v", got)
 	}
 }

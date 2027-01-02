@@ -31,7 +31,7 @@ describe("normalizeChatLine", () => {
 describe("SelfSentRegistry", () => {
   test("claims a sent line's echo by its id and carries its workflow chain", () => {
     const { lines } = registry();
-    lines.begin("hi chat", "wf-a,wf-b").sent("msg-1");
+    lines.begin("hi chat", { workflowChain: "wf-a,wf-b" }).sent("msg-1");
 
     expect(lines.claimEcho(echo("hi chat", "msg-1"))).toEqual({ workflowChain: "wf-a,wf-b" });
   });
@@ -73,7 +73,7 @@ describe("SelfSentRegistry", () => {
   // EventSub can deliver the echo before Helix answers the send.
   test("claims an echo that outran the reply by its text", () => {
     const { lines } = registry();
-    const line = lines.begin("​!title is shown", "wf-a");
+    const line = lines.begin("​!title is shown", { workflowChain: "wf-a" });
 
     expect(lines.claimEcho(echo("\u200b!title  is shown"))).toEqual({ workflowChain: "wf-a" });
     line.sent("echo-1");
@@ -107,8 +107,8 @@ describe("SelfSentRegistry", () => {
 
   test("claims identical pending lines oldest first, one each", () => {
     const { lines } = registry();
-    lines.begin("gg", "first");
-    lines.begin("gg", "second");
+    lines.begin("gg", { workflowChain: "first" });
+    lines.begin("gg", { workflowChain: "second" });
 
     expect(lines.claimEcho(echo("gg", "echo-1"))).toEqual({ workflowChain: "first" });
     expect(lines.claimEcho(echo("gg", "echo-2"))).toEqual({ workflowChain: "second" });

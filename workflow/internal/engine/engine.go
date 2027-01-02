@@ -433,6 +433,7 @@ func (e *Engine[TServices]) registerPublishAction() {
 			Source:        "workflow",
 			Time:          time.Now(),
 			WorkflowChain: ctx.TriggerEvent.ChainThrough(ctx.WorkflowID),
+			Simulated:     ctx.TriggerEvent.IsSimulated(),
 			Data:          make(map[string]any),
 		}
 
@@ -1767,6 +1768,7 @@ func (e *Engine[TServices]) emitRunLifecycle(execution *types.WorkflowExecution)
 		Source:        "workflow",
 		Time:          time.Now(),
 		WorkflowChain: execution.TriggerEvent.ChainThrough(execution.WorkflowID),
+		Simulated:     execution.TriggerEvent.IsSimulated(),
 		DryRun:        execution.DryRun,
 		Data:          data,
 	}
@@ -1901,6 +1903,7 @@ func (e *Engine[TServices]) handleWorkflowTask(execution *types.WorkflowExecutio
 			Source:        "workflow-task",
 			Time:          time.Now(),
 			WorkflowChain: triggerEvent.ChainThrough(execution.WorkflowID),
+			Simulated:     triggerEvent.IsSimulated(),
 			Data:          eventData,
 		}
 

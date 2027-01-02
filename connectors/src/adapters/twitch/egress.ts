@@ -363,7 +363,8 @@ type HelixAttempt = { kind: "answered"; body: unknown } | { kind: "ended"; outco
  * One Helix call as the broadcaster, bounded by the request's deadline and
  * HELIX_DEADLINE_MS, whichever is first. Marks the request sent just before
  * it leaves, so the gateway reports a deadline after that as unconfirmed, and
- * hands on the request's workflow chain, which a chat line's echo carries.
+ * hands on the request's workflow chain and whether it is simulated, which a
+ * chat line's echo carries.
  */
 async function attemptHelix(
   deps: TwitchEgressDeps,
@@ -380,6 +381,7 @@ async function attemptHelix(
     signal: ctx.signal,
     onSent: () => ctx.markSent(),
     workflowChain: ctx.workflowChain,
+    simulated: ctx.simulated,
   };
   let result: HelixCommandResult;
   try {

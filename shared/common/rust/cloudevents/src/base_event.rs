@@ -73,6 +73,10 @@ pub struct BaseEvent<T> {
     /// `workflow/internal/types/types.go`.
     #[serde(rename = "workflowChain", skip_serializing_if = "Option::is_none")]
     pub workflow_chain: Option<String>,
+    /// Extension attribute: true only on an event a simulation produced or
+    /// caused, and absent otherwise.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub simulated: bool,
     pub data: T,
 }
 
@@ -96,6 +100,7 @@ impl<T> BaseEvent<T> {
             platform: None,
             session_id: session::current_session_id(),
             workflow_chain: None,
+            simulated: false,
             data,
         }
     }
@@ -129,6 +134,11 @@ impl<T> BaseEvent<T> {
     /// chain is left off, as for an event no workflow caused.
     pub fn with_workflow_chain(mut self, chain: Option<String>) -> Self {
         self.workflow_chain = chain.filter(|chain| !chain.is_empty());
+        self
+    }
+
+    pub fn with_simulated(mut self, simulated: bool) -> Self {
+        self.simulated = simulated;
         self
     }
 }

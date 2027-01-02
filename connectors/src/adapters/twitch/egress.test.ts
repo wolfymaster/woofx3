@@ -622,6 +622,7 @@ describe("twitch egress through the platform gateway", () => {
           onSent: call.onSent,
           selfSent,
           workflowChain: call.workflowChain,
+          simulated: call.simulated,
         }),
     };
     const manifest: AdapterManifest = {
@@ -693,13 +694,14 @@ describe("twitch egress through the platform gateway", () => {
     expect(sent).toEqual([{ broadcaster_id: BROADCASTER_ID, sender_id: BROADCASTER_ID, message: "​!hi" }]);
   });
 
-  test("records the posted line with the request's workflow chain, for its echo to carry", async () => {
+  test("records the posted line with the request's workflow chain and simulation, for its echo to carry", async () => {
     const { send, selfSent } = await gatewayWithTwitch(linked, { state: "connected", since: 0 });
 
-    await send({ ...hello("counter is 3"), workflowChain: "wf-a,wf-b" });
+    await send({ ...hello("counter is 3"), workflowChain: "wf-a,wf-b", simulated: true });
 
     expect(selfSent.claimEcho({ messageId: "m-1", text: "counter is 3", fromBroadcaster: true })).toEqual({
       workflowChain: "wf-a,wf-b",
+      simulated: true,
     });
   });
 

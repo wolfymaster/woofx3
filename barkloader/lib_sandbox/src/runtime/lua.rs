@@ -583,6 +583,7 @@ fn build_lua_ctx(
         let permissions = invocation.permissions.clone();
         let link_settings = invocation.resource_link_settings.clone();
         let deadline = invocation.deadline;
+        let simulated = invocation.is_simulated();
         let run_fn = lua.create_function(
             move |lua, (canonical_id, verb, params): (String, String, Option<LuaValue>)| {
                 let json_params: Option<Value> =
@@ -594,6 +595,7 @@ fn build_lua_ctx(
                         permissions: &permissions,
                         resource_link_settings: &link_settings,
                         deadline,
+                        simulated,
                     },
                     &canonical_id,
                     &verb,

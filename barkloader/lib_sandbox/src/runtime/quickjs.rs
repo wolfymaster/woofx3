@@ -670,6 +670,7 @@ fn build_resources_namespace<'js>(
     let permissions = invocation.permissions.clone();
     let link_settings = invocation.resource_link_settings.clone();
     let deadline = invocation.deadline;
+    let simulated = invocation.is_simulated();
     let run_fn = JsFunction::new(
         ctx.clone(),
         move |ctx, canonical_id: String, verb: String, params: Opt<JsValue>| {
@@ -685,6 +686,7 @@ fn build_resources_namespace<'js>(
                     permissions: &permissions,
                     resource_link_settings: &link_settings,
                     deadline,
+                    simulated,
                 },
                 &canonical_id,
                 &verb,

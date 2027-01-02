@@ -176,8 +176,8 @@ func newTestCommandRunAction(runner commandRunner, announcer commandAnnouncer) t
 	return NewCommandRunAction(runner, announcer, func() time.Time { return at }, func() string { return "evt-1" })
 }
 
-func TestNewChatCommandEventKeepsTheTriggersPlatformAndChain(t *testing.T) {
-	trigger := &types.Event{Platform: "twitch", WorkflowChain: "wf-a"}
+func TestNewChatCommandEventKeepsWhatTheTriggerSays(t *testing.T) {
+	trigger := &types.Event{Platform: "twitch", WorkflowChain: "wf-a", Simulated: true}
 
 	event, err := newChatCommandEvent("hug", trigger, "wf-b", time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC), "evt-1")
 	if err != nil {
@@ -188,6 +188,9 @@ func TestNewChatCommandEventKeepsTheTriggersPlatformAndChain(t *testing.T) {
 	}
 	if event.WorkflowChain != "wf-a,wf-b" {
 		t.Errorf("chain = %q, want wf-a,wf-b", event.WorkflowChain)
+	}
+	if !event.Simulated {
+		t.Error("a command a simulation ran is announced as a real one")
 	}
 }
 

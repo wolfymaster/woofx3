@@ -88,7 +88,7 @@ export interface BaseEvent<T> {
   origin?: EventOrigin;
   /**
    * CloudEvents extension attribute, present (as `true`) only on an event a
-   * dashboard or API simulation produced. Absent means a real event.
+   * dashboard or API simulation produced, or a run of one caused. Absent means a real event.
    */
   simulated?: boolean;
   /**

@@ -30,7 +30,9 @@ export interface ChatEcho {
 /** What a claimed echo carries over from its send. */
 export interface SelfSentClaim {
   /** The chain of workflow runs that sent the line; undefined when no workflow did. */
-  workflowChain: string | undefined;
+  workflowChain?: string;
+  /** Whether a simulation said it. */
+  simulated?: boolean;
 }
 
 /** What a sender needs of the registry. */
@@ -40,7 +42,7 @@ interface SelfSentRecord {
   line: string;
   /** Said behind the guard, so it is a command the engine only quotes and the streamer's own typing of it is a different line. */
   guarded: boolean;
-  workflowChain: string | undefined;
+  claim: SelfSentClaim;
   /** Null until Twitch answers the send with the posted line's id. */
   messageId: string | null;
   expiresAt: number;
@@ -91,8 +93,8 @@ export class SelfSentRegistry {
     }
   }
 
-  /** Remember a line about to be said, and the workflow chain that is saying it. */
-  begin(text: string, workflowChain?: string): SelfSentLine {
+  /** Remember a line about to be said, and what its echo carries over. */
+  begin(text: string, claim: SelfSentClaim = {}): SelfSentLine {
     const line = normalizeChatLine(text);
     if (line === "") {
       return UNRECORDED;
@@ -101,7 +103,7 @@ export class SelfSentRegistry {
     const record: SelfSentRecord = {
       line,
       guarded: text.startsWith(ZERO_WIDTH_SPACE),
-      workflowChain,
+      claim,
       messageId: null,
       expiresAt: this.clock.now() + this.config.ttlMs,
     };
@@ -138,7 +140,7 @@ export class SelfSentRegistry {
       return null;
     }
     const [record] = this.records.splice(index, 1);
-    return { workflowChain: record.workflowChain };
+    return record.claim;
   }
 
   /** How many lines are waiting for their echo. */

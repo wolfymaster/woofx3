@@ -165,9 +165,15 @@ func TestAWorkflowThatTriggersItselfIsStoppedAtTheLimit(t *testing.T) {
 }
 
 // Each way a run causes an event continues the chain of the event it is
-// handling: published events, sub-workflow events and the run's own
-// lifecycle events alike.
+// handling, and says whether that event was simulated: published events,
+// sub-workflow events and the run's own lifecycle events alike.
 func TestEventsARunCausesCarryItsChain(t *testing.T) {
+	for name, simulated := range map[string]bool{"a real run": false, "a simulated run": true} {
+		t.Run(name, func(t *testing.T) { checkEventsARunCauses(t, simulated) })
+	}
+}
+
+func checkEventsARunCauses(t *testing.T, simulated bool) {
 	engine := newExecEngine(t)
 	publisher := &loopbackPublisher{engine: engine}
 	engine.SetPublisher(publisher)
@@ -206,7 +212,7 @@ func TestEventsARunCausesCarryItsChain(t *testing.T) {
 		}
 	}
 
-	rootEvent := &types.Event{ID: "e1", Type: "parent.run", Source: "test", Time: time.Now(), WorkflowChain: "wf-root"}
+	rootEvent := &types.Event{ID: "e1", Type: "parent.run", Source: "test", Time: time.Now(), WorkflowChain: "wf-root", Simulated: simulated}
 	engine.startRun(parent, rootEvent, engine.newViewerLoader(viewerTrigger(parent), rootEvent))
 	select {
 	case <-subRan:
@@ -225,9 +231,15 @@ func TestEventsARunCausesCarryItsChain(t *testing.T) {
 			if event.WorkflowChain != "wf-root,wf-parent" {
 				t.Errorf("published event chained %q, want wf-root,wf-parent", event.WorkflowChain)
 			}
+			if event.Simulated != simulated {
+				t.Errorf("published event simulated = %v, want %v", event.Simulated, simulated)
+			}
 		case strings.HasPrefix(event.Type, "workflow.run.") && event.Data["workflowId"] == "wf-parent":
 			if event.WorkflowChain != "wf-root,wf-parent" {
 				t.Errorf("%s chained %q, want wf-root,wf-parent", event.Type, event.WorkflowChain)
+			}
+			if event.Simulated != simulated {
+				t.Errorf("%s simulated = %v, want %v", event.Type, event.Simulated, simulated)
 			}
 		}
 	}
@@ -236,7 +248,7 @@ func TestEventsARunCausesCarryItsChain(t *testing.T) {
 	}
 	subMu.Lock()
 	defer subMu.Unlock()
-	if subEvent == nil || subEvent.WorkflowChain != "wf-root,wf-parent" {
-		t.Errorf("sub-workflow event = %+v, want it chained wf-root,wf-parent", subEvent)
+	if subEvent == nil || subEvent.WorkflowChain != "wf-root,wf-parent" || subEvent.Simulated != simulated {
+		t.Errorf("sub-workflow event = %+v, want it chained wf-root,wf-parent and simulated = %v", subEvent, simulated)
 	}
 }

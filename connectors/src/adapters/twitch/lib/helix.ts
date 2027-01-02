@@ -487,6 +487,8 @@ export interface HelixRunOptions {
   selfSent?: SelfSentRecorder;
   /** The chain of workflow runs saying the line, carried onto its echo. */
   workflowChain?: string;
+  /** Whether a simulation says the line, carried onto its echo too. */
+  simulated?: boolean;
 }
 
 /**
@@ -527,7 +529,7 @@ export async function runHelixOperation(
   args: unknown,
   options: HelixRunOptions = {}
 ): Promise<HelixCommandResult> {
-  const { deadlineMs = HELIX_DEADLINE_MS, signal: callerSignal, onSent, selfSent, workflowChain } = options;
+  const { deadlineMs = HELIX_DEADLINE_MS, signal: callerSignal, onSent, selfSent, workflowChain, simulated } = options;
   const { operation, params } = parseHelixArgs(args);
   const validated = validateHelixParams(operation, params);
   const request = buildHelixRequest(operation, broadcasterId, validated);
@@ -554,7 +556,7 @@ export async function runHelixOperation(
       sent = true;
       // Before the request leaves: the echo can arrive before Twitch's answer.
       if (echoedLine !== undefined) {
-        ownLine = selfSent?.begin(echoedLine, workflowChain);
+        ownLine = selfSent?.begin(echoedLine, { workflowChain, simulated });
       }
       onSent?.();
     }

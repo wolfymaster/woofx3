@@ -245,6 +245,7 @@ impl Sandbox {
             self.publish_requested_events(
                 &invocation.module_id,
                 request.workflow_chain.clone(),
+                invocation.is_simulated(),
                 value,
             )
         });
@@ -283,11 +284,13 @@ impl Sandbox {
     ///
     /// Each event carries `workflow_chain`, the chain of workflow runs the call
     /// was part of, so a loop that runs through a module function is still one
-    /// the workflow engine can see.
+    /// the workflow engine can see, and `simulated` when the call was part of
+    /// a simulation.
     fn publish_requested_events(
         &self,
         module_id: &str,
         workflow_chain: Option<String>,
+        simulated: bool,
         value: Value,
     ) -> Result<Value, Error> {
         let (value, events) = resolve_function_result(value, &self.registry.event_types(module_id))
@@ -298,7 +301,8 @@ impl Sandbox {
             let mut envelope = BaseEvent::new(&bus_type, &source, event.data)
                 .with_origin(EventOrigin::Module)
                 .with_time(now_iso8601())
-                .with_workflow_chain(workflow_chain.clone());
+                .with_workflow_chain(workflow_chain.clone())
+                .with_simulated(simulated);
             if let Some(platform) = self.registry.event_platform(module_id, &bus_type) {
                 envelope = envelope.with_platform(platform);
             }
@@ -494,9 +498,13 @@ impl SandboxActionRunner {
             "target".to_string(),
             Value::String(canonical_id.to_string()),
         );
+        let mut event = serde_json::json!({ "parameters": parameters });
+        if caller.simulated {
+            event["simulated"] = Value::Bool(true);
+        }
         let request = InvokeRequest {
             function: format!("{owner}:function:{function}"),
-            event: serde_json::json!({ "parameters": parameters }),
+            event,
             user: None,
             params: Value::Null,
             workflow_chain: None,
@@ -572,7 +580,7 @@ mod tests {
         let nats = Arc::new(RecordingNats::default());
         let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
         sandbox
-            .publish_requested_events("kofi", None, announcing("kofi.donation.received"))
+            .publish_requested_events("kofi", None, false, announcing("kofi.donation.received"))
             .unwrap();
         assert_eq!(
             *nats.subjects.lock().unwrap(),
@@ -587,8 +595,12 @@ mod tests {
             ..Default::default()
         });
         let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
-        let outcome =
-            sandbox.publish_requested_events("kofi", None, announcing("kofi.donation.received"));
+        let outcome = sandbox.publish_requested_events(
+            "kofi",
+            None,
+            false,
+            announcing("kofi.donation.received"),
+        );
         assert!(outcome.is_ok());
         assert_eq!(nats.subjects.lock().unwrap().len(), 1);
     }
@@ -597,8 +609,12 @@ mod tests {
     fn test_publish_requested_events_refuses_an_undeclared_event_and_publishes_nothing() {
         let nats = Arc::new(RecordingNats::default());
         let sandbox = sandbox_declaring("kofi.donation.received", nats.clone());
-        let outcome =
-            sandbox.publish_requested_events("kofi", None, announcing("kofi.subscription.paid"));
+        let outcome = sandbox.publish_requested_events(
+            "kofi",
+            None,
+            false,
+            announcing("kofi.subscription.paid"),
+        );
         assert!(outcome.is_err());
         assert!(nats.subjects.lock().unwrap().is_empty());
     }

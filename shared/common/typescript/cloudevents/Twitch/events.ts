@@ -81,4 +81,6 @@ export type SharedAnnouncement = Stream.SchemaChannelAnnouncement;
 export interface ChatMessageAttributes {
   /** Set on an engine line a workflow said; see BaseEvent.workflowChain. */
   workflowChain?: string;
+  /** Set on an engine line a simulation said. */
+  simulated?: boolean;
 }

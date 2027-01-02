@@ -105,6 +105,7 @@ describe("parseGatewayRequest", () => {
     ],
     ["ids that are not an array", { ...VALID_REQUEST, target: { kind: "platforms", ids: "twitch" } }, "target.ids"],
     ["a workflowChain that is not a string", { ...VALID_REQUEST, workflowChain: ["a"] }, "workflowChain"],
+    ["a simulated that is not a boolean", { ...VALID_REQUEST, simulated: "yes" }, "simulated"],
     ["options that are not an object", { ...VALID_REQUEST, options: [] }, "options"],
     ["a request that is not an object", "chat.send", "request"],
   ])("refuses %s", (_name, request, field) => {

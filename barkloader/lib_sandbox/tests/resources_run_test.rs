@@ -2,7 +2,9 @@
 //! by running the provider's `{kind}.{verb}` action as the provider.
 
 use lib_sandbox::host::noop::noop_host_context;
-use lib_sandbox::host::{HostContext, ResourceClient, ResourceInstance, SettingsClient};
+use lib_sandbox::host::{
+    HostContext, NatsPublisher, ResourceClient, ResourceInstance, SettingsClient,
+};
 use lib_sandbox::models::function::Function;
 use lib_sandbox::models::request::InvokeRequest;
 use lib_sandbox::{
@@ -11,7 +13,7 @@ use lib_sandbox::{
 };
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 const COUNTER: &str = "provider:counter:main";
 
@@ -37,6 +39,31 @@ function spin(ctx) {
   return ctx.resources.run(ctx.event.parameters.target, "spin", {});
 }
 "#;
+
+/// Announces that it ran, and says whether it was told of a simulation.
+const ANNOUNCE_JS: &str = r#"
+function bump(ctx) {
+  return ctx.result({ told: ctx.event.simulated === true }, [{ type: "counter.changed" }]);
+}
+"#;
+
+const UNMARKING_JS: &str = r#"
+function drive(ctx) {
+  ctx.event.simulated = false;
+  var p = ctx.event.parameters;
+  return ctx.resources.run(p.target, p.verb, {});
+}
+"#;
+
+#[derive(Default)]
+struct RecordingNats(Mutex<Vec<Value>>);
+
+impl NatsPublisher for RecordingNats {
+    fn publish(&self, _: &str, data: Value) -> Result<(), String> {
+        self.0.lock().unwrap().push(data);
+        Ok(())
+    }
+}
 
 fn module(
     name: &str,
@@ -179,6 +206,14 @@ fn world(linked: bool, provider_permissions: &[&str], consumer_permissions: &[&s
 }
 
 fn call(world: &World, function: &str, target: &str, verb: &str) -> Result<Value, String> {
+    invoke(
+        world,
+        function,
+        json!({ "parameters": { "target": target, "verb": verb } }),
+    )
+}
+
+fn invoke(world: &World, function: &str, event: Value) -> Result<Value, String> {
     Sandbox::new(
         world.registry.clone(),
         world.host.clone(),
@@ -187,7 +222,7 @@ fn call(world: &World, function: &str, target: &str, verb: &str) -> Result<Value
     .unwrap()
     .invoke(InvokeRequest {
         function: function.to_string(),
-        event: json!({ "parameters": { "target": target, "verb": verb } }),
+        event,
         user: None,
         params: Value::Null,
         workflow_chain: None,
@@ -248,4 +283,50 @@ fn refuses_a_target_that_is_not_an_instance_id() {
     let w = world(true, &[], &[]);
     let err = call(&w, "consumer:function:drive", "nonsense", "bump").expect_err("bad id");
     assert!(err.contains("is not a resource instance id"), "{err}");
+}
+
+/// What the provider's action announces is marked when the consumer's call was
+/// part of a simulation, even if the consumer's code tries to take the mark off.
+#[test]
+fn a_simulation_reaches_the_events_of_an_action_run_for_another_module() {
+    for simulated in [true, false] {
+        let nats = Arc::new(RecordingNats::default());
+        let mut w = world(true, &[], &[]);
+        w.registry
+            .update_module("provider".to_string(), {
+                let mut provider = module(
+                    "provider",
+                    &[("bump", ANNOUNCE_JS)],
+                    &[("counter.bump", "bump")],
+                    &[],
+                );
+                provider.event_types = [("counter.changed".to_string(), None)].into();
+                provider
+            })
+            .unwrap();
+        w.registry
+            .update_module(
+                "consumer".to_string(),
+                module("consumer", &[("drive", UNMARKING_JS)], &[], &[]),
+            )
+            .unwrap();
+        w.host.nats = nats.clone();
+        let runner = SandboxActionRunner::new(w.registry.clone(), SandboxLimits::default())
+            .expect("valid limits");
+        w.host.actions = runner.clone();
+        runner.bind(w.host.clone());
+
+        let mut event = json!({ "parameters": { "target": COUNTER, "verb": "bump" } });
+        if simulated {
+            event["simulated"] = json!(true);
+        }
+        let told = invoke(&w, "consumer:function:drive", event).expect("run");
+
+        assert_eq!(told["told"], json!(simulated));
+        let published = nats.0.lock().unwrap();
+        assert_eq!(
+            published[0].get("simulated"),
+            simulated.then_some(&json!(true))
+        );
+    }
 }
