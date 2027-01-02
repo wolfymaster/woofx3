@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.106.0](https://github.com/wolfymaster/woofx3/compare/v0.105.0...v0.106.0) (2027-01-02)
+
+### Features
+
+* **api:** let a program log in as a device for an API key ([756e01b](https://github.com/wolfymaster/woofx3/commit/756e01be9a604fbefe96951dde91ccbc01615464))
+
+### Bug Fixes
+
+* **api:** announce device logins to connected clients only ([e80a679](https://github.com/wolfymaster/woofx3/commit/e80a6790ed9e5f6eddb43b72a0af782b714d1c2d))
+* **api:** end an approval with the client that gave it ([0c4be37](https://github.com/wolfymaster/woofx3/commit/0c4be3780f2fa2f9e983842bd895d78e494b2436))
+
 ## [0.105.0](https://github.com/wolfymaster/woofx3/compare/v0.104.1...v0.105.0) (2027-01-02)
 
 ### Features
