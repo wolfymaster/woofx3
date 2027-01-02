@@ -324,6 +324,11 @@ export class WebhookClient {
     }
   }
 
+  /** Pushes `event` to the event stream subscriptions only, and calls no client's URL. */
+  pushToStream(event: CallbackEvent): void {
+    this.stream.publish(makeCallbackEnvelope(event));
+  }
+
   /**
    * Send a request to one client and return its answer: the parsed JSON
    * response body of its callback URL, or the body it answers with on its

@@ -8,6 +8,7 @@
 // Consumers (engine + external clients like woofx3-ui) import from
 // "@woofx3/api/rpc" to describe typed capnweb stubs.
 
+import type { EngineScope } from "./api-keys";
 import type {
   CancelPairingRequest,
   CancelPairingResponse,
@@ -49,9 +50,10 @@ export interface GatewayPingResponse {
  *
  * `registrationToken` is required when the engine was deployed with
  * `WOOFX3_REGISTRATION_TOKEN` set (every managed engine is): without it
- * anyone who reaches the engine first could register and claim it. An
- * engine deployed without one ignores it. `WOOFX3_REGISTRATION_MODE` can
- * change that; see "Client registration" in docs/operations/deployment.md.
+ * anyone who reaches the engine first could register and claim it. A
+ * self-hosted engine given none keeps one in a file, and needs it from the
+ * second client on. An engine with no token ignores it.
+ * `WOOFX3_REGISTRATION_MODE` can change that; see "Client registration" in docs/operations/deployment.md.
  */
 export interface RegisterClientOptions {
   callbackUrl?: string;
@@ -89,6 +91,13 @@ export const AUTHENTICATION_REFUSED = "AuthenticationRefused";
  */
 export const USER_PAGE_SUBMISSION_REFUSED = "UserPageSubmissionRefused";
 
+/**
+ * The marker of a call an API key may not make: its scopes do not cover it, so
+ * retrying cannot succeed. The rest of the message names the call and the
+ * scope it needs: `<call> requires the scope <scope>`.
+ */
+export const SCOPE_REFUSED = "ScopeRefused";
+
 /** The message of a refused `registerClient`, for the engine to throw. */
 export function registrationRefusedMessage(reason: string): string {
   return `${REGISTRATION_REFUSED}: ${reason}`;
@@ -102,6 +111,11 @@ export function authenticationRefusedMessage(reason: string): string {
 /** The message of a refused `deliverUserPageSubmission`, for the engine to throw. */
 export function userPageSubmissionRefusedMessage(reason: string): string {
   return `${USER_PAGE_SUBMISSION_REFUSED}: ${reason}`;
+}
+
+/** The message of a call refused for a missing scope, for the engine to throw. */
+export function scopeRefusedMessage(call: string, scope: EngineScope): string {
+  return `${SCOPE_REFUSED}: ${call} requires the scope ${scope}`;
 }
 
 /** Whether `err` is a refused `registerClient`, as opposed to a transport or transient failure. */
@@ -119,9 +133,14 @@ export function isUserPageSubmissionRefused(err: unknown): err is Error {
   return err instanceof Error && err.message.startsWith(`${USER_PAGE_SUBMISSION_REFUSED}: `);
 }
 
+/** Whether `err` is a call refused for a missing scope, as opposed to the call failing. */
+export function isScopeRefused(err: unknown): err is Error {
+  return err instanceof Error && err.message.startsWith(`${SCOPE_REFUSED}: `);
+}
+
 /**
- * The sentence a refusal says, for showing to a user, with its marker
- * removed; null when `err` is not a refusal. Covers both refusals above.
+ * The sentence a refused `registerClient` or `authenticate` says, for showing
+ * to a user, with its marker removed; null for any other error.
  */
 export function refusalReason(err: unknown): string | null {
   if (!(err instanceof Error)) {
@@ -217,14 +236,15 @@ export interface ApiGatewayContract {
   authenticate(clientId: string, clientSecret: string): Promise<ApiContract>;
 
   /**
-   * Start pairing this browser (see ./pairing.ts). The engine binds the
-   * pairing to the request's `Origin` header, never to a parameter.
+   * Start pairing this browser, or log in this device (see ./pairing.ts). The
+   * engine binds a browser's pairing to the request's `Origin` header, never
+   * to a parameter, and refuses a device's request that has one.
    */
   startPairing(request: StartPairingRequest): Promise<StartPairingResponse>;
 
-  /** Poll a pairing this browser started; the credentials come back once, on approval. */
+  /** Poll a pairing this caller started; the credentials come back once, on approval. */
   claimPairing(request: ClaimPairingRequest): Promise<ClaimPairingResponse>;
 
-  /** Give up a pairing this browser started. */
+  /** Give up a pairing this caller started. */
   cancelPairing(request: CancelPairingRequest): Promise<CancelPairingResponse>;
 }

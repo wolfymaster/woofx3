@@ -10,7 +10,7 @@ Both transports carry the same envelopes. The api builds each envelope once, in 
 
 ## Events
 
-An event is a `CallbackEnvelope` whose `type` is an `EngineEventType` (`workflow.*`, `workflow.run.*`, `scene.*`, `command.*`, `group.*`, `alert.*`, `module.*`, `engine.response.received` and the rest). Most events go to every client, among them `client.pairing.started`, which tells approvers a browser is waiting to pair (see [Browser pairing](./pairing.md)) and never carries the code. A few report on one client's call and go only to that client: the results of a module install it started (`module.installed`, `module.install_failed`, and the triggers that install registered).
+An event is a `CallbackEnvelope` whose `type` is an `EngineEventType` (`workflow.*`, `workflow.run.*`, `scene.*`, `command.*`, `group.*`, `alert.*`, `module.*`, `engine.response.received` and the rest). Most events go to every client, among them `client.pairing.started`, which tells approvers a browser is waiting to pair (see [Browser pairing](./pairing.md)) and never carries the code. The same event for a device goes over the event stream only, since anyone who can reach the engine can cause it. A few report on one client's call and go only to that client: the results of a module install it started (`module.installed`, `module.install_failed`, and the triggers that install registered).
 
 A client gets each event on every transport it has: a POST to its callback URL, if it registered one (or to its events target instead, if it set one), and a push on each of its event stream subscriptions. A client with both receives every event twice, with the same envelope `id`. That is deliberate. The two transports serve different readers: the webhook reaches a backend that keeps state whether or not a browser is open, and a subscription reaches one open session that wants to show changes live. Letting a subscription replace the webhook would make the backend's state depend on whether a tab happened to be open, and would lose events whenever it closed. Consumers are idempotent on the envelope `id` already, as webhook retries require.
 
@@ -68,6 +68,8 @@ answerEngineRequest(requestId: string, answer: EngineRequestAnswer): Promise<voi
 ```
 
 The types are in `shared/clients/typescript/api/engine-events.ts`. The callback is a capnweb stub whose `onEngineEvent(frame)` receives an `EngineEventFrame`: `{ kind: "event", envelope, seq }` or `{ kind: "request", envelope, seq }`. With `types`, only those event types are pushed; a type the engine does not know fails the call, naming it, rather than matching nothing. Requests are pushed whatever `types` says, because a client with a subscription is the one the engine asks.
+
+An [API key](./api-keys.md#events) is pushed only the events its scopes cover, and is asked requests only if it may call `answerEngineRequest`. `seq` counts only the frames due to it, so events kept from a key leave no gap.
 
 A subscription belongs to the session and the client that made it. Calling again on the same session replaces it. It ends when the session's socket closes, when the client is deleted, or when the engine shuts down, and the engine releases the callback stub then. Requests waiting on it fail at once. A client may hold subscriptions on several sessions at once (two windows, say): every one of them gets the client's events, and requests go to the newest.
 

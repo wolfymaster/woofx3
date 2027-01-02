@@ -32,7 +32,7 @@ function session(clientId: string, twitch: Partial<Pick<ApiOptions, "twitchPubli
   return {
     settings,
     api,
-    rpc: new ApiSession(api, clientId, new SessionLease(() => {})) as unknown as Woofx3EngineApi,
+    rpc: new ApiSession(api, clientId, new SessionLease(() => {}), null) as unknown as Woofx3EngineApi,
   };
 }
 

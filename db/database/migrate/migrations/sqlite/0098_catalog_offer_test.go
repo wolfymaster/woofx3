@@ -1,4 +1,4 @@
-package postgres
+package sqlite
 
 import (
 	"testing"
@@ -7,14 +7,11 @@ import (
 )
 
 func TestCatalogOfferKeepsRowsBothWays(t *testing.T) {
-	db := openEmptyPostgres(t)
-	if err := gormigrate.New(db, gormigrate.DefaultOptions, All()).MigrateTo("0094_unique_command_names"); err != nil {
-		t.Fatalf("migrate to 0094: %v", err)
-	}
+	db := openMigratedTo(t, "0095_client_api_keys")
 	mustExec(t, db, `INSERT INTO triggers (id, taxonomy, name, description, event, config_schema, manifest_id)
-		VALUES ('00000000-0000-0000-0000-0000000000a1', '[]'::jsonb, 'Cheer', '', 'bits.cheered', '[]'::jsonb, 'cheer')`)
+		VALUES ('00000000-0000-0000-0000-0000000000a1', '[]', 'Cheer', '', 'bits.cheered', '[]', 'cheer')`)
 	mustExec(t, db, `INSERT INTO actions (id, name, description, call, params_schema, manifest_id)
-		VALUES ('00000000-0000-0000-0000-0000000000a2', 'Greet', '', '', '[]'::jsonb, 'greet')`)
+		VALUES ('00000000-0000-0000-0000-0000000000a2', 'Greet', '', '', '[]', 'greet')`)
 
 	chain := gormigrate.New(db, gormigrate.DefaultOptions, All())
 	if err := chain.Migrate(); err != nil {

@@ -13,7 +13,7 @@ import (
 // tableRebuild describes a change SQLite's ALTER TABLE cannot make in place:
 // dropping a column that carries a FOREIGN KEY or sits in a table-level UNIQUE
 // constraint, relaxing a NOT NULL, changing a declared type, or redefining a
-// named table constraint. Each needs the table recreated.
+// column or a named table constraint. Each needs the table recreated.
 type tableRebuild struct {
 	table string
 	// dropColumn, when set, is removed by the rebuild.
@@ -26,6 +26,11 @@ type tableRebuild struct {
 	// constraints maps the name of a table-level `CONSTRAINT name ...` to the
 	// full definition that replaces it, starting with `CONSTRAINT name`.
 	constraints map[string]string
+	// columns maps a column to the full definition that replaces it, starting
+	// with the column's name. It is for a CHECK added with its column, which
+	// SQLite keeps inside the column's definition. A column is changed here or
+	// through dropColumn, nullable and datetime, not both.
+	columns map[string]string
 }
 
 var (
@@ -132,7 +137,7 @@ func rebuildTable(tx *gorm.DB, r tableRebuild) error {
 	if err != nil {
 		return err
 	}
-	if r.dropColumn == "" && len(r.datetime) == 0 && len(r.nullable) == 0 && len(r.constraints) == 0 {
+	if r.dropColumn == "" && len(r.datetime) == 0 && len(r.nullable) == 0 && len(r.constraints) == 0 && len(r.columns) == 0 {
 		return nil
 	}
 
@@ -228,16 +233,23 @@ func tableCreateSQL(tx *gorm.DB, table string) (string, error) {
 // pendingRebuild returns r without the changes the table already has: a
 // dropColumn that is gone (with the nullable changes that go with it),
 // nullable columns that already allow NULL, datetime columns already declared
-// DATETIME, and constraints already defined as asked. A datetime column that
+// DATETIME, and constraints and columns already defined as asked. A datetime column that
 // is missing, or declared as anything but TEXT or DATETIME, is an error rather
 // than something to guess about.
 func pendingRebuild(tx *gorm.DB, r tableRebuild) (tableRebuild, error) {
 	if len(r.constraints) > 0 {
-		pending, err := pendingConstraints(tx, r)
+		pending, err := pendingDefinitions(tx, r.table, r.constraints, "constraint", constraintName)
 		if err != nil {
 			return r, err
 		}
 		r.constraints = pending
+	}
+	if len(r.columns) > 0 {
+		pending, err := pendingDefinitions(tx, r.table, r.columns, "column", columnName)
+		if err != nil {
+			return r, err
+		}
+		r.columns = pending
 	}
 
 	if r.dropColumn != "" {
@@ -290,30 +302,32 @@ func pendingRebuild(tx *gorm.DB, r tableRebuild) (tableRebuild, error) {
 	return r, nil
 }
 
-// pendingConstraints returns the entries of r.constraints whose definition in
-// the table differs from the one asked for, compared with whitespace
-// collapsed. A named constraint the table does not have is an error: the
-// rebuild only redefines constraints, it never adds one.
-func pendingConstraints(tx *gorm.DB, r tableRebuild) (map[string]string, error) {
-	createSQL, err := tableCreateSQL(tx, r.table)
+// pendingDefinitions returns the entries of wanted whose definition in the
+// table differs from the one asked for, compared with whitespace collapsed.
+// nameOf reads the name of a table item of the wanted kind. A name the table
+// does not have is an error: the rebuild only redefines, it never adds.
+func pendingDefinitions(
+	tx *gorm.DB, table string, wanted map[string]string, kind string, nameOf func(item string) (string, bool),
+) (map[string]string, error) {
+	createSQL, err := tableCreateSQL(tx, table)
 	if err != nil {
 		return nil, err
 	}
 	items, _, err := splitCreateTable(createSQL)
 	if err != nil {
-		return nil, fmt.Errorf("parse definition of %s: %w", r.table, err)
+		return nil, fmt.Errorf("parse definition of %s: %w", table, err)
 	}
 	current := make(map[string]string, len(items))
 	for _, item := range items {
-		if name, ok := constraintName(item); ok {
+		if name, ok := nameOf(item); ok {
 			current[name] = item
 		}
 	}
-	pending := make(map[string]string, len(r.constraints))
-	for name, definition := range r.constraints {
+	pending := make(map[string]string, len(wanted))
+	for name, definition := range wanted {
 		existing, ok := current[name]
 		if !ok {
-			return nil, fmt.Errorf("cannot rebuild %s: no constraint named %s", r.table, name)
+			return nil, fmt.Errorf("cannot rebuild %s: no %s named %s", table, kind, name)
 		}
 		if collapseWhitespace(existing) != collapseWhitespace(definition) {
 			pending[name] = definition
@@ -329,6 +343,14 @@ func constraintName(item string) (string, bool) {
 		return "", false
 	}
 	return strings.Trim(fields[1], "\"`[]"), true
+}
+
+// columnName returns the name of a column definition.
+func columnName(item string) (string, bool) {
+	if tableConstraintRE.MatchString(item) {
+		return "", false
+	}
+	return columnDefinitionName(item), true
 }
 
 func collapseWhitespace(s string) string {
@@ -372,6 +394,10 @@ func rewriteTableItems(r tableRebuild, items []string) ([]string, error) {
 		}
 
 		name := columnDefinitionName(item)
+		if definition, ok := r.columns[name]; ok {
+			kept = append(kept, definition)
+			continue
+		}
 		if r.dropColumn != "" {
 			if name == r.dropColumn {
 				droppedColumn = true

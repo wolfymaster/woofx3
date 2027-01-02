@@ -22,6 +22,7 @@ import type {
 } from "./api";
 import type { CommandSnapshot } from "./command";
 import type { DatabaseRecordChange } from "./databases";
+import type { PairingRequester } from "./pairing";
 import type { StreamEventFrame } from "./stream-events";
 /**
  * Canonical event-type strings for every engine callback. Prefer
@@ -1604,20 +1605,20 @@ export type TwitchLinkChangedEvent = {
 } & TwitchLinkStatus;
 
 /**
- * A browser started pairing with this engine (see ./pairing.ts), so an
- * approver can tell the operator one is waiting. A notification, not a
+ * A browser or a device started pairing with this engine (see ./pairing.ts),
+ * so an approver can tell the operator one is waiting. A notification, not a
  * record: `listPendingPairings` is the record, and an api restart forgets
  * pending pairings. It never carries the user code, which the operator must
- * read off the browser itself.
+ * read off the browser or device itself. A device's is pushed on the event
+ * stream only, never to a callback URL or an events target.
  */
-export interface ClientPairingStartedEvent {
+export type ClientPairingStartedEvent = PairingRequester & {
   type: typeof EngineEventType.CLIENT_PAIRING_STARTED;
   pairingId: string;
-  origin: string;
   description: string;
   /** ISO 8601. */
   expiresAt: string;
-}
+};
 
 /**
  * A stream event (a follow, a cheer, an ad break, a module's own event) the

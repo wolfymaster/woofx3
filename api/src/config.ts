@@ -39,7 +39,8 @@ export interface ApiConfig {
   /**
    * Who may register a client (`WOOFX3_REGISTRATION_MODE`), and the secret a
    * caller presents (`WOOFX3_REGISTRATION_TOKEN` or
-   * `WOOFX3_REGISTRATION_TOKEN_FILE`). See registration.ts.
+   * `WOOFX3_REGISTRATION_TOKEN_FILE`, or a self-hosted engine's default
+   * file). See registration.ts.
    */
   registration: RegistrationPolicy;
   port: number;
@@ -382,6 +383,7 @@ export function loadConfig(): ApiConfig {
     mode: optionalString(config.woofx3RegistrationMode),
     token: optionalString(config.woofx3RegistrationToken),
     tokenFile: optionalString(config.woofx3RegistrationTokenFile),
+    hosting,
   });
   const rootDir = String(config.woofx3RootPath);
   const databaseProxyUrl = String(config.woofx3DatabaseProxyUrl ?? config.databaseProxyUrl ?? "");

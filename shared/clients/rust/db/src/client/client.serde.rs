@@ -43,6 +43,9 @@ impl serde::Serialize for Client {
         if !self.events_token.is_empty() {
             len += 1;
         }
+        if !self.scopes.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("client.Client", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -82,6 +85,9 @@ impl serde::Serialize for Client {
         if !self.events_token.is_empty() {
             struct_ser.serialize_field("eventsToken", &self.events_token)?;
         }
+        if !self.scopes.is_empty() {
+            struct_ser.serialize_field("scopes", &self.scopes)?;
+        }
         struct_ser.end()
     }
 }
@@ -112,6 +118,7 @@ impl<'de> serde::Deserialize<'de> for Client {
             "eventsUrl",
             "events_token",
             "eventsToken",
+            "scopes",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -128,6 +135,7 @@ impl<'de> serde::Deserialize<'de> for Client {
             LastAuthenticatedAt,
             EventsUrl,
             EventsToken,
+            Scopes,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -161,6 +169,7 @@ impl<'de> serde::Deserialize<'de> for Client {
                             "lastAuthenticatedAt" | "last_authenticated_at" => Ok(GeneratedField::LastAuthenticatedAt),
                             "eventsUrl" | "events_url" => Ok(GeneratedField::EventsUrl),
                             "eventsToken" | "events_token" => Ok(GeneratedField::EventsToken),
+                            "scopes" => Ok(GeneratedField::Scopes),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -192,6 +201,7 @@ impl<'de> serde::Deserialize<'de> for Client {
                 let mut last_authenticated_at__ = None;
                 let mut events_url__ = None;
                 let mut events_token__ = None;
+                let mut scopes__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -266,6 +276,12 @@ impl<'de> serde::Deserialize<'de> for Client {
                             }
                             events_token__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Scopes => {
+                            if scopes__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("scopes"));
+                            }
+                            scopes__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Client {
@@ -281,6 +297,7 @@ impl<'de> serde::Deserialize<'de> for Client {
                     last_authenticated_at: last_authenticated_at__,
                     events_url: events_url__.unwrap_or_default(),
                     events_token: events_token__.unwrap_or_default(),
+                    scopes: scopes__.unwrap_or_default(),
                 })
             }
         }
@@ -297,6 +314,7 @@ impl serde::Serialize for ClientKind {
             Self::Unspecified => "CLIENT_KIND_UNSPECIFIED",
             Self::Registered => "CLIENT_KIND_REGISTERED",
             Self::Paired => "CLIENT_KIND_PAIRED",
+            Self::ApiKey => "CLIENT_KIND_API_KEY",
         };
         serializer.serialize_str(variant)
     }
@@ -311,6 +329,7 @@ impl<'de> serde::Deserialize<'de> for ClientKind {
             "CLIENT_KIND_UNSPECIFIED",
             "CLIENT_KIND_REGISTERED",
             "CLIENT_KIND_PAIRED",
+            "CLIENT_KIND_API_KEY",
         ];
 
         struct GeneratedVisitor;
@@ -354,6 +373,7 @@ impl<'de> serde::Deserialize<'de> for ClientKind {
                     "CLIENT_KIND_UNSPECIFIED" => Ok(ClientKind::Unspecified),
                     "CLIENT_KIND_REGISTERED" => Ok(ClientKind::Registered),
                     "CLIENT_KIND_PAIRED" => Ok(ClientKind::Paired),
+                    "CLIENT_KIND_API_KEY" => Ok(ClientKind::ApiKey),
                     _ => Err(serde::de::Error::unknown_variant(value, FIELDS)),
                 }
             }
@@ -498,6 +518,9 @@ impl serde::Serialize for CreateClientRequest {
         if !self.events_token.is_empty() {
             len += 1;
         }
+        if !self.scopes.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("client.CreateClientRequest", len)?;
         if !self.description.is_empty() {
             struct_ser.serialize_field("description", &self.description)?;
@@ -522,6 +545,9 @@ impl serde::Serialize for CreateClientRequest {
         if !self.events_token.is_empty() {
             struct_ser.serialize_field("eventsToken", &self.events_token)?;
         }
+        if !self.scopes.is_empty() {
+            struct_ser.serialize_field("scopes", &self.scopes)?;
+        }
         struct_ser.end()
     }
 }
@@ -543,6 +569,7 @@ impl<'de> serde::Deserialize<'de> for CreateClientRequest {
             "eventsUrl",
             "events_token",
             "eventsToken",
+            "scopes",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -554,6 +581,7 @@ impl<'de> serde::Deserialize<'de> for CreateClientRequest {
             Origin,
             EventsUrl,
             EventsToken,
+            Scopes,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -582,6 +610,7 @@ impl<'de> serde::Deserialize<'de> for CreateClientRequest {
                             "origin" => Ok(GeneratedField::Origin),
                             "eventsUrl" | "events_url" => Ok(GeneratedField::EventsUrl),
                             "eventsToken" | "events_token" => Ok(GeneratedField::EventsToken),
+                            "scopes" => Ok(GeneratedField::Scopes),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -608,6 +637,7 @@ impl<'de> serde::Deserialize<'de> for CreateClientRequest {
                 let mut origin__ = None;
                 let mut events_url__ = None;
                 let mut events_token__ = None;
+                let mut scopes__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Description => {
@@ -652,6 +682,12 @@ impl<'de> serde::Deserialize<'de> for CreateClientRequest {
                             }
                             events_token__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Scopes => {
+                            if scopes__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("scopes"));
+                            }
+                            scopes__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CreateClientRequest {
@@ -662,6 +698,7 @@ impl<'de> serde::Deserialize<'de> for CreateClientRequest {
                     origin: origin__.unwrap_or_default(),
                     events_url: events_url__.unwrap_or_default(),
                     events_token: events_token__.unwrap_or_default(),
+                    scopes: scopes__.unwrap_or_default(),
                 })
             }
         }

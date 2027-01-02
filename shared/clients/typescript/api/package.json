@@ -10,6 +10,7 @@
   "exports": {
     ".": "./index.ts",
     "./action-access": "./action-access.ts",
+    "./api-keys": "./api-keys.ts",
     "./capabilities": "./capabilities.ts",
     "./engine-events": "./engine-events.ts",
     "./expression": "./expression.ts",

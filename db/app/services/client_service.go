@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"time"
 
@@ -73,6 +74,12 @@ func (s *clientService) CreateClient(ctx context.Context, req *client.CreateClie
 	if err := checkEventsTarget(req.EventsUrl, req.EventsToken); err != nil {
 		return nil, err
 	}
+	if err := checkScopes(kind, req.Scopes); err != nil {
+		return nil, err
+	}
+	if err := checkNoDelivery(kind, req.CallbackUrl, req.CallbackToken, req.EventsUrl, req.EventsToken); err != nil {
+		return nil, err
+	}
 	clientID := uuid.New()
 	clientSecret, err := generateSecret()
 	if err != nil {
@@ -90,6 +97,7 @@ func (s *clientService) CreateClient(ctx context.Context, req *client.CreateClie
 		EventsToken:      req.EventsToken,
 		Kind:             kind,
 		Origin:           origin,
+		Scopes:           req.Scopes,
 		CreatedAt:        s.now(),
 	}
 
@@ -106,7 +114,7 @@ func (s *clientService) CreateClient(ctx context.Context, req *client.CreateClie
 }
 
 // clientKindFromRequest checks a requested kind and origin against each
-// other: a paired client is bound to an origin, a registered one has none.
+// other: a paired client is bound to an origin, any other has none.
 func clientKindFromRequest(kind client.ClientKind, origin string) (models.ClientKind, *string, error) {
 	switch kind {
 	case client.ClientKind_CLIENT_KIND_REGISTERED:
@@ -119,9 +127,50 @@ func clientKindFromRequest(kind client.ClientKind, origin string) (models.Client
 			return "", nil, twirp.RequiredArgumentError("origin")
 		}
 		return models.ClientKindPaired, &origin, nil
+	case client.ClientKind_CLIENT_KIND_API_KEY:
+		if origin != "" {
+			return "", nil, twirp.InvalidArgumentError("origin", "an api_key client has no origin")
+		}
+		return models.ClientKindAPIKey, nil, nil
 	default:
-		return "", nil, twirp.InvalidArgumentError("kind", fmt.Sprintf("must be registered or paired, got %s", kind))
+		return "", nil, twirp.InvalidArgumentError("kind", fmt.Sprintf("must be registered, paired or api_key, got %s", kind))
 	}
+}
+
+// checkScopes holds that an api_key client has scopes and no other client
+// does: a client without scopes has full access.
+//
+// stylegate:ignore ANY-ABS-001 reason="validates fields of one row over a closed enum the database constrains too, like the origin check"
+func checkScopes(kind models.ClientKind, scopes []string) error {
+	if kind != models.ClientKindAPIKey {
+		if len(scopes) > 0 {
+			return twirp.InvalidArgumentError("scopes", fmt.Sprintf("a %s client has no scopes", kind))
+		}
+		return nil
+	}
+	if len(scopes) == 0 {
+		return twirp.RequiredArgumentError("scopes")
+	}
+	if slices.Contains(scopes, "") {
+		return twirp.InvalidArgumentError("scopes", "a scope is empty")
+	}
+	return nil
+}
+
+// checkNoDelivery refuses a callback or events target for an api_key client:
+// the engine sends its events only to the clients that own it.
+//
+// stylegate:ignore ANY-ABS-001 reason="validates fields of one row over a closed enum the database constrains too, like the origin check"
+func checkNoDelivery(kind models.ClientKind, targets ...string) error {
+	if kind != models.ClientKindAPIKey {
+		return nil
+	}
+	for _, target := range targets {
+		if target != "" {
+			return twirp.InvalidArgumentError("kind", "an api_key client has no callback or events target")
+		}
+	}
+	return nil
 }
 
 func clientKindToProto(kind models.ClientKind) client.ClientKind {
@@ -130,6 +179,8 @@ func clientKindToProto(kind models.ClientKind) client.ClientKind {
 		return client.ClientKind_CLIENT_KIND_REGISTERED
 	case models.ClientKindPaired:
 		return client.ClientKind_CLIENT_KIND_PAIRED
+	case models.ClientKindAPIKey:
+		return client.ClientKind_CLIENT_KIND_API_KEY
 	default:
 		return client.ClientKind_CLIENT_KIND_UNSPECIFIED
 	}
@@ -141,7 +192,7 @@ type clientChangeData struct {
 	ClientID    string            `json:"client_id"`
 	Description string            `json:"description"`
 	Kind        models.ClientKind `json:"kind"`
-	// Origin is null for a registered client.
+	// Origin is null for any client but a paired one.
 	Origin *string `json:"origin"`
 }
 
@@ -220,6 +271,10 @@ func (s *clientService) UpdateClient(ctx context.Context, req *client.UpdateClie
 		return nil, err
 	}
 
+	if err := checkNoDelivery(model.Kind, req.CallbackUrl, req.CallbackToken); err != nil {
+		return nil, err
+	}
+
 	model.Description = req.Description
 	model.CallbackUrl = req.CallbackUrl
 	model.CallbackToken = req.CallbackToken
@@ -249,6 +304,15 @@ func (s *clientService) SetClientEventsTarget(ctx context.Context, req *client.S
 	}
 	if err := checkEventsTarget(req.EventsUrl, req.EventsToken); err != nil {
 		return nil, err
+	}
+	existing, err := s.repo.GetByID(ctx, id)
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, fmt.Errorf("reading client %d: %w", id, err)
+	}
+	if err == nil {
+		if err := checkNoDelivery(existing.Kind, req.EventsUrl, req.EventsToken); err != nil {
+			return nil, err
+		}
 	}
 	found, err := s.repo.SetEventsTarget(ctx, id, req.EventsUrl, req.EventsToken)
 	if err != nil {
@@ -284,7 +348,10 @@ func (s *clientService) DeleteClient(ctx context.Context, req *client.DeleteClie
 
 func (s *clientService) ValidateClient(ctx context.Context, req *client.ValidateClientRequest) (*client.ClientResponse, error) {
 	clientID, err := uuid.Parse(req.ClientId)
-	if err != nil {
+	// uuid.Parse takes other spellings of the same id, and the api tracks a
+	// client's sessions by the id it presented: a session under another
+	// spelling would outlive the client's revocation.
+	if err != nil || clientID.String() != req.ClientId {
 		return &client.ClientResponse{
 			Status: &client.ResponseStatus{Code: client.ResponseStatus_NOT_FOUND, Message: "Invalid credentials"},
 		}, nil
@@ -448,6 +515,7 @@ func clientModelToProto(m *models.Client) *client.Client {
 		EventsToken:         m.EventsToken,
 		Kind:                clientKindToProto(m.Kind),
 		Origin:              origin,
+		Scopes:              m.Scopes,
 		CreatedAt:           timestamppb.New(m.CreatedAt),
 		LastAuthenticatedAt: lastAuthenticatedAt,
 	}

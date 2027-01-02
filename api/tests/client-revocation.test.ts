@@ -116,7 +116,7 @@ function engine() {
   const stream = new EngineEventStream(logger);
   const webhooks = new WebhookClient(db as never, logger, stream, DEFAULT_WEBHOOK_CLIENT_CONFIG, NO_SHIPPER);
   api.setWebhookClient(webhooks);
-  api.setClientRevocation(new ClientRevoker(auth, sessions, stream, webhooks, api));
+  api.setClientRevocation(new ClientRevoker(auth, sessions, stream, webhooks, api, { withdrawApprovals() {} }));
   const gateway = new ApiGateway(api, auth, db as never, logger, resolveRegistrationPolicy({}), sessions, null);
   return {
     api,
@@ -441,11 +441,12 @@ describe("a revoked client's subscriptions", () => {
       sessions,
       { dropClient() {} },
       { dropClient() {} },
-      api
+      api,
+      { withdrawApprovals() {} }
     );
     const lease = new SessionLease(() => {});
-    const doomed = new ApiSession(api, "doomed", lease);
-    const kept = new ApiSession(api, "admin", new SessionLease(() => {}));
+    const doomed = new ApiSession(api, "doomed", lease, null);
+    const kept = new ApiSession(api, "admin", new SessionLease(() => {}), null);
     await doomed.subscribeTriggerChanges({ async onTriggerChange() {} });
     await kept.subscribeTriggerChanges({ async onTriggerChange() {} });
 
@@ -466,7 +467,7 @@ describe("a revoked client's subscriptions", () => {
       apiUrl: "http://api.test",
       logger,
     });
-    const session = new ApiSession(api, "c1", new SessionLease(() => {}));
+    const session = new ApiSession(api, "c1", new SessionLease(() => {}), null);
     await session.subscribeTriggerChanges({ async onTriggerChange() {} });
 
     session[Symbol.dispose]();

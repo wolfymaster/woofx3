@@ -101,6 +101,7 @@ func All() []*gormigrate.Migration {
 		AddCommandManifestID(),
 		AddCommandAdditions(),
 		UniqueCommandNames(),
+		AddClientAPIKeys(),
 		AddCatalogOffer(),
 	}
 }

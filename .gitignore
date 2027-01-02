@@ -37,6 +37,8 @@ db/migrate
 
 # Local engine databases (scripts/worktree.sh, make migrate-up)
 db/data/
+# A self-hosted api run from its source directory keeps its registration token here
+api/data/
 
 # docs
 docs/.vitepress/cache

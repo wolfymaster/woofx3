@@ -326,3 +326,126 @@ func TestClientServiceRefusesAHalfEventsTarget(t *testing.T) {
 		}
 	})
 }
+
+func newAPIKeyRequest() *client.CreateClientRequest {
+	return &client.CreateClientRequest{
+		Description: "stream deck", Kind: client.ClientKind_CLIENT_KIND_API_KEY,
+		Scopes: []string{"stream:read", "stream:control"},
+	}
+}
+
+func TestClientServiceReturnsAnAPIKeysKindAndScopes(t *testing.T) {
+	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
+		svc := newClientSvc(t, db)
+		ctx := context.Background()
+		created := createClient(t, svc, newAPIKeyRequest())
+		registered := createClient(t, svc, &client.CreateClientRequest{
+			Description: "desktop", Kind: client.ClientKind_CLIENT_KIND_REGISTERED,
+		})
+
+		validated, err := svc.ValidateClient(ctx, &client.ValidateClientRequest{
+			ClientId: created.ClientId, ClientSecret: created.ClientSecret,
+		})
+		if err != nil || validated.Status.Code != client.ResponseStatus_OK {
+			t.Fatalf("ValidateClient = %v, %v", validated, err)
+		}
+		got, err := svc.GetClient(ctx, &client.GetClientRequest{ClientId: created.ClientId})
+		if err != nil {
+			t.Fatalf("GetClient: %v", err)
+		}
+		listed, err := svc.ListClients(ctx, &client.ListClientsRequest{})
+		if err != nil {
+			t.Fatalf("ListClients: %v", err)
+		}
+		seen := map[string]*client.Client{"created": created, "validated": validated.Client, "read": got.Client}
+		for _, c := range listed.Clients {
+			if c.ClientSecret != "" {
+				t.Errorf("listed client %s carries its secret", c.ClientId)
+			}
+			if c.ClientId == created.ClientId {
+				seen["listed"] = c
+			} else if c.ClientId == registered.ClientId && len(c.Scopes) != 0 {
+				t.Errorf("a registered client has scopes %v", c.Scopes)
+			}
+		}
+		if len(seen) != 4 {
+			t.Fatal("the API key is not listed")
+		}
+		for name, c := range seen {
+			if c.Kind != client.ClientKind_CLIENT_KIND_API_KEY || strings.Join(c.Scopes, " ") != "stream:read stream:control" {
+				t.Errorf("%s API key = %v %v", name, c.Kind, c.Scopes)
+			}
+		}
+	})
+}
+
+func TestClientServiceRefusesMismatchedAPIKeys(t *testing.T) {
+	cases := []struct {
+		name   string
+		change func(req *client.CreateClientRequest)
+	}{
+		{"no scopes", func(req *client.CreateClientRequest) { req.Scopes = nil }},
+		{"an empty scope", func(req *client.CreateClientRequest) { req.Scopes = []string{""} }},
+		{"an origin", func(req *client.CreateClientRequest) { req.Origin = pairedOrigin }},
+		{"a callback", func(req *client.CreateClientRequest) { req.CallbackUrl = "https://cb" }},
+		{"an events target", func(req *client.CreateClientRequest) { req.EventsUrl, req.EventsToken = "https://events", "token" }},
+		{"scopes on a registered client", func(req *client.CreateClientRequest) {
+			req.Kind = client.ClientKind_CLIENT_KIND_REGISTERED
+		}},
+		{"scopes on a paired client", func(req *client.CreateClientRequest) {
+			req.Kind, req.Origin = client.ClientKind_CLIENT_KIND_PAIRED, pairedOrigin
+		}},
+	}
+	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
+		svc := newClientSvc(t, db)
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				req := newAPIKeyRequest()
+				tc.change(req)
+				_, err := svc.CreateClient(context.Background(), req)
+				var twerr twirp.Error
+				if !errors.As(err, &twerr) || twerr.Code() != twirp.InvalidArgument {
+					t.Fatalf("err = %v, want InvalidArgument", err)
+				}
+			})
+		}
+	})
+}
+
+func TestClientServiceGivesAnAPIKeyNoDeliveryTargetLater(t *testing.T) {
+	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
+		svc := newClientSvc(t, db)
+		ctx := context.Background()
+		created := createClient(t, svc, newAPIKeyRequest())
+
+		_, targetErr := svc.SetClientEventsTarget(ctx, &client.SetClientEventsTargetRequest{
+			Id: created.Id, EventsUrl: "https://events", EventsToken: "token",
+		})
+		_, updateErr := svc.UpdateClient(ctx, &client.UpdateClientRequest{
+			Id: created.Id, Description: "x", CallbackUrl: "https://cb", CallbackToken: "token",
+		})
+		for name, err := range map[string]error{"SetClientEventsTarget": targetErr, "UpdateClient": updateErr} {
+			var twerr twirp.Error
+			if !errors.As(err, &twerr) || twerr.Code() != twirp.InvalidArgument {
+				t.Errorf("%s: err = %v, want InvalidArgument", name, err)
+			}
+		}
+	})
+}
+
+func TestClientServiceValidatesOnlyTheIssuedSpellingOfAClientID(t *testing.T) {
+	dbtest.ForEachDialect(t, func(t *testing.T, db *gorm.DB) {
+		svc := newClientSvc(t, db)
+		created := createClient(t, svc, newAPIKeyRequest())
+		for _, id := range []string{
+			strings.ReplaceAll(created.ClientId, "-", ""), strings.ToUpper(created.ClientId), "{" + created.ClientId + "}",
+		} {
+			resp, err := svc.ValidateClient(context.Background(), &client.ValidateClientRequest{
+				ClientId: id, ClientSecret: created.ClientSecret,
+			})
+			if err != nil || resp.Status.Code != client.ResponseStatus_NOT_FOUND {
+				t.Errorf("ValidateClient(%s) = %v, %v; want NOT_FOUND", id, resp, err)
+			}
+		}
+	})
+}

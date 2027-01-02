@@ -1,4 +1,5 @@
 export * from "./api";
+export * from "./api-keys";
 export * from "./capabilities";
 export * from "./client";
 export * from "./config-bundle";

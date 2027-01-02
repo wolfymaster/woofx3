@@ -5,6 +5,7 @@ import type { ClientAuth } from "./auth";
 import type { EngineEventStream } from "./engine-event-stream";
 import { AuthenticationRefused } from "./gateway";
 import type { ConnectionInfo } from "./gateway-connection";
+import type { PairingRegistry } from "./pairing";
 import type { WebhookClient } from "./webhook-client";
 
 /** The reason a revoked session gives, on its calls and on its closed socket. */
@@ -222,7 +223,8 @@ export class ClientSessions {
  * Everything deleting a client does besides the db delete: forgets the
  * credentials the engine trusted for it, ends its sessions, and stops every
  * delivery to it: engine events over the event stream and to its callback
- * URL, stream events and trigger changes. It is then not offered as a client
+ * URL, stream events and trigger changes. The pairings it approved and nobody
+ * claimed are denied, so it leaves no client behind. It is then not offered as a client
  * that can answer a request. Revoking a client whose delete did not happen
  * is safe: it authenticates again, and the next callback refresh lists it.
  */
@@ -232,7 +234,8 @@ export class ClientRevoker implements ClientRevocation {
     private readonly sessions: ClientSessions,
     private readonly eventStream: Pick<EngineEventStream, "dropClient">,
     private readonly webhooks: Pick<WebhookClient, "dropClient">,
-    private readonly subscriptions: Pick<Api, "dropClientSubscriptions">
+    private readonly subscriptions: Pick<Api, "dropClientSubscriptions">,
+    private readonly pairings: Pick<PairingRegistry, "withdrawApprovals">
   ) {}
 
   revoke(clientId: string): void {
@@ -243,5 +246,6 @@ export class ClientRevoker implements ClientRevocation {
     // By client id, not through the sessions: a session the client already
     // disposed is no longer tracked, but its callbacks may still be held.
     this.subscriptions.dropClientSubscriptions(clientId);
+    this.pairings.withdrawApprovals(clientId);
   }
 }

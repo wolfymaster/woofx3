@@ -1,6 +1,7 @@
 // Shared API Types for woofx3 UI and Backend
 
 import type { PlatformAccessInfo } from "./action-access";
+import type { ApiKeySummary, CreateApiKeyRequest, CreatedApiKey, RevokeApiKeyResult } from "./api-keys";
 import type { EngineCapabilities } from "./capabilities";
 import type { ActionStep, CommandSnapshot, CommandVisibility } from "./command";
 import type {
@@ -1994,6 +1995,23 @@ export interface Woofx3EngineApi {
   // Client Management
   deleteClient(clientId: string): Promise<{ success: boolean; message: string }>;
 
+  // API keys. See ./api-keys.ts and the `clients.apiKeys` capability.
+
+  /**
+   * Create an API key. Rejects when the name or the scopes are not acceptable,
+   * and with an error `isScopeRefused` (./rpc) recognises when the caller is
+   * an API key asking for a scope it does not have.
+   */
+  createApiKey(request: CreateApiKeyRequest): Promise<CreatedApiKey>;
+  /** Every API key, oldest first. Never carries a secret. */
+  listApiKeys(): Promise<ApiKeySummary[]>;
+  /**
+   * Revoke an API key and end its live sessions. Revoking one that is already
+   * gone succeeds with `revoked: false`. Rejects for a client that is not an
+   * API key; `deleteClient` removes those.
+   */
+  revokeApiKey(clientId: string): Promise<RevokeApiKeyResult>;
+
   // Modules — catalog + async install/uninstall lifecycle
   getModules(query?: ModulesQuery): Promise<PaginatedModules>;
   getModule(id: string): Promise<Module | null>;
@@ -2490,13 +2508,20 @@ export interface Woofx3EngineApi {
   /** Stop polling for a device login and forget it. `cancelled` is false when there was none in progress. */
   cancelTwitchDeviceLogin(loginId: string): Promise<{ cancelled: boolean }>;
 
-  // Browser pairing, for an approver: any client of this engine. See
-  // ./pairing.ts and the `clients.pairing` capability; on an engine that does
-  // not pair each answers `not_available`.
+  // Browser pairing and device login, for an approver: any client of this
+  // engine. See ./pairing.ts and the `clients.pairing` and
+  // `clients.deviceLogin` capabilities; on an engine with neither, each
+  // answers `not_available`.
 
-  /** The pairing a browser shows `userCode` for, with the origin to show the operator. */
+  /** The pairing a browser or device shows `userCode` for, with the origin or scopes to show the operator. */
   lookupPairing(request: LookupPairingRequest): Promise<LookupPairingResponse>;
-  /** Approve or deny a pairing. An approved browser collects its credentials on its next poll. */
+  /**
+   * Approve or deny a pairing. Once approved, the browser or device collects
+   * its credentials on its next poll. An API key cannot approve a device that
+   * asks for a scope the key lacks (`scope_not_held`). `deny` also withdraws an
+   * approval that has not been claimed; any other second decision answers
+   * `already_decided`.
+   */
   decidePairing(request: DecidePairingRequest): Promise<DecidePairingResponse>;
   /** Every pairing not yet claimed or expired. */
   listPendingPairings(): Promise<ListPendingPairingsResponse>;
@@ -3068,6 +3093,10 @@ export interface Woofx3EngineApi {
    *  older clients relied on: follow, subscribe, gift, cheer, raid, stream
    *  online/offline and the three ad-break events.
    *
+   *  An API key is pushed only the types its scopes cover. Naming one another
+   *  scope covers fails with `ScopeRefused`. A type the event rules do not
+   *  catalogue, such as a module's own event, is ignored for any key.
+   *
    *  Events the api published itself (dashboard tests) are pushed too, with
    *  `source: "api"`; a client that wants only real activity drops those.
    *
@@ -3080,8 +3109,8 @@ export interface Woofx3EngineApi {
    *  session: the `CallbackEnvelope`s its callback URL would be sent, and the
    *  requests the engine needs it to answer (see `EngineEventFrame`). A client
    *  with a callback URL gets each event both ways; it is idempotent on the
-   *  envelope `id`. Calling again on the same session replaces the previous
-   *  subscription.
+   *  envelope `id`. An API key is pushed only the events its scopes cover.
+   *  Calling again on the same session replaces the previous subscription.
    *
    *  Delivery is at most once, in order, with no replay; `seq` shows a gap.
    *  See docs/services/api/engine-callbacks.md. */
@@ -3094,7 +3123,9 @@ export interface Woofx3EngineApi {
 
   /** Read the engine's event log, newest first; see `EventLogQuery`. The
    *  history behind `subscribeStreamEvents`: a client reads a page on load and
-   *  on reconnect, then merges live frames by `id`. */
+   *  on reconnect, then merges live frames by `id`. An API key reads
+   *  only the types it would be pushed; naming one another scope covers fails
+   *  with `ScopeRefused`. */
   listEvents(query?: EventLogQuery): Promise<EventLogPage>;
 
   /** The engine's event-type selection, its defaults, what may be selected

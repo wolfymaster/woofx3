@@ -1,4 +1,7 @@
-import { describe, expect, it, mock } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { isRegistrationRefused } from "@woofx3/api/rpc";
 import { Api } from "../src/api";
 import { ClientSessions } from "../src/client-sessions";
@@ -13,14 +16,15 @@ function fakeLogger() {
     info: mock(() => {}),
     warn: mock(() => {}),
     error: mock(() => {}),
-  } as never as ConstructorParameters<typeof ApiGateway>[3] & { warn: ReturnType<typeof mock> };
+  } as never as ConstructorParameters<typeof ApiGateway>[3] &
+    Record<"info" | "warn" | "error", ReturnType<typeof mock>>;
 }
 
 /**
  * A gateway over a db that registers successfully. With no mode, the policy is
  * the one an unset WOOFX3_REGISTRATION_MODE derives from `registrationToken`.
  */
-function gateway(registrationToken: string | null, mode?: RegistrationMode) {
+function gateway(registrationToken: string | null, mode?: RegistrationMode, tokenFile?: string, hosting?: "self") {
   const clients: { clientId: string }[] = [];
   const createClient = mock(async () => {
     // Yields first, so concurrent registrations interleave as they would against the db proxy.
@@ -50,7 +54,7 @@ function gateway(registrationToken: string | null, mode?: RegistrationMode) {
       {} as never,
       db,
       logger,
-      resolveRegistrationPolicy({ token: registrationToken ?? undefined, mode }),
+      resolveRegistrationPolicy({ token: registrationToken ?? undefined, tokenFile, mode, hosting }),
       new ClientSessions(logger),
       null
     ),
@@ -127,6 +131,101 @@ describe("registerClient on an engine without a registration token or mode", () 
     const { logger } = gateway(null);
 
     expect(logger.warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("registerClient with a token file", () => {
+  let dir: string;
+  let path: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "woofx3-token-file-"));
+    path = join(dir, "registration-token");
+    writeFileSync(path, `${TOKEN}\n`);
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("requires a replaced file's token and refuses the old one, without a restart", async () => {
+    const { gateway: gw } = gateway(null, "token", path);
+    await gw.registerClient("before", { registrationToken: TOKEN });
+
+    writeFileSync(path, "rotated-token\n");
+
+    expect(isRegistrationRefused(await refusal(gw.registerClient("old", { registrationToken: TOKEN })))).toBe(true);
+    expect((await gw.registerClient("new", { registrationToken: "rotated-token" })).clientId).toBe("c2");
+  });
+
+  const broken: { name: string; breakFile: () => void }[] = [
+    { name: "removed", breakFile: () => rmSync(path) },
+    { name: "empty", breakFile: () => writeFileSync(path, "") },
+    { name: "blank", breakFile: () => writeFileSync(path, " \n") },
+    {
+      // A directory fails to read for every user, root included; a mode of 000 would not.
+      name: "unreadable",
+      breakFile: () => {
+        rmSync(path);
+        mkdirSync(path);
+      },
+    },
+  ];
+  for (const mode of ["token", "first"] as const) {
+    for (const { name, breakFile } of broken) {
+      it(`refuses in ${mode} mode when the file is ${name}, and creates no new one`, async () => {
+        const { gateway: gw, createClient, logger } = gateway(null, mode, path);
+        await gw.registerClient("desktop", { registrationToken: TOKEN });
+        breakFile();
+        const present = existsSync(path);
+
+        for (const registrationToken of [TOKEN, "", undefined]) {
+          const err = await refusal(gw.registerClient("intruder", { registrationToken }));
+          expect(isRegistrationRefused(err)).toBe(true);
+        }
+
+        expect(createClient).toHaveBeenCalledTimes(1);
+        expect(existsSync(path)).toBe(present);
+        expect(logger.error).toHaveBeenCalledTimes(3);
+      });
+    }
+  }
+
+  it("lets the first client of a first-mode engine in without a token", async () => {
+    const { gateway: gw } = gateway(null, "first", path);
+
+    expect((await gw.registerClient("desktop", {})).clientId).toBe("c1");
+  });
+
+  it("warns and admits only the first client when the default file cannot be created", async () => {
+    const dataDirBefore = process.env.WOOFX3_DATA_DIR;
+    process.env.WOOFX3_DATA_DIR = dir;
+    writeFileSync(join(dir, "data"), "");
+    try {
+      const { gateway: gw, createClient, logger } = gateway(null, undefined, undefined, "self");
+
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect((await gw.registerClient("desktop", {})).clientId).toBe("c1");
+      for (const registrationToken of [TOKEN, "", undefined]) {
+        const err = await refusal(gw.registerClient("intruder", { registrationToken }));
+        expect(isRegistrationRefused(err)).toBe(true);
+      }
+      expect(createClient).toHaveBeenCalledTimes(1);
+    } finally {
+      if (dataDirBefore === undefined) {
+        delete process.env.WOOFX3_DATA_DIR;
+      } else {
+        process.env.WOOFX3_DATA_DIR = dataDirBefore;
+      }
+    }
+  });
+
+  it("logs the path at startup and never the token", () => {
+    const { logger } = gateway(null, "first", path);
+
+    const logged = JSON.stringify(logger.info.mock.calls);
+    expect(logged).toContain(path);
+    expect(logged).not.toContain(TOKEN);
   });
 });
 
