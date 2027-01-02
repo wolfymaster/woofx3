@@ -251,6 +251,17 @@ never told about a dry run.
 A later step that reads a skipped action's real output (`${say.messageId}`)
 has nothing to read, and fails to resolve. The error names the step.
 
+## Simulated Runs
+
+A manual run with `simulated: true` and sample data starts from an event whose
+envelope carries `simulated: true`. Unlike a dry run, every step runs as it
+would for a real event. Without sample data the request is refused, since the
+run would start from the request itself, which is a real event.
+
+Only the event the run starts from is marked. What the run causes is not, and
+the run is recorded like any other, so the `workflows.simulatedRun` capability
+is declared but not advertised.
+
 ## Cancelling a Run
 
 `workflow.run.cancel` is a request/reply subject carrying

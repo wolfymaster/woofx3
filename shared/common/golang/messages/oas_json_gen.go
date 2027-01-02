@@ -8154,9 +8154,15 @@ func (s *WorkflowExecute) encodeFields(e *jx.Encoder) {
 			s.DryRun.Encode(e)
 		}
 	}
+	{
+		if s.Simulated.Set {
+			e.FieldStart("simulated")
+			s.Simulated.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfWorkflowExecute = [7]string{
+var jsonFieldsNameOfWorkflowExecute = [8]string{
 	0: "workflowId",
 	1: "inputs",
 	2: "startedBy",
@@ -8164,6 +8170,7 @@ var jsonFieldsNameOfWorkflowExecute = [7]string{
 	4: "platform",
 	5: "skipConditions",
 	6: "dryRun",
+	7: "simulated",
 }
 
 // Decode decodes WorkflowExecute from json.
@@ -8244,6 +8251,16 @@ func (s *WorkflowExecute) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"dryRun\"")
+			}
+		case "simulated":
+			if err := func() error {
+				s.Simulated.Reset()
+				if err := s.Simulated.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"simulated\"")
 			}
 		default:
 			return errors.Errorf("unexpected field %q", k)

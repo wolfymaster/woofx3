@@ -68,6 +68,11 @@ export const ENGINE_CAPABILITIES = {
    */
   workflowsGroups: "workflows.groups",
   /**
+   * Simulated runs: the `simulated` option of `triggerWorkflowByName`, which
+   * runs a workflow from sample data with its event marked as a simulation.
+   */
+  workflowsSimulatedRun: "workflows.simulatedRun",
+  /**
    * Scene preview version switching: the scene overlay framed by the editor
    * follows the `view` its layout messages name (`PreviewLayoutMessage` in
    * @woofx3/scene/editor), switching between the published scene and the
@@ -153,7 +158,10 @@ export interface EngineCapabilities {
  * before the engine implements it, or an older protocol the engine no longer
  * serves.
  */
-export const UNADVERTISED_ENGINE_CAPABILITIES: ReadonlySet<EngineCapability> = new Set<EngineCapability>([]);
+export const UNADVERTISED_ENGINE_CAPABILITIES: ReadonlySet<EngineCapability> = new Set<EngineCapability>([
+  // What a run causes is not marked as simulated yet, and the run is recorded like a real one.
+  ENGINE_CAPABILITIES.workflowsSimulatedRun,
+]);
 
 /**
  * Ids that describe how an engine is run rather than what its build can do,

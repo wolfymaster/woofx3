@@ -24,6 +24,7 @@ type TriggerOptions = {
   skipConditions?: boolean;
   origin?: string;
   dryRun?: boolean;
+  simulated?: boolean;
 };
 
 /**
@@ -269,6 +270,28 @@ describe("triggerWorkflowByName with sample trigger data", () => {
     expect(requested).toHaveLength(0);
     expect(published[0]?.correlation?.triggeredBy).toBe("test");
     expect(result.status).toBe("requested");
+  });
+});
+
+describe("triggerWorkflowByName simulated run", () => {
+  test("asks the engine for a simulated run", async () => {
+    const { trigger, requested } = setup(ROWS);
+    await trigger("wf-1", {}, undefined, undefined, undefined, { triggerData: { viewers: 5 }, simulated: true });
+    expect(requested[0]?.data).toMatchObject({ simulated: true, triggerData: { viewers: 5 } });
+  });
+
+  test("says nothing about it otherwise", async () => {
+    const { trigger, requested } = setup(ROWS);
+    await trigger("wf-1", {}, undefined, undefined, undefined, { triggerData: { viewers: 5 } });
+    expect(requested[0]?.data).not.toHaveProperty("simulated");
+  });
+
+  test("refuses one without sample data, and runs nothing", async () => {
+    const { trigger, published, requested } = setup(ROWS);
+    await expect(trigger("wf-1", {}, undefined, undefined, undefined, { simulated: true })).rejects.toThrow(
+      "options.simulated only applies with options.triggerData"
+    );
+    expect([...published, ...requested]).toEqual([]);
   });
 });
 

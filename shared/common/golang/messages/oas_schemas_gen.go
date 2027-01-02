@@ -4668,6 +4668,7 @@ type WorkflowExecute struct {
 	Platform       OptPlatform   `json:"platform"`
 	SkipConditions OptBool       `json:"skipConditions"`
 	DryRun         OptBool       `json:"dryRun"`
+	Simulated      OptBool       `json:"simulated"`
 }
 
 // GetWorkflowId returns the value of WorkflowId.
@@ -4705,6 +4706,11 @@ func (s *WorkflowExecute) GetDryRun() OptBool {
 	return s.DryRun
 }
 
+// GetSimulated returns the value of Simulated.
+func (s *WorkflowExecute) GetSimulated() OptBool {
+	return s.Simulated
+}
+
 // SetWorkflowId sets the value of WorkflowId.
 func (s *WorkflowExecute) SetWorkflowId(val EntityId) {
 	s.WorkflowId = val
@@ -4738,6 +4744,11 @@ func (s *WorkflowExecute) SetSkipConditions(val OptBool) {
 // SetDryRun sets the value of DryRun.
 func (s *WorkflowExecute) SetDryRun(val OptBool) {
 	s.DryRun = val
+}
+
+// SetSimulated sets the value of Simulated.
+func (s *WorkflowExecute) SetSimulated(val OptBool) {
+	s.Simulated = val
 }
 
 // The engine's answer to a workflow.run.start request. Open, so the engine can add a field before the

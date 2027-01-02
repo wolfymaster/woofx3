@@ -37,6 +37,11 @@ type ManualRun struct {
 	// DryRun runs the workflow without its side effects: each side-effecting
 	// action records what it would do, and waits complete at once.
 	DryRun bool
+	// Simulated stamps the synthesized event as a simulation. Unlike a dry run
+	// every action still runs; whatever reads the event decides what a
+	// simulation means for it. Needs TriggerData: the request event itself is
+	// real, so a run started from it is too.
+	Simulated bool
 }
 
 // ManualRunOutcome is what a manual run request did.
@@ -67,6 +72,9 @@ type ManualRunResult struct {
 func (e *Engine[TServices]) RunManual(req ManualRun) (ManualRunResult, error) {
 	if req.Request == nil {
 		return ManualRunResult{}, fmt.Errorf("RunManual: no request event")
+	}
+	if req.Simulated && req.TriggerData == nil {
+		return ManualRunResult{}, fmt.Errorf("RunManual: a simulated run needs trigger data")
 	}
 	def, err := e.workflowRegistry.Get(req.WorkflowID)
 	if err != nil {
@@ -128,6 +136,7 @@ func sampleTriggerEvent(def *types.WorkflowDefinition, req ManualRun) (*types.Ev
 		Source:      req.Request.Source,
 		Time:        eventTime,
 		Platform:    req.Platform,
+		Simulated:   req.Simulated,
 		SessionID:   req.Request.SessionID,
 		TriggerID:   req.Request.TriggerID,
 		TriggeredBy: req.Request.TriggeredBy,

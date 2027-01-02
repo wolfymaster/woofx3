@@ -1727,6 +1727,15 @@ export interface TriggerWorkflowOptions {
    * real output fails to resolve.
    */
   dryRun?: boolean;
+  /**
+   * Mark the run's trigger event as a simulation (`simulated` on the event's
+   * envelope). Every step runs as it would for a real event; what a simulation
+   * means is up to whatever reads the event. Needs `triggerData`.
+   *
+   * Send it only to an engine that lists the `workflows.simulatedRun`
+   * capability: an older one ignores it and runs the workflow for real.
+   */
+  simulated?: boolean;
 }
 
 /** Most bytes `TriggerWorkflowOptions.triggerData` may encode to as JSON. */

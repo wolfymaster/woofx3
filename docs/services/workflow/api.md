@@ -437,6 +437,7 @@ Runs one workflow, matched by id first and then by case-insensitive name.
 | `skipConditions` | boolean | Run even when the sample fails the trigger conditions. Default `false`. Requires `triggerData` |
 | `origin` | string | Same as `triggeredBy`. Giving both with different values is an error |
 | `dryRun` | boolean | Run without side effects; see [Dry Runs](./execution.md#dry-runs). Waits for the engine's answer like `triggerData`, and records the run as origin `test` unless one is given. The response carries `dryRun: true` |
+| `simulated` | boolean | Mark the run's event as a simulation; see [Simulated runs](./execution.md#simulated-runs). Requires `triggerData` |
 
 Without `triggerData` the request is published and the call returns at once:
 
@@ -471,7 +472,7 @@ With `triggerData` the call waits for the engine's answer (see
 The call throws for an unknown or disabled workflow, invalid options, an engine
 refusal, or no answer from the engine within 5 seconds.
 
-`triggerData`, `platform` and `skipConditions` are privileged. They let the
+`triggerData`, `platform`, `skipConditions` and `simulated` are privileged. They let the
 caller choose the event a workflow runs from and bypass its trigger
 conditions. For that reason they are only accepted from engine API clients:
 the dashboard backend and other authenticated RPC sessions. They are never

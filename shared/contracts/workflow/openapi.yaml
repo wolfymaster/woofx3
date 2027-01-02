@@ -263,6 +263,8 @@ components:
           type: boolean
         dryRun:
           type: boolean
+        simulated:
+          type: boolean
     WorkflowExecuteReply:
       description: The engine's answer to a workflow.run.start request. Open, so the engine can add a field before the api knows it.
       type: object
