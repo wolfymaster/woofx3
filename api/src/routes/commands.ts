@@ -226,7 +226,7 @@ export const commandsRoutes = routeModule({
         chatter: username,
         platform: "twitch",
       },
-      { platform: "twitch", triggeredBy: "dashboard", origin: EventOrigin.Dashboard, simulated: true }
+      { platform: "twitch", triggeredBy: "dashboard", origin: EventOrigin.Dashboard }
     );
 
     const actions = cmd.workflowId ? [] : parseActions(cmd.actionsJson);

@@ -293,12 +293,17 @@ describe("group routes", () => {
 });
 
 describe("executeCommand envelope", () => {
-  it("announces the command as a simulated dashboard event", async () => {
-    const { api, nats } = makeApi({ getCommand: mock(async (_req: any) => commandRow()) });
+  it("runs and announces the command as a real event from the dashboard", async () => {
+    const { api, nats } = makeApi({
+      getCommand: mock(async () => commandRow({ actionsJson: JSON.stringify([{ id: "s1", action: "log" }]) })),
+    });
 
     await api.executeCommand("song", "streamer");
 
     const announced = nats.events.find((e) => e.subject.startsWith("command."));
-    expect(announced?.event).toMatchObject({ origin: "dashboard", simulated: true, triggeredBy: "dashboard" });
+    expect(announced?.event).toMatchObject({ origin: "dashboard", triggeredBy: "dashboard" });
+    expect(announced?.event).not.toHaveProperty("simulated");
+    const ran = nats.payloads.find((p) => p.subject === "workflow.action.execute");
+    expect(ran?.data.event).not.toHaveProperty("simulated");
   });
 });
