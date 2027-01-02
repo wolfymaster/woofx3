@@ -56,10 +56,11 @@ interface Line {
   message: string;
   membership?: unknown;
   fromEngine?: boolean;
+  simulated?: boolean;
 }
 
 function lineEvent(line: Line): Uint8Array {
-  const { source = TRUSTED_LINE_SOURCES.twitch, platform = "twitch", ...data } = line;
+  const { source = TRUSTED_LINE_SOURCES.twitch, platform = "twitch", simulated, ...data } = line;
   return bytes(
     JSON.stringify({
       specversion: "1.0.0",
@@ -67,6 +68,7 @@ function lineEvent(line: Line): Uint8Array {
       type: CHAT_LINE_SUBJECT,
       source,
       platform,
+      simulated,
       data: {
         messageId: "m-1",
         chatterId: "v-1",
@@ -257,6 +259,21 @@ describe("ChatDispatcher", () => {
     const [announced] = published("command.");
     const [run] = published("workflow.command.execute");
     expect(run?.event.data).toMatchObject({ workflowId: "wf-1", event: { id: announced?.event.id } });
+  });
+
+  test.each([
+    true,
+    undefined,
+  ])("what a line marked simulated = %p sets off carries the same mark", async (simulated) => {
+    db.commands = [storedCommand({ workflowId: "wf-1" })];
+    await start([{ ...titleBuiltin(titles), name: "ping", visibility: "public", handler: async () => "pong" }]);
+    await say({ source: "api", message: "!hug", simulated });
+    await say({ source: "api", message: "!ping", simulated });
+
+    expect(published("command.").map((p) => p.event.simulated)).toEqual([simulated, simulated]);
+    const [run] = published("workflow.command.execute");
+    expect((run?.event.data as { event: Record<string, unknown> }).event.simulated).toBe(simulated);
+    expect(bus.sends.map((s) => s.simulated)).toEqual([simulated]);
   });
 
   test("a command event reloads the table from db-proxy", async () => {

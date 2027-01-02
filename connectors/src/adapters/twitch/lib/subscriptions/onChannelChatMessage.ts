@@ -92,7 +92,7 @@ async function chatMessageEvent(ctx: Context, event: EventSubChannelChatMessageE
       membership,
       fromEngine: ownLine !== null,
     },
-    { workflowChain: ownLine?.workflowChain }
+    { workflowChain: ownLine?.workflowChain, simulated: ownLine?.simulated }
   );
 }
 

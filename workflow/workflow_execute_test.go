@@ -11,6 +11,7 @@ import (
 
 	"github.com/wolfymaster/woofx3/common/platformgateway"
 	"github.com/wolfymaster/woofx3/workflow/internal/engine"
+	"github.com/wolfymaster/woofx3/workflow/internal/tasks"
 	"github.com/wolfymaster/woofx3/workflow/internal/types"
 )
 
@@ -314,7 +315,7 @@ func TestHandleCommandExecuteEvent(t *testing.T) {
 
 // echoingChat stands in for the platform gateway and the chat feed together:
 // every line it is asked to send comes back as the chat.message.posted the twitch
-// adapter publishes for an engine line, carrying the sending run's chain.
+// adapter publishes for an engine line, carrying what the sending run's request says of it.
 type echoingChat struct {
 	t      *testing.T
 	engine *engine.Engine[AppServices]
@@ -334,6 +335,7 @@ func (c *echoingChat) Send(_ context.Context, request platformgateway.GatewayReq
 		Source:        "connectors/twitch",
 		Platform:      "twitch",
 		WorkflowChain: request.WorkflowChain,
+		Simulated:     request.Simulated,
 		Data:          map[string]any{"messageId": messageID, "message": "hi again", "fromEngine": true},
 	}
 	go func() {
@@ -510,6 +512,54 @@ func TestChatReplyPlatformExpressionsResolveAgainstTheTrigger(t *testing.T) {
 			}
 			if tt.wantPlatform != "" && (len(target.IDs) != 1 || target.IDs[0] != tt.wantPlatform) {
 				t.Errorf("target platforms = %v, want [%s]", target.IDs, tt.wantPlatform)
+			}
+		})
+	}
+}
+
+// A test of one workflow can set off another through chat. The second run is
+// part of the test too, and the same lines said for real are not.
+func TestAWorkflowASimulationSetsOffIsSimulated(t *testing.T) {
+	for name, simulated := range map[string]bool{"a real raid": false, "a simulated raid": true} {
+		t.Run(name, func(t *testing.T) {
+			runs := engine.New[AppServices](quietLogger{})
+			chat := &echoingChat{t: t, engine: runs}
+			if err := runs.RegisterActionWithSpec("chat.reply", WithServices(AppServices{gateway: chat}, NewChatReplyAction()), chatReplyActionSpec); err != nil {
+				t.Fatalf("register chat.reply: %v", err)
+			}
+			heard := make(chan *types.Event, 1)
+			if err := runs.RegisterAction("hear", func(ctx tasks.ActionContext[AppServices], _ map[string]any) (map[string]any, error) {
+				heard <- ctx.TriggerEvent
+				return nil, nil
+			}); err != nil {
+				t.Fatalf("register hear: %v", err)
+			}
+			for _, wf := range []*types.WorkflowDefinition{
+				{
+					ID: "wf-welcome", Name: "Welcome", Trigger: &types.TriggerConfig{Type: "event", Event: "raid.received"},
+					Tasks: []types.TaskDefinition{{ID: "say", Type: "action", Action: "chat.reply", Parameters: map[string]any{"message": "hi"}}},
+				},
+				{
+					ID: "wf-listener", Name: "Listener", Trigger: &types.TriggerConfig{Type: "event", Event: "chat.message.posted"},
+					Tasks: []types.TaskDefinition{{ID: "hear", Type: "action", Action: "hear"}},
+				},
+			} {
+				if err := runs.RegisterWorkflow(wf); err != nil {
+					t.Fatalf("RegisterWorkflow: %v", err)
+				}
+			}
+
+			if err := runs.HandleEvent(&types.Event{ID: "raid-1", Type: "raid.received", Source: "test", Simulated: simulated, Data: map[string]any{}}); err != nil {
+				t.Fatalf("HandleEvent: %v", err)
+			}
+
+			select {
+			case event := <-heard:
+				if event.Simulated != simulated {
+					t.Errorf("the second run's event is simulated = %v, want %v", event.Simulated, simulated)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("the second workflow did not run")
 			}
 		})
 	}

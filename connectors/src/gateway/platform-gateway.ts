@@ -258,6 +258,7 @@ export class PlatformGateway {
         deadline: ctx.deadline,
         requestedBy: request.requestedBy,
         workflowChain: request.workflowChain,
+        simulated: request.simulated,
         markSent: () => {
           sent = true;
         },

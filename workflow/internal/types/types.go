@@ -197,7 +197,9 @@ type Event struct {
 	// lifecycle, db outbox, scheduler).
 	Platform string `json:"platform,omitempty"`
 	// Origin and Simulated are the CloudEvents extension attributes saying who
-	// produced the event and whether it was a simulation.
+	// produced the event and whether it was a simulation. Every path by which a
+	// run causes an event copies Simulated onto it (see IsSimulated), so what a
+	// test sets off is never taken for something that happened on stream.
 	Origin    string `json:"origin,omitempty"`
 	Simulated bool   `json:"simulated,omitempty"`
 	// SessionID is the CloudEvents extension attribute naming the stream
@@ -266,6 +268,13 @@ func (e *Event) ChainThrough(workflowID string) string {
 		return workflowID
 	}
 	return e.WorkflowChain + "," + workflowID
+}
+
+// IsSimulated says whether what a run causes while handling this event is part
+// of a simulation. Safe on a nil event, which a run started with no trigger
+// event has.
+func (e *Event) IsSimulated() bool {
+	return e != nil && e.Simulated
 }
 
 // TriggerFields is the `${trigger.*}` view of an event, shared by trigger

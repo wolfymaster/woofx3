@@ -258,8 +258,18 @@ envelope carries `simulated: true`. Unlike a dry run, every step runs as it
 would for a real event. Without sample data the request is refused, since the
 run would start from the request itself, which is a real event.
 
-Only the event the run starts from is marked. What the run causes is not, and
-the run is recorded like any other, so the `workflows.simulatedRun` capability
+**What the run causes is marked too**, by every path that also carries the
+[chain of runs](#loops): events it publishes, events a module function announces,
+sub-workflows, commands it runs, its own lifecycle events, and the chat line it
+posts when the platform echoes it. A workflow any of these set off is part of the
+simulation in turn. A module function sees `ctx.event.simulated`, and cannot clear
+it. This holds for every run of a simulated event, not only a manual one.
+
+Not marked: what a function causes through `ctx.twitch`, `module.storage.*`
+change events, and anything that happens later because of a stored value, such as
+a timer the run started running out.
+
+The run is recorded like any other, so the `workflows.simulatedRun` capability
 is declared but not advertised.
 
 ## Cancelling a Run

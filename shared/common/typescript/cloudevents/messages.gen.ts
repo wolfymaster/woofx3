@@ -937,7 +937,7 @@ export interface components {
         EventDataSchema: string;
         /** @description The source's own id for the event, the key for deduplicating a redelivery. */
         PlatformEventId: string;
-        /** @description Present, as true, only on an event a dashboard or API simulation produced. */
+        /** @description Present, as true, only on an event a dashboard or API simulation produced or a run of one caused. */
         EventSimulated: boolean;
         /**
          * @description Who produced the event; the CloudEvents extension `origin`.

@@ -45,6 +45,8 @@ export interface ChatLine {
   sharedChat: boolean;
   /** The line carried a payment, such as cheered bits. Only a trusted line says so. */
   paid: boolean;
+  /** Whether the line is part of a simulation, so what it sets off is too. */
+  simulated: boolean;
 }
 
 /**
@@ -114,6 +116,7 @@ export function readChatLine(envelope: unknown): LineReading {
       membership: trusted ? reportedMembership(data.membership, sharedChat) : undefined,
       sharedChat,
       paid: trusted && data.isPaid === true,
+      simulated: envelope.simulated === true,
     },
   };
 }

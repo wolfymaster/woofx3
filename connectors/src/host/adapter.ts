@@ -89,6 +89,8 @@ export interface EgressContext {
   requestedBy: RequestedBy;
   /** The sending workflow run's chain, for the adapter to attach to the platform's echo of the line. */
   workflowChain?: string;
+  /** Whether that run is a simulation, for the adapter to attach to the echo too. */
+  simulated?: boolean;
   /**
    * Call just before the request leaves for the platform. Past this point a
    * deadline is reported as `unconfirmed` (the platform may have acted)

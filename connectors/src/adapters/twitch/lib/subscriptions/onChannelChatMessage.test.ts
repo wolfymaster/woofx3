@@ -112,13 +112,13 @@ describe("onChannelChatMessage", () => {
     });
   });
 
-  test("marks the engine's own line and stamps the chain of the workflow that said it", async () => {
+  test("marks the engine's own line and stamps what it carries of the run that said it", async () => {
     const { say, published, selfSent } = subscribed();
-    selfSent.begin("\u200b!so pup", "wf-a,wf-b").sent("msg-7");
+    selfSent.begin("\u200b!so pup", { workflowChain: "wf-a,wf-b", simulated: true }).sent("msg-7");
 
     await say(BROADCASTER, "msg-7", "\u200b!so pup");
 
-    expect(published[0]?.event.workflowChain).toBe("wf-a,wf-b");
+    expect(published[0]?.event).toMatchObject({ workflowChain: "wf-a,wf-b", simulated: true });
     expect(published[0]?.event.data).toMatchObject({ messageId: "msg-7", fromEngine: true });
   });
 
@@ -129,6 +129,7 @@ describe("onChannelChatMessage", () => {
     await say(BROADCASTER, "msg-8", "hello from the dashboard");
 
     expect(published[0]?.event).not.toHaveProperty("workflowChain");
+    expect(published[0]?.event).not.toHaveProperty("simulated");
     expect(published[0]?.event.data).toMatchObject({ fromEngine: true });
   });
 

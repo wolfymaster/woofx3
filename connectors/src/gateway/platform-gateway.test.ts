@@ -459,20 +459,22 @@ describe("PlatformGateway fan-out", () => {
     });
   });
 
-  test("passes requestedBy, the deadline and workflowChain to the handler", async () => {
+  test("passes requestedBy, the deadline, workflowChain and simulated to the handler", async () => {
     const twitch = recording<"chat.send">();
     const { platforms, send, time } = await setup([manifest("twitch", { "chat.send": twitch.spec })]);
     platforms.running("twitch");
     const sentAt = time.now();
 
-    await send(request({ workflowChain: "workflow-a,workflow-b" }));
+    await send(request({ workflowChain: "workflow-a,workflow-b", simulated: true }));
     const ctx = twitch.calls[0]?.ctx;
     expect(ctx?.workflowChain).toBe("workflow-a,workflow-b");
+    expect(ctx?.simulated).toBe(true);
     expect(ctx?.requestedBy).toEqual({ kind: "workflow", ref: "workflow-1" });
     expect(ctx?.deadline).toBe(sentAt + DEADLINE_MS);
 
     await send(request());
     expect(twitch.calls[1]?.ctx.workflowChain).toBeUndefined();
+    expect(twitch.calls[1]?.ctx.simulated).toBeUndefined();
   });
 
   test("counts outcomes per platform, action and status", async () => {

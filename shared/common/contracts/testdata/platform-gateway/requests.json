@@ -35,6 +35,18 @@
       }
     },
     {
+      "name": "chat.send from a simulated run",
+      "invalidField": null,
+      "request": {
+        "action": "chat.send",
+        "target": { "kind": "all" },
+        "payload": { "message": "hello chat" },
+        "idempotencyKey": "exec-1:task-1",
+        "requestedBy": { "kind": "workflow", "ref": "workflow-1" },
+        "simulated": true
+      }
+    },
+    {
       "name": "chat.send from the dispatcher",
       "invalidField": null,
       "request": {

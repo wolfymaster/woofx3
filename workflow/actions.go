@@ -371,7 +371,8 @@ func validatePinParams(params map[string]any) error {
 //
 // The request carries the run's workflowChain, so a line it posts comes back
 // on the platform's chat feed carrying the chain, and the loop guard sees a
-// workflow answering its own lines.
+// workflow answering its own lines. It carries whether the run is a simulation
+// the same way.
 func sendThroughGateway(ctx tasks.ActionContext[AppServices], action platformgateway.ActionID, target platformgateway.Target, payload any, options map[platformgateway.PlatformID]json.RawMessage) (platformgateway.GatewayReply, error) {
 	if ctx.ExecutionID == "" || ctx.TaskID == "" || ctx.WorkflowID == "" {
 		return platformgateway.GatewayReply{}, fmt.Errorf("%s needs the run's execution, task and workflow ids", action)
@@ -392,6 +393,7 @@ func sendThroughGateway(ctx tasks.ActionContext[AppServices], action platformgat
 		IdempotencyKey: ctx.ExecutionID + ":" + ctx.TaskID,
 		RequestedBy:    platformgateway.RequestedBy{Kind: platformgateway.RequesterWorkflow, Ref: ctx.WorkflowID},
 		WorkflowChain:  ctx.TriggerEvent.ChainThrough(ctx.WorkflowID),
+		Simulated:      ctx.TriggerEvent.IsSimulated(),
 	})
 	if err != nil {
 		return platformgateway.GatewayReply{}, err
@@ -813,6 +815,9 @@ func isPositiveNumber(value any) bool {
 // buildModuleInvokeEvent shapes the sandbox `ctx.event` object module functions
 // read. Action schema fields live under `parameters` (see counter module);
 // trigger CloudEvent fields are merged at the top level when present.
+//
+// `simulated` is set only in a simulation. Barkloader reads it here, before the
+// function runs, to mark what the function causes.
 func buildModuleInvokeEvent(trigger *types.Event, params map[string]any) map[string]interface{} {
 	event := map[string]interface{}{
 		"parameters": params,
@@ -826,6 +831,9 @@ func buildModuleInvokeEvent(trigger *types.Event, params map[string]any) map[str
 	event["time"] = trigger.Time
 	if trigger.Data != nil {
 		event["data"] = trigger.Data
+	}
+	if trigger.Simulated {
+		event["simulated"] = true
 	}
 	return event
 }

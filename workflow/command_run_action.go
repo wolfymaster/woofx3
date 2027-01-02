@@ -176,6 +176,7 @@ func newChatCommandEvent(slug string, trigger *types.Event, workflowID string, a
 		Time:        at,
 		Platform:    platform,
 		TriggeredBy: "workflow",
+		Simulated:   trigger.IsSimulated(),
 		Data:        payload,
 	}
 	if trigger != nil {

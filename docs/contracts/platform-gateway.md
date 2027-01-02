@@ -131,7 +131,8 @@ of the wrong type or out of bounds. An empty optional string counts as absent.
   options: { twitch: { color: "blue" } },     // optional, per platform
   idempotencyKey: "exec-1:task-1",
   requestedBy: { kind: "workflow", ref: "workflow-1" },
-  workflowChain: "workflow-a,workflow-b"       // optional
+  workflowChain: "workflow-a,workflow-b",      // optional
+  simulated: true                             // optional
 }
 ```
 
@@ -152,6 +153,10 @@ of the wrong type or out of bounds. An empty optional string counts as absent.
   characters: eight workflow ids of 200 characters and the commas between them.
   Eight is the contract's `limits.maxWorkflowChainRuns`, the workflow loop
   guard's limit too.
+- **simulated** is true when the sending run is a
+  [simulation](../services/workflow/execution.md#simulated-runs), or the line
+  replies to a command in a simulated chat line. The action is
+  performed all the same; the platform's echo of a posted line carries it back.
 
 The TypeScript parser (`parseGatewayRequest`) refuses unknown keys at every
 level, so a misspelt field fails instead of being dropped. The Go validator

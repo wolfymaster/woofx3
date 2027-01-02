@@ -56,6 +56,7 @@ export function chatLine(
     membership: NO_ROLES,
     sharedChat: false,
     paid: false,
+    simulated: false,
     ...rest,
   };
 }

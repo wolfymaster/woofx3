@@ -214,6 +214,8 @@ export interface TwitchApiCall {
   onSent?(): void;
   /** The chain of workflow runs saying a `helix` chat line, carried onto its echo (see HelixRunOptions). */
   workflowChain?: string;
+  /** Whether a simulation says the line, carried onto its echo too. */
+  simulated?: boolean;
 }
 
 export function isTwitchApiCommand(command: string): command is TwitchApiCommand {
@@ -585,6 +587,7 @@ export default class TwitchApi {
       onSent: call.onSent,
       selfSent: this.selfSent,
       workflowChain: call.workflowChain,
+      simulated: call.simulated,
     });
   }
 
