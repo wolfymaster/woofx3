@@ -107,7 +107,7 @@ import { newWebSocketRpcSession } from "capnweb";
 
 const gateway = newWebSocketRpcSession<ApiGatewayContract>("ws://127.0.0.1:5050/api");
 const { clientId, clientSecret } = await gateway.registerClient("pairing approver", {
-  registrationToken: process.env.WOOFX3_REGISTRATION_TOKEN,
+  registrationToken: (await Bun.file("/app/data/secrets/registration-token").text()).trim(),
 });
 const api = gateway.authenticate(clientId, clientSecret) as unknown as Woofx3EngineApi;
 
@@ -119,5 +119,7 @@ console.log(`${found.pairing.description} at ${found.pairing.origin}`);
 // Check the origin is the web app you expect before approving.
 console.log(await api.decidePairing({ pairingId: found.pairing.pairingId, decision: "approve" }));
 ```
+
+A self-hosted engine keeps that token in a file unless you set one yourself; see [The self-hosted token file](../../operations/deployment.md#the-self-hosted-token-file) for where it is, how to add another tool with it and how to replace it. The path in the script is the production image's.
 
 Run it on the engine's host, with the code the browser shows (`bun approve.ts ABCD-EFGH`). The registered client stays; delete it afterwards with `deleteClient` if you no longer need it.
