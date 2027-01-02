@@ -1220,6 +1220,7 @@ export interface components {
             platform?: components["schemas"]["Platform"];
             skipConditions?: boolean;
             dryRun?: boolean;
+            simulated?: boolean;
         };
         /** @description CloudEvent asking for every platform's state. It has no data and carries no `sessionId` attribute. */
         StreamStatusRequestedEvent: {
