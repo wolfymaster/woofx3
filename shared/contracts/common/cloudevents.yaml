@@ -66,7 +66,7 @@ components:
       type: string
       enum: [platform, module, engine, dashboard, workflow, schedule]
     EventSimulated:
-      description: Present, as true, only on an event a dashboard or API simulation produced.
+      description: Present, as true, only on an event a dashboard or API simulation produced or a run of one caused.
       type: boolean
     PlatformEventId:
       description: The source's own id for the event, the key for deduplicating a redelivery.
