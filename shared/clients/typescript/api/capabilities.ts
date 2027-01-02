@@ -40,6 +40,18 @@ export const ENGINE_CAPABILITIES = {
    */
   catalogCategories: "catalog.categories",
   /**
+   * API keys (./api-keys.ts): `createApiKey`, `listApiKeys` and
+   * `revokeApiKey`, and clients limited to their scopes, whose calls outside
+   * them are refused with `SCOPE_REFUSED` (./rpc.ts).
+   */
+  clientsApiKeys: "clients.apiKeys",
+  /**
+   * Device login (./pairing.ts): a program outside a browser starts a pairing
+   * of kind `device` with the scopes it asks for, and claims an API key once
+   * a client approves it. Approvers see each pairing's `kind` and `scopes`.
+   */
+  clientsDeviceLogin: "clients.deviceLogin",
+  /**
    * Events targets: `registerClient`'s `eventsUrl` and `eventsToken`, and
    * `setEventsTarget`. A client with a target gets its events in batches
    * there instead of on its callback URL.

@@ -56,7 +56,7 @@ describe("subscribeEngineEvents types", () => {
       const subscribe = api.subscribeEngineEvents(
         recorder().subscriber,
         types === undefined ? undefined : ({ types } as never),
-        { session: {}, clientId: "local" }
+        { session: {}, clientId: "local", scopes: null }
       );
       if (error === null) {
         await subscribe;
@@ -105,7 +105,11 @@ describe("answerEngineRequest", () => {
   for (const { name, requestId, answer, outcome } of cases) {
     test(name, async () => {
       const { api, stream } = newApi();
-      await api.subscribeEngineEvents(recorder().subscriber, undefined, { session: {}, clientId: "local" });
+      await api.subscribeEngineEvents(recorder().subscriber, undefined, {
+        session: {},
+        clientId: "local",
+        scopes: null,
+      });
       const envelope = makeRequestEnvelope({ type: EngineRequestType.TWITCH_TOKEN_REQUESTED });
       const answered = stream.request(envelope, "local", 1_000);
       const call = api.answerEngineRequest((requestId ?? envelope.id) as string, answer as never, {
@@ -137,12 +141,14 @@ describe("deleteClient", () => {
     };
     const { api, stream } = newApi(db);
     api.setClientRevocation(
-      new ClientRevoker({ invalidateCache() {} }, new ClientSessions(logger), stream, { dropClient() {} }, api)
+      new ClientRevoker({ invalidateCache() {} }, new ClientSessions(logger), stream, { dropClient() {} }, api, {
+        withdrawApprovals() {},
+      })
     );
     const gone = recorder();
     const kept = recorder();
-    await api.subscribeEngineEvents(gone.subscriber, undefined, { session: {}, clientId: "gone" });
-    await api.subscribeEngineEvents(kept.subscriber, undefined, { session: {}, clientId: "kept" });
+    await api.subscribeEngineEvents(gone.subscriber, undefined, { session: {}, clientId: "gone", scopes: null });
+    await api.subscribeEngineEvents(kept.subscriber, undefined, { session: {}, clientId: "kept", scopes: null });
 
     expect(await api.deleteClient("gone")).toEqual({ success: true, message: "Client deleted" });
 

@@ -1125,6 +1125,11 @@ export class DbClient {
     return clientPb.ValidateClient({ clientId, clientSecret }, this.config);
   }
 
+  /** Stamps the client's last authentication with db-proxy's clock. */
+  async recordClientAuthentication(clientId: string): Promise<void> {
+    unwrapStatus("recordClientAuthentication", await clientPb.RecordClientAuthentication({ clientId }, this.config));
+  }
+
   async listClients(): Promise<clientPb.ListClientsResponse> {
     return clientPb.ListClients({}, this.config);
   }

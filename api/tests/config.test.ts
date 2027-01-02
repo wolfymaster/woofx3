@@ -306,9 +306,18 @@ describe("engine hosting", () => {
   });
 
   test("is the hosting WOOFX3_HOSTING names", () => {
-    for (const hosting of ["managed", "self", "local"]) {
-      withEnv({ WOOFX3_HOSTING: hosting });
-      expect(loadConfig().hosting).toBe(hosting as never);
+    const dir = mkdtempSync(join(tmpdir(), "woofx3-config-"));
+    try {
+      for (const hosting of ["managed", "self", "local"]) {
+        // A self-hosted engine writes its token file under the data directory.
+        withEnv({ WOOFX3_HOSTING: hosting, WOOFX3_DATA_DIR: dir });
+        const config = loadConfig();
+        expect(config.hosting).toBe(hosting as never);
+        const tokenFile = hosting === "self" ? join(dir, "data", "secrets", "registration-token") : undefined;
+        expect(config.registration.tokenFile).toBe(tokenFile as never);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 

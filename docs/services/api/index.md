@@ -27,6 +27,7 @@ message bus, db-proxy and barkloader.
 
 | Page | What it covers |
 | --- | --- |
+| [API keys](./api-keys.md) | Giving a program its own access to an engine, limited to what it needs |
 | [Chat commands and groups](./chat-commands.md) | Endpoints and callbacks for managing chat commands and the groups that gate them |
 | [Config bundles](./config-bundles.md) | Export, preview and import a creator's setup as one file |
 | [Engine capabilities](./capabilities.md) | How a client learns which features an engine supports |
@@ -37,7 +38,7 @@ message bus, db-proxy and barkloader.
 | [Marketplace catalog](./marketplace-catalog.md) | Catalog reads through the engine |
 | [Marketplace installs](./marketplace-install.md) | Installing a listing by id |
 | [Module settings](./module-settings.md) | Reading and writing a module's configuration values |
-| [Browser pairing](./pairing.md) | Giving a web app its own client of an engine |
+| [Browser pairing](./pairing.md) | Giving a web app its own client of an engine, or a program its own API key |
 | [User page forms](./user-page-forms.md) | How form submissions from public pages reach the engine |
 
 ## APIs and contracts

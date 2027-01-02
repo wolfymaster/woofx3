@@ -130,7 +130,7 @@ describe("subscribeStreamEvents", () => {
   type Subscribe = (
     callback: StreamEventSubscriber,
     types?: string[],
-    context?: { session: object; clientId: string }
+    context?: { session: object; clientId: string; scopes: readonly string[] | null }
   ) => Promise<void>;
   const route = streamEventsRoutes.subscribeStreamEvents as unknown as Subscribe;
 
@@ -151,12 +151,12 @@ describe("subscribeStreamEvents", () => {
     const callback = { onStreamEvent: async () => {} };
     const session = {};
 
-    await subscribe(callback, ["goal.reached"], { session, clientId: "c1" });
+    await subscribe(callback, ["goal.reached"], { session, clientId: "c1", scopes: ["stream:read"] });
     await subscribe(callback);
 
     expect(calls).toEqual([
-      [callback, ["goal.reached"], session, "c1"],
-      [callback, undefined, callback, null],
+      [callback, ["goal.reached"], session, "c1", ["stream:read"]],
+      [callback, undefined, callback, null, null],
     ]);
   });
 

@@ -56,7 +56,7 @@ function harness(faults: { enabledWrite?: boolean; publish?: boolean } = {}): Ha
     logger: { debug: mock(() => {}), info: mock(() => {}), warn, error: mock(() => {}) } as never,
   });
   return {
-    rpc: new ApiSession(api, "dash", new SessionLease(() => {})) as unknown as Woofx3EngineApi,
+    rpc: new ApiSession(api, "dash", new SessionLease(() => {}), null) as unknown as Woofx3EngineApi,
     journal,
     settings,
     warn,

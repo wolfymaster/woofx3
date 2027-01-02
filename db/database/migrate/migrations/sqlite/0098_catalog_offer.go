@@ -1,4 +1,4 @@
-package postgres
+package sqlite
 
 import (
 	"fmt"
@@ -19,19 +19,17 @@ var offerColumns = [...]struct{ name, definition string }{
 	{"label", "TEXT NOT NULL DEFAULT ''"},
 }
 
-// AddCatalogOffer introduces how the UI offers a trigger or action, as its
-// module's manifest wrote it. Existing rows read as declaring nothing until
-// their module next registers. internal is a column of its own because
-// "never offered" and "nothing declared" are different answers.
+// AddCatalogOffer introduces how the UI offers a trigger or action. See the
+// postgres migration of the same name for the full rationale.
 func AddCatalogOffer() *gormigrate.Migration {
-	tables := [...]string{"public.triggers", "public.actions"}
+	tables := [...]string{"triggers", "actions"}
 	return &gormigrate.Migration{
-		ID: "0095_catalog_offer",
+		ID: "0098_catalog_offer",
 		Migrate: func(tx *gorm.DB) error {
 			for _, table := range tables {
 				for _, column := range offerColumns {
 					stmt := fmt.Sprintf(`ALTER TABLE %s ADD COLUMN IF NOT EXISTS %s %s`, table, column.name, column.definition)
-					if err := tx.Exec(stmt).Error; err != nil {
+					if err := execSQL(tx, stmt); err != nil {
 						return fmt.Errorf("add %s.%s: %w", table, column.name, err)
 					}
 				}
@@ -42,7 +40,7 @@ func AddCatalogOffer() *gormigrate.Migration {
 			for _, table := range tables {
 				for i := len(offerColumns) - 1; i >= 0; i-- {
 					stmt := fmt.Sprintf(`ALTER TABLE %s DROP COLUMN IF EXISTS %s`, table, offerColumns[i].name)
-					if err := tx.Exec(stmt).Error; err != nil {
+					if err := execSQL(tx, stmt); err != nil {
 						return fmt.Errorf("drop %s.%s: %w", table, offerColumns[i].name, err)
 					}
 				}

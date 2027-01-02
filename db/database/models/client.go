@@ -18,6 +18,9 @@ const (
 	// ClientKindPaired was obtained by a browser through pairing, and is bound
 	// to the origin it paired from.
 	ClientKindPaired ClientKind = "paired"
+	// ClientKindAPIKey was created for a program by another client, and may
+	// call only what its scopes allow.
+	ClientKindAPIKey ClientKind = "api_key"
 )
 
 type Client struct {
@@ -38,8 +41,12 @@ type Client struct {
 	EventsUrl   string     `gorm:"column:events_url;type:varchar(255);not null;default:''"`
 	EventsToken string     `gorm:"column:events_token;type:varchar(255);not null;default:''"`
 	Kind        ClientKind `gorm:"column:kind;not null"`
-	// Origin is set for a paired client and nil for a registered one.
-	Origin              *string    `gorm:"column:origin"`
+	// Origin is set for a paired client and nil for any other.
+	Origin *string `gorm:"column:origin"`
+	// Scopes is stored as a JSON array. It is set for an api_key client and
+	// nil, meaning full access, for any other (the clients_scopes_match_kind
+	// constraint).
+	Scopes              []string   `gorm:"column:scopes;serializer:json"`
 	CreatedAt           time.Time  `gorm:"column:created_at;not null"`
 	LastAuthenticatedAt *time.Time `gorm:"column:last_authenticated_at"`
 }

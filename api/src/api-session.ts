@@ -4,6 +4,7 @@ import type {
   EngineEventSubscribeOptions,
   EngineEventSubscriber,
   EngineRequestAnswer,
+  EventLogQuery,
   EventsTarget,
   MarketplaceInstallRequest,
   ModuleCommandDecisions,
@@ -12,11 +13,14 @@ import type {
   TwitchAccessToken,
   Woofx3EngineApi,
 } from "@woofx3/api";
+import type { CreateApiKeyRequest, EngineScope } from "@woofx3/api/api-keys";
 import type { DecidePairingRequest } from "@woofx3/api/pairing";
-import type { SendToPlatformsParams } from "@woofx3/api/platform-gateway";
+import { isEgressActionId, type SendToPlatformsParams } from "@woofx3/api/platform-gateway";
 import { RpcTarget } from "capnweb";
 import type { Api } from "./api";
 import type { SessionLease } from "./client-sessions";
+import { EGRESS_ACTION_SCOPES, METHOD_SCOPES } from "./method-scopes";
+import { ScopeRefused } from "./scope-refused";
 
 /**
  * Per-connection session wrapper around the shared Api instance.
@@ -27,18 +31,22 @@ import type { SessionLease } from "./client-sessions";
  * to inject it automatically. All other method calls are forwarded to
  * the underlying Api instance via prototype delegation. Every method,
  * overridden or delegated, first checks the session's lease, so a session
- * whose client was deleted refuses every call.
+ * whose client was deleted refuses every call, and then the scope the method
+ * needs, so an API key calls only what its scopes cover.
  */
 export class ApiSession extends RpcTarget {
   readonly clientId: string;
   private api: Api;
   private lease: SessionLease;
+  private scopes: readonly EngineScope[] | null;
 
-  constructor(api: Api, clientId: string, lease: SessionLease) {
+  /** @param scopes what the client may call, for the life of the session; null is everything. */
+  constructor(api: Api, clientId: string, lease: SessionLease, scopes: readonly EngineScope[] | null) {
     super();
     this.api = api;
     this.clientId = clientId;
     this.lease = lease;
+    this.scopes = scopes;
   }
 
   /**
@@ -47,6 +55,13 @@ export class ApiSession extends RpcTarget {
    */
   static assertLive(session: ApiSession): void {
     session.lease.assertLive();
+  }
+
+  /** Throws when the session's client lacks `scope`, naming `call`. Static for the same reason as `assertLive`. */
+  static assertScope(session: ApiSession, scope: EngineScope, call: string): void {
+    if (session.scopes !== null && !session.scopes.includes(scope)) {
+      throw new ScopeRefused(call, scope);
+    }
   }
 
   /**
@@ -99,14 +114,33 @@ export class ApiSession extends RpcTarget {
     return this.api.setTwitchToken(token, convexUserId, { clientId: this.clientId });
   }
 
-  /** The session is the registration's key, so a second call replaces the first. */
+  /** The session is the registration's key, so a second call replaces the first; its scopes bound what it receives. */
   async subscribeStreamEvents(callback: StreamEventSubscriber, types?: string[]) {
-    return this.api.subscribeStreamEvents(callback, types, { session: this, clientId: this.clientId });
+    return this.api.subscribeStreamEvents(callback, types, {
+      session: this,
+      clientId: this.clientId,
+      scopes: this.scopes,
+    });
   }
 
-  /** The session supplies the deciding client, for the log. */
+  /** The session's scopes bound which logged events it reads. */
+  async listEvents(query?: EventLogQuery) {
+    return this.api.listEvents(query, { scopes: this.scopes });
+  }
+
+  /** The session's scopes bound what the new key may have. */
+  async createApiKey(request: CreateApiKeyRequest) {
+    return this.api.createApiKey(request, { clientId: this.clientId, scopes: this.scopes });
+  }
+
+  /** The session supplies the revoking client, for the log. */
+  async revokeApiKey(clientId: string) {
+    return this.api.revokeApiKey(clientId, { clientId: this.clientId });
+  }
+
+  /** The session's scopes bound what a device it approves may have. */
   async decidePairing(request: DecidePairingRequest) {
-    return this.api.decidePairing(request, { clientId: this.clientId });
+    return this.api.decidePairing(request, { clientId: this.clientId, scopes: this.scopes });
   }
 
   /** Keyed on the session, so revoking its client ends it. */
@@ -116,9 +150,13 @@ export class ApiSession extends RpcTarget {
     return this.api.subscribeTriggerChanges(callback, { session: this, clientId: this.clientId });
   }
 
-  /** Keyed on the session like `subscribeStreamEvents`; the client id decides what it receives. */
+  /** Keyed on the session like `subscribeStreamEvents`; the client id and scopes decide what it receives. */
   async subscribeEngineEvents(callback: EngineEventSubscriber, options?: EngineEventSubscribeOptions) {
-    return this.api.subscribeEngineEvents(callback, options, { session: this, clientId: this.clientId });
+    return this.api.subscribeEngineEvents(callback, options, {
+      session: this,
+      clientId: this.clientId,
+      scopes: this.scopes,
+    });
   }
 
   /** A client answers only the requests sent to it, so the session supplies its client id. */
@@ -134,8 +172,14 @@ export class ApiSession extends RpcTarget {
     return this.api.setRelayConfig(config, { clientId: this.clientId });
   }
 
-  /** Who is asking comes from the session, not the caller. */
+  /**
+   * Who is asking comes from the session, not the caller. An action the
+   * catalog does not have needs no scope: the gateway's parser refuses it.
+   */
   async sendToPlatforms(params: SendToPlatformsParams) {
+    if (isEgressActionId(params?.action)) {
+      ApiSession.assertScope(this, EGRESS_ACTION_SCOPES[params.action], `sendToPlatforms ${params.action}`);
+    }
     return this.api.sendToPlatforms(params, { clientId: this.clientId });
   }
 
@@ -207,6 +251,9 @@ export const RPC_METHODS = [
   "getStorageConfig",
   "setStorageConfig",
   "deleteClient",
+  "createApiKey",
+  "listApiKeys",
+  "revokeApiKey",
   "getModules",
   "getModule",
   "installModuleZip",
@@ -420,13 +467,17 @@ export type _ContractIsImplemented = Assert<Equals<Exclude<keyof Woofx3EngineApi
 // capnweb only exposes methods found on the prototype chain, so these are
 // installed on the prototype rather than per instance. The hand-written
 // methods above, which inject the session's clientId, are wrapped in place;
-// the rest delegate to Api. Either way the lease is checked first, so no
-// method can be added that skips it.
+// the rest delegate to Api. Either way the lease and the method's scope are
+// checked first, so no method can be added that skips them.
 const prototype = ApiSession.prototype as unknown as Record<string, (...args: unknown[]) => unknown>;
 for (const key of RPC_METHODS) {
   const handWritten = Object.hasOwn(prototype, key) ? prototype[key] : null;
   prototype[key] = async function (this: ApiSession, ...args: unknown[]) {
     ApiSession.assertLive(this);
+    const scope = METHOD_SCOPES[key];
+    if (scope !== null) {
+      ApiSession.assertScope(this, scope, key);
+    }
     if (handWritten !== null) {
       return handWritten.apply(this, args);
     }

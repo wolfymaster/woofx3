@@ -31,6 +31,8 @@ const (
 	ClientKind_CLIENT_KIND_REGISTERED ClientKind = 1
 	// Obtained by a browser through pairing; bound to its origin.
 	ClientKind_CLIENT_KIND_PAIRED ClientKind = 2
+	// An API key: created by another client, limited to its scopes.
+	ClientKind_CLIENT_KIND_API_KEY ClientKind = 3
 )
 
 // Enum value maps for ClientKind.
@@ -39,11 +41,13 @@ var (
 		0: "CLIENT_KIND_UNSPECIFIED",
 		1: "CLIENT_KIND_REGISTERED",
 		2: "CLIENT_KIND_PAIRED",
+		3: "CLIENT_KIND_API_KEY",
 	}
 	ClientKind_value = map[string]int32{
 		"CLIENT_KIND_UNSPECIFIED": 0,
 		"CLIENT_KIND_REGISTERED":  1,
 		"CLIENT_KIND_PAIRED":      2,
+		"CLIENT_KIND_API_KEY":     3,
 	}
 )
 
@@ -85,14 +89,17 @@ type Client struct {
 	CallbackUrl   string     `protobuf:"bytes,6,opt,name=callback_url,json=callbackUrl,proto3" json:"callback_url,omitempty"`
 	CallbackToken string     `protobuf:"bytes,7,opt,name=callback_token,json=callbackToken,proto3" json:"callback_token,omitempty"`
 	Kind          ClientKind `protobuf:"varint,8,opt,name=kind,proto3,enum=client.ClientKind" json:"kind,omitempty"`
-	// The web origin a paired client is bound to; empty for a registered one.
+	// The web origin a paired client is bound to; empty for any other.
 	Origin    string                 `protobuf:"bytes,9,opt,name=origin,proto3" json:"origin,omitempty"`
 	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// Unset until an authentication is recorded.
 	LastAuthenticatedAt *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=last_authenticated_at,json=lastAuthenticatedAt,proto3" json:"last_authenticated_at,omitempty"`
 	// Where events go instead of callback_url; both empty when unset.
-	EventsUrl     string `protobuf:"bytes,12,opt,name=events_url,json=eventsUrl,proto3" json:"events_url,omitempty"`
-	EventsToken   string `protobuf:"bytes,13,opt,name=events_token,json=eventsToken,proto3" json:"events_token,omitempty"`
+	EventsUrl   string `protobuf:"bytes,12,opt,name=events_url,json=eventsUrl,proto3" json:"events_url,omitempty"`
+	EventsToken string `protobuf:"bytes,13,opt,name=events_token,json=eventsToken,proto3" json:"events_token,omitempty"`
+	// What an api_key client may call. Empty for any other kind, which has full
+	// access: read kind first, and refuse an api_key client without scopes.
+	Scopes        []string `protobuf:"bytes,14,rep,name=scopes,proto3" json:"scopes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -211,17 +218,27 @@ func (x *Client) GetEventsToken() string {
 	return ""
 }
 
+func (x *Client) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
+}
+
 type CreateClientRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Description   string                 `protobuf:"bytes,1,opt,name=description,proto3" json:"description,omitempty"`
 	CallbackUrl   string                 `protobuf:"bytes,3,opt,name=callback_url,json=callbackUrl,proto3" json:"callback_url,omitempty"`
 	CallbackToken string                 `protobuf:"bytes,4,opt,name=callback_token,json=callbackToken,proto3" json:"callback_token,omitempty"`
-	// Required. A paired client needs an origin; a registered one must not have one.
+	// Required. A paired client needs an origin; no other kind may have one.
 	Kind   ClientKind `protobuf:"varint,5,opt,name=kind,proto3,enum=client.ClientKind" json:"kind,omitempty"`
 	Origin string     `protobuf:"bytes,6,opt,name=origin,proto3" json:"origin,omitempty"`
 	// Both set or both empty.
-	EventsUrl     string `protobuf:"bytes,7,opt,name=events_url,json=eventsUrl,proto3" json:"events_url,omitempty"`
-	EventsToken   string `protobuf:"bytes,8,opt,name=events_token,json=eventsToken,proto3" json:"events_token,omitempty"`
+	EventsUrl   string `protobuf:"bytes,7,opt,name=events_url,json=eventsUrl,proto3" json:"events_url,omitempty"`
+	EventsToken string `protobuf:"bytes,8,opt,name=events_token,json=eventsToken,proto3" json:"events_token,omitempty"`
+	// Required for an api_key client, which may have no callback or events
+	// target; must be empty for any other kind. The names are the api's to check.
+	Scopes        []string `protobuf:"bytes,9,rep,name=scopes,proto3" json:"scopes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -303,6 +320,13 @@ func (x *CreateClientRequest) GetEventsToken() string {
 		return x.EventsToken
 	}
 	return ""
+}
+
+func (x *CreateClientRequest) GetScopes() []string {
+	if x != nil {
+		return x.Scopes
+	}
+	return nil
 }
 
 type GetClientRequest struct {
@@ -762,7 +786,7 @@ var File_client_proto protoreflect.FileDescriptor
 
 const file_client_proto_rawDesc = "" +
 	"\n" +
-	"\fclient.proto\x12\x06client\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe9\x03\n" +
+	"\fclient.proto\x12\x06client\x1a\fcommon.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x81\x04\n" +
 	"\x06Client\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1b\n" +
@@ -778,7 +802,8 @@ const file_client_proto_rawDesc = "" +
 	"\x15last_authenticated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x13lastAuthenticatedAt\x12\x1d\n" +
 	"\n" +
 	"events_url\x18\f \x01(\tR\teventsUrl\x12!\n" +
-	"\fevents_token\x18\r \x01(\tR\veventsTokenJ\x04\b\x03\x10\x04R\x0eapplication_id\"\x99\x02\n" +
+	"\fevents_token\x18\r \x01(\tR\veventsToken\x12\x16\n" +
+	"\x06scopes\x18\x0e \x03(\tR\x06scopesJ\x04\b\x03\x10\x04R\x0eapplication_id\"\xb1\x02\n" +
 	"\x13CreateClientRequest\x12 \n" +
 	"\vdescription\x18\x01 \x01(\tR\vdescription\x12!\n" +
 	"\fcallback_url\x18\x03 \x01(\tR\vcallbackUrl\x12%\n" +
@@ -787,7 +812,8 @@ const file_client_proto_rawDesc = "" +
 	"\x06origin\x18\x06 \x01(\tR\x06origin\x12\x1d\n" +
 	"\n" +
 	"events_url\x18\a \x01(\tR\teventsUrl\x12!\n" +
-	"\fevents_token\x18\b \x01(\tR\veventsTokenJ\x04\b\x02\x10\x03R\x0eapplication_id\"/\n" +
+	"\fevents_token\x18\b \x01(\tR\veventsToken\x12\x16\n" +
+	"\x06scopes\x18\t \x03(\tR\x06scopesJ\x04\b\x02\x10\x03R\x0eapplication_id\"/\n" +
 	"\x10GetClientRequest\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\"*\n" +
 	"\x12ListClientsRequestJ\x04\b\x01\x10\x02R\x0eapplication_id\"\x91\x01\n" +
@@ -813,12 +839,13 @@ const file_client_proto_rawDesc = "" +
 	"\x06client\x18\x02 \x01(\v2\x0e.client.ClientR\x06client\"o\n" +
 	"\x13ListClientsResponse\x12.\n" +
 	"\x06status\x18\x01 \x01(\v2\x16.common.ResponseStatusR\x06status\x12(\n" +
-	"\aclients\x18\x02 \x03(\v2\x0e.client.ClientR\aclients*]\n" +
+	"\aclients\x18\x02 \x03(\v2\x0e.client.ClientR\aclients*v\n" +
 	"\n" +
 	"ClientKind\x12\x1b\n" +
 	"\x17CLIENT_KIND_UNSPECIFIED\x10\x00\x12\x1a\n" +
 	"\x16CLIENT_KIND_REGISTERED\x10\x01\x12\x16\n" +
-	"\x12CLIENT_KIND_PAIRED\x10\x022\xe6\x04\n" +
+	"\x12CLIENT_KIND_PAIRED\x10\x02\x12\x17\n" +
+	"\x13CLIENT_KIND_API_KEY\x10\x032\xe6\x04\n" +
 	"\rClientService\x12C\n" +
 	"\fCreateClient\x12\x1b.client.CreateClientRequest\x1a\x16.client.ClientResponse\x12=\n" +
 	"\tGetClient\x12\x18.client.GetClientRequest\x1a\x16.client.ClientResponse\x12F\n" +

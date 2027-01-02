@@ -122,6 +122,7 @@ describe("a dashboard client with a loopback callback URL", () => {
       origin: "",
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
     });
     expect(webhooks.clientIds()).toEqual(["shell"]);
   });

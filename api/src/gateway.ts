@@ -25,7 +25,7 @@ import type { ClientSessions } from "./client-sessions";
 import type { DbClient } from "./db-client";
 import type { ConnectionInfo } from "./gateway-connection";
 import type { PairingRegistry } from "./pairing";
-import type { RegistrationPolicy } from "./registration";
+import { type RegistrationPolicy, readTokenFile } from "./registration";
 import { callbackUrlRefusal, type WebhookClient } from "./webhook-client";
 
 /**
@@ -87,8 +87,8 @@ export class ApiGateway {
    * @param registration Who may register (see registration.ts). A managed
    *   engine is publicly reachable before anyone has registered, so without
    *   a token the first caller to find it would own it.
-   * @param pairing The engine's browser pairings, or null on an engine that
-   *   does not pair (see `hostingOffersPairing`).
+   * @param pairing The engine's browser pairings and device logins, or null
+   *   on an engine that offers neither.
    */
   constructor(
     private api: Api,
@@ -106,10 +106,19 @@ export class ApiGateway {
     }
     if (registration.mode === "first") {
       logger.info(
-        registration.token === null
+        registration.token === null && registration.tokenFile === undefined
           ? "Registration is open until the first client registers, then closed"
           : "Registration is open until the first client registers, then requires the registration token"
       );
+    }
+    if (registration.unusableTokenFile !== undefined) {
+      logger.warn(
+        "The registration token file cannot be used, so this engine has no registration token until it restarts with a usable one",
+        registration.unusableTokenFile
+      );
+    }
+    if (registration.tokenFile !== undefined) {
+      logger.info("The registration token is read from a file", { path: registration.tokenFile });
     }
   }
 
@@ -156,7 +165,7 @@ export class ApiGateway {
       origin: connection.origin,
       remoteAddress: connection.remoteAddress,
     });
-    return new ApiSession(this.api, clientId, lease);
+    return new ApiSession(this.api, clientId, lease, client.scopes);
   }
 
   async registerClient(
@@ -215,6 +224,7 @@ export class ApiGateway {
       origin: "",
       eventsUrl: eventsUrl ?? "",
       eventsToken: eventsToken ?? "",
+      scopes: [],
     });
     if (!resp.client) {
       throw new Error("Failed to create client");
@@ -238,7 +248,8 @@ export class ApiGateway {
     if (!tokenRequired) {
       return;
     }
-    const expected = this.registration.token;
+    const { tokenFile } = this.registration;
+    const expected = tokenFile === undefined ? this.registration.token : this.tokenFromFile(tokenFile);
     if (expected === null) {
       throw new RegistrationRefused("This engine already has a registered client and accepts no more.");
     }
@@ -250,12 +261,30 @@ export class ApiGateway {
     }
   }
 
-  async ping(): Promise<GatewayPingResponse> {
-    this.logger.info("ping called");
-    return this.pairing ? { status: "ok", pairing: "available" } : { status: "ok" };
+  /**
+   * The token now in `path`. A file that is gone, empty or unreadable refuses
+   * the registration; only startup ever generates a token.
+   */
+  private tokenFromFile(path: string): string {
+    let reason = "the file does not exist";
+    try {
+      const token = readTokenFile(path);
+      if (token !== null) {
+        return token;
+      }
+    } catch (err) {
+      reason = err instanceof Error ? err.message : String(err);
+    }
+    this.logger.error("Refused a registration: the registration token file cannot be read", { path, reason });
+    throw new RegistrationRefused("This engine cannot read its registration token, so it accepts no registration.");
   }
 
-  /** Start pairing the browser `connection` came from; see pairing.ts. */
+  async ping(): Promise<GatewayPingResponse> {
+    this.logger.info("ping called");
+    return this.pairing?.offersBrowserPairing ? { status: "ok", pairing: "available" } : { status: "ok" };
+  }
+
+  /** Start pairing the browser or device `connection` came from; see pairing.ts. */
   async startPairing(request: StartPairingRequest, connection: ConnectionInfo): Promise<StartPairingResponse> {
     if (!this.pairing) {
       return { ok: false, code: "not_available", error: "this engine does not offer browser pairing" };

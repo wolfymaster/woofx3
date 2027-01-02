@@ -21,7 +21,7 @@ function session() {
     apiUrl: "http://api.test",
     logger: { debug: mock(() => {}), info: mock(() => {}), warn: mock(() => {}), error: mock(() => {}) } as never,
   });
-  return new ApiSession(api, "dash-client", new SessionLease(() => {})) as unknown as Woofx3EngineApi;
+  return new ApiSession(api, "dash-client", new SessionLease(() => {}), null) as unknown as Woofx3EngineApi;
 }
 
 const AUTHORIZATION = { code: "c", codeVerifier: "v", redirectUri: "https://dash/cb" };

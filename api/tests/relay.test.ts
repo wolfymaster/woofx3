@@ -38,7 +38,7 @@ function session(respond?: Responder, options: Partial<ApiOptions> = {}) {
   return {
     requests,
     db,
-    rpc: new ApiSession(api, "dash-client", new SessionLease(() => {})) as unknown as Woofx3EngineApi,
+    rpc: new ApiSession(api, "dash-client", new SessionLease(() => {}), null) as unknown as Woofx3EngineApi,
   };
 }
 

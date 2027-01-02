@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { type EngineScope, isEngineScope } from "@woofx3/api/api-keys";
 import { comparableOriginOf } from "@woofx3/common/http/request-guard";
 import type { SharedLogger } from "@woofx3/common/logging";
 import type * as clientPb from "@woofx3/db/client.pb";
@@ -13,10 +14,12 @@ export interface AuthenticatedClient {
   callbackToken: string | null;
   /**
    * The web origin the client may authenticate from, in comparable form
-   * (`comparableOriginOf`), for a client a browser paired; null for a
-   * registered client, which may authenticate from anywhere.
+   * (`comparableOriginOf`), for a client a browser paired; null for any
+   * other client, which may authenticate from anywhere.
    */
   boundOrigin: string | null;
+  /** What an API key may call; null, meaning everything, for any other client. */
+  scopes: readonly EngineScope[] | null;
 }
 
 /**
@@ -119,14 +122,26 @@ export class ClientAuth {
       return { ok: false, error: { kind: "auth_unavailable", message } };
     }
 
+    const isApiKey = resp.client.kind === "CLIENT_KIND_API_KEY";
+    if (isApiKey && !hasUsableScopes(resp.client.scopes)) {
+      this.logger.warn("Auth: refused an API key without usable scopes", { clientId, scopes: resp.client.scopes });
+      return { ok: false, error: { kind: "invalid_credentials" } };
+    }
+
     const client: AuthenticatedClient = {
       description: resp.client.description,
       callbackUrl: resp.client.callbackUrl,
       callbackToken: resp.client.callbackToken,
       boundOrigin: boundOriginOf(clientId, resp.client),
+      scopes: isApiKey ? (resp.client.scopes as EngineScope[]) : null,
     };
     if (this.generation(clientId) === generation) {
       this.remember(key, clientId, client);
+    }
+    if (isApiKey) {
+      // Not awaited: when a key was last used is for people to read, and must
+      // neither delay nor fail the authentication.
+      void this.recordUse(clientId);
     }
     this.logger.debug("Auth: client validated", { clientId, description: client.description });
     return { ok: true, value: client };
@@ -144,6 +159,17 @@ export class ClientAuth {
     }
     this.keysByClient.delete(clientId);
     this.logger.debug("Client auth cache invalidated", { clientId });
+  }
+
+  private async recordUse(clientId: string): Promise<void> {
+    try {
+      await this.db.recordClientAuthentication(clientId);
+    } catch (err) {
+      this.logger.warn("Auth: could not record an API key's use", {
+        clientId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
   }
 
   private generation(clientId: string): number {
@@ -187,6 +213,15 @@ export class ClientAuth {
 }
 
 /**
+ * Whether an API key's stored scopes can be enforced: at least one, and all
+ * known to this build. A scope a newer release stored, met after a rollback,
+ * refuses the whole key rather than running it with part of its scopes.
+ */
+function hasUsableScopes(scopes: readonly string[] | undefined): scopes is EngineScope[] {
+  return scopes !== undefined && scopes.length > 0 && scopes.every(isEngineScope);
+}
+
+/**
  * The origin a validated client is bound to, from db-proxy's kind and origin.
  * Throws on a combination db-proxy's constraints rule out: admitting such a
  * client unbound would let a paired browser's secret work from any origin.
@@ -194,6 +229,7 @@ export class ClientAuth {
 function boundOriginOf(clientId: string, client: Pick<clientPb.Client, "kind" | "origin">): string | null {
   switch (client.kind) {
     case "CLIENT_KIND_REGISTERED":
+    case "CLIENT_KIND_API_KEY":
       return null;
     case "CLIENT_KIND_PAIRED": {
       const origin = comparableOriginOf(client.origin);

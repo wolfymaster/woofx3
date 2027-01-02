@@ -15,7 +15,16 @@
  *
  * The user code is a correlation id, not a credential: approving needs an
  * authenticated client, and collecting the credentials needs the verifier.
+ *
+ * Device login is the same flow for a program outside a browser, such as a
+ * command line tool: it sends no `Origin`, asks for scopes, and collects an
+ * API key (./api-keys.ts) instead of a client bound to an origin. Gated on
+ * the `clients.deviceLogin` capability, which such a program reads from
+ * `GET /health` before it has credentials. Wherever a `kind` tells the two
+ * apart, an absent one means a browser.
  */
+
+import type { EngineScope } from "./api-keys";
 
 /**
  * The user code alphabet: no vowels, so no words, and none of 0/O/1/I/L,
@@ -87,14 +96,27 @@ export async function pairingVerifierHash(verifier: string): Promise<string> {
 /** The longest description a pairing may carry, in characters. */
 export const PAIRING_DESCRIPTION_MAX_LENGTH = 64;
 
-export interface StartPairingRequest {
+export interface StartBrowserPairingRequest {
+  kind?: "browser";
   /** What the operator sees, such as "Chrome on Windows". 1 to 64 characters, no control characters. */
   description: string;
   /** `pairingVerifierHash(verifier)`. */
   verifierHash: string;
 }
 
-/** A pairing the engine started, as the browser holds it. */
+export interface StartDevicePairingRequest {
+  kind: "device";
+  /** What the operator sees, and the name of the API key. The same limits as a browser's. */
+  description: string;
+  /** `pairingVerifierHash(verifier)`. */
+  verifierHash: string;
+  /** What the API key may do. At least one. The operator approves all of them or none. */
+  scopes: EngineScope[];
+}
+
+export type StartPairingRequest = StartBrowserPairingRequest | StartDevicePairingRequest;
+
+/** A pairing the engine started, as whoever started it holds it. */
 export interface StartedPairing {
   pairingId: string;
   /** Eight characters with no separator; show it with `formatPairingCode`. */
@@ -108,11 +130,13 @@ export interface StartedPairing {
 /**
  * Why a pairing could not start.
  *
- * - `not_available`: this engine does not offer pairing (it is neither a
- *   local nor a self-hosted engine).
- * - `origin_refused`: the request had no usable `Origin`, or one that may not
- *   pair: only `https:` origins, and `http:` on a loopback host, may.
- * - `invalid_request`: the description or the verifier hash is malformed.
+ * - `not_available`: this engine does not offer browser pairing (it is
+ *   neither a local nor a self-hosted engine).
+ * - `origin_refused`: a browser's request had no usable `Origin`, or one that
+ *   may not pair: only `https:` origins, and `http:` on a loopback host, may.
+ *   Or a device's request had an `Origin`, so it came from a browser.
+ * - `invalid_request`: the description, the verifier hash, the kind or the
+ *   scopes are malformed, or the engine has no such scope.
  * - `rate_limited`: too many pairings were started recently; retry after
  *   `retryAfterMs`.
  * - `too_many_pending`: too many pairings are waiting for approval.
@@ -134,21 +158,24 @@ export interface ClaimPairingRequest {
 }
 
 /**
- * Where a pairing stands for the browser that started it.
+ * Where a pairing stands for the browser or device that started it.
  *
  * - `pending`: not decided yet; poll again after the interval.
  * - `slow_down`: polled too soon; wait `pollIntervalMs`, which has grown.
- * - `approved`: here are the credentials. They are not given again.
- * - `denied`: the operator refused.
+ * - `approved`: here are the credentials, or a device's API key as
+ *   `formatApiKey` writes it. They are not given again.
+ * - `denied`: the operator refused or withdrew the approval, or the client
+ *   that approved was revoked.
  * - `expired`: no decision before the pairing expired.
- * - `not_found`: no such pairing for this browser. This also answers a wrong
+ * - `not_found`: no such pairing for this caller. This also answers a wrong
  *   verifier or origin, so a guess learns nothing.
  * - `failed`: the engine could not create the client; retry when `retryable`.
  */
 export type ClaimPairingResponse =
   | { status: "pending" }
   | { status: "slow_down"; pollIntervalMs: number }
-  | { status: "approved"; credentials: { clientId: string; clientSecret: string } }
+  | { status: "approved"; kind?: "browser"; credentials: { clientId: string; clientSecret: string } }
+  | { status: "approved"; kind: "device"; apiKey: string }
   | { status: "denied" | "expired" | "not_found" }
   | { status: "failed"; retryable: boolean; error: string };
 
@@ -159,18 +186,29 @@ export interface CancelPairingRequest {
 
 export type CancelPairingResponse = { ok: true } | { ok: false; code: "not_available" | "not_found" };
 
+/** What asks to pair. Show the operator the origin, or the scopes, before they decide. */
+export type PairingRequester =
+  | {
+      kind?: "browser";
+      /** The web origin the browser paired from. */
+      origin: string;
+    }
+  | {
+      kind: "device";
+      /** `string[]`, not `EngineScope[]`: a newer engine may have scopes this contract does not declare. */
+      scopes: string[];
+    };
+
 /** A pairing waiting for, or past, the operator's decision, as an approver sees it. */
-export interface PendingPairing {
+export type PendingPairing = PairingRequester & {
   pairingId: string;
-  /** The web origin the browser paired from. Show it to the operator before they decide. */
-  origin: string;
   description: string;
   /** ISO 8601. */
   startedAt: string;
   /** ISO 8601. */
   expiresAt: string;
   status: "pending" | "approved";
-}
+};
 
 export interface LookupPairingRequest {
   /** As typed; normalized with `normalizePairingCode`. */
@@ -186,9 +224,15 @@ export interface DecidePairingRequest {
   decision: "approve" | "deny";
 }
 
+/**
+ * `scope_not_held`: the device asks for `missingScopes`, which the approver,
+ * itself an API key, does not have. The pairing stays pending: the approver
+ * may still deny it, and one that has those scopes may approve it.
+ */
 export type DecidePairingResponse =
   | { ok: true }
-  | { ok: false; code: "not_available" | "not_found" | "expired" | "already_decided" };
+  | { ok: false; code: "not_available" | "not_found" | "expired" | "already_decided" }
+  | { ok: false; code: "scope_not_held"; missingScopes: string[] };
 
 export type ListPendingPairingsResponse =
   | { ok: true; pairings: PendingPairing[] }

@@ -88,6 +88,7 @@ describe("ApiGateway.registerClient", () => {
       origin: "",
       eventsUrl: "",
       eventsToken: "",
+      scopes: [],
     });
     // The new callback is picked up without a restart.
     expect(listClients).toHaveBeenCalledTimes(1);
